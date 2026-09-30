@@ -61,7 +61,7 @@ onMounted(() => {
           {{ $t('links.migration_gate.retry') }}
         </Button>
         <Button v-if="isAdmin" variant="outline" as-child>
-          <NuxtLink to="/dashboard/migrate?tab=d1">
+          <NuxtLink :to="{ name: 'migrate', query: { tab: 'd1' } }">
             {{ $t('links.migration_gate.open_migration') }}
           </NuxtLink>
         </Button>
