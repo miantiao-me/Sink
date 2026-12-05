@@ -91,20 +91,8 @@ const shortLink = computed(() => `${origin}/${props.link.slug}`)
 const linkIcon = computed(() => props.link.favicon || `https://unavatar.webp.se/${getLinkHost(props.link.url)}?fallback=https://sink.cool/icon.png`)
 const isExpired = computed(() => Boolean(props.link.expiration && props.link.expiration <= Math.floor(Date.now() / 1000)))
 const noteText = computed(() => props.link.comment?.trim() ?? '')
-const headerRef = useTemplateRef<HTMLElement>('header')
-const noteTooltipOpen = shallowRef(false)
-
-// The title link's overlay covers the whole card, so hovering anywhere on the
-// card would count as hovering the title. Open the comment tooltip only while
-// the pointer is over the header.
-function updateNoteTooltip(event: PointerEvent) {
-  const rect = headerRef.value?.getBoundingClientRect()
-  noteTooltipOpen.value = Boolean(noteText.value && rect
-    && event.clientX >= rect.left && event.clientX <= rect.right
-    && event.clientY >= rect.top && event.clientY <= rect.bottom)
-}
-
 const noteTitle = computed(() => noteText.value.split('\n')[0]?.trim() ?? '')
+const noteTooltipOpen = shallowRef(false)
 const summaryText = computed(() => props.link.title?.trim() || props.link.description?.trim() || '')
 const tags = computed(() => props.link.tags ?? [])
 const visibleTags = computed(() => tags.value.slice(0, 2))
@@ -116,15 +104,15 @@ function copyLink() {
   copy(shortLink.value)
   toast(t('links.copy_success'))
 }
+
+function handleTitleFocus(event: FocusEvent) {
+  if (noteText.value && (event.target as HTMLElement | null)?.matches?.(':focus-visible'))
+    noteTooltipOpen.value = true
+}
 </script>
 
 <template>
-  <Card
-    size="sm"
-    class="relative isolate h-full min-w-0"
-    @pointermove="updateNoteTooltip"
-    @pointerleave="noteTooltipOpen = false"
-  >
+  <Card size="sm" class="relative isolate h-full min-w-0">
     <CardContent
       class="flex h-full min-w-0 flex-1 flex-col gap-3"
     >
@@ -132,7 +120,6 @@ function copyLink() {
         class="flex min-w-0 items-start gap-2"
       >
         <div
-          ref="header"
           class="group flex min-w-0 flex-1 cursor-pointer items-center gap-3"
         >
           <Avatar>
@@ -152,49 +139,7 @@ function copyLink() {
 
           <div class="min-w-0 flex-1 overflow-hidden">
             <div class="flex min-w-0 items-center">
-              <TooltipProvider v-if="noteText">
-                <Tooltip
-                  :open="noteTooltipOpen"
-                  @update:open="(open: boolean) => { if (!open) noteTooltipOpen = false }"
-                >
-                  <TooltipTrigger as-child>
-                    <NuxtLink
-                      class="
-                        min-w-0 truncate rounded-md leading-5 font-bold
-                        outline-none
-                        group-hover:underline group-hover:underline-offset-4
-                        after:absolute after:inset-0 after:z-10
-                        after:rounded-2xl
-                        focus-visible:after:ring-3
-                        focus-visible:after:ring-ring/50
-                      "
-                      :to="getDashboardLinkDetailLocation(link.slug)"
-                      @focus="noteTooltipOpen = true"
-                      @blur="noteTooltipOpen = false"
-                    >
-                      <template v-if="noteTitle">
-                        {{ noteTitle }}
-                      </template>
-                      <template v-else>
-                        <span class="sm:hidden">{{ link.slug }}</span>
-                        <span
-                          class="
-                            hidden
-                            sm:inline
-                          "
-                        >{{ host }}/{{ link.slug }}</span>
-                      </template>
-                    </NuxtLink>
-                  </TooltipTrigger>
-                  <TooltipContent class="max-w-[90svw]">
-                    <p class="wrap-break-word whitespace-pre-line">
-                      {{ noteText }}
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
               <NuxtLink
-                v-else
                 class="
                   min-w-0 truncate rounded-md leading-5 font-bold outline-none
                   group-hover:underline group-hover:underline-offset-4
@@ -202,14 +147,29 @@ function copyLink() {
                   focus-visible:after:ring-3 focus-visible:after:ring-ring/50
                 "
                 :to="getDashboardLinkDetailLocation(link.slug)"
+                @focus="handleTitleFocus"
+                @blur="noteTooltipOpen = false"
               >
-                <span class="sm:hidden">{{ link.slug }}</span>
-                <span
-                  class="
-                    hidden
-                    sm:inline
-                  "
-                >{{ host }}/{{ link.slug }}</span>
+                <!-- Keep the tooltip trigger above the card-wide link overlay so hovering the card body does not open the comment tooltip. -->
+                <Tooltip v-if="noteText" v-model:open="noteTooltipOpen">
+                  <TooltipTrigger as-child>
+                    <span class="relative z-20 block truncate">{{ noteTitle }}</span>
+                  </TooltipTrigger>
+                  <TooltipContent class="max-w-[90svw]">
+                    <p class="wrap-break-word whitespace-pre-line">
+                      {{ noteText }}
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+                <template v-else>
+                  <span class="sm:hidden">{{ link.slug }}</span>
+                  <span
+                    class="
+                      hidden
+                      sm:inline
+                    "
+                  >{{ host }}/{{ link.slug }}</span>
+                </template>
               </NuxtLink>
               <span
                 v-if="link.unsafe"
@@ -250,118 +210,112 @@ function copyLink() {
             sm:gap-0
           "
         >
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <Button
-                  variant="ghost"
-                  :size="isDesktop ? 'icon' : 'icon-lg'"
-                  :aria-label="copied ? $t('links.copy_success') : shortLink"
-                  @click="copyLink"
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button
+                variant="ghost"
+                :size="isDesktop ? 'icon' : 'icon-lg'"
+                :aria-label="copied ? $t('links.copy_success') : shortLink"
+                @click="copyLink"
+              >
+                <CopyCheck v-if="copied" aria-hidden="true" class="size-4" />
+                <Copy v-else aria-hidden="true" class="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{{ $t('links.copy_short_link') }}</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button as-child variant="ghost" :size="isDesktop ? 'icon' : 'icon-lg'">
+                <a
+                  :href="link.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  :aria-label="link.url"
                 >
-                  <CopyCheck v-if="copied" aria-hidden="true" class="size-4" />
-                  <Copy v-else aria-hidden="true" class="size-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{{ $t('links.copy_short_link') }}</TooltipContent>
-            </Tooltip>
+                  <LinkIcon aria-hidden="true" />
+                </a>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{{ $t('links.open_target_url') }}</TooltipContent>
+          </Tooltip>
 
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <Button as-child variant="ghost" :size="isDesktop ? 'icon' : 'icon-lg'">
-                  <a
-                    :href="link.url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    :aria-label="link.url"
-                  >
-                    <LinkIcon aria-hidden="true" />
-                  </a>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{{ $t('links.open_target_url') }}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-
-          <TooltipProvider v-if="isDesktop">
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <span class="inline-flex">
-                  <Popover>
-                    <PopoverTrigger as-child>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        :aria-label="$t('links.download_qr_code')"
-                      >
-                        <QrCode aria-hidden="true" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent>
-                      <DashboardLinksQRCode
-                        :data="shortLink"
-                        :image="linkIcon"
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{{ $t('links.download_qr_code') }}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <span class="inline-flex">
-                  <DropdownMenu v-model:open="editPopoverOpen">
-                    <DropdownMenuTrigger as-child>
-                      <Button
-                        ref="actionsTrigger"
-                        data-link-actions-trigger
-                        variant="ghost"
-                        :size="isDesktop ? 'icon' : 'icon-lg'"
-                        :aria-label="`${$t('links.download_qr_code')} / ${$t('common.edit')} / ${$t('common.delete')}`"
-                      >
-                        <Ellipsis aria-hidden="true" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      align="end"
-                      :hide-when-detached="false"
-                      @close-auto-focus="handlePopoverCloseAutoFocus"
+          <Tooltip v-if="isDesktop">
+            <TooltipTrigger as-child>
+              <span class="inline-flex">
+                <Popover>
+                  <PopoverTrigger as-child>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      :aria-label="$t('links.download_qr_code')"
                     >
-                      <DropdownMenuItem
-                        v-if="!isDesktop"
-                        @select.prevent="openQrDialog"
-                      >
-                        <QrCode aria-hidden="true" />
-                        {{ $t('links.download_qr_code') }}
-                      </DropdownMenuItem>
+                      <QrCode aria-hidden="true" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent>
+                    <DashboardLinksQRCode
+                      :data="shortLink"
+                      :image="linkIcon"
+                    />
+                  </PopoverContent>
+                </Popover>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{{ $t('links.download_qr_code') }}</TooltipContent>
+          </Tooltip>
 
-                      <DropdownMenuItem
-                        @select.prevent="openEditDialog"
-                      >
-                        <SquarePen aria-hidden="true" />
-                        {{ $t('common.edit') }}
-                      </DropdownMenuItem>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <span class="inline-flex">
+                <DropdownMenu v-model:open="editPopoverOpen">
+                  <DropdownMenuTrigger as-child>
+                    <Button
+                      ref="actionsTrigger"
+                      data-link-actions-trigger
+                      variant="ghost"
+                      :size="isDesktop ? 'icon' : 'icon-lg'"
+                      :aria-label="`${$t('links.download_qr_code')} / ${$t('common.edit')} / ${$t('common.delete')}`"
+                    >
+                      <Ellipsis aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    :hide-when-detached="false"
+                    @close-auto-focus="handlePopoverCloseAutoFocus"
+                  >
+                    <DropdownMenuItem
+                      v-if="!isDesktop"
+                      @select.prevent="openQrDialog"
+                    >
+                      <QrCode aria-hidden="true" />
+                      {{ $t('links.download_qr_code') }}
+                    </DropdownMenuItem>
 
-                      <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      @select.prevent="openEditDialog"
+                    >
+                      <SquarePen aria-hidden="true" />
+                      {{ $t('common.edit') }}
+                    </DropdownMenuItem>
 
-                      <DropdownMenuItem
-                        variant="destructive"
-                        @select.prevent="openDeleteDialog"
-                      >
-                        <Eraser aria-hidden="true" />
-                        {{ $t('common.delete') }}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{{ $t('links.more_actions') }}</TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+                    <DropdownMenuSeparator />
+
+                    <DropdownMenuItem
+                      variant="destructive"
+                      @select.prevent="openDeleteDialog"
+                    >
+                      <Eraser aria-hidden="true" />
+                      {{ $t('common.delete') }}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{{ $t('links.more_actions') }}</TooltipContent>
+          </Tooltip>
         </div>
       </div>
       <p class="truncate text-sm" :title="link.url">
@@ -404,7 +358,7 @@ function copyLink() {
                 {{ $t('common.try_again') }}
               </Button>
             </template>
-            <TooltipProvider v-else-if="counters">
+            <template v-else-if="counters">
               <Tooltip v-for="item in statItems" :key="item.key">
                 <TooltipTrigger as-child>
                   <button
@@ -423,15 +377,35 @@ function copyLink() {
                     </Badge>
                   </button>
                 </TooltipTrigger>
-                <TooltipContent>
-                  <p>{{ item.name }}</p>
-                </TooltipContent>
+                <TooltipContent>{{ item.name }}</TooltipContent>
               </Tooltip>
-            </TooltipProvider>
+            </template>
             <Skeleton v-else class="h-5 w-28 rounded-full bg-secondary" />
           </div>
           <div class="ml-auto flex shrink-0 items-center space-x-2">
-            <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger as-child>
+                <button
+                  type="button"
+                  class="
+                    relative z-20 inline-flex items-center rounded-sm leading-5
+                    whitespace-nowrap outline-none
+                    focus-visible:ring-2 focus-visible:ring-ring/50
+                  "
+                  :aria-label="$t('links.created_at')"
+                >
+                  <CalendarPlus2 aria-hidden="true" class="mr-1 size-4" /> {{ shortDate(link.createdAt, locale) }}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <div class="flex flex-col">
+                  <p>{{ $t('links.created_at') }}: {{ longDate(link.createdAt, locale) }}</p>
+                  <p>{{ $t('links.updated_at') }}: {{ longDate(link.updatedAt, locale) }}</p>
+                </div>
+              </TooltipContent>
+            </Tooltip>
+            <template v-if="link.expiration">
+              <Separator orientation="vertical" />
               <Tooltip>
                 <TooltipTrigger as-child>
                   <button
@@ -441,41 +415,15 @@ function copyLink() {
                       leading-5 whitespace-nowrap outline-none
                       focus-visible:ring-2 focus-visible:ring-ring/50
                     "
-                    :aria-label="$t('links.created_at')"
+                    :aria-label="$t('links.expires_at')"
                   >
-                    <CalendarPlus2 aria-hidden="true" class="mr-1 size-4" /> {{ shortDate(link.createdAt, locale) }}
+                    <Hourglass aria-hidden="true" class="mr-1 size-4" /> {{ shortDate(link.expiration, locale) }}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <div class="flex flex-col">
-                    <p>{{ $t('links.created_at') }}: {{ longDate(link.createdAt, locale) }}</p>
-                    <p>{{ $t('links.updated_at') }}: {{ longDate(link.updatedAt, locale) }}</p>
-                  </div>
+                  {{ $t('links.expires_at') }}: {{ longDate(link.expiration, locale) }}
                 </TooltipContent>
               </Tooltip>
-            </TooltipProvider>
-            <template v-if="link.expiration">
-              <Separator orientation="vertical" />
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger as-child>
-                    <button
-                      type="button"
-                      class="
-                        relative z-20 inline-flex items-center rounded-sm
-                        leading-5 whitespace-nowrap outline-none
-                        focus-visible:ring-2 focus-visible:ring-ring/50
-                      "
-                      :aria-label="$t('links.expires_at')"
-                    >
-                      <Hourglass aria-hidden="true" class="mr-1 size-4" /> {{ shortDate(link.expiration, locale) }}
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{{ $t('links.expires_at') }}: {{ longDate(link.expiration, locale) }}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
             </template>
           </div>
         </div>
