@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import type { Link } from '../../shared/schemas/link'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { putLinkCache, readLegacyKvLink } from '../../server/services/link-store/kv'
+import { requireCloudflareEnv, requireD1Database, requireKvNamespace } from '../../server/utils/bindings'
 
 // The real schema module reads useAppConfig() and useRuntimeConfig() while it
 // loads, which only exist inside the Nuxt build. None of the paths below reach
@@ -48,5 +49,11 @@ describe('link cache degradation', () => {
 
     await expect(putLinkCache(stubEvent({}), link, null)).resolves.toBe(false)
     expect(consoleError).toHaveBeenCalledWith({ event: 'link_cache.binding.missing', operation: 'put', slug: link.slug })
+  })
+
+  it('throws 503 when required Cloudflare bindings are absent', () => {
+    expect(() => requireCloudflareEnv({ context: {} } as unknown as H3Event)).toThrow(expect.objectContaining({ statusCode: 503 }))
+    expect(() => requireD1Database({} as Cloudflare.Env)).toThrow(expect.objectContaining({ statusCode: 503 }))
+    expect(() => requireKvNamespace({} as Cloudflare.Env)).toThrow(expect.objectContaining({ statusCode: 503 }))
   })
 })

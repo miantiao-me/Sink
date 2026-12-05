@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { createError } from 'h3'
 
 /**
  * Cloudflare bindings are absent when the request runs outside a Worker, or when
