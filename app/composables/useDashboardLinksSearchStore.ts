@@ -58,6 +58,7 @@ export const useDashboardLinksSearchStore = defineStore('dashboard-links-search'
           limit: 20,
           status: linksStore.status,
           ...(linksStore.tag ? { tag: linksStore.tag } : {}),
+          ...(linksStore.domain ? { domain: linksStore.domain } : {}),
         },
       })
       if (generation === searchGeneration) {
@@ -86,6 +87,7 @@ export const useDashboardLinksSearchStore = defineStore('dashboard-links-search'
     const nextLink: DashboardLinkSearchItem = {
       slug: link.slug,
       url: withoutUrlQuery(link.url) ?? link.url,
+      domain: link.domain,
       comment: link.comment,
       expiration: link.expiration,
       tags: link.tags,
@@ -94,6 +96,7 @@ export const useDashboardLinksSearchStore = defineStore('dashboard-links-search'
     const isExpired = Boolean(nextLink.expiration && nextLink.expiration <= Math.floor(Date.now() / 1000))
     const matchesCurrentFilters = (linksStore.status === 'expired') === isExpired
       && (!linksStore.tag || nextLink.tags?.includes(linksStore.tag))
+      && (!linksStore.domain || nextLink.domain === linksStore.domain)
     const matchesCurrentQuery = matchesCurrentFilters && normalizedQuery
       && [nextLink.slug, nextLink.url, nextLink.comment, ...(nextLink.tags ?? [])]
         .some(value => value?.toLocaleLowerCase().includes(normalizedQuery))

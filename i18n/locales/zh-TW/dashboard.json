@@ -21,6 +21,8 @@
     "filter_placeholder": "篩選連結...",
     "selected_count": "已選 {count} 項",
     "clear_selection": "清除",
+    "domain_filter_label": "依網域篩選",
+    "all_domains": "全部網域",
     "realtime": {
       "stats_error": "即時統計資料載入失敗。",
       "events_error": "即時事件載入失敗。",
@@ -64,6 +66,7 @@
       "city": "城市",
       "referer": "來源",
       "slug": "短連結",
+      "domain": "網域",
       "language": "語言",
       "timezone": "時區",
       "device": "裝置",

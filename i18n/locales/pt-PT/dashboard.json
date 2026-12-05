@@ -21,6 +21,8 @@
     "filter_placeholder": "Filtrar links...",
     "selected_count": "{count} selecionados",
     "clear_selection": "Limpar",
+    "domain_filter_label": "Filtrar por domínio",
+    "all_domains": "Todos os domínios",
     "realtime": {
       "stats_error": "Não foi possível carregar as estatísticas em tempo real.",
       "events_error": "Não foi possível carregar os eventos em tempo real.",
@@ -64,6 +66,7 @@
       "city": "Cidade",
       "referer": "Referência",
       "slug": "Slug",
+      "domain": "Domínio",
       "language": "Idioma",
       "timezone": "Fuso horário",
       "device": "Dispositivo",

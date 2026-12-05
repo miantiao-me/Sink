@@ -13,6 +13,14 @@ Leave the short code empty to generate a random lowercase one. Case-sensitive mo
 
 Tags are lowercased. Up to 10 tags per link, 1–32 characters each.
 
+## Multiple domains
+
+You can attach multiple custom domains to the same Sink deployment in the Cloudflare Dashboard, then list them in `NUXT_PUBLIC_DOMAINS` (comma-separated, for example `go.example.com,s.example.com`).
+
+- **Optional domain binding:** Leave a link's `domain` unset so it resolves on every attached domain, or assign a specific domain so requests on other hosts return 404 (or `NUXT_NOT_FOUND_REDIRECT`).
+- **Global unique slugs:** Short codes remain unique across the deployment, so links stay portable across domains without URL conflicts.
+- **Per-domain filtering & analytics:** Every visit records the request host, letting you filter links, analytics, and realtime traffic by domain and break down visits by domain.
+
 ## Expiration and preview mode
 
 If you set an expiration, it must be in the future. Expired links stop working. Import allows already-expired records on purpose (to keep history).

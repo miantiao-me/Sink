@@ -22,6 +22,7 @@ vi.mock('../../server/utils/access-log', () => ({
     blob14: 'device',
     blob15: 'deviceType',
     blob16: 'COLO',
+    blob17: 'domain',
   },
 }))
 
@@ -117,6 +118,7 @@ describe('analytics filters', () => {
       ...baseQuery,
       id: 'first,second',
       slug: 'alpha,beta',
+      domain: 'go.example.com,s.example.com',
       country: 'US',
       startAt: 100.9,
       endAt: 200.9,
@@ -126,9 +128,10 @@ describe('analytics filters', () => {
     expect(compiled).toContain('index1 in (\'first\', \'second\')')
     expect(compiled).toContain('blob1 in (\'alpha\', \'beta\')')
     expect(compiled).toContain('blob6 in (\'US\')')
+    expect(compiled).toContain('blob17 in (\'go.example.com\', \'s.example.com\')')
     expect(compiled).toContain('timestamp >= toDateTime(100)')
     expect(compiled).toContain('timestamp <= toDateTime(200)')
-    expect(compiled.match(/ and /g)).toHaveLength(4)
+    expect(compiled.match(/ and /g)).toHaveLength(5)
   })
 
   it('rejects control characters in query filters', () => {

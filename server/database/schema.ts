@@ -6,6 +6,7 @@ export const links = sqliteTable('links', {
   slug: text().primaryKey(),
   id: text().notNull(),
   url: text().notNull(),
+  domain: text(),
   comment: text(),
   createdAt: integer('created_at').notNull(),
   updatedAt: integer('updated_at').notNull(),
@@ -29,6 +30,7 @@ export const links = sqliteTable('links', {
   index('links_created_at_desc_slug_idx').on(sql`${table.createdAt} desc`, table.slug),
   index('links_normalized_url_idx').on(table.normalizedUrl),
   index('links_id_idx').on(table.id),
+  index('links_domain_idx').on(table.domain),
 ])
 
 export const tags = sqliteTable('tags', {

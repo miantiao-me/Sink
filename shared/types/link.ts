@@ -9,6 +9,7 @@ export type LinkUpdateType = 'create' | 'edit' | 'delete'
 export interface LinkSearchItem {
   slug: string
   url: string
+  domain?: string
   comment?: string
   tags?: string[]
 }

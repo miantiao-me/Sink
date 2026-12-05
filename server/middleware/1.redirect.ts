@@ -1,5 +1,6 @@
-import type { Link } from '@/types'
+import type { Link } from '#shared/schemas/link'
 import { parsePath, withQuery } from 'ufo'
+import { normalizeDomain } from '#shared/utils/domain'
 import { proxyLinkRequest } from '../services/link-proxy'
 
 const SOCIAL_BOTS = [
@@ -76,6 +77,13 @@ export default eventHandler(async (event) => {
     if (!caseSensitive && !link && lowerCaseSlug !== slug) {
       console.log('original slug fallback:', `slug:${slug} lowerCaseSlug:${lowerCaseSlug}`)
       link = await getLink(event, slug, linkCacheTtl)
+    }
+
+    if (link?.domain) {
+      const rawHost = getRequestHost(event)
+      const requestHost = normalizeDomain(`${getRequestProtocol(event)}://${rawHost}`) ?? rawHost.toLowerCase()
+      if (link.domain.toLowerCase() !== requestHost)
+        link = null
     }
 
     if (link) {

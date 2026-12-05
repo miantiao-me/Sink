@@ -21,6 +21,8 @@
     "filter_placeholder": "Filter tautan...",
     "selected_count": "{count} dipilih",
     "clear_selection": "Hapus",
+    "domain_filter_label": "Filter berdasarkan domain",
+    "all_domains": "Semua domain",
     "realtime": {
       "stats_error": "Statistik waktu nyata gagal dimuat.",
       "events_error": "Peristiwa waktu nyata gagal dimuat.",
@@ -64,6 +66,7 @@
       "city": "Kota",
       "referer": "Referer",
       "slug": "Slug",
+      "domain": "Domain",
       "language": "Bahasa",
       "timezone": "Zona Waktu",
       "device": "Perangkat",

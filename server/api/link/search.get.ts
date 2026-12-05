@@ -27,6 +27,13 @@ defineRouteMeta({
         description: 'Exact normalized tag filter',
       },
       {
+        name: 'domain',
+        in: 'query',
+        required: false,
+        schema: { type: 'string' },
+        description: 'Exact domain filter (host)',
+      },
+      {
         name: 'status',
         in: 'query',
         required: false,

@@ -14,6 +14,7 @@ describe('link form values', () => {
     expect(createLinkFormInitialValues({})).toEqual({
       url: '',
       slug: '',
+      domain: '',
       comment: '',
       tags: [],
       expiration: undefined,
@@ -158,5 +159,12 @@ describe('link form submit payload', () => {
     })
     expect(normalizeLinkFormSubmitPayload(formValues({ unsafe: false }), true).unsafe).toBe(false)
     expect(normalizeLinkFormSubmitPayload(formValues(), false).expiration).toBeUndefined()
+  })
+
+  it('maps link domain between initial values and submit payload', () => {
+    expect(createLinkFormInitialValues({ domain: 'go.example.com' }).domain).toBe('go.example.com')
+    expect(normalizeLinkFormSubmitPayload(formValues({ domain: '' }), false).domain).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ domain: '' }), true).domain).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ domain: 'go.example.com' }), false).domain).toBe('go.example.com')
   })
 })

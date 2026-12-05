@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers'
+import { env, exports } from 'cloudflare:workers'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { deleteStoredLinks, fetch, fetchWithAuth, postJson, setLinkStoreD1Mode } from './utils'
 
@@ -771,5 +771,61 @@ describe('global redirect with query', { concurrent: false }, () => {
     const restored = await fetch(`/${slug}?ref=global`, { redirect: 'manual' })
     expect(restored.status).toBe(301)
     expect(restored.headers.get('Location')).toBe('https://example.com/landing?ref=global')
+  })
+})
+
+describe('multi-domain redirect matching', { concurrent: false }, () => {
+  const createdSlugs: string[] = []
+
+  beforeAll(async () => {
+    await setLinkStoreD1Mode()
+  })
+
+  afterAll(async () => {
+    await deleteStoredLinks(createdSlugs)
+  })
+
+  it('serves domain-scoped links only on their assigned host and serves domainless links on any host', async () => {
+    const scopedSlug = `domain-scoped-${crypto.randomUUID().slice(0, 8)}`
+    const sharedSlug = `domain-shared-${crypto.randomUUID().slice(0, 8)}`
+
+    const createScoped = await postJson('/api/link/create', {
+      url: 'https://example.com/scoped',
+      slug: scopedSlug,
+      domain: 'go.example.com',
+      password: 'secret',
+    })
+    expect(createScoped.status).toBe(201)
+    createdSlugs.push(scopedSlug)
+
+    const createShared = await postJson('/api/link/create', {
+      url: 'https://example.com/shared',
+      slug: sharedSlug,
+    })
+    expect(createShared.status).toBe(201)
+    createdSlugs.push(sharedSlug)
+
+    // Matching host (case-insensitive) reaches the link (password gate here).
+    const matched = await exports.default.fetch(new Request(`https://GO.EXAMPLE.COM/${scopedSlug}`, {
+      redirect: 'manual',
+      headers: { 'x-link-password': 'secret' },
+    }))
+    expect(matched.status).toBe(301)
+    expect(matched.headers.get('Location')).toBe('https://example.com/scoped')
+
+    // Mismatched host returns 404 without exposing password protection.
+    const mismatched = await exports.default.fetch(new Request(`https://other.example.com/${scopedSlug}`, {
+      redirect: 'manual',
+    }))
+    expect(mismatched.status).toBe(404)
+
+    // Domainless link works on any host.
+    for (const host of ['go.example.com', 'other.example.com']) {
+      const response = await exports.default.fetch(new Request(`https://${host}/${sharedSlug}`, {
+        redirect: 'manual',
+      }))
+      expect(response.status).toBe(301)
+      expect(response.headers.get('Location')).toBe('https://example.com/shared')
+    }
   })
 })

@@ -1,5 +1,6 @@
 import { customAlphabet } from 'nanoid'
 import { z } from 'zod'
+import { normalizeDomain } from '../utils/domain'
 import { LINK_PASSWORD_MASK_PREFIX } from '../utils/link-password'
 
 const { slugRegex, reserveSlug } = useAppConfig()
@@ -77,6 +78,10 @@ const FaviconSchema = z.string().trim().max(128).refine((value) => {
     return false
   }
 }, 'favicon must be an http(s) URL or a relative path')
+const DomainSchema = z.string().trim().max(255).refine(
+  value => Boolean(normalizeDomain(value)),
+  'Domain format is invalid',
+)
 
 const TimestampSchema = z.number().int().safe()
 const ExpirationSchema = TimestampSchema.refine(expiration => expiration > Math.floor(Date.now() / 1000), {
@@ -88,6 +93,7 @@ const ExpirationSchema = TimestampSchema.refine(expiration => expiration > Math.
 export const LinkFieldsSchema = z.object({
   url: UrlSchema.describe('The target URL.'),
   slug: SlugSchema.describe('The slug identifying the short link.'),
+  domain: DomainSchema.optional().describe('Restrict the short link to a specific domain (host). Leave unset to serve on all domains.'),
   comment: z.string().trim().max(2048).optional().describe('Optional internal note.'),
   expiration: ExpirationSchema.optional().describe('Unix seconds. Must be in the future.'),
   title: z.string().trim().max(256).optional().describe('Overrides the title in the link preview.'),
@@ -150,6 +156,7 @@ export const LinkFilterQuerySchema = z.object({
   q: LinkKeywordSchema.optional(),
   url: z.string().trim().url().max(MAX_URL_LENGTH).optional().describe('Target URL matched exactly.'),
   tag: LinkTagFilterSchema.optional(),
+  domain: DomainSchema.optional().describe('Exact domain filter (host).'),
   status: LinkStatusFilterSchema,
 })
 
@@ -167,6 +174,7 @@ export const ListLinksQuerySchema = z.object({
   cursor: z.string().trim().max(1024).optional().describe('Pagination cursor returned by a previous call.'),
   sort: z.enum(['az', 'za', 'newest', 'oldest']).default('newest'),
   tag: LinkTagFilterSchema.optional(),
+  domain: DomainSchema.optional().describe('Exact domain filter (host).'),
   status: LinkStatusFilterSchema,
 })
 

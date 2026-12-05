@@ -21,6 +21,8 @@
     "filter_placeholder": "Filter links…",
     "selected_count": "{count} selected",
     "clear_selection": "Clear",
+    "domain_filter_label": "Filter by domain",
+    "all_domains": "All domains",
     "realtime": {
       "stats_error": "Failed to load real-time statistics.",
       "events_error": "Failed to load real-time events.",
@@ -64,6 +66,7 @@
       "city": "City",
       "referer": "Referer",
       "slug": "Slug",
+      "domain": "Domain",
       "language": "Language",
       "timezone": "Timezone",
       "device": "Device",

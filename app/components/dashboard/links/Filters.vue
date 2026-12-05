@@ -71,6 +71,12 @@ linksStore.onLinkUpdate(() => void fetchTags())
       "
     >
       <DashboardLinksSort />
+      <DashboardDomainFilter
+        v-model="linksStore.domain"
+        :aria-label="$t('links.filters.domain_label')"
+        :all-label="$t('links.filters.all_domains')"
+        trigger-class="min-w-0 flex-1 md:w-48 md:flex-none"
+      />
       <Select :model-value="linksStore.tag ?? allTagsValue" :disabled="loading" @update:model-value="selectTag">
         <SelectTrigger
           class="

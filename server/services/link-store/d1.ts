@@ -6,6 +6,7 @@ import { and, asc, count, desc, eq, exists, gt, inArray, isNotNull, isNull, lt, 
 import { drizzle } from 'drizzle-orm/d1'
 import { createError } from 'h3'
 import { parseURL, stringifyParsedURL } from 'ufo'
+import { normalizeDomain } from '#shared/utils/domain'
 import { links, linkTags, linkTombstones, tags } from '../../database/schema'
 import { requireCloudflareEnv, requireD1Database } from '../../utils/bindings'
 import { getExpiration } from '../../utils/time'
@@ -24,6 +25,7 @@ export interface ListLinksOptions {
   cursor?: string
   sort?: LinkSortBy
   tag?: string
+  domain?: string
   status?: LinkStatus
   backfillExpiration?: boolean
 }
@@ -38,6 +40,7 @@ export interface LinkFilterOptions {
   q?: string
   url?: string
   tag?: string
+  domain?: string
   status?: LinkStatus
 }
 
@@ -50,6 +53,7 @@ interface D1Cursor {
   slug: string
   createdAt?: number
   tag?: string
+  domain?: string
   status: LinkStatus
 }
 
@@ -93,6 +97,7 @@ function rowToLink(row: LinkRow): Link {
     tags: [],
   }
   const optionalFields = [
+    'domain',
     'comment',
     'expiration',
     'title',
@@ -142,6 +147,7 @@ export function buildD1LinkValues(event: H3Event, link: Link, effectiveExpiresAt
     slug: link.slug,
     id: link.id,
     url: link.url,
+    domain: link.domain ?? null,
     comment: link.comment ?? null,
     createdAt: link.createdAt,
     updatedAt: link.updatedAt,
@@ -313,14 +319,14 @@ function encodeCursor(cursor: D1Cursor): string {
   return `${D1_CURSOR_PREFIX}${btoa(JSON.stringify(cursor))}`
 }
 
-function decodeCursor(cursor: string | undefined, sort: LinkSortBy, tag: string | undefined, status: LinkStatus): D1Cursor | undefined {
+function decodeCursor(cursor: string | undefined, sort: LinkSortBy, tag: string | undefined, domain: string | undefined, status: LinkStatus): D1Cursor | undefined {
   if (!cursor)
     return undefined
   if (!cursor.startsWith(D1_CURSOR_PREFIX))
     throw createError({ status: 400, statusText: 'Invalid pagination cursor' })
   try {
     const decoded = JSON.parse(atob(cursor.slice(D1_CURSOR_PREFIX.length))) as D1Cursor
-    if (decoded.sort !== sort || decoded.tag !== tag || decoded.status !== status || typeof decoded.slug !== 'string')
+    if (decoded.sort !== sort || decoded.tag !== tag || decoded.domain !== domain || decoded.status !== status || typeof decoded.slug !== 'string')
       throw new Error('Cursor does not match sort')
     if ((sort === 'newest' || sort === 'oldest') && typeof decoded.createdAt !== 'number')
       throw new Error('Cursor is missing creation time')
@@ -335,7 +341,8 @@ export async function d1ListLinks(event: H3Event, options: ListLinksOptions): Pr
   const db = getDatabase(event)
   const sort = options.sort ?? 'newest'
   const status = options.status ?? 'active'
-  const cursor = decodeCursor(options.cursor, sort, options.tag, status)
+  const domain = options.domain ? normalizeDomain(options.domain) : undefined
+  const cursor = decodeCursor(options.cursor, sort, options.tag, domain, status)
   let cursorCondition
   let order
 
@@ -357,7 +364,8 @@ export async function d1ListLinks(event: H3Event, options: ListLinksOptions): Pr
   }
 
   const tagCondition = exactTagCondition(db, options.tag)
-  const rows = await db.select().from(links).where(and(statusCondition(status), tagCondition, cursorCondition)).orderBy(...order).limit(options.limit + 1)
+  const domainCondition = domain ? eq(links.domain, domain) : undefined
+  const rows = await db.select().from(links).where(and(statusCondition(status), tagCondition, domainCondition, cursorCondition)).orderBy(...order).limit(options.limit + 1)
   const hasMore = rows.length > options.limit
   const page = hasMore ? rows.slice(0, options.limit) : rows
   if (options.backfillExpiration) {
@@ -368,7 +376,7 @@ export async function d1ListLinks(event: H3Event, options: ListLinksOptions): Pr
   return {
     links: await rowsToLinks(event, page),
     list_complete: !hasMore,
-    cursor: hasMore && last ? encodeCursor({ sort, slug: last.slug, createdAt: last.createdAt, tag: options.tag, status }) : undefined,
+    cursor: hasMore && last ? encodeCursor({ sort, slug: last.slug, createdAt: last.createdAt, tag: options.tag, domain, status }) : undefined,
   }
 }
 
@@ -405,8 +413,11 @@ export async function* d1IterateAllLinks(env: Cloudflare.Env): AsyncIterable<Lin
 function linkFilterCondition(db: ReturnType<typeof getDatabase>, options: LinkFilterOptions) {
   const status = options.status ?? 'active'
   const conditions = [statusCondition(status)]
+  const domain = options.domain ? normalizeDomain(options.domain) : undefined
   if (options.tag)
     conditions.push(exactTagCondition(db, options.tag))
+  if (domain)
+    conditions.push(eq(links.domain, domain))
   if (options.url)
     conditions.push(eq(links.normalizedUrl, withoutQuery(options.url)))
   if (options.q) {
@@ -424,11 +435,17 @@ function linkFilterCondition(db: ReturnType<typeof getDatabase>, options: LinkFi
 
 export async function d1SearchLinks(event: H3Event, options: SearchLinksOptions): Promise<LinkSearchItem[]> {
   const db = getDatabase(event)
-  let query = db.select({ slug: links.slug, url: links.normalizedUrl, comment: links.comment }).from(links).where(linkFilterCondition(db, options)).orderBy(asc(links.slug)).$dynamic()
+  let query = db.select({ slug: links.slug, url: links.normalizedUrl, domain: links.domain, comment: links.comment }).from(links).where(linkFilterCondition(db, options)).orderBy(asc(links.slug)).$dynamic()
   if (options.limit)
     query = query.limit(options.limit)
   const rows = await query
-  const result = rows.map(row => ({ slug: row.slug, url: row.url, tags: [] as string[], ...(row.comment === null ? {} : { comment: row.comment }) }))
+  const result = rows.map(row => ({
+    slug: row.slug,
+    url: row.url,
+    tags: [] as string[],
+    ...(row.domain === null ? {} : { domain: row.domain }),
+    ...(row.comment === null ? {} : { comment: row.comment }),
+  }))
   return await addTagsToLinksFromDatabase(db, result, result.map(link => link.slug))
 }
 

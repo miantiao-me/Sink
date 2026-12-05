@@ -54,17 +54,18 @@ export async function insertMigratedKvLink(event: H3Event, link: Link, effective
   const DB = requireD1Database(requireCloudflareEnv(event))
   const insert = DB.prepare(`
     INSERT INTO links (
-      slug, id, url, comment, created_at, updated_at, expiration, title,
+      slug, id, url, domain, comment, created_at, updated_at, expiration, title,
       description, image, favicon, apple, google, cloaking, redirect_with_query,
       proxy, password, unsafe, geo, normalized_url, effective_expires_at
     )
-    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
     WHERE NOT EXISTS (SELECT 1 FROM link_tombstones WHERE slug = ?)
     ON CONFLICT(slug) DO NOTHING
   `).bind(
     values.slug,
     values.id,
     values.url,
+    values.domain,
     values.comment,
     values.createdAt,
     values.updatedAt,
