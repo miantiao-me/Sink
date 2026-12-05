@@ -82,6 +82,14 @@ Script/extension → Authorization: Bearer <NUXT_SITE_TOKEN> → /api works
 - **Tools (API):** send `Authorization: Bearer YOUR_SITE_TOKEN`. Prefer this for automation.
 - **Access service tokens:** if allowed by your Access policy, Sink treats them as full admin (`root`). Only allow trusted service tokens.
 
+## Multi-user isolation and admins
+
+When Cloudflare Access is enabled (including Generic OIDC identity providers configured in Cloudflare Zero Trust), Sink automatically scopes links, tags, exports, and analytics per authenticated email:
+
+- **Regular Access users:** see, edit, delete, import, export, and inspect analytics only for links they created. Attempting to access another user's link returns `404`.
+- **Admins (`NUXT_ADMIN_EMAILS`):** list comma-separated admin emails (for example `alice@example.com,bob@example.com`). Admins, `NUXT_SITE_TOKEN`, and Access service tokens see all links (including unassigned legacy links), can filter by owner, reassign link ownership, and run site-wide backups and D1 migrations.
+- **Single-user deployments:** without Cloudflare Access, Sink behaves unchanged as a single-admin deployment.
+
 ## Stricter option: protect `/api` too
 
 You can put **both** `/dashboard` and `/api` behind Access.

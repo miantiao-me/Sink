@@ -18,6 +18,7 @@ export default defineNuxtConfig({
     siteToken: process.env.NUXT_SITE_TOKEN || randomBytes(32).toString('base64url'),
     cfAccessTeamDomain: '',
     cfAccessAud: '',
+    adminEmails: '',
     redirectStatusCode: '301',
     linkCacheTtl: 60,
     redirectWithQuery: false,
@@ -35,6 +36,7 @@ export default defineNuxtConfig({
     listQueryLimit: 500,
     disableBotAccessLog: false,
     disableAutoBackup: false,
+    disableOg: false,
     expiredLinkRetentionDays: '',
     notFoundRedirect: '',
     safeBrowsingDoh: '', // Set to DoH URL to enable auto-detection, e.g. https://family.cloudflare-dns.com/dns-query
@@ -46,6 +48,7 @@ export default defineNuxtConfig({
       kvBatchLimit: '50',
       maxUrlLength: '16384',
       homeURL: process.env.NUXT_HOME_URL || '',
+      domains: '',
       linkProxyEnabled: false,
     },
   },

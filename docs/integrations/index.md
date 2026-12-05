@@ -94,6 +94,6 @@ Use your own instance URL and site token. Restrict the exposed route set to the 
 - [Sink Quick Shorten for Chrome](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
 - [Raycast-Sink](https://github.com/foru17/raycast-sink)
 - [Sink Apple Shortcuts](https://s.search1api.com/sink001)
-- [Sink for iOS](https://apps.apple.com/app/id6745417598)
+- [Sink Link Shortener for iOS](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
 
 These integrations may be maintained independently of the core Sink repository. Confirm their compatibility with your deployed API version in your instance's [OpenAPI reference](/api/).

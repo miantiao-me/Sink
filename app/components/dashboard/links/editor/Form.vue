@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { AcceptableValue } from 'reka-ui'
 import type { DashboardLink } from '@/types/dashboard-links'
 import { ExternalLink, Shuffle, Sparkles } from '@lucide/vue'
 import { useForm } from '@tanstack/vue-form'
@@ -6,6 +7,7 @@ import { useDebounceFn } from '@vueuse/core'
 import { toast } from 'vue-sonner'
 import { z } from 'zod'
 import { MAX_URL_LENGTH, nanoid, SlugSchema } from '#shared/schemas/link'
+import { parseConfiguredDomains } from '#shared/utils/domain'
 
 const props = defineProps<{
   link: Partial<DashboardLink>
@@ -20,6 +22,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
+const { disableOg: defaultDisableOg, redirectWithQuery: defaultRedirectWithQuery } = useAuthSession()
 const linksSearchStore = useDashboardLinksSearchStore()
 const requestUrl = useRequestURL()
 
@@ -28,13 +31,19 @@ const commentValidator = z.string().max(500).optional()
 
 const generateSlug = nanoid()
 
-const defaultValues = createLinkFormInitialValues(props.link)
+function getFormGlobalDefaults() {
+  return {
+    disableOg: defaultDisableOg.value,
+    redirectWithQuery: defaultRedirectWithQuery.value,
+  }
+}
+const defaultValues = createLinkFormInitialValues(props.link, getFormGlobalDefaults())
 
 const form = useForm({
   defaultValues,
   onSubmit: async ({ value }) => {
     try {
-      const linkData = normalizeLinkFormSubmitPayload(value, props.isEdit)
+      const linkData = normalizeLinkFormSubmitPayload(value, props.isEdit, getFormGlobalDefaults())
       const { link: newLink } = await useAPI<{ link: DashboardLink }>(
         props.isEdit ? '/api/link/edit' : '/api/link/create',
         {
@@ -159,9 +168,26 @@ watch(currentUrl, (url) => {
   void findDuplicateLink(url, generation)
 }, { immediate: true })
 
-const shortDuplicateLink = computed(() => duplicateLink.value ? `${requestUrl.origin}/${duplicateLink.value.slug}` : '')
+const shortDuplicateLink = computed(() => {
+  if (!duplicateLink.value)
+    return ''
+  const targetHost = duplicateLink.value.domain || requestUrl.host
+  return `${requestUrl.protocol}//${targetHost}/${duplicateLink.value.slug}`
+})
 
-const { previewMode } = useRuntimeConfig().public
+const runtimePublic = useRuntimeConfig().public
+const previewMode = runtimePublic.previewMode
+const allDomainsValue = '__sink_all_domains__'
+const configuredDomains = parseConfiguredDomains(runtimePublic.domains)
+const domainOptions = computed(() => {
+  if (props.link.domain && !configuredDomains.includes(props.link.domain))
+    return [props.link.domain, ...configuredDomains]
+  return configuredDomains
+})
+
+function handleDomainChange(handleChange: (value: string) => void, value: AcceptableValue) {
+  handleChange(typeof value === 'string' && value !== allDomainsValue ? value : '')
+}
 const isExpiredLink = computed(() => Boolean(
   props.isEdit
   && props.link.expiration
@@ -175,11 +201,11 @@ async function applyUtmUrl(url: string) {
 
 function getInitialAdvancedSections() {
   const sections: string[] = []
-  if (props.link.title || props.link.description || props.link.image)
+  if (props.link.title || props.link.description || props.link.image || props.link.favicon || props.link.disableOg !== undefined)
     sections.push('og')
   if (props.link.google || props.link.apple)
     sections.push('device')
-  if (props.link.expiration || props.link.cloaking || props.link.redirectWithQuery || props.link.proxy || props.link.password || props.link.unsafe)
+  if (props.link.expiration || props.link.cloaking || props.link.redirectWithQuery !== undefined || props.link.proxy || props.link.password || props.link.unsafe)
     sections.push('link_settings')
   if (props.link.geo && Object.keys(props.link.geo).length)
     sections.push('geo')
@@ -347,6 +373,37 @@ defineExpose({ initializeRandomSlug })
               v-if="isInvalid(field)"
               :errors="formatErrors(field.state.meta.errors)"
             />
+          </Field>
+        </form.Field>
+
+        <form.Field v-if="domainOptions.length" v-slot="{ field }" name="domain">
+          <Field>
+            <FieldLabel :for="`${formId}-${field.name}`">
+              {{ $t('links.form.domain_label') }}
+            </FieldLabel>
+            <FieldDescription :id="`${formId}-${field.name}-description`">
+              {{ $t('links.form.domain_description') }}
+            </FieldDescription>
+            <Select
+              :model-value="field.state.value || allDomainsValue"
+              @update:model-value="handleDomainChange(field.handleChange, $event)"
+            >
+              <SelectTrigger
+                :id="`${formId}-${field.name}`"
+                :aria-describedby="`${formId}-${field.name}-description`"
+                class="w-full"
+              >
+                <SelectValue :placeholder="$t('links.form.domain_all')" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem :value="allDomainsValue">
+                  {{ $t('links.form.domain_all') }}
+                </SelectItem>
+                <SelectItem v-for="domain in domainOptions" :key="domain" :value="domain">
+                  <span class="truncate">{{ domain }}</span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </Field>
         </form.Field>
 

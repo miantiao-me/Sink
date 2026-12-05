@@ -27,6 +27,7 @@ export function useDashboardAnalysisRouteState(options: { detail?: boolean } = {
       datePreset: store.datePreset,
       dateRange: [store.dateRange.startAt, store.dateRange.endAt],
       slugs: filterSlugs(store.filters),
+      domain: store.filters.domain,
       view: store.viewMode,
       metric: store.heatmapMetric,
     }, {
@@ -83,6 +84,7 @@ export function useDashboardRealtimeRouteState() {
     return serializeRealtimeQuery({
       window: store.timeName,
       slugs: filterSlugs(store.filters),
+      domain: store.filters.domain,
     })
   }
 
@@ -129,6 +131,8 @@ export function useDashboardLinksRouteState() {
       status: store.status,
       sort: store.sortBy,
       tag: store.tag,
+      domain: store.domain,
+      owner: store.owner,
     })
   }
 
@@ -150,7 +154,7 @@ export function useDashboardLinksRouteState() {
   )
 
   watch(
-    [() => store.status, () => store.sortBy, () => store.tag],
+    [() => store.status, () => store.sortBy, () => store.tag, () => store.domain, () => store.owner],
     () => {
       if (applyingRoute || route.path !== routePath)
         return

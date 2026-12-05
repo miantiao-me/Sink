@@ -20,6 +20,10 @@ function handleFilterChange(type: string, value: string) {
     </h1>
     <Teleport to="#dashboard-header-actions" defer>
       <DashboardDatePicker />
+      <DashboardDomainFilter
+        :model-value="analysisStore.filters.domain"
+        @update:model-value="handleFilterChange('domain', $event ?? '')"
+      />
       <DashboardFilters :filters="analysisStore.filters" @change="handleFilterChange" />
     </Teleport>
 

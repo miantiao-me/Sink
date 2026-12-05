@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { FilterQuerySchema, QuerySchema } from '#shared/schemas/query'
 import { blobsMap, doublesMap, logsMap } from './access-log'
 import { createAnalyticsQuery } from './analytics-sql'
-import { buildAnalyticsFilter } from './query-filter'
+import { buildAnalyticsFilter, buildAnalyticsOwnerFilter } from './query-filter'
 import { getSafeTimezone } from './time'
 
 type MetricType = BlobsMap[keyof BlobsMap] | DoublesMap[keyof DoublesMap]
@@ -56,17 +56,20 @@ function weightedReferers(column: string): RawBuilder<number> {
 }
 
 /** The dataset query every analytics endpoint starts from, with the shared filters applied. */
-function filteredQuery(query: FilterQuery, event: H3Event) {
-  // buildAnalyticsFilter types its argument as the paginated Query for
-  // historical reasons; the limit it never reads is filled with a placeholder.
-  const filter = buildAnalyticsFilter({ ...query, limit: 0 })
+async function filteredQuery(query: FilterQuery, event: H3Event) {
+  const filter = buildAnalyticsFilter(query)
+  const ownerFilter = await buildAnalyticsOwnerFilter(event, query.id)
   const { dataset } = useRuntimeConfig(event)
-  const analyticsQuery = createAnalyticsQuery(dataset)
-  return filter ? analyticsQuery.where(filter) : analyticsQuery
+  let analyticsQuery = createAnalyticsQuery(dataset)
+  if (filter)
+    analyticsQuery = analyticsQuery.where(filter)
+  if (ownerFilter)
+    analyticsQuery = analyticsQuery.where(ownerFilter)
+  return analyticsQuery
 }
 
-export function buildCountersQuery(query: FilterQuery, event: H3Event) {
-  const statement = filteredQuery(query, event).select([
+export async function buildCountersQuery(query: FilterQuery, event: H3Event) {
+  const statement = (await filteredQuery(query, event)).select([
     sql<number>`SUM(_sample_interval)`.as('visits'),
     weightedDistinct(logsMap.ip!).as('visitors'),
     weightedDistinct(logsMap.referer!).as('referers'),
@@ -77,10 +80,10 @@ export function buildCountersQuery(query: FilterQuery, event: H3Event) {
     : statement
 }
 
-export function buildViewsQuery(query: ViewsQuery, event: H3Event) {
+export async function buildViewsQuery(query: ViewsQuery, event: H3Event) {
   const timezone = getSafeTimezone(query.clientTimezone)
 
-  return filteredQuery(query, event)
+  return (await filteredQuery(query, event))
     .select([
       sql<string>`formatDateTime(${sql.ref('timestamp')}, ${sql.lit(viewUnits[query.unit])}, ${sql.lit(timezone)})`.as('time'),
       sql<number>`SUM(_sample_interval)`.as('visits'),
@@ -90,10 +93,10 @@ export function buildViewsQuery(query: ViewsQuery, event: H3Event) {
     .orderBy('time')
 }
 
-export function buildMetricsQuery(query: MetricsQuery, event: H3Event) {
+export async function buildMetricsQuery(query: MetricsQuery, event: H3Event) {
   const metricColumn = logsMap[query.type] as string
 
-  return filteredQuery(query, event)
+  return (await filteredQuery(query, event))
     .select([
       sql.ref(metricColumn).as('name'),
       sql<number>`SUM(_sample_interval)`.as('count'),
@@ -103,11 +106,11 @@ export function buildMetricsQuery(query: MetricsQuery, event: H3Event) {
     .limit(sql.lit(query.limit))
 }
 
-export function buildHeatmapQuery(query: HeatmapQuery, event: H3Event) {
+export async function buildHeatmapQuery(query: HeatmapQuery, event: H3Event) {
   const timezone = getSafeTimezone(query.clientTimezone)
   const tzTimestamp = sql<string>`toDateTime(toUnixTimestamp(${sql.ref('timestamp')}), ${sql.lit(timezone)})`
 
-  return filteredQuery(query, event)
+  return (await filteredQuery(query, event))
     .select([
       sql<number>`toDayOfWeek(${tzTimestamp})`.as('weekday'),
       sql<number>`toHour(${tzTimestamp})`.as('hour'),
@@ -119,8 +122,8 @@ export function buildHeatmapQuery(query: HeatmapQuery, event: H3Event) {
     .orderBy('hour')
 }
 
-export function buildAccessExportQuery(query: StatsExportQuery, event: H3Event) {
-  return filteredQuery(query, event)
+export async function buildAccessExportQuery(query: StatsExportQuery, event: H3Event) {
+  return (await filteredQuery(query, event))
     .select([
       sql.ref(logsMap.slug!).as('slug'),
       sql.ref(logsMap.url!).as('url'),
@@ -132,16 +135,16 @@ export function buildAccessExportQuery(query: StatsExportQuery, event: H3Event) 
     .orderBy('views', 'desc')
 }
 
-export function buildEventsQuery(query: Query, event: H3Event) {
-  return filteredQuery(query, event)
+export async function buildEventsQuery(query: Query, event: H3Event) {
+  return (await filteredQuery(query, event))
     .selectAll()
     .orderBy('timestamp', 'desc')
     .limit(sql.lit(query.limit))
 }
 
-export function buildLocationsQuery(query: Query, event: H3Event) {
+export async function buildLocationsQuery(query: Query, event: H3Event) {
   // Use SUM(_sample_interval) instead of count() to account for sampling
-  return filteredQuery(query, event)
+  return (await filteredQuery(query, event))
     .where('double1', '!=', sql.lit(0))
     .where('double2', '!=', sql.lit(0))
     .select([

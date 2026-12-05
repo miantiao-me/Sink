@@ -132,6 +132,7 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
   watch([
     sources.timeName,
     () => sources.filters.value.slug,
+    () => sources.filters.value.domain,
   ], resetReplay)
 
   watch(visibility, (state) => {
@@ -229,6 +230,7 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
     () => sources.timeRange.value.startAt,
     () => sources.timeRange.value.endAt,
     () => sources.filters.value.slug,
+    () => sources.filters.value.domain,
     isPaused,
     retryKey,
   ], () => {

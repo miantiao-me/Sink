@@ -94,6 +94,6 @@ claude mcp add --transport http sink https://your-domain/api/mcp --header "Autho
 - [Sink Quick Shorten for Chrome](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
 - [Raycast-Sink](https://github.com/foru17/raycast-sink)
 - [Sink Apple 快捷指令](https://s.search1api.com/sink001)
-- [Sink for iOS](https://apps.apple.com/app/id6745417598)
+- [Sink Link Shortener (iOS)](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
 
 这些集成可能独立于 Sink 核心仓库维护。请通过实例的 [OpenAPI 参考](/zh-CN/api/)确认其与你部署的 API 版本兼容。

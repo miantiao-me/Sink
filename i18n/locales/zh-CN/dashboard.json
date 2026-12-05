@@ -21,6 +21,8 @@
     "filter_placeholder": "过滤链接...",
     "selected_count": "已选 {count} 项",
     "clear_selection": "清除",
+    "domain_filter_label": "按域名筛选",
+    "all_domains": "全部域名",
     "realtime": {
       "stats_error": "实时统计数据加载失败。",
       "events_error": "实时事件加载失败。",
@@ -64,6 +66,7 @@
       "city": "城市",
       "referer": "来源",
       "slug": "短链",
+      "domain": "域名",
       "language": "语言",
       "timezone": "时区",
       "device": "设备",

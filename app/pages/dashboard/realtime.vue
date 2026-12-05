@@ -39,6 +39,10 @@ function handleFilterChange(type: string, value: string) {
         {{ $t(isPaused ? 'dashboard.realtime.resume' : 'dashboard.realtime.pause') }}
       </Button>
       <DashboardTimePicker />
+      <DashboardDomainFilter
+        :model-value="realtimeStore.filters.domain"
+        @update:model-value="handleFilterChange('domain', $event ?? '')"
+      />
       <DashboardFilters :filters="realtimeStore.filters" @change="handleFilterChange" />
     </Teleport>
 

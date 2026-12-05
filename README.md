@@ -109,7 +109,7 @@ We welcome your contributions and PRs.
 - [x] Chrome Extension - [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
 - [x] Raycast Extension - [Raycast-Sink](https://github.com/foru17/raycast-sink)
 - [x] Apple Shortcuts - [Sink Shortcuts](https://s.search1api.com/sink001)
-- [x] iOS App - [Sink](https://apps.apple.com/app/id6745417598)
+- [x] iOS App - [Sink Link Shortener](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
 - [x] Enhanced Link Management (with Cloudflare D1)
 - [x] Analytics Enhancements (Multi-link filtering)
 - [x] Dashboard Performance Optimization (Infinite loading)

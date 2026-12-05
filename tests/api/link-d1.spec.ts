@@ -629,6 +629,27 @@ describe('d1 link integration', () => {
     expect((await fetchWithAuth(`/api/link/list?limit=1&sort=za&cursor=${encodeURIComponent(firstPage.cursor)}`)).status).toBe(400)
   })
 
+  it('paginates links with a Unicode tag filter', async () => {
+    const prefix = `sort-${crypto.randomUUID()}`
+    const tag = `${prefix.slice(-8)}-菜单-🌍`
+    const firstLink = makeLink(`${prefix}-a`, { tags: [tag] })
+    const secondLink = makeLink(`${prefix}-b`, { tags: [tag] })
+    for (const link of [firstLink, secondLink])
+      expect((await postJson('/api/link/create', link)).status).toBe(201)
+
+    const path = `/api/link/list?limit=1&sort=az&tag=${encodeURIComponent(tag)}`
+    const firstResponse = await fetchWithAuth(path)
+    expect(firstResponse.status).toBe(200)
+    const first = await firstResponse.json() as { links: Link[], cursor: string }
+    expect(first.links.map(link => link.slug)).toEqual([firstLink.slug])
+
+    const secondResponse = await fetchWithAuth(`${path}&cursor=${encodeURIComponent(first.cursor)}`)
+    expect(secondResponse.status).toBe(200)
+    const second = await secondResponse.json() as { links: Link[], list_complete: boolean }
+    expect(second.links.map(link => link.slug)).toEqual([secondLink.slug])
+    expect(second.list_complete).toBe(true)
+  })
+
   it('requires a non-empty keyword or exact URL search selector', async () => {
     const tag = `guard-${crypto.randomUUID().slice(0, 8)}`
     const link = makeLink(undefined, { tags: [tag] })

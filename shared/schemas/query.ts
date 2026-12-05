@@ -9,6 +9,7 @@ export const FilterQuerySchema = z.object({
   endAt: z.coerce.number().int().safe().optional().describe('End of the window, unix seconds.'),
   url: z.string().optional(),
   slug: z.string().optional(),
+  domain: z.string().optional(),
   referer: z.string().optional(),
   country: z.string().optional(),
   region: z.string().optional(),

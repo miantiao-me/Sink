@@ -2,6 +2,11 @@ import type { DashboardLink, DashboardLinkFormData } from '@/types/dashboard-lin
 import { isMaskedLinkPassword } from '#shared/utils/link-password'
 import { date2unix, unix2date } from './time'
 
+export interface LinkFormGlobalDefaults {
+  disableOg?: boolean
+  redirectWithQuery?: boolean
+}
+
 export type LinkUrlValidationError
   = | { kind: 'required' }
     | { kind: 'invalid' }
@@ -24,10 +29,16 @@ export function getLinkUrlValidationError(
   return URL.canParse(url) ? undefined : { kind: 'invalid' }
 }
 
-export function createLinkFormInitialValues(link: Partial<DashboardLink>): DashboardLinkFormData {
+export function createLinkFormInitialValues(
+  link: Partial<DashboardLink>,
+  defaults: LinkFormGlobalDefaults = {},
+): DashboardLinkFormData {
+  const defaultDisableOg = defaults.disableOg ?? false
+  const defaultRedirectWithQuery = defaults.redirectWithQuery ?? false
   return {
     url: link.url ?? '',
     slug: link.slug ?? '',
+    domain: link.domain ?? '',
     comment: link.comment ?? '',
     tags: link.tags ?? [],
     expiration: link.expiration ? unix2date(link.expiration) : undefined,
@@ -36,8 +47,10 @@ export function createLinkFormInitialValues(link: Partial<DashboardLink>): Dashb
     title: link.title ?? '',
     description: link.description ?? '',
     image: link.image ?? '',
+    favicon: link.favicon ?? '',
     cloaking: link.cloaking ?? false,
-    redirectWithQuery: link.redirectWithQuery ?? false,
+    redirectWithQuery: link.redirectWithQuery ?? defaultRedirectWithQuery,
+    disableOg: link.disableOg ?? defaultDisableOg,
     proxy: link.proxy ?? false,
     password: link.password ?? '',
     unsafe: link.unsafe ?? false,
@@ -45,7 +58,13 @@ export function createLinkFormInitialValues(link: Partial<DashboardLink>): Dashb
   }
 }
 
-export function normalizeLinkFormSubmitPayload(value: DashboardLinkFormData, isEdit: boolean) {
+export function normalizeLinkFormSubmitPayload(
+  value: DashboardLinkFormData,
+  isEdit: boolean,
+  defaults: LinkFormGlobalDefaults = {},
+) {
+  const defaultDisableOg = defaults.disableOg ?? false
+  const defaultRedirectWithQuery = defaults.redirectWithQuery ?? false
   const geo: Record<string, string> = {}
   value.geo?.forEach((route) => {
     const country = route.country.trim().toUpperCase()
@@ -61,6 +80,7 @@ export function normalizeLinkFormSubmitPayload(value: DashboardLinkFormData, isE
   return {
     url: value.url,
     slug: value.slug,
+    domain: value.domain || undefined,
     comment: value.comment || undefined,
     tags: value.tags,
     expiration: value.expiration ? date2unix(value.expiration, 'end') : undefined,
@@ -69,9 +89,12 @@ export function normalizeLinkFormSubmitPayload(value: DashboardLinkFormData, isE
     title: value.title || undefined,
     description: value.description || undefined,
     image: value.image || undefined,
+    favicon: value.favicon || undefined,
     // Exclusivity is enforced by the visible switches; a hidden stored proxy must not rewrite cloaking.
     cloaking: value.cloaking,
-    redirectWithQuery: value.redirectWithQuery,
+    // Match global defaults by omitting overrides so future global changes still apply.
+    redirectWithQuery: value.redirectWithQuery === defaultRedirectWithQuery ? undefined : value.redirectWithQuery,
+    disableOg: value.disableOg === defaultDisableOg ? undefined : value.disableOg,
     proxy: value.proxy,
     password,
     unsafe: isEdit ? value.unsafe : value.unsafe || undefined,

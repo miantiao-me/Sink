@@ -14,6 +14,7 @@ describe('link form values', () => {
     expect(createLinkFormInitialValues({})).toEqual({
       url: '',
       slug: '',
+      domain: '',
       comment: '',
       tags: [],
       expiration: undefined,
@@ -22,8 +23,10 @@ describe('link form values', () => {
       title: '',
       description: '',
       image: '',
+      favicon: '',
       cloaking: false,
       redirectWithQuery: false,
+      disableOg: false,
       proxy: false,
       password: '',
       unsafe: false,
@@ -99,6 +102,34 @@ describe('link form submit payload', () => {
     expect(payload.password).toBeUndefined()
   })
 
+  it('maps stored redirectWithQuery states against the global default between switch booleans and optional overrides', () => {
+    expect(createLinkFormInitialValues({}).redirectWithQuery).toBe(false)
+    expect(createLinkFormInitialValues({ redirectWithQuery: true }).redirectWithQuery).toBe(true)
+    expect(createLinkFormInitialValues({ redirectWithQuery: false }).redirectWithQuery).toBe(false)
+    expect(createLinkFormInitialValues({}, { redirectWithQuery: true }).redirectWithQuery).toBe(true)
+    expect(createLinkFormInitialValues({ redirectWithQuery: false }, { redirectWithQuery: true }).redirectWithQuery).toBe(false)
+
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: false }), false).redirectWithQuery).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: false }), true).redirectWithQuery).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: true }), false).redirectWithQuery).toBe(true)
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: true }), true, { redirectWithQuery: true }).redirectWithQuery).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: false }), true, { redirectWithQuery: true }).redirectWithQuery).toBe(false)
+  })
+
+  it('maps stored disableOg states against the global default between switch booleans and optional overrides', () => {
+    expect(createLinkFormInitialValues({}).disableOg).toBe(false)
+    expect(createLinkFormInitialValues({ disableOg: true }).disableOg).toBe(true)
+    expect(createLinkFormInitialValues({ disableOg: false }).disableOg).toBe(false)
+    expect(createLinkFormInitialValues({}, { disableOg: true }).disableOg).toBe(true)
+    expect(createLinkFormInitialValues({ disableOg: false }, { disableOg: true }).disableOg).toBe(false)
+
+    expect(normalizeLinkFormSubmitPayload(formValues({ disableOg: false }), false).disableOg).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ disableOg: false }), true).disableOg).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ disableOg: true }), false).disableOg).toBe(true)
+    expect(normalizeLinkFormSubmitPayload(formValues({ disableOg: true }), true, { disableOg: true }).disableOg).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ disableOg: false }), true, { disableOg: true }).disableOg).toBe(false)
+  })
+
   it('passes proxy and cloaking through untouched; exclusivity belongs to the visible switches', () => {
     expect(normalizeLinkFormSubmitPayload(formValues({ proxy: true, cloaking: true }), true))
       .toMatchObject({ proxy: true, cloaking: true })
@@ -146,5 +177,12 @@ describe('link form submit payload', () => {
     })
     expect(normalizeLinkFormSubmitPayload(formValues({ unsafe: false }), true).unsafe).toBe(false)
     expect(normalizeLinkFormSubmitPayload(formValues(), false).expiration).toBeUndefined()
+  })
+
+  it('maps link domain between initial values and submit payload', () => {
+    expect(createLinkFormInitialValues({ domain: 'go.example.com' }).domain).toBe('go.example.com')
+    expect(normalizeLinkFormSubmitPayload(formValues({ domain: '' }), false).domain).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ domain: '' }), true).domain).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ domain: 'go.example.com' }), false).domain).toBe('go.example.com')
   })
 })

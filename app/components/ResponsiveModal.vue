@@ -62,7 +62,7 @@ function updateOpen(value: boolean) {
           {{ description || title }}
         </DialogDescription>
       </DialogHeader>
-      <div class="overflow-y-auto overscroll-contain">
+      <div class="-m-1 overflow-y-auto overscroll-contain p-1">
         <slot />
       </div>
       <DialogFooter v-if="slots.footer">
@@ -98,7 +98,7 @@ function updateOpen(value: boolean) {
       <div
         class="
           flex min-h-0 flex-1 flex-col items-center overflow-y-auto
-          overscroll-contain px-4
+          overscroll-contain px-4 py-1
         "
       >
         <slot />

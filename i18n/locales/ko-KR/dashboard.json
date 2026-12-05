@@ -21,6 +21,8 @@
     "filter_placeholder": "링크 필터링...",
     "selected_count": "{count}개 선택됨",
     "clear_selection": "지우기",
+    "domain_filter_label": "도메인으로 필터링",
+    "all_domains": "모든 도메인",
     "realtime": {
       "stats_error": "실시간 통계를 불러오지 못했습니다.",
       "events_error": "실시간 이벤트를 불러오지 못했습니다.",
@@ -64,6 +66,7 @@
       "city": "도시",
       "referer": "참조자",
       "slug": "슬러그",
+      "domain": "도메인",
       "language": "언어",
       "timezone": "시간대",
       "device": "기기",

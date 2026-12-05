@@ -16,6 +16,9 @@ describe('/api/verify', () => {
       userID: 'root',
       userEmail: 'root@localhost',
       accessEnabled: false,
+      isAdmin: true,
+      disableOg: false,
+      redirectWithQuery: false,
     })
   })
 

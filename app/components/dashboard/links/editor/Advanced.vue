@@ -226,6 +226,16 @@ async function aiOg() {
       </AccordionTrigger>
       <AccordionContent class="px-1">
         <FieldGroup>
+          <props.form.Field v-slot="{ field }" name="disableOg">
+            <DashboardLinksEditorFieldSwitch
+              :id="`${idPrefix}-${field.name}`"
+              :model-value="!field.state.value"
+              :label="$t('links.form.disable_og_label')"
+              :description="$t('links.form.disable_og_description')"
+              @update:model-value="field.handleChange(!$event)"
+            />
+          </props.form.Field>
+
           <props.form.Field v-slot="{ field }" name="title">
             <Field>
               <div class="flex items-center justify-between">
@@ -277,6 +287,24 @@ async function aiOg() {
                 :model-value="field.state.value"
                 :slug="currentSlug"
                 :input-id="`${idPrefix}-${field.name}`"
+                @update:model-value="field.handleChange($event || '')"
+              />
+            </Field>
+          </props.form.Field>
+
+          <props.form.Field v-slot="{ field }" name="favicon">
+            <Field>
+              <FieldLabel :for="`${idPrefix}-${field.name}`">
+                {{ $t('links.form.favicon') }}
+              </FieldLabel>
+              <FieldDescription>
+                {{ $t('links.form.favicon_description') }}
+              </FieldDescription>
+              <DashboardLinksEditorImageUploader
+                :model-value="field.state.value"
+                :slug="currentSlug"
+                :input-id="`${idPrefix}-${field.name}`"
+                kind="favicon"
                 @update:model-value="field.handleChange($event || '')"
               />
             </Field>

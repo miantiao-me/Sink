@@ -13,14 +13,29 @@ const CLOAKING_IFRAME_SANDBOX = [
   'allow-modals',
 ].join(' ')
 
-function buildMetaTags(link: Link, baseUrl: string) {
+function resolveAssetUrl(asset: string | undefined, baseUrl: string) {
+  return asset?.startsWith('/') ? `${baseUrl}${asset}` : asset
+}
+
+function buildFaviconTag(favicon?: string) {
+  return favicon ? `\n    <link rel="icon" href="${escape(favicon)}">` : ''
+}
+
+function buildMetaTags(link: Link, baseUrl: string, options: { disableOg?: boolean } = {}) {
   const { host: hostname } = parseURL(link.url)
   const title = link.title || hostname || 'Link'
-  const hasImage = !!link.image
-  const imageUrl = hasImage && link.image!.startsWith('/')
-    ? `${baseUrl}${link.image}`
-    : link.image
-  const twitterCard = hasImage ? 'summary_large_image' : 'summary'
+  const faviconUrl = resolveAssetUrl(link.favicon, baseUrl)
+
+  if (options.disableOg) {
+    const tags = [
+      '<meta name="robots" content="noindex, nofollow">',
+      link.description ? `<meta name="description" content="${escape(link.description)}">` : '',
+    ].filter(Boolean).join('\n    ') + buildFaviconTag(faviconUrl)
+    return { title, tags }
+  }
+
+  const imageUrl = resolveAssetUrl(link.image, baseUrl)
+  const twitterCard = imageUrl ? 'summary_large_image' : 'summary'
 
   const tags = [
     link.description ? `<meta name="description" content="${escape(link.description)}">` : '',
@@ -28,18 +43,18 @@ function buildMetaTags(link: Link, baseUrl: string) {
     `<meta property="og:url" content="${escape(baseUrl)}/${escape(link.slug)}">`,
     `<meta property="og:title" content="${escape(title)}">`,
     link.description ? `<meta property="og:description" content="${escape(link.description)}">` : '',
-    hasImage ? `<meta property="og:image" content="${escape(imageUrl!)}">` : '',
+    imageUrl ? `<meta property="og:image" content="${escape(imageUrl)}">` : '',
     `<meta name="twitter:card" content="${twitterCard}">`,
     `<meta name="twitter:title" content="${escape(title)}">`,
     link.description ? `<meta name="twitter:description" content="${escape(link.description)}">` : '',
-    hasImage ? `<meta name="twitter:image" content="${escape(imageUrl!)}">` : '',
-  ].filter(Boolean).join('\n    ')
+    imageUrl ? `<meta name="twitter:image" content="${escape(imageUrl)}">` : '',
+  ].filter(Boolean).join('\n    ') + buildFaviconTag(faviconUrl)
 
   return { title, tags }
 }
 
-export function generateCloakingHtml(link: Link, targetUrl: string, baseUrl: string): string {
-  const { title, tags } = buildMetaTags(link, baseUrl)
+export function generateCloakingHtml(link: Link, targetUrl: string, baseUrl: string, options: { disableOg?: boolean } = {}): string {
+  const { title, tags } = buildMetaTags(link, baseUrl, options)
 
   return `<!DOCTYPE html>
 <html>
@@ -59,10 +74,11 @@ export function generateCloakingHtml(link: Link, targetUrl: string, baseUrl: str
 interface PasswordHtmlOptions {
   hasError?: boolean
   locale?: RedirectLocale
+  favicon?: string
 }
 
 export function generatePasswordHtml(slug: string, options: PasswordHtmlOptions = {}): string {
-  const { hasError = false, locale = 'en-US' } = options
+  const { hasError = false, locale = 'en-US', favicon } = options
   const t = REDIRECT_TRANSLATIONS[locale]
   return `<!DOCTYPE html>
 <html lang="${escape(locale)}">
@@ -70,7 +86,7 @@ export function generatePasswordHtml(slug: string, options: PasswordHtmlOptions 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>${escape(t.passwordTitle)}</title>
+    <title>${escape(t.passwordTitle)}</title>${buildFaviconTag(favicon)}
     <style>
       *{margin:0;padding:0;box-sizing:border-box}
       body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#fafafa}
@@ -101,10 +117,11 @@ export function generatePasswordHtml(slug: string, options: PasswordHtmlOptions 
 interface UnsafeWarningHtmlOptions {
   password?: string
   locale?: RedirectLocale
+  favicon?: string
 }
 
 export function generateUnsafeWarningHtml(slug: string, targetUrl: string, options: UnsafeWarningHtmlOptions = {}): string {
-  const { password, locale = 'en-US' } = options
+  const { password, locale = 'en-US', favicon } = options
   const t = REDIRECT_TRANSLATIONS[locale]
   return `<!DOCTYPE html>
 <html lang="${escape(locale)}">
@@ -112,7 +129,7 @@ export function generateUnsafeWarningHtml(slug: string, targetUrl: string, optio
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>${escape(t.unsafeTitle)}</title>
+    <title>${escape(t.unsafeTitle)}</title>${buildFaviconTag(favicon)}
     <style>
       *{margin:0;padding:0;box-sizing:border-box}
       body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#09090b;color:#fafafa}
@@ -147,6 +164,17 @@ export function generateUnsafeWarningHtml(slug: string, targetUrl: string, optio
         </div>
     </div>
 </body>
+</html>`
+}
+
+export function generateNoOgHtml(): string {
+  return `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+</head>
+<body></body>
 </html>`
 }
 

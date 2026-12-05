@@ -151,7 +151,7 @@ const linkTools: McpToolDefinition[] = [
     inputSchema: DeleteLinkSchema,
     annotations: { destructiveHint: true, idempotentHint: true },
     async handler(event, args) {
-      await removeLink(event, args.slug)
+      await removeLink(event, args.slug, { deleteAssets: args.deleteAssets })
       return { slug: args.slug, deleted: true }
     },
   }),
@@ -164,7 +164,7 @@ const analyticsTools: McpToolDefinition[] = [
     inputSchema: FilterQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
-      return useWAE(event, buildCountersQuery(args, event))
+      return useWAE(event, await buildCountersQuery(args, event))
     },
   }),
   defineTool({
@@ -173,7 +173,7 @@ const analyticsTools: McpToolDefinition[] = [
     inputSchema: ViewsQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
-      return useWAE(event, buildViewsQuery(args, event))
+      return useWAE(event, await buildViewsQuery(args, event))
     },
   }),
   defineTool({
@@ -182,7 +182,7 @@ const analyticsTools: McpToolDefinition[] = [
     inputSchema: MetricsQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
-      return useWAE(event, buildMetricsQuery(args, event))
+      return useWAE(event, await buildMetricsQuery(args, event))
     },
   }),
   defineTool({
@@ -191,7 +191,7 @@ const analyticsTools: McpToolDefinition[] = [
     inputSchema: HeatmapQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
-      return useWAE(event, buildHeatmapQuery(args, event))
+      return useWAE(event, await buildHeatmapQuery(args, event))
     },
   }),
 ]

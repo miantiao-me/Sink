@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 import type { Link } from '#shared/schemas/link'
-import type { LinkSearchItem } from '#shared/types/link'
+import type { LinkOwner, LinkSearchItem } from '#shared/types/link'
 import type { ExpectedLinkVersion, LinkFilterOptions, ListLinksOptions, ListLinksResult, SearchLinksOptions } from '../services/link-store/d1'
 import { getRequestHost, getRequestProtocol } from 'h3'
 import {
@@ -11,12 +11,15 @@ import {
   d1GetActiveLink,
   d1GetActiveLinkVersions,
   d1GetAnyLink,
+  d1GetLinkOwner,
   d1GetLinkWithMetadata,
   d1HasActiveLinkVersion,
   d1IterateAllLinks,
   d1ListLinks,
+  d1ListOwners,
   d1ListTags,
   d1SearchLinks,
+  d1SetLinkOwner,
   d1UpdateLink,
 } from '../services/link-store/d1'
 import { deleteLinkCache, isActiveLinkExpiration, putLinkCache, readLegacyKvLink } from '../services/link-store/kv'
@@ -27,8 +30,8 @@ export function normalizeSlug(event: H3Event, slug: string): string {
   return caseSensitive ? slug : slug.toLowerCase()
 }
 
-export function buildShortLink(event: H3Event, slug: string): string {
-  return `${getRequestProtocol(event)}://${getRequestHost(event)}/${slug}`
+export function buildShortLink(event: H3Event, slug: string, domain?: string): string {
+  return `${getRequestProtocol(event)}://${domain || getRequestHost(event)}/${slug}`
 }
 
 async function writeThroughCache(event: H3Event, link: Link, effectiveExpiresAt?: number | null): Promise<void> {
@@ -47,7 +50,7 @@ export async function getLink(event: H3Event, slug: string, cacheTtl?: number): 
   if (cached.link)
     return cached.link
 
-  if (!await readCompletedLinkMigrationMarker(event.context.cloudflare.env))
+  if (!await readCompletedLinkMigrationMarker(requireCloudflareEnv(event)))
     return null
 
   const stored = await d1GetActiveLink(event, slug)
@@ -57,12 +60,17 @@ export async function getLink(event: H3Event, slug: string, cacheTtl?: number): 
   return stored.link
 }
 
-export async function getAuthoritativeLink(event: H3Event, slug: string): Promise<Link | null> {
-  return (await d1GetActiveLink(event, slug))?.link ?? null
+export async function getAuthoritativeLink(event: H3Event, slug: string): Promise<{ link: Link, ownerEmail: string | null } | null> {
+  const result = await d1GetActiveLink(event, slug)
+  return result ? { link: result.link, ownerEmail: result.ownerEmail } : null
 }
 
 export async function getAnyAuthoritativeLink(event: H3Event, slug: string): Promise<Link | null> {
   return await d1GetAnyLink(event, slug)
+}
+
+export async function getLinkOwner(event: H3Event, slug: string): Promise<{ exists: boolean, ownerEmail: string | null }> {
+  return await d1GetLinkOwner(event, slug)
 }
 
 export async function getLinkWithMetadata(event: H3Event, slug: string): Promise<{ link: Link | null, metadata: Record<string, unknown> | null }> {
@@ -140,9 +148,15 @@ export async function updateLink(event: H3Event, link: Link, expected?: Expected
   return true
 }
 
-export async function deleteLink(event: H3Event, slug: string): Promise<void> {
-  await d1DeleteLink(event, slug)
+export async function setLinkOwner(event: H3Event, slug: string, ownerEmail: string | null): Promise<boolean> {
+  return await d1SetLinkOwner(event, slug, ownerEmail)
+}
+
+export async function deleteLink(event: H3Event, slug: string): Promise<boolean> {
+  if (!await d1DeleteLink(event, slug))
+    return false
   await deleteLinkCache(event, slug)
+  return true
 }
 
 export async function listLinks(event: H3Event, options: ListLinksOptions): Promise<ListLinksResult> {
@@ -163,4 +177,8 @@ export async function countLinks(event: H3Event, options: LinkFilterOptions): Pr
 
 export async function listTags(event: H3Event): Promise<{ name: string, count: number }[]> {
   return await d1ListTags(event)
+}
+
+export async function listOwners(event: H3Event): Promise<LinkOwner[]> {
+  return await d1ListOwners(event)
 }

@@ -3,6 +3,7 @@ import type { LinkUpdateType } from '@/types'
 import type { DashboardLink, DashboardLinkListResponse } from '@/types/dashboard-links'
 import { AlertCircle, Inbox, LoaderCircle } from '@lucide/vue'
 import { useInfiniteScroll } from '@vueuse/core'
+import { UNASSIGNED_OWNER } from '#shared/types/link'
 
 const linksStore = useDashboardLinksStore()
 
@@ -41,6 +42,8 @@ async function getLinks() {
         sort: linksStore.sortBy,
         status: linksStore.status,
         tag: linksStore.tag,
+        domain: linksStore.domain,
+        owner: linksStore.owner,
       },
     })
 
@@ -93,23 +96,33 @@ useInfiniteScroll(
 )
 
 watch(
-  [() => linksStore.sortBy, () => linksStore.status, () => linksStore.tag],
+  [() => linksStore.sortBy, () => linksStore.status, () => linksStore.tag, () => linksStore.domain, () => linksStore.owner],
   resetAndLoad,
 )
 
 function matchesCurrentFilters(link: DashboardLink) {
   const isExpired = Boolean(link.expiration && link.expiration <= Math.floor(Date.now() / 1000))
+  const matchesOwner = !linksStore.owner
+    || (linksStore.owner === UNASSIGNED_OWNER ? !link.ownerEmail : link.ownerEmail === linksStore.owner)
   return (linksStore.status === 'expired') === isExpired
     && (!linksStore.tag || link.tags?.includes(linksStore.tag))
+    && (!linksStore.domain || link.domain === linksStore.domain)
+    && matchesOwner
 }
 
 function updateLinkList(link: DashboardLink, type: LinkUpdateType) {
   if (type === 'edit') {
     const index = links.value.findIndex(l => l.slug === link.slug)
-    if (index >= 0 && matchesCurrentFilters(link))
-      links.value[index] = link
-    else if (index >= 0)
-      links.value.splice(index, 1)
+    if (index >= 0) {
+      const existing = links.value[index]!
+      const nextLink: DashboardLink = link.ownerEmail === undefined && existing.ownerEmail !== undefined
+        ? { ...link, ownerEmail: existing.ownerEmail }
+        : link
+      if (matchesCurrentFilters(nextLink))
+        links.value[index] = nextLink
+      else
+        links.value.splice(index, 1)
+    }
   }
   else if (type === 'delete') {
     const index = links.value.findIndex(l => l.slug === link.slug)

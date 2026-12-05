@@ -104,6 +104,27 @@ describe('/api/link/create', { concurrent: false }, () => {
     expect(data.link.tags).toEqual([])
   })
 
+  it('generates a slug when an empty one is sent', async () => {
+    const response = await postJson('/api/link/create', { url: 'https://example.com/blank-slug', slug: '' })
+    expect(response.status).toBe(201)
+
+    const data = await response.json() as { link: { slug: string }, shortLink: string }
+    trackSlug(data.link.slug)
+    expect(data.link.slug).not.toBe('')
+    expect(data.shortLink).toContain(data.link.slug)
+  })
+
+  it('rejects non-http(s) and protocol-relative favicons', async () => {
+    for (const favicon of ['javascript:alert(1)', 'data:image/png;base64,AA==', '//evil.example/icon.png']) {
+      const response = await postJson('/api/link/create', {
+        url: 'https://example.com/favicon-check',
+        slug: `bad-favicon-${crypto.randomUUID()}`,
+        favicon,
+      })
+      expect(response.status, favicon).toBe(400)
+    }
+  })
+
   it('creates new link with valid data', async () => {
     const payload = createLinkPayload()
     const response = await postJson('/api/link/create', payload)
@@ -586,5 +607,77 @@ describe('link proxy field persistence', { concurrent: false }, () => {
     expect(clearResponse.status).toBe(201)
     const clearData = await clearResponse.json() as { link: { proxy?: boolean } }
     expect(clearData.link.proxy).toBe(false)
+  })
+})
+
+describe('multi-domain link persistence and filtering', { concurrent: false }, () => {
+  it('normalizes domain on create/edit, uses it in shortLink, and supports list/count/search filtering', async () => {
+    const domainA = `a-${crypto.randomUUID().slice(0, 8)}.example.com`
+    const domainB = `b-${crypto.randomUUID().slice(0, 8)}.example.com`
+    const slugA = trackSlug(`domain-a-${crypto.randomUUID().slice(0, 8)}`)
+    const slugB = trackSlug(`domain-b-${crypto.randomUUID().slice(0, 8)}`)
+    const slugAny = trackSlug(`domain-any-${crypto.randomUUID().slice(0, 8)}`)
+    const keyword = `multidomain-${crypto.randomUUID().slice(0, 8)}`
+
+    const invalid = await postJson('/api/link/create', {
+      url: 'https://example.com/invalid-domain',
+      slug: trackSlug(`domain-bad-${crypto.randomUUID().slice(0, 8)}`),
+      domain: 'bad.example.com/with-path',
+    })
+    expect(invalid.status).toBe(400)
+
+    const createA = await postJson('/api/link/create', {
+      url: 'https://example.com/a',
+      slug: slugA,
+      domain: `https://${domainA.toUpperCase()}/`,
+      comment: keyword,
+    })
+    expect(createA.status).toBe(201)
+    const dataA = await createA.json() as { link: { domain?: string }, shortLink: string }
+    expect(dataA.link.domain).toBe(domainA)
+    expect(dataA.shortLink).toBe(`http://${domainA}/${slugA}`)
+
+    expect((await postJson('/api/link/create', {
+      url: 'https://example.com/b',
+      slug: slugB,
+      domain: domainB,
+      comment: keyword,
+    })).status).toBe(201)
+
+    expect((await postJson('/api/link/create', {
+      url: 'https://example.com/any',
+      slug: slugAny,
+      comment: keyword,
+    })).status).toBe(201)
+
+    const listA = await fetchWithAuth(`/api/link/list?domain=${encodeURIComponent(domainA.toUpperCase())}`)
+    expect(listA.status).toBe(200)
+    const listData = await listA.json() as { links: { slug: string, domain?: string }[] }
+    expect(listData.links.map(l => l.slug)).toEqual([slugA])
+
+    const countA = await fetchWithAuth(`/api/link/count?domain=${encodeURIComponent(domainA)}`)
+    expect(countA.status).toBe(200)
+    expect(await countA.json()).toEqual({ count: 1 })
+
+    const searchA = await fetchWithAuth(`/api/link/search?q=${encodeURIComponent(keyword)}&domain=${encodeURIComponent(domainA)}`)
+    expect(searchA.status).toBe(200)
+    const searchData = await searchA.json() as { slug: string, domain?: string }[]
+    expect(searchData.map(item => ({ slug: item.slug, domain: item.domain }))).toEqual([
+      { slug: slugA, domain: domainA },
+    ])
+
+    // Editing without domain clears domain back to all-domains.
+    const clearEdit = await putJson('/api/link/edit', {
+      url: 'https://example.com/a',
+      slug: slugA,
+      comment: keyword,
+    })
+    expect(clearEdit.status).toBe(201)
+    const clearedData = await clearEdit.json() as { link: { domain?: string }, shortLink: string }
+    expect(clearedData.link.domain).toBeUndefined()
+    expect(clearedData.shortLink).toBe(`http://localhost/${slugA}`)
+
+    const countAfterClear = await fetchWithAuth(`/api/link/count?domain=${encodeURIComponent(domainA)}`)
+    expect(await countAfterClear.json()).toEqual({ count: 0 })
   })
 })
