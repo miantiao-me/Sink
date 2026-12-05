@@ -106,6 +106,7 @@
       "password_label": "密码保护",
       "password_description": "访问此短链接时需要输入密码。",
       "password_placeholder": "留空则不启用",
+      "clear_password": "清除密码",
       "og_settings": "OpenGraph 设置",
       "disable_og_label": "社交预览（OpenGraph）",
       "disable_og_description": "控制社交应用是否可抓取链接预览卡片与图片。优先级高于全局设置。",

@@ -106,6 +106,7 @@
       "password_label": "Proteção por palavra-passe",
       "password_description": "Exigir uma palavra-passe para aceder a este link curto.",
       "password_placeholder": "Deixa vazio para desativar",
+      "clear_password": "Limpar palavra-passe",
       "og_settings": "Definições OpenGraph",
       "disable_og_label": "Pré-visualização Social (OpenGraph)",
       "disable_og_description": "Controla se as aplicações sociais podem obter cartões e imagens de pré-visualização. Substitui a definição global.",

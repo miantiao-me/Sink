@@ -106,6 +106,7 @@
       "password_label": "Proteção por senha",
       "password_description": "Exigir uma senha para acessar este link curto.",
       "password_placeholder": "Deixe vazio para desativar",
+      "clear_password": "Limpar senha",
       "og_settings": "Configurações OpenGraph",
       "disable_og_label": "Prévia Social (OpenGraph)",
       "disable_og_description": "Controla se aplicativos sociais podem buscar cartões e imagens de prévia do link. Substitui a configuração global.",

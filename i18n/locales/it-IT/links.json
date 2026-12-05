@@ -106,6 +106,7 @@
       "password_label": "Protezione con Password",
       "password_description": "Richiedi una password per accedere a questo link breve.",
       "password_placeholder": "Lascia vuoto per disabilitare",
+      "clear_password": "Rimuovi password",
       "og_settings": "Impostazioni OpenGraph",
       "disable_og_label": "Anteprima social (OpenGraph)",
       "disable_og_description": "Controlla se le app social possono recuperare schede e immagini di anteprima. Sovrascrive l’impostazione globale.",

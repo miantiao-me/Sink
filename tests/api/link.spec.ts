@@ -190,6 +190,27 @@ describe('/api/link/create', { concurrent: false }, () => {
     await expectStoredHashedPassword(payload.slug, password)
   })
 
+  it('hides plaintext tail for short passwords (< 6 chars)', async () => {
+    const password = '989'
+    const payload = {
+      url: 'https://example.com/short-password',
+      slug: trackSlug(`create-short-password-${crypto.randomUUID()}`),
+      password,
+    }
+
+    const response = await postJson('/api/link/create', payload)
+    expect(response.status).toBe(201)
+
+    const data = await response.json() as { link: { password?: string } }
+    expectMaskedPassword(data.link.password, password)
+    await expectStoredHashedPassword(payload.slug, password)
+
+    const queryResponse = await fetchWithAuth(`/api/link/query?slug=${payload.slug}`)
+    expect(queryResponse.status).toBe(200)
+    const queried = await queryResponse.json() as { password?: string }
+    expectMaskedPassword(queried.password, password)
+  })
+
   it('returns 400 when url is missing', async () => {
     const response = await postJson('/api/link/create', { slug: 'test-slug' })
     expect(response.status).toBe(400)

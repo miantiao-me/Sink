@@ -7,7 +7,7 @@ import type { DashboardLinkFormData } from '@/types/dashboard-links'
 import { today } from '@internationalized/date'
 import { CalendarIcon, Plus, Sparkles, Trash2 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import { isMaskedLinkPassword, LINK_PASSWORD_MASK_PREFIX } from '#shared/utils/link-password'
+import { formatMaskedLinkPasswordPlaceholder, isMaskedLinkPassword } from '#shared/utils/link-password'
 import { cn } from '@/lib/utils'
 
 const props = defineProps<{
@@ -49,12 +49,6 @@ function updateGeoRoute(routes: GeoRoute[], index: number | string, value: Parti
 function removeGeoRoute(routes: GeoRoute[], index: number | string) {
   const targetIndex = Number(index)
   return routes.filter((_, routeIndex) => routeIndex !== targetIndex)
-}
-
-function formatPasswordDisplay(password: string) {
-  return isMaskedLinkPassword(password)
-    ? password.replace(LINK_PASSWORD_MASK_PREFIX, '')
-    : password
 }
 
 const aiOgPending = ref(false)
@@ -201,19 +195,32 @@ async function aiOg() {
               <FieldLabel :for="`${idPrefix}-${field.name}`">
                 {{ $t('links.form.password_label') }}
               </FieldLabel>
-              <FieldDescription>
+              <FieldDescription :id="`${idPrefix}-${field.name}-description`">
                 {{ $t('links.form.password_description') }}
               </FieldDescription>
               <Input
                 :id="`${idPrefix}-${field.name}`"
                 :name="field.name"
-                :model-value="formatPasswordDisplay(field.state.value)"
-                :placeholder="$t('links.form.password_placeholder')"
-                :type="isMaskedLinkPassword(field.state.value) ? 'text' : 'password'"
-                autocomplete="off"
+                :model-value="isMaskedLinkPassword(field.state.value) ? '' : field.state.value"
+                :placeholder="isMaskedLinkPassword(field.state.value) ? formatMaskedLinkPasswordPlaceholder(field.state.value) : $t('links.form.password_placeholder')"
+                :aria-describedby="`${idPrefix}-${field.name}-description`"
+                type="password"
+                autocomplete="new-password"
+                data-1p-ignore
+                data-lpignore="true"
+                data-bwignore="true"
                 @blur="field.handleBlur"
                 @input="field.handleChange(($event.target as HTMLInputElement).value)"
               />
+              <Button
+                v-if="isMaskedLinkPassword(field.state.value)"
+                type="button"
+                variant="ghost"
+                size="sm"
+                @click="field.handleChange('')"
+              >
+                {{ $t('links.form.clear_password') }}
+              </Button>
             </Field>
           </props.form.Field>
         </FieldGroup>

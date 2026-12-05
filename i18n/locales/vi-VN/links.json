@@ -106,6 +106,7 @@
       "password_label": "Bảo vệ bằng mật khẩu",
       "password_description": "Yêu cầu mật khẩu để truy cập liên kết rút gọn này.",
       "password_placeholder": "Để trống để tắt",
+      "clear_password": "Xóa mật khẩu",
       "og_settings": "Cài đặt OpenGraph",
       "disable_og_label": "Xem trước mạng xã hội (OpenGraph)",
       "disable_og_description": "Kiểm soát việc ứng dụng mạng xã hội có thể lấy thẻ và hình ảnh xem trước hay không. Ghi đè cài đặt toàn cục.",

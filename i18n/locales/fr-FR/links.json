@@ -106,6 +106,7 @@
       "password_label": "Protection par mot de passe",
       "password_description": "Exiger un mot de passe pour accéder à ce lien court.",
       "password_placeholder": "Laisser vide pour désactiver",
+      "clear_password": "Effacer le mot de passe",
       "og_settings": "Paramètres OpenGraph",
       "disable_og_label": "Aperçu social (OpenGraph)",
       "disable_og_description": "Contrôle si les applications sociales peuvent récupérer les cartes et images d’aperçu. Remplace le paramètre global.",

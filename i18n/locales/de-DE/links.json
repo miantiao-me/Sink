@@ -106,6 +106,7 @@
       "password_label": "Passwortschutz",
       "password_description": "Passwort zum Zugriff auf diesen Kurzlink erforderlich.",
       "password_placeholder": "Leer lassen zum Deaktivieren",
+      "clear_password": "Passwort entfernen",
       "og_settings": "OpenGraph-Einstellungen",
       "disable_og_label": "Social-Vorschau (OpenGraph)",
       "disable_og_description": "Legt fest, ob Social-Apps Link-Vorschaukarten und Bilder abrufen dürfen. Überschreibt die globale Einstellung.",
