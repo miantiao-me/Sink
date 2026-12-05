@@ -29,7 +29,11 @@ In the Cloudflare dashboard, create a Worker with **Git integration** and connec
 - **Build command:** `pnpm build`
 - **Deploy command:** `pnpm deploy:worker`
 
-Add these **build variables** (do **not** put production IDs into tracked `wrangler.jsonc` — set `DEPLOY_*` instead):
+Add these **build variables** under **Settings → Build → Variables and secrets** (do **not** put production IDs into tracked `wrangler.jsonc` — set `DEPLOY_*` instead):
+
+::: warning Build variables vs. runtime variables
+Set all `DEPLOY_*` variables in **Settings → Build → Variables and secrets** (read by `pnpm deploy:worker`). Putting them in Worker runtime **Settings → Variables and Secrets** causes deployment to fail because the build environment cannot read runtime variables.
+:::
 
 | Variable                         | Value                                                                                      |
 | -------------------------------- | ------------------------------------------------------------------------------------------ |

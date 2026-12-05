@@ -29,7 +29,11 @@ description: 通过 Git 集成将 Sink 部署到 Cloudflare Workers。
 - **构建命令：** `pnpm build`
 - **部署命令：** `pnpm deploy:worker`
 
-添加这些**构建变量**（**不要**把生产环境 ID 写进仓库里的 `wrangler.jsonc` — 请用 `DEPLOY_*`）：
+在 **Settings → Build → Variables and secrets** 中添加这些**构建变量**（**不要**把生产环境 ID 写进仓库里的 `wrangler.jsonc` — 请用 `DEPLOY_*`）：
+
+::: warning 区分构建变量与运行时变量
+所有 `DEPLOY_*` 变量都必须添加到 **Settings → Build → Variables and secrets**（供 `pnpm deploy:worker` 在构建/部署阶段读取）。如果误填在 Worker 运行时的 **Settings → Variables and Secrets** 中，部署阶段读取不到这些变量会导致部署失败。
+:::
 
 | 变量                             | 填什么                                                                            |
 | -------------------------------- | --------------------------------------------------------------------------------- |
