@@ -139,7 +139,10 @@ export async function replaceLink(event: H3Event, link: EditLink): Promise<LinkR
   return buildLinkResponse(event, newLink)
 }
 
-export async function removeLink(event: H3Event, slug: string): Promise<void> {
+export async function removeLink(event: H3Event, slug: string, options?: { deleteAssets?: boolean }): Promise<void> {
   assertLinkWritesAllowed(event, 'delete')
-  await deleteLink(event, normalizeSlug(event, slug))
+  const normalizedSlug = normalizeSlug(event, slug)
+  await deleteLink(event, normalizedSlug)
+  if (options?.deleteAssets)
+    await deleteLinkAssets(event.context.cloudflare?.env, [normalizedSlug, slug])
 }

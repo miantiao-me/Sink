@@ -147,6 +147,7 @@
       "delete": {
         "title": "Xóa {slug}?",
         "description": "Liên kết sẽ bị xóa vĩnh viễn và không thể hoàn tác.",
+        "delete_assets": "Đồng thời xóa ảnh R2 đã tải lên cho liên kết này",
         "action": "Xóa liên kết"
       }
     },

@@ -147,6 +147,7 @@
       "delete": {
         "title": "刪除 {slug}？",
         "description": "此操作將永久刪除連結，且無法復原。",
+        "delete_assets": "同時刪除此連結在 R2 中上傳的圖片",
         "action": "刪除連結"
       }
     },

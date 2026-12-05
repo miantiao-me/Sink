@@ -147,6 +147,7 @@
       "delete": {
         "title": "{slug} löschen?",
         "description": "Der Link wird dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.",
+        "delete_assets": "Auch hochgeladene R2-Bilder für diesen Link löschen",
         "action": "Link löschen"
       }
     },

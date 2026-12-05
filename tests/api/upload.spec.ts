@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { describe, expect, it } from 'vitest'
-import { fetch, fetchWithAuth, TEST_PNG_BYTES } from '../utils'
+import { fetch, fetchWithAuth, postJson, setLinkStoreD1Mode, TEST_PNG_BYTES } from '../utils'
 
 describe('/api/upload/image', () => {
   it('uploads and serves a PNG with immutable cache metadata', async () => {
@@ -144,5 +144,36 @@ describe('/api/upload/image', () => {
       body: formData,
     })
     expect(response.status).toBe(400)
+  })
+
+  it('retains uploaded R2 assets by default on link delete and deletes them when requested', async () => {
+    await setLinkStoreD1Mode()
+    const slugA = `asset-keep-${crypto.randomUUID()}`
+    const slugB = `asset-del-${crypto.randomUUID()}`
+    const keyKeep = `images/${slugA}/keep.png`
+    const keyDelOld = `images/${slugB}/old.png`
+    const keyDelCurrent = `images/${slugB}/current.png`
+
+    try {
+      await env.R2.put(keyKeep, TEST_PNG_BYTES)
+      await env.R2.put(keyDelOld, TEST_PNG_BYTES)
+      await env.R2.put(keyDelCurrent, TEST_PNG_BYTES)
+
+      expect((await postJson('/api/link/create', { url: 'https://example.com/a', slug: slugA, image: `/_assets/${keyKeep}` })).status).toBe(201)
+      expect((await postJson('/api/link/create', { url: 'https://example.com/b', slug: slugB, image: `/_assets/${keyDelCurrent}` })).status).toBe(201)
+
+      // Default delete leaves R2 assets untouched.
+      expect((await postJson('/api/link/delete', { slug: slugA })).status).toBe(200)
+      expect(await env.R2.get(keyKeep)).not.toBeNull()
+
+      // Opt-in deleteAssets removes every object under images/<slug>/ without affecting other slugs.
+      expect((await postJson('/api/link/delete', { slug: slugB, deleteAssets: true })).status).toBe(200)
+      expect(await env.R2.get(keyDelOld)).toBeNull()
+      expect(await env.R2.get(keyDelCurrent)).toBeNull()
+      expect(await env.R2.get(keyKeep)).not.toBeNull()
+    }
+    finally {
+      await env.R2.delete([keyKeep, keyDelOld, keyDelCurrent])
+    }
   })
 })

@@ -47,7 +47,9 @@ Visitors must confirm unsafe links without a password via `POST` with `confirm=t
 
 ## Social previews (OpenGraph), bots, and cloaking
 
-Custom title, description, and image control how the link looks when shared on social apps. With R2 configured you can upload images (JPEG/PNG/WebP/GIF, max 5 MB).
+Custom title, description, image, and favicon control how the link looks when shared on social apps or rendered by Sink (cloaked links, password prompts, and unsafe warning pages). With R2 configured you can upload preview images (JPEG/PNG/WebP/GIF, max 5 MB) and favicons (PNG/JPEG/WebP/ICO, max 1 MB).
+
+Uploaded R2 images are stored under `images/<slug>/` and are **retained by default** when a link is edited, deleted, or abandoned in the form, so backups and external references are not broken unexpectedly. When deleting a link, you can opt in to delete all uploaded R2 images under that slug (`deleteAssets: true` in the API or the checkbox in the delete dialog).
 
 When a social bot visits a link that has preview fields, Sink returns a preview page instead of redirecting.
 

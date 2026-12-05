@@ -147,6 +147,7 @@
       "delete": {
         "title": "{slug} 링크를 삭제할까요?",
         "description": "링크가 영구 삭제되며 되돌릴 수 없습니다.",
+        "delete_assets": "이 링크에 업로드된 R2 이미지도 함께 삭제",
         "action": "링크 삭제"
       }
     },

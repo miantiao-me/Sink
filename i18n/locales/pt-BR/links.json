@@ -147,6 +147,7 @@
       "delete": {
         "title": "Excluir {slug}?",
         "description": "O link será excluído permanentemente. Esta ação não pode ser desfeita.",
+        "delete_assets": "Também excluir imagens R2 enviadas para este link",
         "action": "Excluir link"
       }
     },

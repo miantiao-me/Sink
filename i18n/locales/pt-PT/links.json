@@ -147,6 +147,7 @@
       "delete": {
         "title": "Eliminar {slug}?",
         "description": "O link será eliminado permanentemente. Esta ação não pode ser anulada.",
+        "delete_assets": "Eliminar também as imagens R2 carregadas para este link",
         "action": "Eliminar link"
       }
     },

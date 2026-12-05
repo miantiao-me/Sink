@@ -147,6 +147,7 @@
       "delete": {
         "title": "Hapus {slug}?",
         "description": "Tautan akan dihapus permanen dan tidak dapat dipulihkan.",
+        "delete_assets": "Hapus juga gambar R2 yang diunggah untuk tautan ini",
         "action": "Hapus tautan"
       }
     },

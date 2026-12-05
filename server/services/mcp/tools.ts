@@ -151,7 +151,7 @@ const linkTools: McpToolDefinition[] = [
     inputSchema: DeleteLinkSchema,
     annotations: { destructiveHint: true, idempotentHint: true },
     async handler(event, args) {
-      await removeLink(event, args.slug)
+      await removeLink(event, args.slug, { deleteAssets: args.deleteAssets })
       return { slug: args.slug, deleted: true }
     },
   }),

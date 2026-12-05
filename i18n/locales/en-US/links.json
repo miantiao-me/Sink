@@ -147,6 +147,7 @@
       "delete": {
         "title": "Delete {slug}?",
         "description": "This permanently deletes the link and cannot be undone.",
+        "delete_assets": "Also delete uploaded R2 images for this link",
         "action": "Delete link"
       }
     },

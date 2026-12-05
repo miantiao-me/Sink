@@ -147,6 +147,7 @@
       "delete": {
         "title": "Supprimer {slug} ?",
         "description": "Ce lien sera supprimé définitivement. Cette action est irréversible.",
+        "delete_assets": "Supprimer aussi les images R2 téléversées pour ce lien",
         "action": "Supprimer le lien"
       }
     },

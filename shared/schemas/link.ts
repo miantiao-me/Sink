@@ -176,6 +176,7 @@ export const LinkSlugQuerySchema = z.object({
 
 export const DeleteLinkSchema = z.object({
   slug: SlugSchema.min(1),
+  deleteAssets: z.boolean().optional().default(false).describe('Also delete uploaded R2 images under this slug.'),
 })
 
 export function parseLegacyKvLink(value: unknown, slug: string) {
