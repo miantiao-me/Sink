@@ -24,14 +24,14 @@ const { locale } = useI18n()
     >
       <div
         class="
-          h-12 px-4 text-left align-middle font-medium text-muted-foreground
+          h-12 px-4 text-start align-middle font-medium text-muted-foreground
         "
       >
         {{ $t('dashboard.name') }}
       </div>
       <div
         class="
-          h-12 px-4 text-right align-middle font-medium text-muted-foreground
+          h-12 px-4 text-end align-middle font-medium text-muted-foreground
         "
       >
         {{ $t('dashboard.count') }}

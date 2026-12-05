@@ -106,7 +106,7 @@ const features = computed(() => [
           v-for="item in features"
           :key="item.title"
           class="
-            space-y-3 border-r border-b p-6
+            space-y-3 border-e border-b p-6
             sm:p-8
             md:p-10
             lg:p-12

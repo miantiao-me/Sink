@@ -23,7 +23,7 @@ const { title, description, github, twitter } = useAppConfig()
         <div
           class="
             max-w-lg text-center
-            lg:text-left
+            lg:text-start
           "
         >
           <!-- Twitter Follow Badge -->
@@ -34,7 +34,7 @@ const { title, description, github, twitter } = useAppConfig()
             :title="$t('home.twitter.follow')"
             class="
               mx-auto mb-8 inline-flex w-fit items-center gap-2 rounded-full
-              border bg-card p-1 pr-3 text-card-foreground transition-colors
+              border bg-card p-1 pe-3 text-card-foreground transition-colors
               hover:bg-accent hover:text-accent-foreground
               focus-visible:ring-2 focus-visible:ring-ring
               lg:mx-0

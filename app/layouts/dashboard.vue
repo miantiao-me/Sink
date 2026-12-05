@@ -21,7 +21,7 @@ useSeoMeta({
     <a
       href="#dashboard-main"
       class="
-        fixed top-4 left-4 z-50 -translate-y-24 rounded-md bg-background px-4
+        fixed inset-s-4 top-4 z-50 -translate-y-24 rounded-md bg-background px-4
         py-2 text-sm font-medium shadow-lg
         focus:translate-y-0
         focus-visible:ring-2 focus-visible:ring-ring
@@ -59,7 +59,7 @@ useSeoMeta({
             id="dashboard-header-actions"
             class="
               flex w-full flex-wrap items-center gap-2
-              sm:ml-auto sm:w-auto sm:flex-1 sm:flex-nowrap sm:justify-end
+              sm:ms-auto sm:w-auto sm:flex-1 sm:flex-nowrap sm:justify-end
             "
           />
         </header>

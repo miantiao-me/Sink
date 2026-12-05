@@ -40,7 +40,7 @@ async function handleBackup() {
       >
         <Loader
           v-if="isBackingUp" aria-hidden="true" class="
-            mr-2 size-4
+            me-2 size-4
             motion-safe:animate-spin
           "
         />

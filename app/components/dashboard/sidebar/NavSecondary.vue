@@ -54,7 +54,7 @@ const releaseLabel = computed(() => t('sidebar.update', {
               <span
                 aria-hidden="true"
                 class="
-                  absolute top-0.5 right-0.5 size-1.5 rounded-full bg-success
+                  absolute inset-e-0.5 top-0.5 size-1.5 rounded-full bg-success
                   motion-safe:animate-pulse
                 "
               />

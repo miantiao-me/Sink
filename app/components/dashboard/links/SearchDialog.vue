@@ -106,19 +106,19 @@ watch([searchTerm, () => linksStore.status, () => linksStore.tag, () => linksSto
       <SearchIcon class="size-4 shrink-0" aria-hidden="true" />
       <span
         class="
-          hidden min-w-0 flex-1 truncate text-left
+          hidden min-w-0 flex-1 truncate text-start
           md:inline-flex
         "
       >{{ $t('links.search_placeholder') }}</span>
       <span
         class="
-          inline-flex min-w-0 flex-1 truncate text-left
+          inline-flex min-w-0 flex-1 truncate text-start
           md:hidden
         "
       >{{ $t('common.search') }}</span>
       <Kbd
         class="
-          ml-auto hidden
+          ms-auto hidden
           sm:flex
         "
       >

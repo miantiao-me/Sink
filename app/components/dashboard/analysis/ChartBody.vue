@@ -182,8 +182,8 @@ type Data = ViewDataPoint
       <div aria-hidden="true" class="absolute inset-0">
         <div
           class="
-            absolute inset-y-2 right-2 left-6 overflow-hidden border-b border-l
-            border-border
+            absolute inset-y-2 inset-s-6 inset-e-2 overflow-hidden border-b
+            border-l border-border
           "
         >
           <div class="absolute top-1/3 w-full border-t border-border/60" />

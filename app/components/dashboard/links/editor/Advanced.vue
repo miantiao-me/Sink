@@ -148,7 +148,7 @@ async function aiOg() {
                     :id="`${idPrefix}-${field.name}`"
                     variant="outline"
                     :class="cn(
-                      'w-full justify-start text-left',
+                      'w-full justify-start text-start',
                       !field.state.value && 'text-muted-foreground',
                     )"
                   >

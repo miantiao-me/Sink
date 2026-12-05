@@ -55,7 +55,7 @@ function selectCountry(code: string) {
       >
         <span
           :class="cn(
-            'flex min-w-0 flex-1 items-center gap-2 text-left',
+            'flex min-w-0 flex-1 items-center gap-2 text-start',
             !selectedCountry && 'text-muted-foreground',
           )"
         >
