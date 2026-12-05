@@ -88,7 +88,12 @@ function getLinkHost(url: string): string | undefined {
 }
 
 const shortLink = computed(() => `${origin}/${props.link.slug}`)
-const linkIcon = computed(() => props.link.favicon || `https://unavatar.webp.se/${getLinkHost(props.link.url)}?fallback=https://sink.cool/icon.png`)
+const linkIcon = computed(() => {
+  if (props.link.favicon)
+    return props.link.favicon
+  const targetHost = getLinkHost(props.link.url)
+  return targetHost ? `https://favicon.domain.pizza/${targetHost}?large=true` : '/icon.png'
+})
 const isExpired = computed(() => Boolean(props.link.expiration && props.link.expiration <= Math.floor(Date.now() / 1000)))
 const noteText = computed(() => props.link.comment?.trim() ?? '')
 const noteTitle = computed(() => noteText.value.split('\n')[0]?.trim() ?? '')
