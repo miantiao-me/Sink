@@ -58,9 +58,16 @@ const event = { context: { authMethod: 'site-token', userEmail: 'root@localhost'
 const filters: FilterQuery = { slug: 'abc' }
 
 describe('analytics query builders', () => {
-  it('compiles counters without a LIMIT clause', async () => {
+  it('compiles counters without a LIMIT clause and bounds unbounded queries to 90 days', async () => {
     expect(compileAnalyticsQuery(await buildCountersQuery(filters, event)))
-      .toBe('select SUM(_sample_interval) as visits, ROUND(COUNT(DISTINCT blob4) * SUM(_sample_interval) / COUNT()) as visitors, ROUND(COUNT(DISTINCT blob5) * SUM(_sample_interval) / COUNT()) as referers from sink where blob1 in (\'abc\')')
+      .toBe('select SUM(_sample_interval) as visits, ROUND(COUNT(DISTINCT blob4) * SUM(_sample_interval) / COUNT()) as visitors, ROUND(COUNT(DISTINCT blob5) * SUM(_sample_interval) / COUNT()) as referers from sink where blob1 in (\'abc\') and timestamp >= NOW() - INTERVAL \'90\' DAY')
+  })
+
+  it('preserves explicit startAt without adding the default retention window', async () => {
+    const compiled = compileAnalyticsQuery(await buildCountersQuery({ ...filters, startAt: 1700000000 }, event))
+
+    expect(compiled).toContain('timestamp >= toDateTime(1700000000)')
+    expect(compiled).not.toContain('NOW() - INTERVAL')
   })
 
   it('scopes non-admin overview counters without grouping by index1', async () => {
@@ -73,7 +80,7 @@ describe('analytics query builders', () => {
     } as unknown as H3Event
 
     const compiled = compileAnalyticsQuery(await buildCountersQuery({}, nonAdminEvent))
-    expect(compiled).toContain('where 1 = 0')
+    expect(compiled).toContain('1 = 0')
     expect(compiled).not.toContain('group by')
   })
 
@@ -137,17 +144,16 @@ describe('analytics query builders', () => {
   it('groups metrics by domain using blob17', async () => {
     const compiled = compileAnalyticsQuery(await buildMetricsQuery({ type: 'domain', domain: 'go.example.com', limit: 10 }, event))
 
-    expect(compiled).toBe('select blob17 as name, SUM(_sample_interval) as count from sink where blob17 in (\'go.example.com\') group by name order by count desc limit 10')
+    expect(compiled).toBe('select blob17 as name, SUM(_sample_interval) as count from sink where blob17 in (\'go.example.com\') and timestamp >= NOW() - INTERVAL \'90\' DAY group by name order by count desc limit 10')
   })
 
-  it('builds filter-only queries without any parameters', async () => {
+  it('bounds unbounded queries to the 90-day retention window without parameters', async () => {
     for (const compiled of [
       compileAnalyticsQuery(await buildCountersQuery({}, event)),
       compileAnalyticsQuery(await buildViewsQuery({ unit: 'minute', clientTimezone: 'Etc/UTC' }, event)),
       compileAnalyticsQuery(await buildHeatmapQuery({ clientTimezone: 'Etc/UTC' }, event)),
     ]) {
-      expect(compiled).toContain('from sink')
-      expect(compiled).not.toContain('where')
+      expect(compiled).toContain('from sink where timestamp >= NOW() - INTERVAL \'90\' DAY')
       expect(compiled).not.toContain('?')
     }
   })

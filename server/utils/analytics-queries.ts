@@ -55,6 +55,9 @@ function weightedReferers(column: string): RawBuilder<number> {
   return sql<number>`ROUND((COUNT(DISTINCT ${reference}) - MAX(if(${reference} = ${sql.lit('')}, ${sql.lit(1)}, ${sql.lit(0)}))) * SUM(_sample_interval) / COUNT())`
 }
 
+// Workers Analytics Engine retains data for 3 months; bounding unbounded queries lets it prune partitions.
+const DEFAULT_RETENTION_DAYS = 90
+
 /** The dataset query every analytics endpoint starts from, with the shared filters applied. */
 async function filteredQuery(query: FilterQuery, event: H3Event) {
   const filter = buildAnalyticsFilter(query)
@@ -63,6 +66,8 @@ async function filteredQuery(query: FilterQuery, event: H3Event) {
   let analyticsQuery = createAnalyticsQuery(dataset)
   if (filter)
     analyticsQuery = analyticsQuery.where(filter)
+  if (!query.startAt)
+    analyticsQuery = analyticsQuery.where(sql<boolean>`${sql.ref('timestamp')} >= NOW() - INTERVAL ${sql.lit(String(DEFAULT_RETENTION_DAYS))} DAY`)
   if (ownerFilter)
     analyticsQuery = analyticsQuery.where(ownerFilter)
   return analyticsQuery
