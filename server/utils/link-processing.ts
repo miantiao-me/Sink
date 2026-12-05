@@ -152,11 +152,8 @@ export async function replaceLink(event: H3Event, link: EditLink): Promise<LinkR
 export async function removeLink(event: H3Event, slug: string, options?: { deleteAssets?: boolean }): Promise<void> {
   assertLinkWritesAllowed(event, 'delete')
   const normalizedSlug = normalizeSlug(event, slug)
-  const existingLink = await getAnyAuthoritativeLink(event, normalizedSlug)
-  if (!existingLink)
+  if (!await deleteLink(event, normalizedSlug))
     throw createError({ status: 404, statusText: 'Link not found' })
-
-  await deleteLink(event, normalizedSlug)
   if (options?.deleteAssets)
     await deleteLinkAssets(event.context.cloudflare?.env, [normalizedSlug, slug])
 }

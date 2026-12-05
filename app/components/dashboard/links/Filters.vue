@@ -8,71 +8,53 @@ interface TagCount {
   count: number
 }
 
+interface FilterOptions<T> {
+  status: 'loading' | 'ready' | 'error'
+  items: T[]
+}
+
+function useFilterOptions<T>(load: () => Promise<T[]>, onLoad?: (items: T[]) => void) {
+  const options = shallowRef<FilterOptions<T>>({ status: 'ready', items: [] })
+
+  async function refresh() {
+    const pending: FilterOptions<T> = { status: 'loading', items: options.value.items }
+    options.value = pending
+    try {
+      const items = await load()
+      if (options.value !== pending)
+        return
+      onLoad?.(items)
+      options.value = { status: 'ready', items }
+    }
+    catch (error) {
+      if (options.value !== pending)
+        return
+      console.error(error)
+      options.value = { status: 'error', items: pending.items }
+    }
+  }
+
+  return { options, refresh }
+}
+
 const linksStore = useDashboardLinksStore()
 const { isAdmin, accessEnabled } = useAuthSession()
 const { t } = useI18n()
 const allTagsValue = '__sink_all_tags__'
 const allOwnersValue = '__sink_all_owners__'
-const tags = shallowRef<TagCount[]>([])
-const loading = shallowRef(false)
-const error = shallowRef(false)
-let requestGeneration = 0
-
 const showOwnerFilter = computed(() => isAdmin.value && (accessEnabled.value || Boolean(linksStore.owner)))
-const owners = shallowRef<LinkOwner[]>([])
-const ownersLoading = shallowRef(false)
-const ownersError = shallowRef(false)
-let ownersRequestGeneration = 0
+
+const { options: tags, refresh: fetchTags } = useFilterOptions(
+  () => useAPI<TagCount[]>('/api/link/tags'),
+  (items) => {
+    if (linksStore.tag && !items.some(item => item.name === linksStore.tag))
+      linksStore.tag = undefined
+  },
+)
+const { options: owners, refresh: fetchOwners } = useFilterOptions(() => useAPI<LinkOwner[]>('/api/link/owners'))
 
 function ownerOptionLabel(owner: LinkOwner): string {
   return owner.email ?? t('links.owner.unassigned')
-}
-
-async function fetchTags() {
-  const generation = ++requestGeneration
-  loading.value = true
-  error.value = false
-  try {
-    const data = await useAPI<TagCount[]>('/api/link/tags')
-    if (generation === requestGeneration) {
-      tags.value = data
-      if (linksStore.tag && !data.some(item => item.name === linksStore.tag))
-        linksStore.tag = undefined
-    }
-  }
-  catch (cause) {
-    if (generation === requestGeneration) {
-      console.error(cause)
-      error.value = true
-    }
-  }
-  finally {
-    if (generation === requestGeneration)
-      loading.value = false
-  }
-}
-
-async function fetchOwners() {
-  if (!showOwnerFilter.value)
-    return
-  const generation = ++ownersRequestGeneration
-  ownersLoading.value = true
-  ownersError.value = false
-  try {
-    const data = await useAPI<LinkOwner[]>('/api/link/owners')
-    if (generation === ownersRequestGeneration)
-      owners.value = data
-  }
-  catch (cause) {
-    if (generation === ownersRequestGeneration) {
-      console.error(cause)
-      ownersError.value = true
-    }
-  }
-  finally {
-    if (generation === ownersRequestGeneration)
-      ownersLoading.value = false
-  }
 }
 
 function selectTag(value: unknown) {
@@ -85,11 +67,15 @@ function selectOwner(value: unknown) {
 
 onMounted(() => {
   void fetchTags()
-  void fetchOwners()
+  watch(showOwnerFilter, (visible) => {
+    if (visible)
+      void fetchOwners()
+  }, { immediate: true })
 })
 linksStore.onLinkUpdate(() => {
   void fetchTags()
-  void fetchOwners()
+  if (showOwnerFilter.value)
+    void fetchOwners()
 })
 </script>
 
@@ -125,7 +111,7 @@ linksStore.onLinkUpdate(() => {
         :all-label="$t('links.filters.all_domains')"
         trigger-class="min-w-0 flex-1 md:w-48 md:flex-none"
       />
-      <Select :model-value="linksStore.tag ?? allTagsValue" :disabled="loading" @update:model-value="selectTag">
+      <Select :model-value="linksStore.tag ?? allTagsValue" :disabled="tags.status === 'loading'" @update:model-value="selectTag">
         <SelectTrigger
           class="
             min-w-0 flex-1
@@ -135,20 +121,20 @@ linksStore.onLinkUpdate(() => {
         >
           <SelectValue :placeholder="$t('links.filters.all_tags')" />
           <LoaderCircle
-            v-if="loading"
+            v-if="tags.status === 'loading'"
             class="
               size-4 shrink-0
               motion-safe:animate-spin
             "
             aria-hidden="true"
           />
-          <span v-if="loading" class="sr-only">{{ $t('links.filters.tags_loading') }}</span>
+          <span v-if="tags.status === 'loading'" class="sr-only">{{ $t('links.filters.tags_loading') }}</span>
         </SelectTrigger>
         <SelectContent>
           <SelectItem :value="allTagsValue">
             {{ $t('links.filters.all_tags') }}
           </SelectItem>
-          <SelectItem v-for="item in tags" :key="item.name" :value="item.name">
+          <SelectItem v-for="item in tags.items" :key="item.name" :value="item.name">
             <span class="flex w-full items-center justify-between gap-4">
               <span class="truncate">{{ item.name }}</span>
               <span class="text-xs text-muted-foreground tabular-nums">{{ item.count }}</span>
@@ -159,7 +145,7 @@ linksStore.onLinkUpdate(() => {
       <Select
         v-if="showOwnerFilter"
         :model-value="linksStore.owner ?? allOwnersValue"
-        :disabled="ownersLoading"
+        :disabled="owners.status === 'loading'"
         @update:model-value="selectOwner"
       >
         <SelectTrigger
@@ -171,20 +157,20 @@ linksStore.onLinkUpdate(() => {
         >
           <SelectValue :placeholder="$t('links.filters.all_owners')" />
           <LoaderCircle
-            v-if="ownersLoading"
+            v-if="owners.status === 'loading'"
             class="
               size-4 shrink-0
               motion-safe:animate-spin
             "
             aria-hidden="true"
           />
-          <span v-if="ownersLoading" class="sr-only">{{ $t('links.filters.owners_loading') }}</span>
+          <span v-if="owners.status === 'loading'" class="sr-only">{{ $t('links.filters.owners_loading') }}</span>
         </SelectTrigger>
         <SelectContent>
           <SelectItem :value="allOwnersValue">
             {{ $t('links.filters.all_owners') }}
           </SelectItem>
-          <SelectItem v-for="item in owners" :key="item.email ?? UNASSIGNED_OWNER" :value="item.email ?? UNASSIGNED_OWNER">
+          <SelectItem v-for="item in owners.items" :key="item.email ?? UNASSIGNED_OWNER" :value="item.email ?? UNASSIGNED_OWNER">
             <span class="flex w-full items-center justify-between gap-4">
               <span class="truncate">{{ ownerOptionLabel(item) }}</span>
               <span class="text-xs text-muted-foreground tabular-nums">{{ item.count }}</span>
@@ -193,7 +179,7 @@ linksStore.onLinkUpdate(() => {
         </SelectContent>
       </Select>
       <Button
-        v-if="error"
+        v-if="tags.status === 'error'"
         type="button"
         variant="ghost"
         size="sm"
@@ -206,7 +192,7 @@ linksStore.onLinkUpdate(() => {
         {{ $t('common.try_again') }}
       </Button>
       <Button
-        v-if="ownersError"
+        v-if="showOwnerFilter && owners.status === 'error'"
         type="button"
         variant="ghost"
         size="sm"
@@ -220,7 +206,7 @@ linksStore.onLinkUpdate(() => {
       </Button>
     </div>
     <p
-      v-if="error"
+      v-if="tags.status === 'error'"
       class="
         text-xs text-destructive
         sm:sr-only
@@ -230,7 +216,7 @@ linksStore.onLinkUpdate(() => {
       {{ $t('links.filters.tags_failed') }}
     </p>
     <p
-      v-if="ownersError"
+      v-if="showOwnerFilter && owners.status === 'error'"
       class="
         text-xs text-destructive
         sm:sr-only

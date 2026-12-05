@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import type { FilterQuery, Query } from '../../shared/schemas/query'
 import { env } from 'cloudflare:workers'
 import { describe, expect, it, vi } from 'vitest'
+import { links } from '../../server/database/schema'
 import {
   buildCountersQuery,
   buildHeatmapQuery,
@@ -9,6 +10,7 @@ import {
   buildViewsQuery,
 } from '../../server/utils/analytics-queries'
 import { compileAnalyticsQuery } from '../../server/utils/analytics-sql'
+import { db, deleteStoredLinks } from '../utils'
 
 vi.hoisted(() => {
   Object.assign(globalThis, {
@@ -71,8 +73,37 @@ describe('analytics query builders', () => {
     } as unknown as H3Event
 
     const compiled = compileAnalyticsQuery(await buildCountersQuery({}, nonAdminEvent))
-    expect(compiled).toContain('where index1 in (\'__no-owned-links__\')')
+    expect(compiled).toContain('where 1 = 0')
     expect(compiled).not.toContain('group by')
+  })
+
+  it('scopes analytics to the owned slug when links share an ID', async () => {
+    const suffix = crypto.randomUUID()
+    const ownSlug = `owned-${suffix}`
+    const otherSlug = `other-${suffix}`
+    const ownerEmail = `${suffix}@example.com`
+    const id = `shared-${suffix.slice(0, 8)}`
+    const url = 'https://example.com/'
+    const now = Math.floor(Date.now() / 1000)
+    const record = { id, url, normalizedUrl: url, createdAt: now, updatedAt: now }
+    const nonAdminEvent = {
+      context: { authMethod: 'access-user', userEmail: ownerEmail, cloudflare: { env } },
+    } as unknown as H3Event
+
+    await db.insert(links).values([
+      { ...record, slug: ownSlug, ownerEmail },
+      { ...record, slug: otherSlug, ownerEmail: 'other@example.com' },
+    ])
+    try {
+      for (const query of [{}, { id }]) {
+        const compiled = compileAnalyticsQuery(await buildCountersQuery(query, nonAdminEvent))
+        expect(compiled).toContain(`index1 = '${id}' and blob1 in ('${ownSlug}')`)
+        expect(compiled).not.toContain(otherSlug)
+      }
+    }
+    finally {
+      await deleteStoredLinks([ownSlug, otherSlug])
+    }
   })
 
   it('compiles views buckets with the client timezone and no LIMIT', async () => {

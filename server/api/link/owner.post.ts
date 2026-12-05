@@ -37,11 +37,8 @@ export default eventHandler(async (event) => {
   if (ownerEmail && !z.string().email().safeParse(ownerEmail).success)
     throw createError({ status: 400, statusText: 'Invalid owner email' })
 
-  const existingLink = await getAnyAuthoritativeLink(event, slug)
-  if (!existingLink)
+  if (!await setLinkOwner(event, slug, ownerEmail))
     throw createError({ status: 404, statusText: 'Link not found' })
-
-  await setLinkOwner(event, slug, ownerEmail)
 
   return { slug, ownerEmail }
 })

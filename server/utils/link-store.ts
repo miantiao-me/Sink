@@ -152,9 +152,11 @@ export async function setLinkOwner(event: H3Event, slug: string, ownerEmail: str
   return await d1SetLinkOwner(event, slug, ownerEmail)
 }
 
-export async function deleteLink(event: H3Event, slug: string): Promise<void> {
-  await d1DeleteLink(event, slug)
+export async function deleteLink(event: H3Event, slug: string): Promise<boolean> {
+  if (!await d1DeleteLink(event, slug))
+    return false
   await deleteLinkCache(event, slug)
+  return true
 }
 
 export async function listLinks(event: H3Event, options: ListLinksOptions): Promise<ListLinksResult> {

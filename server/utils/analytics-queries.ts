@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { FilterQuerySchema, QuerySchema } from '#shared/schemas/query'
 import { blobsMap, doublesMap, logsMap } from './access-log'
 import { createAnalyticsQuery } from './analytics-sql'
-import { buildAnalyticsFilter, scopeAnalyticsQuery } from './query-filter'
+import { buildAnalyticsFilter, buildAnalyticsOwnerFilter } from './query-filter'
 import { getSafeTimezone } from './time'
 
 type MetricType = BlobsMap[keyof BlobsMap] | DoublesMap[keyof DoublesMap]
@@ -57,13 +57,15 @@ function weightedReferers(column: string): RawBuilder<number> {
 
 /** The dataset query every analytics endpoint starts from, with the shared filters applied. */
 async function filteredQuery(query: FilterQuery, event: H3Event) {
-  // buildAnalyticsFilter types its argument as the paginated Query for
-  // historical reasons; the limit it never reads is filled with a placeholder.
-  const scoped = await scopeAnalyticsQuery(event, { ...query, limit: 0 })
-  const filter = buildAnalyticsFilter(scoped)
+  const filter = buildAnalyticsFilter(query)
+  const ownerFilter = await buildAnalyticsOwnerFilter(event, query.id)
   const { dataset } = useRuntimeConfig(event)
-  const analyticsQuery = createAnalyticsQuery(dataset)
-  return filter ? analyticsQuery.where(filter) : analyticsQuery
+  let analyticsQuery = createAnalyticsQuery(dataset)
+  if (filter)
+    analyticsQuery = analyticsQuery.where(filter)
+  if (ownerFilter)
+    analyticsQuery = analyticsQuery.where(ownerFilter)
+  return analyticsQuery
 }
 
 export async function buildCountersQuery(query: FilterQuery, event: H3Event) {

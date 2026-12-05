@@ -1,10 +1,7 @@
 <script setup lang="ts">
-import type { ComponentPublicInstance } from 'vue'
 import type { DashboardLink } from '@/types/dashboard-links'
-import { CalendarPlus2, Copy, CopyCheck, Ellipsis, Eraser, Flame, Hourglass, Link as LinkIcon, MousePointerClick, QrCode, ShieldAlert, SquarePen, UserCog, Users } from '@lucide/vue'
-import { useClipboard, useMediaQuery } from '@vueuse/core'
+import { CalendarPlus2, Flame, Hourglass, MousePointerClick, ShieldAlert, Users } from '@lucide/vue'
 import { parseURL } from 'ufo'
-import { toast } from 'vue-sonner'
 
 const props = defineProps<{
   link: DashboardLink
@@ -18,63 +15,6 @@ const ownerLabel = computed(() => {
     return undefined
   return props.link.ownerEmail || t('links.owner.unassigned')
 })
-const editPopoverOpen = shallowRef(false)
-const qrDialogOpen = shallowRef(false)
-const editDialogOpen = shallowRef(false)
-const deleteDialogOpen = shallowRef(false)
-const reassignOwnerDialogOpen = shallowRef(false)
-const actionsTriggerRef = useTemplateRef<ComponentPublicInstance>('actionsTrigger')
-const isDesktop = useMediaQuery('(min-width: 640px)')
-
-async function openQrDialog() {
-  editPopoverOpen.value = false
-  await nextTick()
-  qrDialogOpen.value = true
-}
-
-async function openEditDialog() {
-  editPopoverOpen.value = false
-  await nextTick()
-  editDialogOpen.value = true
-}
-
-async function openDeleteDialog() {
-  editPopoverOpen.value = false
-  await nextTick()
-  deleteDialogOpen.value = true
-}
-
-async function openReassignOwnerDialog() {
-  editPopoverOpen.value = false
-  await nextTick()
-  reassignOwnerDialogOpen.value = true
-}
-
-function handlePopoverCloseAutoFocus(event: Event) {
-  if (qrDialogOpen.value || editDialogOpen.value || deleteDialogOpen.value || reassignOwnerDialogOpen.value)
-    event.preventDefault()
-}
-
-function handleDialogCloseAutoFocus(event: Event) {
-  event.preventDefault()
-  nextTick(() => {
-    const element = actionsTriggerRef.value?.$el
-    if (element instanceof HTMLElement && element.isConnected) {
-      element.focus({ preventScroll: true })
-      return
-    }
-
-    const fallback = document.querySelector('[data-link-actions-trigger]')
-    if (fallback instanceof HTMLElement && fallback.isConnected) {
-      fallback.focus()
-      return
-    }
-
-    const searchTrigger = document.querySelector('[data-link-search-trigger]')
-    if (searchTrigger instanceof HTMLElement && searchTrigger.isConnected)
-      searchTrigger.focus()
-  })
-}
 
 const countersMap = inject(LINKS_COUNTERS_MAP_KEY)
 const counters = computed(() => countersMap?.value?.[props.link.id])
@@ -116,13 +56,6 @@ const summaryText = computed(() => props.link.title?.trim() || props.link.descri
 const tags = computed(() => props.link.tags ?? [])
 const visibleTags = computed(() => tags.value.slice(0, 2))
 const hiddenTagCount = computed(() => Math.max(0, tags.value.length - visibleTags.value.length))
-
-const { copy, copied } = useClipboard({ source: shortLink, copiedDuring: 400 })
-
-function copyLink() {
-  copy(shortLink.value)
-  toast(t('links.copy_success'))
-}
 
 function handleTitleFocus(event: FocusEvent) {
   if (noteText.value && (event.target as HTMLElement | null)?.matches?.(':focus-visible'))
@@ -231,127 +164,12 @@ function handleTitleFocus(event: FocusEvent) {
           </div>
         </div>
 
-        <div
-          class="
-            relative z-20 flex shrink-0 items-center justify-end gap-1
-            sm:gap-0
-          "
-        >
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Button
-                variant="ghost"
-                :size="isDesktop ? 'icon' : 'icon-lg'"
-                :aria-label="copied ? $t('links.copy_success') : shortLink"
-                @click="copyLink"
-              >
-                <CopyCheck v-if="copied" aria-hidden="true" class="size-4" />
-                <Copy v-else aria-hidden="true" class="size-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{{ $t('links.copy_short_link') }}</TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <Button as-child variant="ghost" :size="isDesktop ? 'icon' : 'icon-lg'">
-                <a
-                  :href="link.url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  :aria-label="link.url"
-                >
-                  <LinkIcon aria-hidden="true" />
-                </a>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{{ $t('links.open_target_url') }}</TooltipContent>
-          </Tooltip>
-
-          <Tooltip v-if="isDesktop">
-            <TooltipTrigger as-child>
-              <span class="inline-flex">
-                <Popover>
-                  <PopoverTrigger as-child>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      :aria-label="$t('links.download_qr_code')"
-                    >
-                      <QrCode aria-hidden="true" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent>
-                    <DashboardLinksQRCode
-                      :data="shortLink"
-                      :image="linkIcon"
-                    />
-                  </PopoverContent>
-                </Popover>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{{ $t('links.download_qr_code') }}</TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger as-child>
-              <span class="inline-flex">
-                <DropdownMenu v-model:open="editPopoverOpen">
-                  <DropdownMenuTrigger as-child>
-                    <Button
-                      ref="actionsTrigger"
-                      data-link-actions-trigger
-                      variant="ghost"
-                      :size="isDesktop ? 'icon' : 'icon-lg'"
-                      :aria-label="`${$t('links.download_qr_code')} / ${$t('common.edit')} / ${$t('common.delete')}`"
-                    >
-                      <Ellipsis aria-hidden="true" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    :hide-when-detached="false"
-                    @close-auto-focus="handlePopoverCloseAutoFocus"
-                  >
-                    <DropdownMenuItem
-                      v-if="!isDesktop"
-                      @select.prevent="openQrDialog"
-                    >
-                      <QrCode aria-hidden="true" />
-                      {{ $t('links.download_qr_code') }}
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                      @select.prevent="openEditDialog"
-                    >
-                      <SquarePen aria-hidden="true" />
-                      {{ $t('common.edit') }}
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                      v-if="showOwnerControls"
-                      @select.prevent="openReassignOwnerDialog"
-                    >
-                      <UserCog aria-hidden="true" />
-                      {{ $t('links.owner.reassign') }}
-                    </DropdownMenuItem>
-
-                    <DropdownMenuSeparator />
-
-                    <DropdownMenuItem
-                      variant="destructive"
-                      @select.prevent="openDeleteDialog"
-                    >
-                      <Eraser aria-hidden="true" />
-                      {{ $t('common.delete') }}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{{ $t('links.more_actions') }}</TooltipContent>
-          </Tooltip>
-        </div>
+        <DashboardLinksLinkActions
+          :link="link"
+          :short-link="shortLink"
+          :icon="linkIcon"
+          :show-owner-controls="showOwnerControls"
+        />
       </div>
       <p class="truncate text-sm" :title="link.url">
         {{ link.url }}
@@ -464,28 +282,5 @@ function handleTitleFocus(event: FocusEvent) {
         </div>
       </div>
     </CardContent>
-
-    <DashboardLinksQRCodeDialog
-      v-model:open="qrDialogOpen"
-      :data="shortLink"
-      :image="linkIcon"
-      @close-auto-focus="handleDialogCloseAutoFocus"
-    />
-    <DashboardLinksEditorModal
-      v-model:open="editDialogOpen"
-      :link="link"
-      @close-auto-focus="handleDialogCloseAutoFocus"
-    />
-    <DashboardLinksDelete
-      v-model:open="deleteDialogOpen"
-      :link="link"
-      @close-auto-focus="handleDialogCloseAutoFocus"
-    />
-    <DashboardLinksReassignOwnerModal
-      v-if="showOwnerControls"
-      v-model:open="reassignOwnerDialogOpen"
-      :link="link"
-      @close-auto-focus="handleDialogCloseAutoFocus"
-    />
   </Card>
 </template>

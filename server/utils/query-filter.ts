@@ -1,17 +1,15 @@
 import type { H3Event } from 'h3'
 import type { RawBuilder } from 'kysely'
-import type { Query } from '#shared/schemas/query'
+import type { FilterQuery } from '#shared/schemas/query'
 import type { BlobsKey } from './access-log'
 import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { createError } from 'h3'
 import { sql } from 'kysely'
 import { links } from '../database/schema'
-import { blobsMap } from './access-log'
+import { blobsMap, logsMap } from './access-log'
 import { requireCloudflareEnv, requireD1Database } from './bindings'
 import { getOwnerScope } from './ownership'
-
-export type { Query }
 
 function queryValues(value: string, omitEmpty = false): string[] {
   if ([...value].some((character) => {
@@ -25,60 +23,48 @@ function queryValues(value: string, omitEmpty = false): string[] {
   return omitEmpty ? values.filter(Boolean) : values
 }
 
-function inFilter(column: string, values: string[]): RawBuilder<boolean> | undefined {
-  if (!values.length)
-    return
-
+function inFilter(column: string, values: string[]): RawBuilder<boolean> {
   return sql<boolean>`${sql.ref(column)} in (${sql.join(values.map(value => sql.lit(value)))})`
 }
 
-async function getOwnedLinkIds(event: H3Event, email: string): Promise<string[]> {
-  const db = drizzle(requireD1Database(requireCloudflareEnv(event)))
-  const rows = await db.select({ id: links.id }).from(links).where(eq(links.ownerEmail, email))
-  return rows.map(row => row.id)
-}
-
-/** A link id that can never exist, used to force "match nothing" when a non-admin owns no links. */
-const UNREACHABLE_LINK_ID = '__no-owned-links__'
-
-/**
- * Resolves `query.id` against the caller's own links before it reaches buildAnalyticsFilter.
- * Admins pass through untouched. Non-admins requesting specific ids they do not own get a 404
- * (existence is not revealed); non-admins requesting no id are auto-scoped to only their own ids.
- */
-export async function scopeAnalyticsQuery<T extends Query>(event: H3Event, query: T): Promise<T> {
+export async function buildAnalyticsOwnerFilter(event: H3Event, id: FilterQuery['id']): Promise<RawBuilder<boolean> | undefined> {
   const scope = getOwnerScope(event)
   if (scope.admin)
-    return query
+    return
 
-  const ownedIds = await getOwnedLinkIds(event, scope.email)
-  const requestedIds = query.id ? queryValues(query.id, true) : undefined
+  const requestedIds = new Set(id ? queryValues(id, true) : [])
+  const db = drizzle(requireD1Database(requireCloudflareEnv(event)))
+  const ownedLinks = await db.select({ id: links.id, slug: links.slug }).from(links).where(eq(links.ownerEmail, scope.email))
+  const matchingLinks = requestedIds.size ? ownedLinks.filter(link => requestedIds.has(link.id)) : ownedLinks
+  const linksById = Map.groupBy(matchingLinks, link => link.id)
 
-  if (requestedIds) {
-    const ownedSet = new Set(ownedIds)
-    if (requestedIds.some(id => !ownedSet.has(id))) {
-      throw createError({ status: 404, statusText: 'Not Found' })
-    }
-    return query
-  }
+  if (requestedIds.size > linksById.size)
+    throw createError({ status: 404, statusText: 'Not Found' })
+  if (!linksById.size)
+    return sql<boolean>`1 = 0`
 
-  return { ...query, id: ownedIds.length ? ownedIds.join(',') : UNREACHABLE_LINK_ID }
+  // Link IDs can be supplied by callers. Match each ID to its owned slugs.
+  const matches = Array.from(linksById, ([linkId, records]) => {
+    const slugs = records.map(record => record.slug)
+    return sql<boolean>`(index1 = ${sql.lit(linkId)} and ${inFilter(logsMap.slug!, slugs)})`
+  })
+  return sql<boolean>`(${sql.join(matches, sql` or `)})`
 }
 
-export function buildAnalyticsFilter(query: Query): RawBuilder<boolean> | undefined {
+export function buildAnalyticsFilter(query: FilterQuery): RawBuilder<boolean> | undefined {
   const filters: RawBuilder<boolean>[] = []
   if (query.id) {
-    const filter = inFilter('index1', queryValues(query.id, true))
-    if (filter)
-      filters.push(filter)
+    const ids = queryValues(query.id, true)
+    if (ids.length)
+      filters.push(inFilter('index1', ids))
   }
 
   const blobKeys = Object.keys(blobsMap) as BlobsKey[]
   for (const blobKey of blobKeys) {
-    const queryKey = blobsMap[blobKey] as keyof Query
+    const queryKey = blobsMap[blobKey] as keyof FilterQuery
     const value = query[queryKey]
     if (typeof value === 'string' && value)
-      filters.push(inFilter(blobKey, queryValues(value))!)
+      filters.push(inFilter(blobKey, queryValues(value)))
   }
 
   if (query.startAt) {
