@@ -1,0 +1,22 @@
+{
+  "common": {
+    "i18n": "تعدد اللغات",
+    "abbreviations": "ع",
+    "current_language": "العربية",
+    "try_again": "حاول مرة أخرى",
+    "cancel": "إلغاء",
+    "continue": "متابعة",
+    "close": "إغلاق",
+    "save": "حفظ",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "delete_success": "تم الحذف بنجاح!",
+    "search": "بحث"
+  },
+  "theme": {
+    "toggle": "تغيير السمة",
+    "light": "فاتح",
+    "dark": "داكن",
+    "system": "النظام"
+  }
+}

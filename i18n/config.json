@@ -64,6 +64,13 @@
       "code": "pt-BR",
       "name": "Português (BR)",
       "emoji": "🇧🇷"
+    },
+    {
+      "code": "ar-SA",
+      "name": "العربية",
+      "emoji": "🇸🇦",
+      "language": "ar-SA",
+      "dir": "rtl"
     }
   ]
 }
