@@ -64,16 +64,24 @@ describe('/_docs/openapi.json', () => {
     expect(password?.description).toContain('empty string clears')
   })
 
-  it('documents ImportData with full link items', async () => {
+  it('documents ImportData with both object and minimal array forms', async () => {
     const spec = await getOpenApiSpec()
     const importData = spec.components?.schemas?.ImportData
+    const variants = (importData?.anyOf ?? []) as JsonObject[]
 
-    expect(importData?.required).toEqual(expect.arrayContaining(['version', 'links']))
-    const items = importData?.properties?.links?.items
-    expect(items?.type).toBe('object')
-    expect(items?.required).toEqual(expect.arrayContaining(['url', 'slug']))
-    expect(items?.properties?.url?.format).toBe('uri')
-    expect(items?.properties?.tags?.type).toBe('array')
+    const objectVariant = variants.find(variant => variant.type === 'object')
+    const arrayVariant = variants.find(variant => variant.type === 'array')
+
+    expect(objectVariant?.required).toEqual(['links'])
+    expect(objectVariant?.properties?.version?.default).toBe('1.0')
+    expect(arrayVariant?.minItems).toBe(1)
+
+    for (const items of [objectVariant?.properties?.links?.items, arrayVariant?.items]) {
+      expect(items?.type).toBe('object')
+      expect(items?.required).toEqual(expect.arrayContaining(['url', 'slug']))
+      expect(items?.properties?.url?.format).toBe('uri')
+      expect(items?.properties?.tags?.type).toBe('array')
+    }
   })
 
   it('documents ExactUrlSearch with required url and limit default 20', async () => {
