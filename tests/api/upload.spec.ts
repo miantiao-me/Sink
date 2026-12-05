@@ -163,11 +163,11 @@ describe('/api/upload/image', () => {
       expect((await postJson('/api/link/create', { url: 'https://example.com/b', slug: slugB, image: `/_assets/${keyDelCurrent}` })).status).toBe(201)
 
       // Default delete leaves R2 assets untouched.
-      expect((await postJson('/api/link/delete', { slug: slugA })).status).toBe(200)
+      expect((await postJson('/api/link/delete', { slug: slugA })).status).toBe(204)
       expect(await env.R2.get(keyKeep)).not.toBeNull()
 
       // Opt-in deleteAssets removes every object under images/<slug>/ without affecting other slugs.
-      expect((await postJson('/api/link/delete', { slug: slugB, deleteAssets: true })).status).toBe(200)
+      expect((await postJson('/api/link/delete', { slug: slugB, deleteAssets: true })).status).toBe(204)
       expect(await env.R2.get(keyDelOld)).toBeNull()
       expect(await env.R2.get(keyDelCurrent)).toBeNull()
       expect(await env.R2.get(keyKeep)).not.toBeNull()
