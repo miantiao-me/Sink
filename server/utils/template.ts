@@ -13,6 +13,10 @@ const CLOAKING_IFRAME_SANDBOX = [
   'allow-modals',
 ].join(' ')
 
+function resolveAssetUrl(asset: string | undefined, baseUrl: string) {
+  return asset?.startsWith('/') ? `${baseUrl}${asset}` : asset
+}
+
 function buildFaviconTag(favicon?: string) {
   return favicon ? `\n    <link rel="icon" href="${escape(favicon)}">` : ''
 }
@@ -20,12 +24,9 @@ function buildFaviconTag(favicon?: string) {
 function buildMetaTags(link: Link, baseUrl: string) {
   const { host: hostname } = parseURL(link.url)
   const title = link.title || hostname || 'Link'
-  const hasImage = !!link.image
-  const imageUrl = hasImage && link.image!.startsWith('/')
-    ? `${baseUrl}${link.image}`
-    : link.image
-  const twitterCard = hasImage ? 'summary_large_image' : 'summary'
-  const faviconUrl = link.favicon?.startsWith('/') ? `${baseUrl}${link.favicon}` : link.favicon
+  const imageUrl = resolveAssetUrl(link.image, baseUrl)
+  const twitterCard = imageUrl ? 'summary_large_image' : 'summary'
+  const faviconUrl = resolveAssetUrl(link.favicon, baseUrl)
 
   const tags = [
     link.description ? `<meta name="description" content="${escape(link.description)}">` : '',
@@ -33,11 +34,11 @@ function buildMetaTags(link: Link, baseUrl: string) {
     `<meta property="og:url" content="${escape(baseUrl)}/${escape(link.slug)}">`,
     `<meta property="og:title" content="${escape(title)}">`,
     link.description ? `<meta property="og:description" content="${escape(link.description)}">` : '',
-    hasImage ? `<meta property="og:image" content="${escape(imageUrl!)}">` : '',
+    imageUrl ? `<meta property="og:image" content="${escape(imageUrl)}">` : '',
     `<meta name="twitter:card" content="${twitterCard}">`,
     `<meta name="twitter:title" content="${escape(title)}">`,
     link.description ? `<meta name="twitter:description" content="${escape(link.description)}">` : '',
-    hasImage ? `<meta name="twitter:image" content="${escape(imageUrl!)}">` : '',
+    imageUrl ? `<meta name="twitter:image" content="${escape(imageUrl)}">` : '',
   ].filter(Boolean).join('\n    ') + buildFaviconTag(faviconUrl)
 
   return { title, tags }

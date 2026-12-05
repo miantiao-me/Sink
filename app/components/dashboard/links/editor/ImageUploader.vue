@@ -16,8 +16,8 @@ const imageUrl = defineModel<string>()
 
 const { t } = useI18n()
 const canUpload = computed(() => !!props.slug?.trim())
-const uploading = ref(false)
-const dragOver = ref(false)
+const uploading = shallowRef(false)
+const dragOver = shallowRef(false)
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
 
 const isFavicon = computed(() => props.kind === 'favicon')
@@ -48,15 +48,22 @@ async function handleFile(file: File) {
     return
   }
 
-  if (file.size > IMAGE_UPLOAD_KINDS[props.kind].maxSize) {
+  const { maxSize } = IMAGE_UPLOAD_KINDS[props.kind]
+  if (file.size > maxSize) {
     toast.error(t(isFavicon.value ? 'links.form.favicon_size_limit' : 'links.form.image_size_limit'))
     return
   }
 
   uploading.value = true
   try {
+    const uploadFile = isFavicon.value ? await resizeFavicon(file) : file
+    if (uploadFile.size > maxSize) {
+      toast.error(t('links.form.favicon_size_limit'))
+      return
+    }
+
     const formData = new FormData()
-    formData.append('file', isFavicon.value ? await resizeFavicon(file) : file)
+    formData.append('file', uploadFile)
     formData.append('slug', props.slug)
     formData.append('kind', props.kind)
 

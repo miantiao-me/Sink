@@ -66,6 +66,18 @@ const NewSlugSchema = SlugSchema.refine(
   slug => !reservedSlugs.has(slug.toLowerCase()),
   'slug is reserved',
 )
+const FaviconSchema = z.string().trim().max(128).refine((value) => {
+  if (value.startsWith('/'))
+    return !value.startsWith('//')
+  try {
+    const { protocol } = new URL(value)
+    return protocol === 'http:' || protocol === 'https:'
+  }
+  catch {
+    return false
+  }
+}, 'favicon must be an http(s) URL or a relative path')
+
 const TimestampSchema = z.number().int().safe()
 const ExpirationSchema = TimestampSchema.refine(expiration => expiration > Math.floor(Date.now() / 1000), {
   message: 'expiration must be greater than current time',
@@ -81,7 +93,7 @@ export const LinkFieldsSchema = z.object({
   title: z.string().trim().max(256).optional().describe('Overrides the title in the link preview.'),
   description: z.string().trim().max(2048).optional().describe('Overrides the description in the link preview.'),
   image: z.string().trim().max(128).optional().describe('Overrides the image in the link preview.'),
-  favicon: z.string().trim().max(128).optional().describe('Browser tab icon on pages rendered for the link, such as cloaking.'),
+  favicon: FaviconSchema.optional().describe('Browser tab icon on pages rendered for the link, such as cloaking.'),
   apple: z.string().trim().url().max(MAX_URL_LENGTH).optional().describe('Apple App Store redirect URL.'),
   google: z.string().trim().url().max(MAX_URL_LENGTH).optional().describe('Google Play Store redirect URL.'),
   cloaking: z.boolean().optional().describe('Mask the destination URL behind the short link.'),

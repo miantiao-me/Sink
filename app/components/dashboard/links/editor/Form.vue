@@ -175,7 +175,7 @@ async function applyUtmUrl(url: string) {
 
 function getInitialAdvancedSections() {
   const sections: string[] = []
-  if (props.link.title || props.link.description || props.link.image)
+  if (props.link.title || props.link.description || props.link.image || props.link.favicon)
     sections.push('og')
   if (props.link.google || props.link.apple)
     sections.push('device')

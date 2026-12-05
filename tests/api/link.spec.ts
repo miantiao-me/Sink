@@ -114,6 +114,17 @@ describe('/api/link/create', { concurrent: false }, () => {
     expect(data.shortLink).toContain(data.link.slug)
   })
 
+  it('rejects non-http(s) and protocol-relative favicons', async () => {
+    for (const favicon of ['javascript:alert(1)', 'data:image/png;base64,AA==', '//evil.example/icon.png']) {
+      const response = await postJson('/api/link/create', {
+        url: 'https://example.com/favicon-check',
+        slug: `bad-favicon-${crypto.randomUUID()}`,
+        favicon,
+      })
+      expect(response.status, favicon).toBe(400)
+    }
+  })
+
   it('creates new link with valid data', async () => {
     const payload = createLinkPayload()
     const response = await postJson('/api/link/create', payload)
