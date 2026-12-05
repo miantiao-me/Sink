@@ -59,7 +59,7 @@ const { locale } = useI18n()
             />
           </div>
           <div
-            class="shrink-0 text-right tabular-nums"
+            class="shrink-0 text-end tabular-nums"
           >
             {{ formatNumber(metric.count, locale) }}
             <span class="text-xs text-muted-foreground">({{ metric.percent }}%)</span>

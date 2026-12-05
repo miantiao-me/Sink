@@ -152,7 +152,7 @@ async function aiOg() {
                       !field.state.value && 'text-muted-foreground',
                     )"
                   >
-                    <CalendarIcon aria-hidden="true" class="mr-2 size-4" />
+                    <CalendarIcon aria-hidden="true" class="me-2 size-4" />
                     {{
                       field.state.value
                         ? field.state.value.toDate(getTimeZone()).toLocaleDateString(locale)
@@ -426,7 +426,7 @@ async function aiOg() {
                 </Button>
               </div>
               <Button type="button" variant="outline" size="sm" @click="field.handleChange([...field.state.value, { country: '', url: '' }])">
-                <Plus aria-hidden="true" class="mr-2 size-4" /> {{ $t('links.form.add_geo_route') }}
+                <Plus aria-hidden="true" class="me-2 size-4" /> {{ $t('links.form.add_geo_route') }}
               </Button>
             </div>
           </props.form.Field>

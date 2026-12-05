@@ -62,7 +62,7 @@ const releaseLabel = computed(() => t('sidebar.update', {
           </SidebarMenuButton>
         </SidebarMenuItem>
 
-        <SidebarMenuItem :class="{ 'ml-auto': isMobile || state === 'expanded' }">
+        <SidebarMenuItem :class="{ 'ms-auto': isMobile || state === 'expanded' }">
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <SidebarMenuButton

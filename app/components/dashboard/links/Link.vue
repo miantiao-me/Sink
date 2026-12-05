@@ -128,21 +128,21 @@ function handleTitleFocus(event: FocusEvent) {
                 role="img"
                 :aria-label="$t('links.unsafe')"
                 :title="$t('links.unsafe')"
-                class="ml-1 inline-flex shrink-0 text-destructive"
+                class="ms-1 inline-flex shrink-0 text-destructive"
               >
                 <ShieldAlert aria-hidden="true" class="size-4" />
               </span>
               <Badge
                 v-if="isExpired"
                 variant="destructive"
-                class="ml-1 shrink-0"
+                class="ms-1 shrink-0"
               >
                 {{ $t('links.expired') }}
               </Badge>
               <Badge
                 v-if="ownerLabel"
                 variant="outline"
-                class="ml-1 max-w-32 min-w-0 shrink-0 truncate"
+                class="ms-1 max-w-32 min-w-0 shrink-0 truncate"
                 :title="ownerLabel"
               >
                 {{ ownerLabel }}
@@ -235,7 +235,7 @@ function handleTitleFocus(event: FocusEvent) {
             </template>
             <Skeleton v-else class="h-5 w-28 rounded-full bg-secondary" />
           </div>
-          <div class="ml-auto flex shrink-0 items-center space-x-2">
+          <div class="ms-auto flex shrink-0 items-center space-x-2">
             <Tooltip>
               <TooltipTrigger as-child>
                 <button
@@ -247,7 +247,7 @@ function handleTitleFocus(event: FocusEvent) {
                   "
                   :aria-label="$t('links.created_at')"
                 >
-                  <CalendarPlus2 aria-hidden="true" class="mr-1 size-4" /> {{ shortDate(link.createdAt, locale) }}
+                  <CalendarPlus2 aria-hidden="true" class="me-1 size-4" /> {{ shortDate(link.createdAt, locale) }}
                 </button>
               </TooltipTrigger>
               <TooltipContent>
@@ -270,7 +270,7 @@ function handleTitleFocus(event: FocusEvent) {
                     "
                     :aria-label="$t('links.expires_at')"
                   >
-                    <Hourglass aria-hidden="true" class="mr-1 size-4" /> {{ shortDate(link.expiration, locale) }}
+                    <Hourglass aria-hidden="true" class="me-1 size-4" /> {{ shortDate(link.expiration, locale) }}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>

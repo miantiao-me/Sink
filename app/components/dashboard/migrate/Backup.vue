@@ -44,7 +44,7 @@ async function handleBackup() {
             motion-safe:animate-spin
           "
         />
-        <CloudUpload v-else aria-hidden="true" class="mr-2 size-4" />
+        <CloudUpload v-else aria-hidden="true" class="me-2 size-4" />
         <template v-if="isBackingUp">
           {{ $t('migrate.backup.backing_up') }}
         </template>

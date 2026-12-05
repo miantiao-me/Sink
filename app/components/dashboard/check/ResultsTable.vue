@@ -45,7 +45,7 @@ function resultVariant(result: LinkCheckResult): 'default' | 'secondary' | 'dest
           <TableHead class="w-80">
             {{ $t('check.table.error') }}
           </TableHead>
-          <TableHead class="w-56 text-right">
+          <TableHead class="w-56 text-end">
             {{ $t('check.table.action') }}
           </TableHead>
         </TableRow>
@@ -90,7 +90,7 @@ function resultVariant(result: LinkCheckResult): 'default' | 'secondary' | 'dest
               {{ result.error || '-' }}
             </div>
           </TableCell>
-          <TableCell class="text-right">
+          <TableCell class="text-end">
             <div
               class="flex justify-end gap-2"
             >

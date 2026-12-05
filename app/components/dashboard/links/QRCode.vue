@@ -93,7 +93,7 @@ onMounted(() => {
         "
         @click="downloadQRCode"
       >
-        <Download aria-hidden="true" class="mr-2 size-4" />
+        <Download aria-hidden="true" class="me-2 size-4" />
         {{ $t('links.download_qr_code') }}
       </Button>
     </div>

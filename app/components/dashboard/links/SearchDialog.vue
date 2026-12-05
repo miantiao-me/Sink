@@ -218,7 +218,7 @@ watch([searchTerm, () => linksStore.status, () => linksStore.tag, () => linksSto
               class="mt-0.5 size-4 shrink-0 self-start text-muted-foreground"
               aria-hidden="true"
             />
-            <div class="min-w-0 flex-1 space-y-1 text-left">
+            <div class="min-w-0 flex-1 space-y-1 text-start">
               <div class="flex min-w-0 items-baseline gap-2">
                 <div class="min-w-0 flex-1 truncate text-sm font-medium">
                   {{ link.domain ? `${link.domain}/${link.slug}` : link.slug }}

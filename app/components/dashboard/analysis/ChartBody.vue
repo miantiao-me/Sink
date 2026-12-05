@@ -195,7 +195,7 @@ type Data = ViewDataPoint
             "
           />
         </div>
-        <div class="absolute right-2 bottom-0 left-6 flex justify-between">
+        <div class="absolute inset-s-6 inset-e-2 bottom-0 flex justify-between">
           <Skeleton v-for="index in 4" :key="index" class="h-1.5 w-8 rounded-sm" />
         </div>
       </div>

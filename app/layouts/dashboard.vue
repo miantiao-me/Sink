@@ -50,8 +50,8 @@ useSeoMeta({
               sm:w-auto
             "
           >
-            <SidebarTrigger class="-ml-1" />
-            <Separator orientation="vertical" class="mr-2 h-4" />
+            <SidebarTrigger class="-ms-1" />
+            <Separator orientation="vertical" class="me-2 h-4" />
             <DashboardPageBreadcrumb :title="$t(pageTitle ?? 'dashboard.title')" />
           </div>
 
