@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { DateValue } from '@internationalized/date'
 import type { DeepKeys, DeepValue, Updater } from '@tanstack/vue-form'
+import type { AcceptableValue } from 'reka-ui'
 import type { Component } from 'vue'
-import type { AnyFieldApi } from '@/types'
+import type { AnyFieldApi, RedirectWithQueryMode } from '@/types'
 import type { DashboardLinkFormData } from '@/types/dashboard-links'
 import { today } from '@internationalized/date'
 import { CalendarIcon, Plus, Sparkles, Trash2 } from '@lucide/vue'
@@ -32,6 +33,11 @@ type GeoRoute = DashboardLinkFormData['geo'][number]
 
 // Runtime env parsing turns NUXT_PUBLIC_LINK_PROXY_ENABLED into a boolean.
 const linkProxyEnabled = !!useRuntimeConfig().public.linkProxyEnabled
+
+function handleRedirectWithQueryChange(field: AnyFieldApi, value: AcceptableValue) {
+  if (value === 'default' || value === 'enabled' || value === 'disabled')
+    field.handleChange(value satisfies RedirectWithQueryMode)
+}
 
 // Proxy and cloaking are exclusive delivery modes; enabling one turns the other off.
 // A hidden proxy switch keeps its stored value instead of being cleared by cloaking.
@@ -99,13 +105,37 @@ async function aiOg() {
       <AccordionContent class="px-1">
         <FieldGroup>
           <props.form.Field v-slot="{ field }" name="redirectWithQuery">
-            <DashboardLinksEditorFieldSwitch
-              :id="`${idPrefix}-${field.name}`"
-              :model-value="field.state.value"
-              :label="$t('links.form.redirect_with_query_label')"
-              :description="$t('links.form.redirect_with_query_description')"
-              @update:model-value="field.handleChange"
-            />
+            <Field>
+              <FieldLabel :for="`${idPrefix}-${field.name}`">
+                {{ $t('links.form.redirect_with_query_label') }}
+              </FieldLabel>
+              <FieldDescription :id="`${idPrefix}-${field.name}-description`">
+                {{ $t('links.form.redirect_with_query_description') }}
+              </FieldDescription>
+              <Select
+                :model-value="field.state.value"
+                @update:model-value="handleRedirectWithQueryChange(field, $event)"
+              >
+                <SelectTrigger
+                  :id="`${idPrefix}-${field.name}`"
+                  :aria-describedby="`${idPrefix}-${field.name}-description`"
+                  class="w-full"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="default">
+                    {{ $t('links.form.redirect_with_query_default') }}
+                  </SelectItem>
+                  <SelectItem value="enabled">
+                    {{ $t('links.form.redirect_with_query_enabled') }}
+                  </SelectItem>
+                  <SelectItem value="disabled">
+                    {{ $t('links.form.redirect_with_query_disabled') }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
           </props.form.Field>
 
           <props.form.Field v-slot="{ field }" name="cloaking">

@@ -179,7 +179,7 @@ function getInitialAdvancedSections() {
     sections.push('og')
   if (props.link.google || props.link.apple)
     sections.push('device')
-  if (props.link.expiration || props.link.cloaking || props.link.redirectWithQuery || props.link.proxy || props.link.password || props.link.unsafe)
+  if (props.link.expiration || props.link.cloaking || props.link.redirectWithQuery !== undefined || props.link.proxy || props.link.password || props.link.unsafe)
     sections.push('link_settings')
   if (props.link.geo && Object.keys(props.link.geo).length)
     sections.push('geo')

@@ -1,6 +1,23 @@
+import type { RedirectWithQueryMode } from '#shared/types/link'
 import type { DashboardLink, DashboardLinkFormData } from '@/types/dashboard-links'
 import { isMaskedLinkPassword } from '#shared/utils/link-password'
 import { date2unix, unix2date } from './time'
+
+function toRedirectWithQueryMode(value?: boolean): RedirectWithQueryMode {
+  if (value === true)
+    return 'enabled'
+  if (value === false)
+    return 'disabled'
+  return 'default'
+}
+
+function fromRedirectWithQueryMode(mode: RedirectWithQueryMode): boolean | undefined {
+  if (mode === 'enabled')
+    return true
+  if (mode === 'disabled')
+    return false
+  return undefined
+}
 
 export type LinkUrlValidationError
   = | { kind: 'required' }
@@ -38,7 +55,7 @@ export function createLinkFormInitialValues(link: Partial<DashboardLink>): Dashb
     image: link.image ?? '',
     favicon: link.favicon ?? '',
     cloaking: link.cloaking ?? false,
-    redirectWithQuery: link.redirectWithQuery ?? false,
+    redirectWithQuery: toRedirectWithQueryMode(link.redirectWithQuery),
     proxy: link.proxy ?? false,
     password: link.password ?? '',
     unsafe: link.unsafe ?? false,
@@ -73,7 +90,7 @@ export function normalizeLinkFormSubmitPayload(value: DashboardLinkFormData, isE
     favicon: value.favicon || undefined,
     // Exclusivity is enforced by the visible switches; a hidden stored proxy must not rewrite cloaking.
     cloaking: value.cloaking,
-    redirectWithQuery: value.redirectWithQuery,
+    redirectWithQuery: fromRedirectWithQueryMode(value.redirectWithQuery),
     proxy: value.proxy,
     password,
     unsafe: isEdit ? value.unsafe : value.unsafe || undefined,

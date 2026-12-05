@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { deleteStoredLinks, fetch, postJson, setLinkStoreD1Mode } from './utils'
+import { deleteStoredLinks, fetch, fetchWithAuth, postJson, setLinkStoreD1Mode } from './utils'
 
 type CfRequestInit = RequestInit & { cf?: { country?: string } }
 type UpstreamHandler = (init: RequestInit | undefined) => Response | Promise<Response>
@@ -720,5 +720,56 @@ describe('not found redirect', { concurrent: false }, () => {
   it.each(['/favicon.ico', '/robots.txt', '/dashboard'])('leaves %s to the app', async (path) => {
     const response = await fetch(path, { redirect: 'manual' })
     expect(response.headers.get('Location')).not.toBe(notFoundRedirect)
+  })
+})
+
+describe('global redirect with query', { concurrent: false }, () => {
+  const createdSlugs: string[] = []
+  let previous: string | undefined
+
+  beforeAll(async () => {
+    await setLinkStoreD1Mode()
+    previous = env.NUXT_REDIRECT_WITH_QUERY
+    env.NUXT_REDIRECT_WITH_QUERY = 'true'
+  })
+
+  afterAll(async () => {
+    env.NUXT_REDIRECT_WITH_QUERY = previous ?? ''
+    await deleteStoredLinks(createdSlugs)
+  })
+
+  it('follows the global setting when omitted and respects an explicit false override', async () => {
+    const slug = `global-query-${crypto.randomUUID()}`
+    const targetUrl = 'https://example.com/landing'
+
+    const createResponse = await postJson('/api/link/create', { url: targetUrl, slug })
+    expect(createResponse.status).toBe(201)
+    createdSlugs.push(slug)
+
+    const inherited = await fetch(`/${slug}?ref=global`, { redirect: 'manual' })
+    expect(inherited.status).toBe(301)
+    expect(inherited.headers.get('Location')).toBe('https://example.com/landing?ref=global')
+
+    const disableResponse = await fetchWithAuth('/api/link/edit', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: targetUrl, slug, redirectWithQuery: false }),
+    })
+    expect(disableResponse.status).toBe(201)
+
+    const disabled = await fetch(`/${slug}?ref=global`, { redirect: 'manual' })
+    expect(disabled.status).toBe(301)
+    expect(disabled.headers.get('Location')).toBe(targetUrl)
+
+    const resetResponse = await fetchWithAuth('/api/link/edit', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: targetUrl, slug }),
+    })
+    expect(resetResponse.status).toBe(201)
+
+    const restored = await fetch(`/${slug}?ref=global`, { redirect: 'manual' })
+    expect(restored.status).toBe(301)
+    expect(restored.headers.get('Location')).toBe('https://example.com/landing?ref=global')
   })
 })

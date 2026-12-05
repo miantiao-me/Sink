@@ -24,7 +24,7 @@ describe('link form values', () => {
       image: '',
       favicon: '',
       cloaking: false,
-      redirectWithQuery: false,
+      redirectWithQuery: 'default',
       proxy: false,
       password: '',
       unsafe: false,
@@ -98,6 +98,17 @@ describe('link form submit payload', () => {
     const payload = normalizeLinkFormSubmitPayload(formValues({ password: '' }), false)
 
     expect(payload.password).toBeUndefined()
+  })
+
+  it('maps stored redirectWithQuery states between tri-state form modes and optional booleans', () => {
+    expect(createLinkFormInitialValues({}).redirectWithQuery).toBe('default')
+    expect(createLinkFormInitialValues({ redirectWithQuery: true }).redirectWithQuery).toBe('enabled')
+    expect(createLinkFormInitialValues({ redirectWithQuery: false }).redirectWithQuery).toBe('disabled')
+
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: 'default' }), false).redirectWithQuery).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: 'default' }), true).redirectWithQuery).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: 'enabled' }), false).redirectWithQuery).toBe(true)
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: 'disabled' }), true).redirectWithQuery).toBe(false)
   })
 
   it('passes proxy and cloaking through untouched; exclusivity belongs to the visible switches', () => {
