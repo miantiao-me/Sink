@@ -130,6 +130,7 @@ Cleanup requires a completed KV-to-D1 migration and Workers cron (daily at **00:
 | `NUXT_LIST_QUERY_LIMIT`       | `500`                        | 分析列表最大行数                                                                         |
 | `NUXT_DISABLE_BOT_ACCESS_LOG` | `false`                      | `true` 时从分析和 Webhook 排除机器人                                                     |
 | `NUXT_DISABLE_AUTO_BACKUP`    | `false`                      | `true` 时关闭计划 R2 备份                                                                |
+| `NUXT_DISABLE_OG`             | `false`                      | `true` 时全局关闭社交平台 OpenGraph 预览卡片（支持单条链接单独覆盖）                     |
 | `NUXT_AI_MODEL`               | `@cf/qwen/qwen3-30b-a3b-fp8` | Workers AI 模型                                                                          |
 | `NUXT_AI_PROMPT`              | 内置                         | 自定义短链提示词必须保留 `{slugRegex}`                                                   |
 | `NUXT_AI_OG_PROMPT`           | 内置                         | 自定义社交预览提示词                                                                     |

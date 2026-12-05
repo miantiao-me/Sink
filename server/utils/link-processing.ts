@@ -13,6 +13,7 @@ const editableOptionalLinkFields = [
   'google',
   'cloaking',
   'redirectWithQuery',
+  'disableOg',
   'proxy',
   'expiration',
   'unsafe',

@@ -21,12 +21,21 @@ function buildFaviconTag(favicon?: string) {
   return favicon ? `\n    <link rel="icon" href="${escape(favicon)}">` : ''
 }
 
-function buildMetaTags(link: Link, baseUrl: string) {
+function buildMetaTags(link: Link, baseUrl: string, options: { disableOg?: boolean } = {}) {
   const { host: hostname } = parseURL(link.url)
   const title = link.title || hostname || 'Link'
+  const faviconUrl = resolveAssetUrl(link.favicon, baseUrl)
+
+  if (options.disableOg) {
+    const tags = [
+      '<meta name="robots" content="noindex, nofollow">',
+      link.description ? `<meta name="description" content="${escape(link.description)}">` : '',
+    ].filter(Boolean).join('\n    ') + buildFaviconTag(faviconUrl)
+    return { title, tags }
+  }
+
   const imageUrl = resolveAssetUrl(link.image, baseUrl)
   const twitterCard = imageUrl ? 'summary_large_image' : 'summary'
-  const faviconUrl = resolveAssetUrl(link.favicon, baseUrl)
 
   const tags = [
     link.description ? `<meta name="description" content="${escape(link.description)}">` : '',
@@ -44,8 +53,8 @@ function buildMetaTags(link: Link, baseUrl: string) {
   return { title, tags }
 }
 
-export function generateCloakingHtml(link: Link, targetUrl: string, baseUrl: string): string {
-  const { title, tags } = buildMetaTags(link, baseUrl)
+export function generateCloakingHtml(link: Link, targetUrl: string, baseUrl: string, options: { disableOg?: boolean } = {}): string {
+  const { title, tags } = buildMetaTags(link, baseUrl, options)
 
   return `<!DOCTYPE html>
 <html>
@@ -155,6 +164,17 @@ export function generateUnsafeWarningHtml(slug: string, targetUrl: string, optio
         </div>
     </div>
 </body>
+</html>`
+}
+
+export function generateNoOgHtml(): string {
+  return `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+</head>
+<body></body>
 </html>`
 }
 

@@ -130,6 +130,7 @@ Cleanup requires a completed KV-to-D1 migration and Workers cron (daily at **00:
 | `NUXT_LIST_QUERY_LIMIT`       | `500`                        | Max rows in analytics lists                                                                                  |
 | `NUXT_DISABLE_BOT_ACCESS_LOG` | `false`                      | `true` drops detected bots from analytics and webhooks                                                       |
 | `NUXT_DISABLE_AUTO_BACKUP`    | `false`                      | `true` turns off scheduled R2 backups                                                                        |
+| `NUXT_DISABLE_OG`             | `false`                      | `true` disables social media OpenGraph preview cards globally (can be overridden per link)                   |
 | `NUXT_AI_MODEL`               | `@cf/qwen/qwen3-30b-a3b-fp8` | Workers AI model                                                                                             |
 | `NUXT_AI_PROMPT`              | built-in                     | Custom slug prompt must keep `{slugRegex}`                                                                   |
 | `NUXT_AI_OG_PROMPT`           | built-in                     | Custom social-preview prompt                                                                                 |

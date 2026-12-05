@@ -1,0 +1,1 @@
+ALTER TABLE `links` ADD `disable_og` integer;

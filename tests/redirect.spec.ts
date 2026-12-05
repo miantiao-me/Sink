@@ -829,3 +829,152 @@ describe('multi-domain redirect matching', { concurrent: false }, () => {
     }
   })
 })
+
+describe('disable social OpenGraph previews', { concurrent: false }, () => {
+  const createdSlugs: string[] = []
+  let previousDisableOg: string | undefined
+
+  beforeAll(async () => {
+    await setLinkStoreD1Mode()
+    previousDisableOg = env.NUXT_DISABLE_OG
+    env.NUXT_DISABLE_OG = 'false'
+  })
+
+  afterAll(async () => {
+    env.NUXT_DISABLE_OG = previousDisableOg ?? ''
+    await deleteStoredLinks(createdSlugs)
+  })
+
+  it('suppresses OG previews for social bots when disabled per link while still redirecting browsers', async () => {
+    const slug = `disable-og-link-${crypto.randomUUID().slice(0, 8)}`
+    const targetUrl = 'https://example.com/secret-preview'
+
+    const createResponse = await postJson('/api/link/create', {
+      url: targetUrl,
+      slug,
+      title: 'Hidden Title',
+      image: '/_assets/images/test/preview.png',
+      disableOg: true,
+    })
+    expect(createResponse.status).toBe(201)
+    createdSlugs.push(slug)
+
+    const botResponse = await fetch(`/${slug}`, {
+      redirect: 'manual',
+      headers: { 'User-Agent': 'Twitterbot/1.0' },
+    })
+    expect(botResponse.status).toBe(200)
+    expect(botResponse.headers.get('X-Robots-Tag')).toBe('noindex, nofollow')
+    const botHtml = await botResponse.text()
+    expect(botHtml).toContain('noindex, nofollow')
+    expect(botHtml).not.toContain('og:image')
+    expect(botHtml).not.toContain('og:title')
+    expect(botHtml).not.toContain('Hidden Title')
+    expect(botHtml).not.toContain(targetUrl)
+
+    const browserResponse = await fetch(`/${slug}`, {
+      redirect: 'manual',
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+    })
+    expect(browserResponse.status).toBe(301)
+    expect(browserResponse.headers.get('Location')).toBe(targetUrl)
+  })
+
+  it('omits OG meta tags on cloaked pages when disableOg is active', async () => {
+    const slug = `disable-og-cloak-${crypto.randomUUID().slice(0, 8)}`
+    const createResponse = await postJson('/api/link/create', {
+      url: 'https://example.com/cloaked',
+      slug,
+      title: 'Cloak Title',
+      image: '/_assets/images/test/cloak.png',
+      cloaking: true,
+      disableOg: true,
+    })
+    expect(createResponse.status).toBe(201)
+    createdSlugs.push(slug)
+
+    const response = await fetch(`/${slug}`, {
+      redirect: 'manual',
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+    })
+    expect(response.status).toBe(200)
+    const html = await response.text()
+    expect(html).toContain('<iframe')
+    expect(html).not.toContain('og:image')
+    expect(html).not.toContain('twitter:image')
+    expect(html).toContain('noindex, nofollow')
+  })
+
+  it('follows global NUXT_DISABLE_OG when unset and allows per-link override to re-enable previews', async () => {
+    env.NUXT_DISABLE_OG = 'true'
+    try {
+      const slug = `disable-og-global-${crypto.randomUUID().slice(0, 8)}`
+      const targetUrl = 'https://example.com/global-og'
+
+      const createResponse = await postJson('/api/link/create', {
+        url: targetUrl,
+        slug,
+        title: 'Global Test Title',
+        image: '/_assets/images/test/global.png',
+      })
+      expect(createResponse.status).toBe(201)
+      createdSlugs.push(slug)
+
+      // Follows global NUXT_DISABLE_OG=true.
+      const blocked = await fetch(`/${slug}`, {
+        redirect: 'manual',
+        headers: { 'User-Agent': 'TelegramBot (like TwitterBot)' },
+      })
+      expect(blocked.status).toBe(200)
+      const blockedHtml = await blocked.text()
+      expect(blockedHtml).not.toContain('og:image')
+      expect(blockedHtml).not.toContain('Global Test Title')
+
+      // Explicit per-link disableOg: false overrides global setting and re-enables OG preview.
+      const allowResponse = await fetchWithAuth('/api/link/edit', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: targetUrl,
+          slug,
+          title: 'Global Test Title',
+          image: '/_assets/images/test/global.png',
+          disableOg: false,
+        }),
+      })
+      expect(allowResponse.status).toBe(201)
+
+      const allowed = await fetch(`/${slug}`, {
+        redirect: 'manual',
+        headers: { 'User-Agent': 'TelegramBot (like TwitterBot)' },
+      })
+      expect(allowed.status).toBe(200)
+      const allowedHtml = await allowed.text()
+      expect(allowedHtml).toContain('og:image')
+      expect(allowedHtml).toContain('Global Test Title')
+
+      // Omitting disableOg on edit resets it to follow the global setting again.
+      const resetResponse = await fetchWithAuth('/api/link/edit', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: targetUrl,
+          slug,
+          title: 'Global Test Title',
+          image: '/_assets/images/test/global.png',
+        }),
+      })
+      expect(resetResponse.status).toBe(201)
+
+      const blockedAgain = await fetch(`/${slug}`, {
+        redirect: 'manual',
+        headers: { 'User-Agent': 'TelegramBot (like TwitterBot)' },
+      })
+      expect(blockedAgain.status).toBe(200)
+      expect(await blockedAgain.text()).not.toContain('og:image')
+    }
+    finally {
+      env.NUXT_DISABLE_OG = 'false'
+    }
+  })
+})

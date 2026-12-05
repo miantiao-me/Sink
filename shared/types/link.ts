@@ -15,12 +15,14 @@ export interface LinkSearchItem {
 }
 
 export type RedirectWithQueryMode = 'default' | 'enabled' | 'disabled'
+export type SocialPreviewMode = 'default' | 'allow' | 'disable'
 
 // Form data derived from Link, with DateValue for expiration and required strings for optional fields
-type LinkFormFields = Omit<Link, 'id' | 'createdAt' | 'updatedAt' | 'expiration' | 'geo' | 'tags' | 'redirectWithQuery'> & {
+type LinkFormFields = Omit<Link, 'id' | 'createdAt' | 'updatedAt' | 'expiration' | 'geo' | 'tags' | 'redirectWithQuery' | 'disableOg'> & {
   expiration: DateValue | undefined
   geo: { country: string, url: string }[]
   redirectWithQuery: RedirectWithQueryMode
+  disableOg: SocialPreviewMode
 }
 
 export type LinkFormData = {

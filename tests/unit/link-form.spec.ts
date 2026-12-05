@@ -26,6 +26,7 @@ describe('link form values', () => {
       favicon: '',
       cloaking: false,
       redirectWithQuery: 'default',
+      disableOg: 'default',
       proxy: false,
       password: '',
       unsafe: false,
@@ -110,6 +111,17 @@ describe('link form submit payload', () => {
     expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: 'default' }), true).redirectWithQuery).toBeUndefined()
     expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: 'enabled' }), false).redirectWithQuery).toBe(true)
     expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: 'disabled' }), true).redirectWithQuery).toBe(false)
+  })
+
+  it('maps stored disableOg states between tri-state form modes and optional booleans', () => {
+    expect(createLinkFormInitialValues({}).disableOg).toBe('default')
+    expect(createLinkFormInitialValues({ disableOg: true }).disableOg).toBe('disable')
+    expect(createLinkFormInitialValues({ disableOg: false }).disableOg).toBe('allow')
+
+    expect(normalizeLinkFormSubmitPayload(formValues({ disableOg: 'default' }), false).disableOg).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ disableOg: 'default' }), true).disableOg).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ disableOg: 'disable' }), false).disableOg).toBe(true)
+    expect(normalizeLinkFormSubmitPayload(formValues({ disableOg: 'allow' }), true).disableOg).toBe(false)
   })
 
   it('passes proxy and cloaking through untouched; exclusivity belongs to the visible switches', () => {

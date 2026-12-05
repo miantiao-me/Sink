@@ -19,6 +19,7 @@ export const links = sqliteTable('links', {
   google: text(),
   cloaking: integer({ mode: 'boolean' }),
   redirectWithQuery: integer('redirect_with_query', { mode: 'boolean' }),
+  disableOg: integer('disable_og', { mode: 'boolean' }),
   proxy: integer({ mode: 'boolean' }),
   password: text(),
   unsafe: integer({ mode: 'boolean' }),

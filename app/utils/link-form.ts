@@ -1,4 +1,4 @@
-import type { RedirectWithQueryMode } from '#shared/types/link'
+import type { RedirectWithQueryMode, SocialPreviewMode } from '#shared/types/link'
 import type { DashboardLink, DashboardLinkFormData } from '@/types/dashboard-links'
 import { isMaskedLinkPassword } from '#shared/utils/link-password'
 import { date2unix, unix2date } from './time'
@@ -15,6 +15,22 @@ function fromRedirectWithQueryMode(mode: RedirectWithQueryMode): boolean | undef
   if (mode === 'enabled')
     return true
   if (mode === 'disabled')
+    return false
+  return undefined
+}
+
+function toSocialPreviewMode(disableOg?: boolean): SocialPreviewMode {
+  if (disableOg === true)
+    return 'disable'
+  if (disableOg === false)
+    return 'allow'
+  return 'default'
+}
+
+function fromSocialPreviewMode(mode: SocialPreviewMode): boolean | undefined {
+  if (mode === 'disable')
+    return true
+  if (mode === 'allow')
     return false
   return undefined
 }
@@ -57,6 +73,7 @@ export function createLinkFormInitialValues(link: Partial<DashboardLink>): Dashb
     favicon: link.favicon ?? '',
     cloaking: link.cloaking ?? false,
     redirectWithQuery: toRedirectWithQueryMode(link.redirectWithQuery),
+    disableOg: toSocialPreviewMode(link.disableOg),
     proxy: link.proxy ?? false,
     password: link.password ?? '',
     unsafe: link.unsafe ?? false,
@@ -93,6 +110,7 @@ export function normalizeLinkFormSubmitPayload(value: DashboardLinkFormData, isE
     // Exclusivity is enforced by the visible switches; a hidden stored proxy must not rewrite cloaking.
     cloaking: value.cloaking,
     redirectWithQuery: fromRedirectWithQueryMode(value.redirectWithQuery),
+    disableOg: fromSocialPreviewMode(value.disableOg),
     proxy: value.proxy,
     password,
     unsafe: isEdit ? value.unsafe : value.unsafe || undefined,

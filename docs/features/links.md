@@ -61,6 +61,8 @@ Uploaded R2 images are stored under `images/<slug>/` and are **retained by defau
 
 When a social bot visits a link that has preview fields, Sink returns a preview page instead of redirecting.
 
+If you want to prevent social apps from unfurling preview cards or images when a short link is shared, set `NUXT_DISABLE_OG=true` globally or override **Social Preview (OpenGraph)** per link (`disableOg: true` / `false` in the API). When disabled, social preview bots receive a minimal `noindex` page without OpenGraph metadata or the destination URL, while regular browsers redirect normally.
+
 ::: warning Cloaking is not privacy
 Cloaking shows the target site inside the page while the address bar still shows the short link. Browsers and developer tools still see the real URL. Sites that block embedding (and most OAuth/payment pages) will not load.
 :::

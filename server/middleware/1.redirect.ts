@@ -5,12 +5,19 @@ import { proxyLinkRequest } from '../services/link-proxy'
 
 const SOCIAL_BOTS = [
   'applebot',
+  'bluesky',
   'discordbot',
+  'embedly',
   'facebot',
   'facebookexternalhit',
+  'kakaotalk-scrap',
+  'line-poker',
   'linkedinbot',
   'linkexpanding',
   'mastodon',
+  'meta-externalagent',
+  'pinterestbot',
+  'redditbot',
   'skypeuripreview',
   'slackbot',
   'slackbot-linkexpanding',
@@ -18,6 +25,8 @@ const SOCIAL_BOTS = [
   'telegrambot',
   'tiktok',
   'twitterbot',
+  'viber',
+  'vkshare',
   'whatsapp',
 ]
 
@@ -52,7 +61,7 @@ function hasOgConfig(link: Link): boolean {
 export default eventHandler(async (event) => {
   const { pathname: slug } = parsePath(event.path.replace(/^\/|\/$/g, ''))
   const { slugRegex, reserveSlug } = useAppConfig()
-  const { linkCacheTtl, caseSensitive, redirectWithQuery, redirectStatusCode, redirectNoStore } = useRuntimeConfig(event)
+  const { linkCacheTtl, caseSensitive, redirectWithQuery, redirectStatusCode, redirectNoStore, disableOg } = useRuntimeConfig(event)
   const runtimeConfig = useRuntimeConfig(event)
   const { linkProxyEnabled } = runtimeConfig.public
   // runtimeConfig.homeURL reads the deprecated NUXT_HOME_URL at runtime.
@@ -100,6 +109,7 @@ export default eventHandler(async (event) => {
       const userAgent = getHeader(event, 'user-agent') || ''
       const query = getQuery(event)
       const shouldRedirectWithQuery = link.redirectWithQuery ?? redirectWithQuery
+      const shouldDisableOg = link.disableOg ?? disableOg
       const buildTarget = (url: string) => shouldRedirectWithQuery ? withQuery(url, query) : url
 
       let targetUrl = link.url
@@ -197,6 +207,11 @@ export default eventHandler(async (event) => {
         }
       }
 
+      if (isSocialBot(userAgent) && shouldDisableOg) {
+        setHeader(event, 'X-Robots-Tag', 'noindex, nofollow')
+        return sendNoStoreHtml(generateNoOgHtml())
+      }
+
       if (deviceRedirectUrl) {
         if (redirectNoStore)
           setHeader(event, 'Cache-Control', 'no-store')
@@ -219,7 +234,7 @@ export default eventHandler(async (event) => {
 
       if (link.cloaking) {
         const baseUrl = `${getRequestProtocol(event)}://${getRequestHost(event)}`
-        const html = generateCloakingHtml(link, targetUrl, baseUrl)
+        const html = generateCloakingHtml(link, targetUrl, baseUrl, { disableOg: shouldDisableOg })
         setHeader(event, 'Content-Type', 'text/html; charset=utf-8')
         setHeader(event, 'Cache-Control', 'no-store, private')
         return html
