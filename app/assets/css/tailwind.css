@@ -176,3 +176,10 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Arabic text: scoped stack with Arabic-capable faces first; no font download. */
+html:lang(ar) body {
+  font-family: 'Noto Sans Arabic', 'SF Arabic', 'Geeza Pro', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  letter-spacing: normal;
+  line-height: 1.75;
+}
