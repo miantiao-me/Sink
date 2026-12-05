@@ -34,6 +34,13 @@ defineRouteMeta({
         description: 'Exact domain filter (host)',
       },
       {
+        name: 'owner',
+        in: 'query',
+        required: false,
+        schema: { type: 'string' },
+        description: 'Admin-only: restrict to one owner email, or "__unassigned__" for links with no owner. Ignored for non-admins.',
+      },
+      {
         name: 'status',
         in: 'query',
         required: false,

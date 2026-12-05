@@ -104,6 +104,7 @@ Click analytics store the target URL in Workers Analytics Engine, which limits a
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
 | `NUXT_NOT_FOUND_REDIRECT`                           | Where to send unknown short codes (**always HTTP 302**)                  |
 | `NUXT_CF_ACCESS_TEAM_DOMAIN` + `NUXT_CF_ACCESS_AUD` | Both set → enable [Cloudflare Access](./cloudflare-access)               |
+| `NUXT_ADMIN_EMAILS`                                 | Comma-separated Cloudflare Access emails treated as admin (multi-user)   |
 | `NUXT_SAFE_BROWSING_DOH`                            | DNS-over-HTTPS URL used to check unsafe domains when `unsafe` is not set |
 | `NUXT_WEBHOOK_URL`                                  | HTTP(S) URL for [click webhooks](./webhooks)                             |
 | `NUXT_WEBHOOK_SECRET`                               | Optional signing secret starting with `whsec_`                           |

@@ -37,6 +37,16 @@
     },
     "expired": "Expiré",
     "unsafe": "Lien non sécurisé",
+    "owner": {
+      "unassigned": "Non attribué",
+      "reassign": "Réattribuer le propriétaire",
+      "reassign_description": "Attribuez ce lien à un autre propriétaire, ou laissez le champ vide pour le rendre non attribué.",
+      "email_label": "E-mail du propriétaire",
+      "email_placeholder": "owner{'@'}example.com",
+      "clear": "Ne plus attribuer",
+      "reassign_success": "Propriétaire mis à jour",
+      "reassign_failed": "Échec de la mise à jour du propriétaire"
+    },
     "filters": {
       "aria_label": "Filtres de liens",
       "status_label": "Statut",
@@ -47,7 +57,11 @@
       "tag_label": "Tag",
       "all_tags": "Tous les tags",
       "tags_loading": "Chargement des tags…",
-      "tags_failed": "Échec du chargement des tags."
+      "tags_failed": "Échec du chargement des tags.",
+      "owner_label": "Propriétaire",
+      "all_owners": "Tous les propriétaires",
+      "owners_loading": "Chargement des propriétaires…",
+      "owners_failed": "Échec du chargement des propriétaires."
     },
     "stats": {
       "retry": "Réessayer les statistiques de {slug}",

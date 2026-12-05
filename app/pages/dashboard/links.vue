@@ -7,6 +7,7 @@ definePageMeta({
 
 const migration = useLinkMigration()
 const linksStore = useDashboardLinksStore()
+const { isAdmin } = useAuthSession()
 useDashboardLinksRouteState()
 
 onMounted(() => {
@@ -59,7 +60,7 @@ onMounted(() => {
         <Button :disabled="migration.running.value" @click="migration.autoMigration">
           {{ $t('links.migration_gate.retry') }}
         </Button>
-        <Button variant="outline" as-child>
+        <Button v-if="isAdmin" variant="outline" as-child>
           <NuxtLink to="/dashboard/migrate?tab=d1">
             {{ $t('links.migration_gate.open_migration') }}
           </NuxtLink>

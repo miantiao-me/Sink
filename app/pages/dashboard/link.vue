@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Link } from '@/types'
+import type { DashboardLink } from '@/types/dashboard-links'
 import { AlertCircle, Inbox } from '@lucide/vue'
 
 definePageMeta({
@@ -12,7 +12,7 @@ const slug = computed(() => parseDashboardSlug(route.query.slug))
 const linksStore = useDashboardLinksStore()
 useDashboardAnalysisRouteState({ detail: true })
 
-const link = shallowRef<Link | null>(null)
+const link = shallowRef<DashboardLink | null>(null)
 const loading = shallowRef(false)
 const loadError = shallowRef(false)
 const id = computed(() => link.value?.id)
@@ -39,7 +39,7 @@ async function loadLink(currentSlug = slug.value) {
   requestController = controller
   loading.value = true
   try {
-    const data = await useAPI<Link>('/api/link/query', {
+    const data = await useAPI<DashboardLink>('/api/link/query', {
       signal: controller.signal,
       query: { slug: currentSlug },
     })
@@ -73,7 +73,11 @@ linksStore.onLinkUpdate(({ link: updatedLink, type }) => {
     navigateTo('/dashboard/links', { replace: true })
   }
   else if (type === 'edit') {
-    link.value = updatedLink
+    const previousOwner = link.value?.ownerEmail
+    const nextLink = updatedLink as DashboardLink
+    link.value = nextLink.ownerEmail === undefined && previousOwner !== undefined
+      ? { ...nextLink, ownerEmail: previousOwner }
+      : nextLink
     if (updatedLink.slug !== slug.value)
       void router.replace(getDashboardLinkDetailLocation(updatedLink.slug, route.query))
   }

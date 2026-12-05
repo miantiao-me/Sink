@@ -46,6 +46,14 @@ export default eventHandler(async (event) => {
     throw createError({ status: 400, statusText: 'Invalid slug format' })
   }
 
+  if (!isAdmin(event)) {
+    const normalizedSlug = normalizeSlug(event, slug)
+    const ownerInfo = await getLinkOwner(event, normalizedSlug)
+    if (ownerInfo.exists && !canAccessLink(event, ownerInfo)) {
+      throw createError({ status: 404, statusText: 'Link not found' })
+    }
+  }
+
   if (!isImageUploadKind(kind)) {
     throw createError({ status: 400, statusText: 'Invalid kind. Allowed: image, favicon' })
   }

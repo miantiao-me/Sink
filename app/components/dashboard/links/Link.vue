@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance } from 'vue'
 import type { DashboardLink } from '@/types/dashboard-links'
-import { CalendarPlus2, Copy, CopyCheck, Ellipsis, Eraser, Flame, Hourglass, Link as LinkIcon, MousePointerClick, QrCode, ShieldAlert, SquarePen, Users } from '@lucide/vue'
+import { CalendarPlus2, Copy, CopyCheck, Ellipsis, Eraser, Flame, Hourglass, Link as LinkIcon, MousePointerClick, QrCode, ShieldAlert, SquarePen, UserCog, Users } from '@lucide/vue'
 import { useClipboard, useMediaQuery } from '@vueuse/core'
 import { parseURL } from 'ufo'
 import { toast } from 'vue-sonner'
@@ -11,10 +11,18 @@ const props = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { isAdmin, accessEnabled } = useAuthSession()
+const showOwnerControls = computed(() => isAdmin.value && accessEnabled.value)
+const ownerLabel = computed(() => {
+  if (!showOwnerControls.value || props.link.ownerEmail === undefined)
+    return undefined
+  return props.link.ownerEmail || t('links.owner.unassigned')
+})
 const editPopoverOpen = shallowRef(false)
 const qrDialogOpen = shallowRef(false)
 const editDialogOpen = shallowRef(false)
 const deleteDialogOpen = shallowRef(false)
+const reassignOwnerDialogOpen = shallowRef(false)
 const actionsTriggerRef = useTemplateRef<ComponentPublicInstance>('actionsTrigger')
 const isDesktop = useMediaQuery('(min-width: 640px)')
 
@@ -36,8 +44,14 @@ async function openDeleteDialog() {
   deleteDialogOpen.value = true
 }
 
+async function openReassignOwnerDialog() {
+  editPopoverOpen.value = false
+  await nextTick()
+  reassignOwnerDialogOpen.value = true
+}
+
 function handlePopoverCloseAutoFocus(event: Event) {
-  if (qrDialogOpen.value || editDialogOpen.value || deleteDialogOpen.value)
+  if (qrDialogOpen.value || editDialogOpen.value || deleteDialogOpen.value || reassignOwnerDialogOpen.value)
     event.preventDefault()
 }
 
@@ -192,6 +206,14 @@ function handleTitleFocus(event: FocusEvent) {
               >
                 {{ $t('links.expired') }}
               </Badge>
+              <Badge
+                v-if="ownerLabel"
+                variant="outline"
+                class="ml-1 max-w-32 min-w-0 shrink-0 truncate"
+                :title="ownerLabel"
+              >
+                {{ ownerLabel }}
+              </Badge>
             </div>
 
             <p v-if="noteTitle" class="truncate text-sm text-muted-foreground">
@@ -304,6 +326,14 @@ function handleTitleFocus(event: FocusEvent) {
                     >
                       <SquarePen aria-hidden="true" />
                       {{ $t('common.edit') }}
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                      v-if="showOwnerControls"
+                      @select.prevent="openReassignOwnerDialog"
+                    >
+                      <UserCog aria-hidden="true" />
+                      {{ $t('links.owner.reassign') }}
                     </DropdownMenuItem>
 
                     <DropdownMenuSeparator />
@@ -448,6 +478,12 @@ function handleTitleFocus(event: FocusEvent) {
     />
     <DashboardLinksDelete
       v-model:open="deleteDialogOpen"
+      :link="link"
+      @close-auto-focus="handleDialogCloseAutoFocus"
+    />
+    <DashboardLinksReassignOwnerModal
+      v-if="showOwnerControls"
+      v-model:open="reassignOwnerDialogOpen"
       :link="link"
       @close-auto-focus="handleDialogCloseAutoFocus"
     />

@@ -39,6 +39,6 @@ function events2logs(events: WAEEvents[]) {
 export default eventHandler(async (event) => {
   const query = await getValidatedQuery(event, QuerySchema.parse)
 
-  const logs = await useWAE(event, buildEventsQuery(query, event)) as { data: WAEEvents[] }
+  const logs = await useWAE(event, await buildEventsQuery(query, event)) as { data: WAEEvents[] }
   return events2logs(logs?.data || [])
 })

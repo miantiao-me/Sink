@@ -34,7 +34,7 @@ export default eventHandler(async (event) => {
   const kvBatchLimit = useRuntimeConfig(event).public.kvBatchLimit as string
   const limit = +kvBatchLimit
 
-  const list = await listLinks(event, { limit, cursor, status, backfillExpiration: true })
+  const list = await listLinks(event, { limit, cursor, status, backfillExpiration: true, includeOwner: false })
   const links: Link[] = []
   for (const link of list.links) {
     if (link) {

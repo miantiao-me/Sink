@@ -175,9 +175,9 @@ describe('links dashboard query', () => {
   })
 
   it('normalizes and serializes non-default values', () => {
-    const state = parseLinksQuery({ status: 'expired', sort: 'az', tag: '  Product  ', domain: 'https://Go.Example.com/' })
-    expect(state).toEqual({ status: 'expired', sort: 'az', tag: 'product', domain: 'go.example.com' })
-    expect(serializeLinksQuery(state)).toEqual({ status: 'expired', sort: 'az', tag: 'product', domain: 'go.example.com' })
+    const state = parseLinksQuery({ status: 'expired', sort: 'az', tag: '  Product  ', domain: 'https://Go.Example.com/', owner: ' Alice@Example.com ' })
+    expect(state).toEqual({ status: 'expired', sort: 'az', tag: 'product', domain: 'go.example.com', owner: 'alice@example.com' })
+    expect(serializeLinksQuery(state)).toEqual({ status: 'expired', sort: 'az', tag: 'product', domain: 'go.example.com', owner: 'alice@example.com' })
   })
 })
 

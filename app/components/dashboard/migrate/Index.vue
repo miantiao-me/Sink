@@ -1,15 +1,19 @@
 <script setup lang="ts">
-const MIGRATE_TABS = ['links-export', 'links-import', 'access-export', 'backup', 'd1'] as const
+const USER_MIGRATE_TABS = ['links-export', 'links-import', 'access-export'] as const
+const ADMIN_MIGRATE_TABS = ['backup', 'd1'] as const
+const MIGRATE_TABS = [...USER_MIGRATE_TABS, ...ADMIN_MIGRATE_TABS] as const
 type MigrateTab = typeof MIGRATE_TABS[number]
 
 const DEFAULT_TAB: MigrateTab = 'links-export'
 const route = useRoute()
 const router = useRouter()
+const { isAdmin } = useAuthSession()
 const tabsScroller = useTemplateRef<HTMLElement>('tabsScroller')
 
 function parseTab(value: unknown): MigrateTab {
   const candidate = Array.isArray(value) ? value[0] : value
-  return typeof candidate === 'string' && MIGRATE_TABS.includes(candidate as MigrateTab)
+  const allowedTabs: readonly string[] = isAdmin.value ? MIGRATE_TABS : USER_MIGRATE_TABS
+  return typeof candidate === 'string' && allowedTabs.includes(candidate)
     ? candidate as MigrateTab
     : DEFAULT_TAB
 }
@@ -82,11 +86,13 @@ watch(
           {{ $t('migrate.access_export.title') }}
         </TabsTrigger>
         <TabsTrigger
+          v-if="isAdmin"
           value="backup"
         >
           {{ $t('migrate.backup.title') }}
         </TabsTrigger>
         <TabsTrigger
+          v-if="isAdmin"
           value="d1"
         >
           {{ $t('migrate.d1.title') }}
@@ -116,6 +122,7 @@ watch(
       <DashboardMigrateAccessExport />
     </TabsContent>
     <TabsContent
+      v-if="isAdmin"
       value="backup"
       force-mount
       :hidden="activeTab !== 'backup'"
@@ -123,6 +130,7 @@ watch(
       <DashboardMigrateBackup />
     </TabsContent>
     <TabsContent
+      v-if="isAdmin"
       value="d1"
       force-mount
       :hidden="activeTab !== 'd1'"

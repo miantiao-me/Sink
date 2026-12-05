@@ -3,6 +3,7 @@ import type { DashboardLink, DashboardLinkSearchItem } from '@/types/dashboard-l
 import { parseURL, stringifyParsedURL } from 'ufo'
 import { computed, readonly, ref, shallowRef } from 'vue'
 import { defineStore } from '#imports'
+import { UNASSIGNED_OWNER } from '#shared/types/link'
 import { useAPI } from '@/utils/api'
 
 export const useDashboardLinksSearchStore = defineStore('dashboard-links-search', () => {
@@ -59,6 +60,7 @@ export const useDashboardLinksSearchStore = defineStore('dashboard-links-search'
           status: linksStore.status,
           ...(linksStore.tag ? { tag: linksStore.tag } : {}),
           ...(linksStore.domain ? { domain: linksStore.domain } : {}),
+          ...(linksStore.owner ? { owner: linksStore.owner } : {}),
         },
       })
       if (generation === searchGeneration) {
@@ -94,9 +96,12 @@ export const useDashboardLinksSearchStore = defineStore('dashboard-links-search'
     }
     const normalizedQuery = query.value.toLocaleLowerCase()
     const isExpired = Boolean(nextLink.expiration && nextLink.expiration <= Math.floor(Date.now() / 1000))
+    const matchesOwner = !linksStore.owner
+      || (linksStore.owner === UNASSIGNED_OWNER ? !link.ownerEmail : link.ownerEmail === linksStore.owner)
     const matchesCurrentFilters = (linksStore.status === 'expired') === isExpired
       && (!linksStore.tag || nextLink.tags?.includes(linksStore.tag))
       && (!linksStore.domain || nextLink.domain === linksStore.domain)
+      && matchesOwner
     const matchesCurrentQuery = matchesCurrentFilters && normalizedQuery
       && [nextLink.slug, nextLink.url, nextLink.comment, ...(nextLink.tags ?? [])]
         .some(value => value?.toLocaleLowerCase().includes(normalizedQuery))

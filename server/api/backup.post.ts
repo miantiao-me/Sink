@@ -6,6 +6,9 @@ defineRouteMeta({
 })
 
 export default eventHandler(async (event) => {
+  if (!isAdmin(event))
+    throw createError({ status: 403, statusText: 'Forbidden' })
+
   const env = requireCloudflareEnv(event)
   const result = await backupLinksToR2(env, true)
   if (!result.completed && result.reason === 'migration-incomplete')

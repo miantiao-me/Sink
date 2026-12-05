@@ -104,6 +104,7 @@ Workers 要在 Builds 和运行时填相同值。Pages 只填一次，然后重�
 | --------------------------------------------------- | -------------------------------------------------------------- |
 | `NUXT_NOT_FOUND_REDIRECT`                           | 未知短链码跳到哪里（**始终 HTTP 302**）                        |
 | `NUXT_CF_ACCESS_TEAM_DOMAIN` + `NUXT_CF_ACCESS_AUD` | 两个都设 → 启用 [Cloudflare Access](./cloudflare-access)       |
+| `NUXT_ADMIN_EMAILS`                                 | 逗号分隔的管理员邮箱列表（配合 Cloudflare Access 多用户隔离）  |
 | `NUXT_SAFE_BROWSING_DOH`                            | 用于检查不安全域名的 DNS-over-HTTPS 地址（未设置 `unsafe` 时） |
 | `NUXT_WEBHOOK_URL`                                  | [点击 Webhook](./webhooks) 的 HTTP(S) 地址                     |
 | `NUXT_WEBHOOK_SECRET`                               | 可选签名密钥，以 `whsec_` 开头                                 |

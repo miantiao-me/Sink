@@ -132,6 +132,7 @@ export function useDashboardLinksRouteState() {
       sort: store.sortBy,
       tag: store.tag,
       domain: store.domain,
+      owner: store.owner,
     })
   }
 
@@ -153,7 +154,7 @@ export function useDashboardLinksRouteState() {
   )
 
   watch(
-    [() => store.status, () => store.sortBy, () => store.tag, () => store.domain],
+    [() => store.status, () => store.sortBy, () => store.tag, () => store.domain, () => store.owner],
     () => {
       if (applyingRoute || route.path !== routePath)
         return

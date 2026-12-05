@@ -148,6 +148,7 @@ const LinkKeywordSchema = z.string().trim().refine(
 ).describe('Case-insensitive substring matched against slug, URL, comment, or tag. Limited to 48 UTF-8 bytes.')
 
 const LinkTagFilterSchema = z.string().trim().toLowerCase().min(1).max(32).describe('Exact tag match, normalized to lowercase.')
+const LinkOwnerFilterSchema = z.string().trim().min(1).max(320).describe('Admin-only: exact owner email filter, or "__unassigned__" for links with no owner. Ignored for non-admins.')
 const LinkStatusFilterSchema = z.enum(['active', 'expired', 'all']).default('active')
 const LinkQueryLimitSchema = z.coerce.number().int().min(1).max(1000).default(20).describe('Maximum number of results, 1-1000.')
 
@@ -157,6 +158,7 @@ export const LinkFilterQuerySchema = z.object({
   url: z.string().trim().url().max(MAX_URL_LENGTH).optional().describe('Target URL matched exactly.'),
   tag: LinkTagFilterSchema.optional(),
   domain: DomainSchema.optional().describe('Exact domain filter (host).'),
+  owner: LinkOwnerFilterSchema.optional(),
   status: LinkStatusFilterSchema,
 })
 
@@ -175,6 +177,7 @@ export const ListLinksQuerySchema = z.object({
   sort: z.enum(['az', 'za', 'newest', 'oldest']).default('newest'),
   tag: LinkTagFilterSchema.optional(),
   domain: DomainSchema.optional().describe('Exact domain filter (host).'),
+  owner: LinkOwnerFilterSchema.optional(),
   status: LinkStatusFilterSchema,
 })
 
@@ -185,6 +188,11 @@ export const LinkSlugQuerySchema = z.object({
 export const DeleteLinkSchema = z.object({
   slug: SlugSchema.min(1),
   deleteAssets: z.boolean().optional().default(false).describe('Also delete uploaded R2 images under this slug.'),
+})
+
+export const SetLinkOwnerSchema = z.object({
+  slug: SlugSchema.min(1),
+  ownerEmail: z.string().nullable(),
 })
 
 export function parseLegacyKvLink(value: unknown, slug: string) {

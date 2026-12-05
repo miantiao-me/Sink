@@ -21,7 +21,7 @@ export default eventHandler(async (event) => {
   }
 
   const query = await getValidatedQuery(event, StatsExportQuerySchema.parse)
-  const result = await useWAE(event, buildAccessExportQuery(query, event)) as { data?: AccessExportRow[] }
+  const result = await useWAE(event, await buildAccessExportQuery(query, event)) as { data?: AccessExportRow[] }
   const csv = toCsv(result.data ?? [])
 
   setResponseHeader(event, 'Content-Type', 'text/csv; charset=utf-8')

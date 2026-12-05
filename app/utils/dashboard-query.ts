@@ -57,6 +57,7 @@ export interface LinksQueryState {
   sort: DashboardLinkSort
   tag?: string
   domain?: string
+  owner?: string
 }
 
 export interface DashboardSlugFilters {
@@ -213,11 +214,13 @@ export function serializeRealtimeQuery(state: RealtimeQueryState): DashboardQuer
 export function parseLinksQuery(query: DashboardQuery): LinksQueryState {
   const tag = firstQueryValue(query.tag)?.trim().toLowerCase()
   const domain = parseDashboardDomain(query.domain)
+  const owner = firstQueryValue(query.owner)?.trim().toLowerCase()
   return {
     status: enumValue(query.status, LINK_STATUSES) ?? DEFAULT_LINK_STATUS,
     sort: enumValue(query.sort, LINK_SORTS) ?? DEFAULT_LINK_SORT,
     tag: tag && tag.length <= 32 ? tag : undefined,
     ...(domain ? { domain } : {}),
+    ...(owner && owner.length <= 320 ? { owner } : {}),
   }
 }
 
@@ -234,6 +237,8 @@ export function serializeLinksQuery(state: LinksQueryState): DashboardQueryOutpu
     if (normalizedDomain)
       query.domain = normalizedDomain
   }
+  if (state.owner)
+    query.owner = state.owner
   return query
 }
 

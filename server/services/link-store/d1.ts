@@ -1,14 +1,16 @@
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { H3Event } from 'h3'
 import type { Link } from '#shared/schemas/link'
-import type { LinkSearchItem, LinkSortBy, LinkStatus } from '#shared/types/link'
+import type { LinkOwner, LinkSearchItem, LinkSortBy, LinkStatus } from '#shared/types/link'
 import { and, asc, count, desc, eq, exists, gt, inArray, isNotNull, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { createError } from 'h3'
 import { parseURL, stringifyParsedURL } from 'ufo'
+import { UNASSIGNED_OWNER } from '#shared/types/link'
 import { normalizeDomain } from '#shared/utils/domain'
 import { links, linkTags, linkTombstones, tags } from '../../database/schema'
 import { requireCloudflareEnv, requireD1Database } from '../../utils/bindings'
+import { canAccessLink, getOwnerScope, ownerEmailForNewLink } from '../../utils/ownership'
 import { getExpiration } from '../../utils/time'
 
 const D1_CURSOR_PREFIX = 'd1:v1:'
@@ -26,12 +28,15 @@ export interface ListLinksOptions {
   sort?: LinkSortBy
   tag?: string
   domain?: string
+  /** Admin-only: restrict to one owner's links, or UNASSIGNED_OWNER. Ignored for non-admins. */
+  owner?: string
   status?: LinkStatus
   backfillExpiration?: boolean
+  includeOwner?: boolean
 }
 
 export interface ListLinksResult {
-  links: Link[]
+  links: (Link & { ownerEmail?: string | null })[]
   list_complete: boolean
   cursor?: string
 }
@@ -41,6 +46,7 @@ export interface LinkFilterOptions {
   url?: string
   tag?: string
   domain?: string
+  owner?: string
   status?: LinkStatus
 }
 
@@ -54,6 +60,7 @@ interface D1Cursor {
   createdAt?: number
   tag?: string
   domain?: string
+  owner?: string
   status: LinkStatus
 }
 
@@ -76,6 +83,25 @@ function statusCondition(status: LinkStatus, now = Math.floor(Date.now() / 1000)
   if (status === 'expired')
     return and(isNotNull(links.effectiveExpiresAt), lte(links.effectiveExpiresAt, now))
   return undefined
+}
+
+function ownerCondition(event: H3Event) {
+  const scope = getOwnerScope(event)
+  return scope.admin ? undefined : eq(links.ownerEmail, scope.email)
+}
+
+function normalizeAdminOwnerFilter(event: H3Event, owner: string | undefined): string | undefined {
+  if (!owner || !getOwnerScope(event).admin)
+    return undefined
+  return owner === UNASSIGNED_OWNER ? UNASSIGNED_OWNER : owner.toLowerCase()
+}
+
+function adminOwnerFilterCondition(normalizedOwner: string | undefined) {
+  if (!normalizedOwner)
+    return undefined
+  return normalizedOwner === UNASSIGNED_OWNER
+    ? isNull(links.ownerEmail)
+    : eq(links.ownerEmail, normalizedOwner)
 }
 
 function exactTagCondition(db: ReturnType<typeof getDatabase>, tag: string | undefined) {
@@ -166,31 +192,50 @@ export function buildD1LinkValues(event: H3Event, link: Link, effectiveExpiresAt
     geo: link.geo ?? null,
     normalizedUrl: withoutQuery(link.url),
     effectiveExpiresAt: effectiveExpiresAt === undefined ? getExpiration(event, link.expiration) ?? null : effectiveExpiresAt,
+    ownerEmail: ownerEmailForNewLink(event),
   }
 }
 
-export async function d1GetActiveLink(event: H3Event, slug: string): Promise<{ link: Link, effectiveExpiresAt: number | null } | null> {
+/** Not owner-gated: backs public redirect resolution and create/upsert conflict detection. */
+export async function d1GetActiveLink(event: H3Event, slug: string): Promise<{ link: Link, effectiveExpiresAt: number | null, ownerEmail: string | null } | null> {
   const rows = await getDatabase(event).select().from(links).where(and(eq(links.slug, slug), activeCondition())).limit(1)
   const row = rows[0]
   if (!row)
     return null
   const [link] = await rowsToLinks(event, [row])
-  return link ? { link, effectiveExpiresAt: row.effectiveExpiresAt } : null
+  return link ? { link, effectiveExpiresAt: row.effectiveExpiresAt, ownerEmail: row.ownerEmail } : null
 }
 
+/** Owner-gated: returns null (as if not found) for a link the caller cannot access, unless admin. */
 export async function d1GetAnyLink(event: H3Event, slug: string): Promise<Link | null> {
   const rows = await getDatabase(event).select().from(links).where(eq(links.slug, slug)).limit(1)
-  return rows[0] ? (await rowsToLinks(event, rows))[0] ?? null : null
+  const row = rows[0]
+  if (!row || !canAccessLink(event, row))
+    return null
+  return (await rowsToLinks(event, [row]))[0] ?? null
 }
 
+export async function d1GetLinkOwner(event: H3Event, slug: string): Promise<{ exists: boolean, ownerEmail: string | null }> {
+  const rows = await getDatabase(event).select({ ownerEmail: links.ownerEmail }).from(links).where(eq(links.slug, slug)).limit(1)
+  const row = rows[0]
+  return row ? { exists: true, ownerEmail: row.ownerEmail } : { exists: false, ownerEmail: null }
+}
+
+/** Owner-gated: returns a null link (as if not found) for a link the caller cannot access, unless admin. */
 export async function d1GetLinkWithMetadata(event: H3Event, slug: string): Promise<{ link: Link | null, metadata: Record<string, unknown> | null }> {
   const rows = await getDatabase(event).select().from(links).where(eq(links.slug, slug)).limit(1)
   const row = rows[0]
-  const link = row ? (await rowsToLinks(event, [row]))[0] ?? null : null
+  const link = row && canAccessLink(event, row) ? (await rowsToLinks(event, [row]))[0] ?? null : null
+  const isAdminCaller = getOwnerScope(event).admin
   return {
     link,
     metadata: row && link
-      ? { expiration: row.effectiveExpiresAt ?? undefined, url: withoutQuery(link.url), comment: link.comment }
+      ? {
+          expiration: row.effectiveExpiresAt ?? undefined,
+          url: withoutQuery(link.url),
+          comment: link.comment,
+          ...(isAdminCaller ? { ownerEmail: row.ownerEmail } : {}),
+        }
       : null,
   }
 }
@@ -225,6 +270,7 @@ export async function d1CreateLink(event: H3Event, link: Link): Promise<{ create
 
 function buildCreateLinkStatements(event: H3Event, db: ReturnType<typeof getDatabase>, link: Link): { statements: [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]], effectiveExpiresAt: number | null } {
   const now = Math.floor(Date.now() / 1000)
+  const scope = getOwnerScope(event)
   const values = buildD1LinkValues(event, link)
   const effectiveExpiresAt = values.effectiveExpiresAt
   const pendingValues = { ...values, effectiveExpiresAt: 0 }
@@ -232,7 +278,11 @@ function buildCreateLinkStatements(event: H3Event, db: ReturnType<typeof getData
   const insert = db.insert(links).values(pendingValues).onConflictDoUpdate({
     target: links.slug,
     set: pendingValues,
-    setWhere: and(isNotNull(links.effectiveExpiresAt), lte(links.effectiveExpiresAt, now)),
+    setWhere: and(
+      isNotNull(links.effectiveExpiresAt),
+      lte(links.effectiveExpiresAt, now),
+      scope.admin ? undefined : eq(links.ownerEmail, scope.email),
+    ),
   }).returning({ slug: links.slug })
   const clearTombstone = db.delete(linkTombstones).where(and(
     eq(linkTombstones.slug, link.slug),
@@ -278,7 +328,7 @@ export async function d1CreateLinks(event: H3Event, importedLinks: Link[]): Prom
 }
 
 export async function d1UpdateLink(event: H3Event, link: Link, expected?: ExpectedLinkVersion): Promise<{ updated: boolean, effectiveExpiresAt: number | null }> {
-  const values = buildD1LinkValues(event, link)
+  const { ownerEmail: _ownerEmail, ...values } = buildD1LinkValues(event, link)
   const db = getDatabase(event)
   const update = db.update(links).set(values).where(and(
     eq(links.slug, link.slug),
@@ -303,6 +353,15 @@ export async function d1UpdateLink(event: H3Event, link: Link, expected?: Expect
   return { updated: updated.length > 0, effectiveExpiresAt: values.effectiveExpiresAt }
 }
 
+export async function d1SetLinkOwner(event: H3Event, slug: string, ownerEmail: string | null): Promise<boolean> {
+  const db = getDatabase(event)
+  const updated = await db.update(links)
+    .set({ ownerEmail })
+    .where(eq(links.slug, slug))
+    .returning({ slug: links.slug })
+  return updated.length > 0
+}
+
 export async function d1DeleteLink(event: H3Event, slug: string): Promise<void> {
   const db = getDatabase(event)
   const now = Math.floor(Date.now() / 1000)
@@ -319,14 +378,14 @@ function encodeCursor(cursor: D1Cursor): string {
   return `${D1_CURSOR_PREFIX}${btoa(JSON.stringify(cursor))}`
 }
 
-function decodeCursor(cursor: string | undefined, sort: LinkSortBy, tag: string | undefined, domain: string | undefined, status: LinkStatus): D1Cursor | undefined {
+function decodeCursor(cursor: string | undefined, sort: LinkSortBy, tag: string | undefined, domain: string | undefined, owner: string | undefined, status: LinkStatus): D1Cursor | undefined {
   if (!cursor)
     return undefined
   if (!cursor.startsWith(D1_CURSOR_PREFIX))
     throw createError({ status: 400, statusText: 'Invalid pagination cursor' })
   try {
     const decoded = JSON.parse(atob(cursor.slice(D1_CURSOR_PREFIX.length))) as D1Cursor
-    if (decoded.sort !== sort || decoded.tag !== tag || decoded.domain !== domain || decoded.status !== status || typeof decoded.slug !== 'string')
+    if (decoded.sort !== sort || decoded.tag !== tag || decoded.domain !== domain || decoded.owner !== owner || decoded.status !== status || typeof decoded.slug !== 'string')
       throw new Error('Cursor does not match sort')
     if ((sort === 'newest' || sort === 'oldest') && typeof decoded.createdAt !== 'number')
       throw new Error('Cursor is missing creation time')
@@ -342,7 +401,8 @@ export async function d1ListLinks(event: H3Event, options: ListLinksOptions): Pr
   const sort = options.sort ?? 'newest'
   const status = options.status ?? 'active'
   const domain = options.domain ? normalizeDomain(options.domain) : undefined
-  const cursor = decodeCursor(options.cursor, sort, options.tag, domain, status)
+  const owner = normalizeAdminOwnerFilter(event, options.owner)
+  const cursor = decodeCursor(options.cursor, sort, options.tag, domain, owner, status)
   let cursorCondition
   let order
 
@@ -365,7 +425,12 @@ export async function d1ListLinks(event: H3Event, options: ListLinksOptions): Pr
 
   const tagCondition = exactTagCondition(db, options.tag)
   const domainCondition = domain ? eq(links.domain, domain) : undefined
-  const rows = await db.select().from(links).where(and(statusCondition(status), tagCondition, domainCondition, cursorCondition)).orderBy(...order).limit(options.limit + 1)
+  const rows = await db
+    .select()
+    .from(links)
+    .where(and(statusCondition(status), tagCondition, domainCondition, ownerCondition(event), adminOwnerFilterCondition(owner), cursorCondition))
+    .orderBy(...order)
+    .limit(options.limit + 1)
   const hasMore = rows.length > options.limit
   const page = hasMore ? rows.slice(0, options.limit) : rows
   if (options.backfillExpiration) {
@@ -373,10 +438,12 @@ export async function d1ListLinks(event: H3Event, options: ListLinksOptions): Pr
       row.expiration ??= row.effectiveExpiresAt
   }
   const last = page.at(-1)
+  const includeOwner = options.includeOwner !== false && getOwnerScope(event).admin
+  const pageLinks = await rowsToLinks(event, page)
   return {
-    links: await rowsToLinks(event, page),
+    links: includeOwner ? pageLinks.map((link, index) => ({ ...link, ownerEmail: page[index]!.ownerEmail })) : pageLinks,
     list_complete: !hasMore,
-    cursor: hasMore && last ? encodeCursor({ sort, slug: last.slug, createdAt: last.createdAt, tag: options.tag, domain, status }) : undefined,
+    cursor: hasMore && last ? encodeCursor({ sort, slug: last.slug, createdAt: last.createdAt, tag: options.tag, domain, owner, status }) : undefined,
   }
 }
 
@@ -410,9 +477,10 @@ export async function* d1IterateAllLinks(env: Cloudflare.Env): AsyncIterable<Lin
   } while (lastSlug)
 }
 
-function linkFilterCondition(db: ReturnType<typeof getDatabase>, options: LinkFilterOptions) {
+function linkFilterCondition(db: ReturnType<typeof getDatabase>, options: LinkFilterOptions, event: H3Event) {
   const status = options.status ?? 'active'
-  const conditions = [statusCondition(status)]
+  const owner = normalizeAdminOwnerFilter(event, options.owner)
+  const conditions = [statusCondition(status), ownerCondition(event), adminOwnerFilterCondition(owner)]
   const domain = options.domain ? normalizeDomain(options.domain) : undefined
   if (options.tag)
     conditions.push(exactTagCondition(db, options.tag))
@@ -435,7 +503,7 @@ function linkFilterCondition(db: ReturnType<typeof getDatabase>, options: LinkFi
 
 export async function d1SearchLinks(event: H3Event, options: SearchLinksOptions): Promise<LinkSearchItem[]> {
   const db = getDatabase(event)
-  let query = db.select({ slug: links.slug, url: links.normalizedUrl, domain: links.domain, comment: links.comment }).from(links).where(linkFilterCondition(db, options)).orderBy(asc(links.slug)).$dynamic()
+  let query = db.select({ slug: links.slug, url: links.normalizedUrl, domain: links.domain, comment: links.comment }).from(links).where(linkFilterCondition(db, options, event)).orderBy(asc(links.slug)).$dynamic()
   if (options.limit)
     query = query.limit(options.limit)
   const rows = await query
@@ -451,7 +519,7 @@ export async function d1SearchLinks(event: H3Event, options: SearchLinksOptions)
 
 export async function d1CountLinks(event: H3Event, options: LinkFilterOptions): Promise<number> {
   const db = getDatabase(event)
-  const [result] = await db.select({ count: count() }).from(links).where(linkFilterCondition(db, options))
+  const [result] = await db.select({ count: count() }).from(links).where(linkFilterCondition(db, options, event))
   return result?.count ?? 0
 }
 
@@ -460,6 +528,18 @@ export async function d1ListTags(event: H3Event): Promise<{ name: string, count:
     .select({ name: tags.name, count: count(linkTags.linkSlug) })
     .from(tags)
     .innerJoin(linkTags, eq(linkTags.tagName, tags.name))
+    .innerJoin(links, eq(links.slug, linkTags.linkSlug))
+    .where(ownerCondition(event))
     .groupBy(tags.name)
     .orderBy(asc(tags.name))
+}
+
+/** Distinct owners with link counts, including an unassigned (null-owner) bucket. Admin-only; callers must gate access. */
+export async function d1ListOwners(event: H3Event): Promise<LinkOwner[]> {
+  const rows = await getDatabase(event)
+    .select({ email: links.ownerEmail, count: count() })
+    .from(links)
+    .groupBy(links.ownerEmail)
+    .orderBy(asc(links.ownerEmail))
+  return rows.map(row => ({ email: row.email, count: row.count }))
 }
