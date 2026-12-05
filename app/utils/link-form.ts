@@ -1,26 +1,10 @@
-import type { RedirectWithQueryMode } from '#shared/types/link'
 import type { DashboardLink, DashboardLinkFormData } from '@/types/dashboard-links'
 import { isMaskedLinkPassword } from '#shared/utils/link-password'
 import { date2unix, unix2date } from './time'
 
-function toRedirectWithQueryMode(value?: boolean): RedirectWithQueryMode {
-  if (value === true)
-    return 'enabled'
-  if (value === false)
-    return 'disabled'
-  return 'default'
-}
-
-function fromRedirectWithQueryMode(mode: RedirectWithQueryMode): boolean | undefined {
-  if (mode === 'enabled')
-    return true
-  if (mode === 'disabled')
-    return false
-  return undefined
-}
-
 export interface LinkFormGlobalDefaults {
   disableOg?: boolean
+  redirectWithQuery?: boolean
 }
 
 export type LinkUrlValidationError
@@ -50,6 +34,7 @@ export function createLinkFormInitialValues(
   defaults: LinkFormGlobalDefaults = {},
 ): DashboardLinkFormData {
   const defaultDisableOg = defaults.disableOg ?? false
+  const defaultRedirectWithQuery = defaults.redirectWithQuery ?? false
   return {
     url: link.url ?? '',
     slug: link.slug ?? '',
@@ -64,7 +49,7 @@ export function createLinkFormInitialValues(
     image: link.image ?? '',
     favicon: link.favicon ?? '',
     cloaking: link.cloaking ?? false,
-    redirectWithQuery: toRedirectWithQueryMode(link.redirectWithQuery),
+    redirectWithQuery: link.redirectWithQuery ?? defaultRedirectWithQuery,
     disableOg: link.disableOg ?? defaultDisableOg,
     proxy: link.proxy ?? false,
     password: link.password ?? '',
@@ -79,6 +64,7 @@ export function normalizeLinkFormSubmitPayload(
   defaults: LinkFormGlobalDefaults = {},
 ) {
   const defaultDisableOg = defaults.disableOg ?? false
+  const defaultRedirectWithQuery = defaults.redirectWithQuery ?? false
   const geo: Record<string, string> = {}
   value.geo?.forEach((route) => {
     const country = route.country.trim().toUpperCase()
@@ -106,8 +92,8 @@ export function normalizeLinkFormSubmitPayload(
     favicon: value.favicon || undefined,
     // Exclusivity is enforced by the visible switches; a hidden stored proxy must not rewrite cloaking.
     cloaking: value.cloaking,
-    redirectWithQuery: fromRedirectWithQueryMode(value.redirectWithQuery),
-    // Match global default by omitting the override so future global changes still apply.
+    // Match global defaults by omitting overrides so future global changes still apply.
+    redirectWithQuery: value.redirectWithQuery === defaultRedirectWithQuery ? undefined : value.redirectWithQuery,
     disableOg: value.disableOg === defaultDisableOg ? undefined : value.disableOg,
     proxy: value.proxy,
     password,

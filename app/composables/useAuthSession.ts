@@ -8,6 +8,7 @@ export function useAuthSession() {
   const accessEnabled = useState('access-enabled', () => false)
   const isAdmin = useState('is-admin', () => false)
   const disableOg = useState('default-disable-og', () => false)
+  const redirectWithQuery = useState('default-redirect-with-query', () => false)
 
   function setAuthSession(response: VerifyResponse) {
     authMethod.value = response.authMethod
@@ -16,6 +17,7 @@ export function useAuthSession() {
     accessEnabled.value = response.accessEnabled
     isAdmin.value = response.isAdmin
     disableOg.value = response.disableOg
+    redirectWithQuery.value = response.redirectWithQuery
   }
 
   function clearAuthSession() {
@@ -25,6 +27,7 @@ export function useAuthSession() {
     accessEnabled.value = false
     isAdmin.value = false
     disableOg.value = false
+    redirectWithQuery.value = false
   }
 
   return {
@@ -34,6 +37,7 @@ export function useAuthSession() {
     accessEnabled: readonly(accessEnabled),
     isAdmin: readonly(isAdmin),
     disableOg: readonly(disableOg),
+    redirectWithQuery: readonly(redirectWithQuery),
     setAuthSession,
     clearAuthSession,
   }

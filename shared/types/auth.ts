@@ -9,4 +9,5 @@ export interface VerifyResponse {
   accessEnabled: boolean
   isAdmin: boolean
   disableOg: boolean
+  redirectWithQuery: boolean
 }

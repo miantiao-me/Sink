@@ -18,6 +18,7 @@ describe('/api/verify', () => {
       accessEnabled: false,
       isAdmin: true,
       disableOg: false,
+      redirectWithQuery: false,
     })
   })
 

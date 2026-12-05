@@ -14,13 +14,10 @@ export interface LinkSearchItem {
   tags?: string[]
 }
 
-export type RedirectWithQueryMode = 'default' | 'enabled' | 'disabled'
-
 // Form data derived from Link, with DateValue for expiration and required strings for optional fields
-type LinkFormFields = Omit<Link, 'id' | 'createdAt' | 'updatedAt' | 'expiration' | 'geo' | 'tags' | 'redirectWithQuery'> & {
+type LinkFormFields = Omit<Link, 'id' | 'createdAt' | 'updatedAt' | 'expiration' | 'geo' | 'tags'> & {
   expiration: DateValue | undefined
   geo: { country: string, url: string }[]
-  redirectWithQuery: RedirectWithQueryMode
 }
 
 export type LinkFormData = {

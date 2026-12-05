@@ -25,7 +25,7 @@ describe('link form values', () => {
       image: '',
       favicon: '',
       cloaking: false,
-      redirectWithQuery: 'default',
+      redirectWithQuery: false,
       disableOg: false,
       proxy: false,
       password: '',
@@ -102,15 +102,18 @@ describe('link form submit payload', () => {
     expect(payload.password).toBeUndefined()
   })
 
-  it('maps stored redirectWithQuery states between tri-state form modes and optional booleans', () => {
-    expect(createLinkFormInitialValues({}).redirectWithQuery).toBe('default')
-    expect(createLinkFormInitialValues({ redirectWithQuery: true }).redirectWithQuery).toBe('enabled')
-    expect(createLinkFormInitialValues({ redirectWithQuery: false }).redirectWithQuery).toBe('disabled')
+  it('maps stored redirectWithQuery states against the global default between switch booleans and optional overrides', () => {
+    expect(createLinkFormInitialValues({}).redirectWithQuery).toBe(false)
+    expect(createLinkFormInitialValues({ redirectWithQuery: true }).redirectWithQuery).toBe(true)
+    expect(createLinkFormInitialValues({ redirectWithQuery: false }).redirectWithQuery).toBe(false)
+    expect(createLinkFormInitialValues({}, { redirectWithQuery: true }).redirectWithQuery).toBe(true)
+    expect(createLinkFormInitialValues({ redirectWithQuery: false }, { redirectWithQuery: true }).redirectWithQuery).toBe(false)
 
-    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: 'default' }), false).redirectWithQuery).toBeUndefined()
-    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: 'default' }), true).redirectWithQuery).toBeUndefined()
-    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: 'enabled' }), false).redirectWithQuery).toBe(true)
-    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: 'disabled' }), true).redirectWithQuery).toBe(false)
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: false }), false).redirectWithQuery).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: false }), true).redirectWithQuery).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: true }), false).redirectWithQuery).toBe(true)
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: true }), true, { redirectWithQuery: true }).redirectWithQuery).toBeUndefined()
+    expect(normalizeLinkFormSubmitPayload(formValues({ redirectWithQuery: false }), true, { redirectWithQuery: true }).redirectWithQuery).toBe(false)
   })
 
   it('maps stored disableOg states against the global default between switch booleans and optional overrides', () => {

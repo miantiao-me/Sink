@@ -22,7 +22,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, locale } = useI18n()
-const { disableOg: defaultDisableOg } = useAuthSession()
+const { disableOg: defaultDisableOg, redirectWithQuery: defaultRedirectWithQuery } = useAuthSession()
 const linksSearchStore = useDashboardLinksSearchStore()
 const requestUrl = useRequestURL()
 
@@ -31,13 +31,19 @@ const commentValidator = z.string().max(500).optional()
 
 const generateSlug = nanoid()
 
-const defaultValues = createLinkFormInitialValues(props.link, { disableOg: defaultDisableOg.value })
+function getFormGlobalDefaults() {
+  return {
+    disableOg: defaultDisableOg.value,
+    redirectWithQuery: defaultRedirectWithQuery.value,
+  }
+}
+const defaultValues = createLinkFormInitialValues(props.link, getFormGlobalDefaults())
 
 const form = useForm({
   defaultValues,
   onSubmit: async ({ value }) => {
     try {
-      const linkData = normalizeLinkFormSubmitPayload(value, props.isEdit, { disableOg: defaultDisableOg.value })
+      const linkData = normalizeLinkFormSubmitPayload(value, props.isEdit, getFormGlobalDefaults())
       const { link: newLink } = await useAPI<{ link: DashboardLink }>(
         props.isEdit ? '/api/link/edit' : '/api/link/create',
         {
