@@ -11,9 +11,9 @@ const { t, locale } = useI18n()
 const { isAdmin, accessEnabled } = useAuthSession()
 const showOwnerControls = computed(() => isAdmin.value && accessEnabled.value)
 const ownerLabel = computed(() => {
-  if (!showOwnerControls.value || props.link.ownerEmail === undefined)
+  if (!showOwnerControls.value || !props.link.ownerEmail)
     return undefined
-  return props.link.ownerEmail || t('links.owner.unassigned')
+  return props.link.ownerEmail
 })
 
 const countersMap = inject(LINKS_COUNTERS_MAP_KEY)

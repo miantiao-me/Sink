@@ -33,7 +33,7 @@ export default eventHandler((event) => {
     })
   }
 
-  const { cfAccessTeamDomain, cfAccessAud } = useRuntimeConfig(event)
+  const { cfAccessTeamDomain, cfAccessAud, disableOg } = useRuntimeConfig(event)
 
   return {
     name: 'Sink',
@@ -43,5 +43,6 @@ export default eventHandler((event) => {
     userEmail,
     accessEnabled: isCloudflareAccessConfigured(cfAccessTeamDomain, cfAccessAud),
     isAdmin: isAdmin(event),
+    disableOg: Boolean(disableOg),
   }
 })

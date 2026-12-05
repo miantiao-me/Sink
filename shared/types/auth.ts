@@ -8,4 +8,5 @@ export interface VerifyResponse {
   userEmail: string
   accessEnabled: boolean
   isAdmin: boolean
+  disableOg: boolean
 }

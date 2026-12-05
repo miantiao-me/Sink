@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ComponentPublicInstance } from 'vue'
 import type { LinkOwner } from '#shared/types/link'
 import type { DashboardLink } from '@/types/dashboard-links'
 import { Loader2 } from '@lucide/vue'
@@ -19,6 +20,7 @@ const saving = shallowRef(false)
 const emailInput = shallowRef('')
 const owners = shallowRef<LinkOwner[]>([])
 const pendingLink = shallowRef<DashboardLink | null>(null)
+const emailInputRef = useTemplateRef<ComponentPublicInstance>('emailInputField')
 const inputId = `reassign-owner-email-${useId()}`
 const datalistId = `reassign-owner-suggestions-${useId()}`
 const knownOwnerEmails = computed(() => owners.value.flatMap(owner => owner.email ? [owner.email] : []))
@@ -72,6 +74,13 @@ function updateOpen(value: boolean) {
   open.value = value
 }
 
+function clearEmail() {
+  emailInput.value = ''
+  const element = emailInputRef.value?.$el
+  if (element instanceof HTMLInputElement)
+    element.focus()
+}
+
 function handleCloseAutoFocus(event: Event) {
   emit('closeAutoFocus', event)
 
@@ -93,11 +102,24 @@ function handleCloseAutoFocus(event: Event) {
     @close-auto-focus="handleCloseAutoFocus"
   >
     <Field>
-      <FieldLabel :for="inputId">
-        {{ t('links.owner.email_label') }}
-      </FieldLabel>
+      <div class="flex min-h-6 items-center justify-between gap-2">
+        <FieldLabel :for="inputId">
+          {{ t('links.owner.email_label') }}
+        </FieldLabel>
+        <Button
+          v-if="emailInput"
+          type="button"
+          variant="ghost"
+          size="xs"
+          :disabled="saving"
+          @click="clearEmail"
+        >
+          {{ t('links.owner.clear') }}
+        </Button>
+      </div>
       <Input
         :id="inputId"
+        ref="emailInputField"
         v-model="emailInput"
         type="email"
         :list="datalistId"
@@ -108,17 +130,6 @@ function handleCloseAutoFocus(event: Event) {
       <datalist :id="datalistId">
         <option v-for="email in knownOwnerEmails" :key="email" :value="email" />
       </datalist>
-      <Button
-        v-if="emailInput"
-        type="button"
-        variant="link"
-        size="sm"
-        class="w-fit px-0"
-        :disabled="saving"
-        @click="emailInput = ''"
-      >
-        {{ t('links.owner.clear') }}
-      </Button>
     </Field>
 
     <template #footer>

@@ -3,7 +3,7 @@ import type { DateValue } from '@internationalized/date'
 import type { DeepKeys, DeepValue, Updater } from '@tanstack/vue-form'
 import type { AcceptableValue } from 'reka-ui'
 import type { Component } from 'vue'
-import type { AnyFieldApi, RedirectWithQueryMode, SocialPreviewMode } from '@/types'
+import type { AnyFieldApi, RedirectWithQueryMode } from '@/types'
 import type { DashboardLinkFormData } from '@/types/dashboard-links'
 import { today } from '@internationalized/date'
 import { CalendarIcon, Plus, Sparkles, Trash2 } from '@lucide/vue'
@@ -37,11 +37,6 @@ const linkProxyEnabled = !!useRuntimeConfig().public.linkProxyEnabled
 function handleRedirectWithQueryChange(field: AnyFieldApi, value: AcceptableValue) {
   if (value === 'default' || value === 'enabled' || value === 'disabled')
     field.handleChange(value satisfies RedirectWithQueryMode)
-}
-
-function handleDisableOgChange(field: AnyFieldApi, value: AcceptableValue) {
-  if (value === 'default' || value === 'allow' || value === 'disable')
-    field.handleChange(value satisfies SocialPreviewMode)
 }
 
 // Proxy and cloaking are exclusive delivery modes; enabling one turns the other off.
@@ -262,37 +257,13 @@ async function aiOg() {
       <AccordionContent class="px-1">
         <FieldGroup>
           <props.form.Field v-slot="{ field }" name="disableOg">
-            <Field>
-              <FieldLabel :for="`${idPrefix}-${field.name}`">
-                {{ $t('links.form.disable_og_label') }}
-              </FieldLabel>
-              <FieldDescription :id="`${idPrefix}-${field.name}-description`">
-                {{ $t('links.form.disable_og_description') }}
-              </FieldDescription>
-              <Select
-                :model-value="field.state.value"
-                @update:model-value="handleDisableOgChange(field, $event)"
-              >
-                <SelectTrigger
-                  :id="`${idPrefix}-${field.name}`"
-                  :aria-describedby="`${idPrefix}-${field.name}-description`"
-                  class="w-full"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="default">
-                    {{ $t('links.form.disable_og_default') }}
-                  </SelectItem>
-                  <SelectItem value="allow">
-                    {{ $t('links.form.disable_og_allow') }}
-                  </SelectItem>
-                  <SelectItem value="disable">
-                    {{ $t('links.form.disable_og_disable') }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
+            <DashboardLinksEditorFieldSwitch
+              :id="`${idPrefix}-${field.name}`"
+              :model-value="!field.state.value"
+              :label="$t('links.form.disable_og_label')"
+              :description="$t('links.form.disable_og_description')"
+              @update:model-value="field.handleChange(!$event)"
+            />
           </props.form.Field>
 
           <props.form.Field v-slot="{ field }" name="title">

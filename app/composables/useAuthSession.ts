@@ -7,6 +7,7 @@ export function useAuthSession() {
   const userEmail = useState<string | null>('user-email', () => null)
   const accessEnabled = useState('access-enabled', () => false)
   const isAdmin = useState('is-admin', () => false)
+  const disableOg = useState('default-disable-og', () => false)
 
   function setAuthSession(response: VerifyResponse) {
     authMethod.value = response.authMethod
@@ -14,6 +15,7 @@ export function useAuthSession() {
     userEmail.value = response.userEmail
     accessEnabled.value = response.accessEnabled
     isAdmin.value = response.isAdmin
+    disableOg.value = response.disableOg
   }
 
   function clearAuthSession() {
@@ -22,6 +24,7 @@ export function useAuthSession() {
     userEmail.value = null
     accessEnabled.value = false
     isAdmin.value = false
+    disableOg.value = false
   }
 
   return {
@@ -30,6 +33,7 @@ export function useAuthSession() {
     userEmail: readonly(userEmail),
     accessEnabled: readonly(accessEnabled),
     isAdmin: readonly(isAdmin),
+    disableOg: readonly(disableOg),
     setAuthSession,
     clearAuthSession,
   }
