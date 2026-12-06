@@ -2,6 +2,7 @@
 import { useScroll } from '@vueuse/core'
 
 const { pageTitle } = useDashboardRoute()
+const { isRtl } = useLocaleDirection()
 const route = useRoute()
 
 const scrollContainer = ref<HTMLElement | null>(null)
@@ -34,7 +35,12 @@ useSeoMeta({
       class="
         max-h-svh overflow-hidden
         md:max-h-[calc(100svh-1rem)]
-      "
+      " :class="[
+        isRtl && `
+          md:peer-data-[variant=inset]:mr-0 md:peer-data-[variant=inset]:ml-2
+          md:peer-data-[variant=inset]:peer-data-[state=collapsed]:mr-2
+        `,
+      ]"
     >
       <div class="flex h-full flex-col">
         <header
