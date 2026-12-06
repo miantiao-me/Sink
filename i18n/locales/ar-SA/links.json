@@ -97,6 +97,8 @@
       "google_play": "رابط Google Play",
       "app_store": "رابط App Store",
       "link_settings": "إعدادات الرابط",
+      "following_global": "يتبع الإعداد العام",
+      "overriding_global": "متجاوَز",
       "redirect_with_query_label": "إعادة التوجيه مع معاملات الاستعلام",
       "redirect_with_query_description": "أضف معاملات الاستعلام من الرابط المختصر إلى رابط الوجهة. يتجاوز الإعداد العام.",
       "cloaking_label": "تفعيل إخفاء الرابط",

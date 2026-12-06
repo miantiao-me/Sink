@@ -114,8 +114,9 @@ function handleTitleFocus(event: FocusEvent) {
                   </TooltipContent>
                 </Tooltip>
                 <template v-else>
-                  <span class="sm:hidden">{{ link.domain ? `${link.domain}/${link.slug}` : link.slug }}</span>
+                  <span dir="ltr" class="sm:hidden">{{ link.domain ? `${link.domain}/${link.slug}` : link.slug }}</span>
                   <span
+                    dir="ltr"
                     class="
                       hidden
                       sm:inline
@@ -150,8 +151,9 @@ function handleTitleFocus(event: FocusEvent) {
             </div>
 
             <p v-if="noteTitle" class="truncate text-sm text-muted-foreground">
-              <span class="sm:hidden">{{ link.domain ? `${link.domain}/${link.slug}` : link.slug }}</span>
+              <span dir="ltr" class="sm:hidden">{{ link.domain ? `${link.domain}/${link.slug}` : link.slug }}</span>
               <span
+                dir="ltr"
                 class="
                   hidden
                   sm:inline
@@ -171,7 +173,7 @@ function handleTitleFocus(event: FocusEvent) {
           :show-owner-controls="showOwnerControls"
         />
       </div>
-      <p class="truncate text-sm" :title="link.url">
+      <p dir="ltr" class="truncate text-sm" :title="link.url">
         {{ link.url }}
       </p>
       <div class="mt-auto flex flex-col space-y-3">

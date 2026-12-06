@@ -220,7 +220,9 @@ watch([searchTerm, () => linksStore.status, () => linksStore.tag, () => linksSto
             />
             <div class="min-w-0 flex-1 space-y-1 text-start">
               <div class="flex min-w-0 items-baseline gap-2">
-                <div class="min-w-0 flex-1 truncate text-sm font-medium">
+                <div
+                  dir="ltr" class="min-w-0 flex-1 truncate text-sm font-medium"
+                >
                   {{ link.domain ? `${link.domain}/${link.slug}` : link.slug }}
                 </div>
                 <div
@@ -230,7 +232,7 @@ watch([searchTerm, () => linksStore.status, () => linksStore.tag, () => linksSto
                   {{ link.comment }}
                 </div>
               </div>
-              <div class="truncate text-xs text-muted-foreground">
+              <div dir="ltr" class="truncate text-xs text-muted-foreground">
                 {{ link.url }}
               </div>
               <div v-if="link.tags?.length" class="flex min-w-0 flex-wrap gap-1">
