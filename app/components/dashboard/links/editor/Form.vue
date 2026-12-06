@@ -199,20 +199,7 @@ async function applyUtmUrl(url: string) {
   await form.validateField('url', 'blur')
 }
 
-function getInitialAdvancedSections() {
-  const sections: string[] = []
-  if (props.link.title || props.link.description || props.link.image || props.link.favicon || props.link.disableOg !== undefined)
-    sections.push('og')
-  if (props.link.google || props.link.apple)
-    sections.push('device')
-  if (props.link.expiration || props.link.cloaking || props.link.redirectWithQuery !== undefined || props.link.proxy || props.link.password || props.link.unsafe)
-    sections.push('link_settings')
-  if (props.link.geo && Object.keys(props.link.geo).length)
-    sections.push('geo')
-  return sections
-}
-
-advancedSections.value = getInitialAdvancedSections()
+advancedSections.value = getInitialLinkAdvancedSections(props.link, getFormGlobalDefaults())
 
 async function submitForm() {
   if (tagsInput.value?.commit() === false)

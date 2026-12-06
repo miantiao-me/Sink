@@ -97,6 +97,8 @@
       "google_play": "Google Play 链接",
       "app_store": "App Store 链接",
       "link_settings": "链接设置",
+      "following_global": "跟随全局",
+      "overriding_global": "已覆盖",
       "redirect_with_query_label": "携带查询参数跳转",
       "redirect_with_query_description": "将短链接的查询参数追加到目标 URL。优先级高于全局设置。",
       "cloaking_label": "启用链接伪装",

@@ -97,6 +97,8 @@
       "google_play": "URL do Google Play",
       "app_store": "URL da App Store",
       "link_settings": "Definições do link",
+      "following_global": "Predefinição global",
+      "overriding_global": "Substituído",
       "redirect_with_query_label": "Redirecionar com parâmetros de consulta",
       "redirect_with_query_description": "Anexar parâmetros de consulta do link curto ao URL de destino. Substitui a definição global.",
       "cloaking_label": "Ativar ocultação de link",

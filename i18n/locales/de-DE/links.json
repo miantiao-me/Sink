@@ -97,6 +97,8 @@
       "google_play": "Google Play URL",
       "app_store": "App Store URL",
       "link_settings": "Link-Einstellungen",
+      "following_global": "Globaler Standard",
+      "overriding_global": "Überschrieben",
       "redirect_with_query_label": "Mit Query-Parametern weiterleiten",
       "redirect_with_query_description": "Query-Parameter des Kurzlinks an die Ziel-URL anhängen. Überschreibt die globale Einstellung.",
       "cloaking_label": "Link-Cloaking aktivieren",
