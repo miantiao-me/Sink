@@ -9,7 +9,7 @@ export interface DashboardRouteConfig {
 }
 
 // Keyed by route name, which stays the same whether the dashboard is served from the root of
-// its own host or from `/dashboard` (see the `pages:extend` hook in nuxt.config.ts).
+// its own host or from `/dashboard` (see `app/router.options.ts`).
 export const DASHBOARD_ROUTES = {
   links: {
     titleKey: 'nav.links',

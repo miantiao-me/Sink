@@ -21,7 +21,7 @@ description: 通过同步 GitHub Fork 并重新部署来升级 Sink。
 
 除非你主动配置，否则行为不变：仪表盘仍在 `/dashboard/links`，`dashboard` 仍是保留 slug。
 
-设置 [`NUXT_PUBLIC_DASHBOARD_URL`](/zh-CN/configuration/#给仪表盘单独的子域名) 并把该域名添加到同一个 Worker 或 Pages 项目后，仪表盘移到该域名的根路径（`dash.example.com/links`），`/dashboard` 可以用作短链接 slug，并且只有该域名响应 `/api/**`，因此请重新指向 API 客户端和 MCP 集成。原有的 `/dashboard/...` 书签会失效；首页的 **Dashboard** 按钮始终指向正确位置。
+设置 [`NUXT_PUBLIC_DASHBOARD_URL`](/zh-CN/configuration/#给仪表盘单独的子域名) 和 `NUXT_PUBLIC_DOMAINS`，并把该域名添加到同一个 Worker 或 Pages 项目后，仪表盘移到该域名的根路径（`dash.example.com/links`），`/dashboard` 可以用作短链接 slug，并且只有该域名响应 `/api/**`，因此请重新指向 API 客户端和 MCP 集成。原有的 `/dashboard/...` 书签会失效；首页的 **Dashboard** 按钮始终指向正确位置。
 
 ## 升级很旧的实例（链接只存在 KV 里）
 

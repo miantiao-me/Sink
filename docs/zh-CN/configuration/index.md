@@ -88,7 +88,11 @@ Workers 要在 Builds 和运行时填相同值。Pages 只填一次，然后重�
 
 ### 给仪表盘单独的子域名
 
-`NUXT_PUBLIC_DASHBOARD_URL` 把同一个部署拆到两个域名上。把它设为你想让仪表盘使用的源，然后把该域名作为第二个自定义域添加到同一个 Worker 或 Pages 项目。不涉及第二次部署。
+`NUXT_PUBLIC_DASHBOARD_URL` 把同一个部署拆到两个域名上，不涉及第二次部署：
+
+1. 把仪表盘域名作为第二个自定义域添加到同一个 Worker 或 Pages 项目。
+2. 把 `NUXT_PUBLIC_DASHBOARD_URL` 设为该源，例如 `https://dash.example.com`。
+3. 把 `NUXT_PUBLIC_DOMAINS` 设为短链接域名，例如 `example.com`。仪表盘域名不解析短链接，所以仪表盘和 API 会用第一个域名显示没有指定域名的链接。未设置时，所有请求都会返回错误，并指出缺少的变量。
 
 设为 `https://dash.example.com` 后：
 
@@ -100,6 +104,7 @@ Workers 要在 Builds 和运行时填相同值。Pages 只填一次，然后重�
 | `dash.example.com/abc`            | 404。该域名从不解析短链接                           |
 | `example.com/abc`                 | 短链接，与之前一致                                  |
 | `example.com/api/**`、`/_docs/**` | 404                                                 |
+| `example.com/dashboard/links`     | 404。该域名只响应 `/` 和短链接                      |
 | `example.com/dashboard`           | 如果你创建了 slug 为 `dashboard` 的链接，就是短链接 |
 
 设置后请把 API 客户端、脚本和 MCP 集成指向仪表盘域名。短链接域名上的 `/api/**` 即使带有效的 `NUXT_SITE_TOKEN` 也返回 404，因为域名的判断发生在令牌校验之前。

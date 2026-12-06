@@ -89,7 +89,7 @@ Until storage setup finishes, creating links may fail with â€œstorage not readyâ
 
 ## 5. Optional: a separate hostname for the dashboard
 
-To reach the dashboard at `dash.your-domain` instead of on your short-link hostname, add it to the **same** Pages project under **Custom domains**, then set `NUXT_PUBLIC_DASHBOARD_URL=https://dash.your-domain` in the project's variables and redeploy. One project, two hostnames.
+To reach the dashboard at `dash.your-domain` instead of on your short-link hostname, add it to the **same** Pages project under **Custom domains**, then set `NUXT_PUBLIC_DASHBOARD_URL=https://dash.your-domain` and `NUXT_PUBLIC_DOMAINS=your-domain` in the project's variables and redeploy. One project, two hostnames.
 
 That host then serves the dashboard and `/api/**`; your short-link host serves short links only and returns 404 for `/api/**`. Details and the full behavior table: [configuration](/configuration/#giving-the-dashboard-its-own-subdomain).
 

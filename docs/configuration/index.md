@@ -88,7 +88,11 @@ On Workers, set the same value in Builds and runtime. On Pages, set once, then r
 
 ### Giving the dashboard its own subdomain
 
-`NUXT_PUBLIC_DASHBOARD_URL` splits one deployment across two hostnames. Set it to the origin you want the dashboard on, then add that hostname to the same Worker or Pages project as a second custom domain. No second deployment is involved.
+`NUXT_PUBLIC_DASHBOARD_URL` splits one deployment across two hostnames. No second deployment is involved:
+
+1. Add the dashboard hostname to the same Worker or Pages project as a second custom domain.
+2. Set `NUXT_PUBLIC_DASHBOARD_URL` to that origin, for example `https://dash.example.com`.
+3. Set `NUXT_PUBLIC_DOMAINS` to your short-link host, for example `example.com`. The dashboard host resolves no short links, so the dashboard and the API show links without a domain on the first entry. Until it is set, every request fails with an error that names the missing variable.
 
 With it set to `https://dash.example.com`:
 
@@ -97,9 +101,10 @@ With it set to `https://dash.example.com`:
 | `dash.example.com/`               | Redirects to `/links`                                                |
 | `dash.example.com/links`          | The dashboard. Every page sits at the root of this host              |
 | `dash.example.com/api/**`         | The API. This host is the only one that answers it                   |
-| `dash.example.com/abc`            | Not found. This host never resolves short links                      |
+| `dash.example.com/abc`            | 404. This host never resolves short links                            |
 | `example.com/abc`                 | The short link, as before                                            |
-| `example.com/api/**`, `/_docs/**` | Not found                                                            |
+| `example.com/api/**`, `/_docs/**` | 404                                                                  |
+| `example.com/dashboard/links`     | 404. Only `/` and short links answer on this host                    |
 | `example.com/dashboard`           | An ordinary short link, if you created one with the slug `dashboard` |
 
 Point API clients, scripts, and MCP integrations at the dashboard host once you set this. Requests to `/api/**` on a short-link host return 404 even with a valid `NUXT_SITE_TOKEN`, because the host is checked before the token.
