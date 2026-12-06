@@ -14,7 +14,7 @@ function handleFilterChange(type: string, value: string) {
 </script>
 
 <template>
-  <main class="space-y-6">
+  <div class="space-y-6">
     <h1 class="sr-only">
       {{ $t('nav.analysis') }}
     </h1>
@@ -28,5 +28,5 @@ function handleFilterChange(type: string, value: string) {
     </Teleport>
 
     <DashboardAnalysis />
-  </main>
+  </div>
 </template>

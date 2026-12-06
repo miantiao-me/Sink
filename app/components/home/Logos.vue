@@ -17,7 +17,7 @@
           class="h-auto w-full min-w-0"
           alt="Cloudflare"
           src="@/assets/images/cloudflare.png"
-          fetchpriority="high"
+          loading="lazy"
           width="350"
           height="176"
         >
@@ -25,7 +25,7 @@
           class="h-auto w-full min-w-0"
           alt="Nuxt.js"
           src="@/assets/images/nuxtjs.png"
-          fetchpriority="high"
+          loading="lazy"
           width="350"
           height="176"
         >

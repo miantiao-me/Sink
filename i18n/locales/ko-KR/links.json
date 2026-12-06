@@ -97,6 +97,8 @@
       "google_play": "Google Play URL",
       "app_store": "App Store URL",
       "link_settings": "링크 설정",
+      "following_global": "전역 설정 따름",
+      "overriding_global": "재정의됨",
       "redirect_with_query_label": "쿼리 매개변수와 함께 리디렉션",
       "redirect_with_query_description": "단축 링크의 쿼리 매개변수를 대상 URL에 추가합니다. 전역 설정을 재정의합니다.",
       "cloaking_label": "링크 클로킹 사용",

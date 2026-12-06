@@ -381,10 +381,10 @@ export function useWebGLGlobe(ctx: WebGLGlobeContext) {
 
     textureUpdateDirty = true
     if (!textureUpdatePromise) {
-      textureUpdatePromise = new Promise((resolve, reject) => {
-        resolveTextureUpdate = resolve
-        rejectTextureUpdate = reject
-      })
+      const deferred = Promise.withResolvers<void>()
+      textureUpdatePromise = deferred.promise
+      resolveTextureUpdate = deferred.resolve
+      rejectTextureUpdate = deferred.reject
     }
 
     if (!textureUpdateRunning) {

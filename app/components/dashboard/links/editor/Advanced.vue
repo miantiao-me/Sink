@@ -27,11 +27,20 @@ const openSections = defineModel<string[]>('openSections', { default: () => [] }
 
 const datePickerOpen = ref(false)
 const { t, locale } = useI18n()
+const { disableOg: defaultDisableOg, redirectWithQuery: defaultRedirectWithQuery } = useAuthSession()
 
 type GeoRoute = DashboardLinkFormData['geo'][number]
 
 // Runtime env parsing turns NUXT_PUBLIC_LINK_PROXY_ENABLED into a boolean.
 const linkProxyEnabled = !!useRuntimeConfig().public.linkProxyEnabled
+
+function getGlobalSwitchBadgeLabel(value: boolean, globalDefault: boolean) {
+  return value === globalDefault ? t('links.form.following_global') : t('links.form.overriding_global')
+}
+
+function getGlobalSwitchBadgeVariant(value: boolean, globalDefault: boolean) {
+  return value === globalDefault ? 'secondary' : 'outline'
+}
 
 // Proxy and cloaking are exclusive delivery modes; enabling one turns the other off.
 // A hidden proxy switch keeps its stored value instead of being cleared by cloaking.
@@ -98,6 +107,8 @@ async function aiOg() {
               :model-value="field.state.value"
               :label="$t('links.form.redirect_with_query_label')"
               :description="$t('links.form.redirect_with_query_description')"
+              :badge="getGlobalSwitchBadgeLabel(field.state.value, defaultRedirectWithQuery)"
+              :badge-variant="getGlobalSwitchBadgeVariant(field.state.value, defaultRedirectWithQuery)"
               @update:model-value="field.handleChange"
             />
           </props.form.Field>
@@ -239,6 +250,8 @@ async function aiOg() {
               :model-value="!field.state.value"
               :label="$t('links.form.disable_og_label')"
               :description="$t('links.form.disable_og_description')"
+              :badge="getGlobalSwitchBadgeLabel(field.state.value, defaultDisableOg)"
+              :badge-variant="getGlobalSwitchBadgeVariant(field.state.value, defaultDisableOg)"
               @update:model-value="field.handleChange(!$event)"
             />
           </props.form.Field>

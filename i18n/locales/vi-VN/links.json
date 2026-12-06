@@ -97,6 +97,8 @@
       "google_play": "URL Google Play",
       "app_store": "URL App Store",
       "link_settings": "Cài đặt liên kết",
+      "following_global": "Theo toàn cục",
+      "overriding_global": "Đã ghi đè",
       "redirect_with_query_label": "Chuyển hướng kèm tham số truy vấn",
       "redirect_with_query_description": "Thêm tham số truy vấn từ liên kết rút gọn vào URL đích. Ghi đè cài đặt toàn cục.",
       "cloaking_label": "Bật che giấu liên kết",

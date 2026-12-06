@@ -103,7 +103,7 @@ export const LinkFieldsSchema = z.object({
   apple: z.string().trim().url().max(MAX_URL_LENGTH).optional().describe('Apple App Store redirect URL.'),
   google: z.string().trim().url().max(MAX_URL_LENGTH).optional().describe('Google Play Store redirect URL.'),
   cloaking: z.boolean().optional().describe('Mask the destination URL behind the short link.'),
-  redirectWithQuery: z.boolean().optional().describe('Append incoming query parameters to the destination URL.'),
+  redirectWithQuery: z.boolean().optional().describe('Append incoming query parameters to the destination URL. Omit to follow the global setting.'),
   disableOg: z.boolean().optional().describe('Disable social media OpenGraph preview cards for this link. Omit to follow the global setting.'),
   proxy: z.boolean().optional().describe('Reverse-proxy the destination instead of redirecting.'),
   password: LinkPasswordSchema.optional(),

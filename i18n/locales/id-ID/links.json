@@ -97,6 +97,8 @@
       "google_play": "URL Google Play",
       "app_store": "URL App Store",
       "link_settings": "Pengaturan Tautan",
+      "following_global": "Ikuti global",
+      "overriding_global": "Dikesampingkan",
       "redirect_with_query_label": "Redirect dengan Parameter Query",
       "redirect_with_query_description": "Tambahkan parameter query ke URL tujuan.",
       "cloaking_label": "Aktifkan Cloaking Tautan",

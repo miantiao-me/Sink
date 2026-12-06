@@ -2,6 +2,7 @@ import { CalendarDate } from '@internationalized/date'
 import { describe, expect, it, vi } from 'vitest'
 import {
   createLinkFormInitialValues,
+  getInitialLinkAdvancedSections,
   getLinkUrlValidationError,
   normalizeLinkFormSubmitPayload,
 } from '../../app/utils/link-form'
@@ -58,6 +59,24 @@ describe('link form values', () => {
       { country: 'us', url: ' https://us.example.com ' },
       { country: 'CA', url: 'https://ca.example.com' },
     ])
+  })
+
+  it('expands advanced sections only for effective global-switch overrides and other set fields', () => {
+    expect(getInitialLinkAdvancedSections({})).toEqual([])
+    expect(getInitialLinkAdvancedSections({ redirectWithQuery: false, disableOg: false })).toEqual([])
+    expect(getInitialLinkAdvancedSections({ redirectWithQuery: true, disableOg: true }, { redirectWithQuery: true, disableOg: true })).toEqual([])
+
+    expect(getInitialLinkAdvancedSections({ redirectWithQuery: true })).toEqual(['link_settings'])
+    expect(getInitialLinkAdvancedSections({ redirectWithQuery: false }, { redirectWithQuery: true })).toEqual(['link_settings'])
+    expect(getInitialLinkAdvancedSections({ disableOg: true })).toEqual(['og'])
+    expect(getInitialLinkAdvancedSections({ disableOg: false }, { disableOg: true })).toEqual(['og'])
+
+    expect(getInitialLinkAdvancedSections({
+      title: 'Example',
+      apple: 'https://apps.apple.com/app/example',
+      cloaking: true,
+      geo: { US: 'https://us.example.com' },
+    })).toEqual(['og', 'device', 'link_settings', 'geo'])
   })
 })
 

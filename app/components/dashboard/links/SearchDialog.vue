@@ -73,8 +73,8 @@ function selectLink(link: DashboardLinkSearchItem | undefined) {
 
 function visibleTags(link: DashboardLinkSearchItem) {
   const normalizedQuery = searchTerm.value.trim().toLowerCase()
-  return [...(link.tags ?? [])]
-    .sort((a, b) => Number(b.includes(normalizedQuery)) - Number(a.includes(normalizedQuery)))
+  return (link.tags ?? [])
+    .toSorted((a, b) => Number(b.includes(normalizedQuery)) - Number(a.includes(normalizedQuery)))
     .slice(0, 3)
 }
 

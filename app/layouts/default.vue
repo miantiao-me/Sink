@@ -232,6 +232,7 @@ function closeMobileMenu() {
     <!-- Main Content -->
     <main
       id="main-content"
+      tabindex="-1"
       class="flex flex-1 flex-col pt-[calc(5rem+env(safe-area-inset-top))]"
     >
       <slot />
@@ -266,6 +267,7 @@ function closeMobileMenu() {
                   :alt="`${title} Logo`"
                   width="32"
                   height="32"
+                  loading="lazy"
                   class="size-full rounded-full"
                 >
               </span>

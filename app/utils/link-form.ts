@@ -29,6 +29,27 @@ export function getLinkUrlValidationError(
   return URL.canParse(url) ? undefined : { kind: 'invalid' }
 }
 
+export function getInitialLinkAdvancedSections(
+  link: Partial<DashboardLink>,
+  defaults: LinkFormGlobalDefaults = {},
+): string[] {
+  const defaultDisableOg = defaults.disableOg ?? false
+  const defaultRedirectWithQuery = defaults.redirectWithQuery ?? false
+  const hasDisableOgOverride = link.disableOg !== undefined && link.disableOg !== defaultDisableOg
+  const hasRedirectWithQueryOverride = link.redirectWithQuery !== undefined && link.redirectWithQuery !== defaultRedirectWithQuery
+
+  const sections: string[] = []
+  if (link.title || link.description || link.image || link.favicon || hasDisableOgOverride)
+    sections.push('og')
+  if (link.google || link.apple)
+    sections.push('device')
+  if (link.expiration || link.cloaking || hasRedirectWithQueryOverride || link.proxy || link.password || link.unsafe)
+    sections.push('link_settings')
+  if (link.geo && Object.keys(link.geo).length)
+    sections.push('geo')
+  return sections
+}
+
 export function createLinkFormInitialValues(
   link: Partial<DashboardLink>,
   defaults: LinkFormGlobalDefaults = {},
