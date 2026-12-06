@@ -21,8 +21,8 @@ const hasLoaded = shallowRef(false)
 const metricsRetryKey = shallowRef(0)
 const summaryId = `locations-summary-${useId()}`
 const totalVisits = computed(() => areaData.value.reduce((sum, item) => sum + Number(item.count), 0))
-const topAreas = computed(() => [...areaData.value]
-  .sort((a, b) => Number(b.count) - Number(a.count))
+const topAreas = computed(() => areaData.value
+  .toSorted((a, b) => Number(b.count) - Number(a.count))
   .slice(0, 5))
 const locationsSummary = computed(() => t('dashboard.analysis.locations_summary', {
   totalVisits: formatNumber(totalVisits.value),

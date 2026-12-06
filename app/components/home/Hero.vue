@@ -101,6 +101,9 @@ const { title, description, github, twitter } = useAppConfig()
 
         <img
           :src="heroUrl"
+          width="500"
+          height="500"
+          fetchpriority="high"
           class="
             hidden aspect-square w-96 max-w-full shrink-0 bg-transparent
             md:block

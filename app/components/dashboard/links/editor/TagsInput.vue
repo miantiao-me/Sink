@@ -7,6 +7,7 @@ const input = shallowRef('')
 const error = shallowRef('')
 const announcement = shallowRef('')
 const isComposing = shallowRef(false)
+let lastCompositionEndAt: number | null = null
 const inputId = useId()
 const descriptionId = useId()
 const errorId = useId()
@@ -57,11 +58,35 @@ function removeTag(index: number) {
     announce(t('links.form.tag_removed', { tag }))
 }
 
+function handleCompositionStart() {
+  isComposing.value = true
+}
+
+function handleCompositionEnd(event: CompositionEvent) {
+  isComposing.value = false
+  // Safari can deliver compositionend before the confirming Enter keydown (WebKit bug 165004).
+  lastCompositionEndAt = event.timeStamp
+}
+
+function isImeConfirmingEvent(event: KeyboardEvent): boolean {
+  return event.isComposing
+    || isComposing.value
+    || (lastCompositionEndAt !== null && Math.abs(event.timeStamp - lastCompositionEndAt) < 50)
+}
+
 function handleKeydown(event: KeyboardEvent) {
-  if (event.isComposing || isComposing.value)
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    if (isImeConfirmingEvent(event))
+      return
+    commit()
+    return
+  }
+
+  if (isImeConfirmingEvent(event))
     return
 
-  if (event.key === 'Enter' || event.key === ',') {
+  if (event.key === ',') {
     event.preventDefault()
     commit()
   }
@@ -134,11 +159,11 @@ defineExpose({ commit })
           md:text-sm
         "
         :placeholder="$t('links.form.tags_placeholder')"
-        :aria-describedby="`${descriptionId} ${error ? errorId : ''}`"
+        :aria-describedby="error ? `${descriptionId} ${errorId}` : descriptionId"
         :aria-invalid="error ? 'true' : undefined"
         @blur="handleBlur"
-        @compositionend="isComposing = false"
-        @compositionstart="isComposing = true"
+        @compositionend="handleCompositionEnd"
+        @compositionstart="handleCompositionStart"
         @keydown="handleKeydown"
       >
     </div>
