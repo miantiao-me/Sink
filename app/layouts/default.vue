@@ -20,6 +20,7 @@ import {
 const mobileMenuOpen = shallowRef(false)
 const { title, documentation, telegram, twitter, github } = useAppConfig()
 const { rawStats } = useGithubStats()
+const { isRtl } = useLocaleDirection()
 
 function closeMobileMenu() {
   mobileMenuOpen.value = false
@@ -143,14 +144,20 @@ function closeMobileMenu() {
                 </button>
               </SheetTrigger>
               <SheetContent
-                side="right"
+                :side="isRtl ? 'left' : 'right'"
                 class="
                   overscroll-contain p-0
-                  **:data-[slot=sheet-close]:inset-e-2
                   **:data-[slot=sheet-close]:top-[calc(1rem+env(safe-area-inset-top))]
                   **:data-[slot=sheet-close]:size-11
                   lg:hidden
-                "
+                " :class="[
+                  isRtl
+                    ? `
+                      **:data-[slot=sheet-close]:right-auto
+                      **:data-[slot=sheet-close]:left-2
+                    `
+                    : '**:data-[slot=sheet-close]:right-2',
+                ]"
               >
                 <SheetHeader class="sr-only">
                   <SheetTitle>
