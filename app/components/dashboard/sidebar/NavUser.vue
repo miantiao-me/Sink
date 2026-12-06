@@ -70,11 +70,11 @@ watch(userEmail, async (email, _previousEmail, onCleanup) => {
                 {{ avatarFallback }}
               </AvatarFallback>
             </Avatar>
-            <div class="grid min-w-0 flex-1 text-left text-sm/tight">
+            <div class="grid min-w-0 flex-1 text-start text-sm/tight">
               <span class="truncate font-medium capitalize">{{ user.name }}</span>
               <span class="truncate text-xs">{{ user.email }}</span>
             </div>
-            <ChevronsUpDown aria-hidden="true" class="ml-auto size-4" />
+            <ChevronsUpDown aria-hidden="true" class="ms-auto size-4" />
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -84,14 +84,14 @@ watch(userEmail, async (email, _previousEmail, onCleanup) => {
           :side-offset="4"
         >
           <DropdownMenuLabel class="p-0">
-            <div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+            <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
               <Avatar class="size-8 rounded-full">
                 <AvatarImage v-if="avatarURL" :src="avatarURL" alt="" />
                 <AvatarFallback class="rounded-full">
                   {{ avatarFallback }}
                 </AvatarFallback>
               </Avatar>
-              <div class="grid min-w-0 flex-1 text-left text-sm/tight">
+              <div class="grid min-w-0 flex-1 text-start text-sm/tight">
                 <span class="truncate font-semibold capitalize">{{ user.name }}</span>
                 <span class="truncate text-xs">{{ user.email }}</span>
               </div>

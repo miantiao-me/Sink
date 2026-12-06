@@ -2,6 +2,7 @@
 import { useScroll } from '@vueuse/core'
 
 const { pageTitle } = useDashboardRoute()
+const { isRtl } = useLocaleDirection()
 const route = useRoute()
 
 const scrollContainer = ref<HTMLElement | null>(null)
@@ -21,7 +22,7 @@ useSeoMeta({
     <a
       href="#dashboard-main"
       class="
-        fixed top-4 left-4 z-50 -translate-y-24 rounded-md bg-background px-4
+        fixed inset-s-4 top-4 z-50 -translate-y-24 rounded-md bg-background px-4
         py-2 text-sm font-medium shadow-lg
         focus:translate-y-0
         focus-visible:ring-2 focus-visible:ring-ring
@@ -34,7 +35,12 @@ useSeoMeta({
       class="
         max-h-svh overflow-hidden
         md:max-h-[calc(100svh-1rem)]
-      "
+      " :class="[
+        isRtl && `
+          md:peer-data-[variant=inset]:mr-0 md:peer-data-[variant=inset]:ml-2
+          md:peer-data-[variant=inset]:peer-data-[state=collapsed]:mr-2
+        `,
+      ]"
     >
       <div class="flex h-full flex-col">
         <header
@@ -50,8 +56,8 @@ useSeoMeta({
               sm:w-auto
             "
           >
-            <SidebarTrigger class="-ml-1" />
-            <Separator orientation="vertical" class="mr-2 h-4" />
+            <SidebarTrigger class="-ms-1" />
+            <Separator orientation="vertical" class="me-2 h-4" />
             <DashboardPageBreadcrumb :title="$t(pageTitle ?? 'dashboard.title')" />
           </div>
 
@@ -59,7 +65,7 @@ useSeoMeta({
             id="dashboard-header-actions"
             class="
               flex w-full flex-wrap items-center gap-2
-              sm:ml-auto sm:w-auto sm:flex-1 sm:flex-nowrap sm:justify-end
+              sm:ms-auto sm:w-auto sm:flex-1 sm:flex-nowrap sm:justify-end
             "
           />
         </header>

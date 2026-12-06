@@ -8,6 +8,7 @@ function localeFiles(code: string): string[] {
 const locales: LocaleObject[] = localeConfig.locales.map(locale => ({
   ...locale,
   code: locale.code as LocaleObject['code'],
+  dir: locale.dir as LocaleObject['dir'],
   files: localeFiles(locale.code),
 }))
 

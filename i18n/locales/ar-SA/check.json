@@ -1,0 +1,76 @@
+{
+  "check": {
+    "title": "فحص الروابط",
+    "description": "تحقّق مما إذا كانت عناوين الوجهة الحالية قابلة للوصول. تُعرض النتائج فقط ولا تُعدّل الروابط.",
+    "config": {
+      "timeout": "المهلة (بالثواني)",
+      "timeout_description": "المهلة المسموح بها لكل رابط. القيمة الافتراضية 6 ثوانٍ.",
+      "batch_size": "حجم الدفعة",
+      "batch_size_description": "عدد الروابط التي تُفحص في كل طلب. الحد الأقصى 10."
+    },
+    "actions": {
+      "start": "بدء الفحص",
+      "checking": "جارٍ الفحص…",
+      "stop": "إيقاف",
+      "reload": "إعادة تحميل الروابط",
+      "loading": "جارٍ التحميل…",
+      "clear": "مسح النتائج",
+      "export": "تصدير CSV",
+      "detail": "التفاصيل",
+      "original": "الأصلي"
+    },
+    "stats": {
+      "total": "الإجمالي",
+      "checked": "تم فحصه",
+      "normal": "سليم",
+      "abnormal": "غير سليم",
+      "network_error": "خطأ في الشبكة"
+    },
+    "progress": {
+      "title": "التقدم",
+      "description": "الروابط التي تم فحصها: {checked} من {total}",
+      "stopped": "توقّف الفحص"
+    },
+    "results": {
+      "title": "النتائج",
+      "description": "تُعرض النتائج غير السليمة افتراضيًا. استخدم علامات التبويب للتصفية حسب رمز الحالة."
+    },
+    "tabs": {
+      "abnormal": "غير سليمة ({count})",
+      "status": "{status} ({count})",
+      "all": "الكل ({count})"
+    },
+    "table": {
+      "slug": "المعرّف النصي",
+      "url": "الرابط",
+      "status": "الحالة",
+      "result": "النتيجة",
+      "duration": "المدة",
+      "error": "الخطأ",
+      "action": "الإجراء"
+    },
+    "result": {
+      "normal": "سليم",
+      "broken": "معطّل",
+      "network_error": "خطأ في الشبكة"
+    },
+    "empty": {
+      "not_started": "لا توجد نتائج بعد.",
+      "no_broken_links": "لم يُعثر على روابط معطّلة.",
+      "no_matching_results": "لا توجد نتائج مطابقة."
+    },
+    "messages": {
+      "load_failed": "تعذّر تحميل الروابط",
+      "completed": "اكتمل فحص الروابط",
+      "stopped": "توقّف فحص الروابط"
+    },
+    "dialogs": {
+      "clear": {
+        "title": "هل تريد مسح نتائج الفحص؟",
+        "description": "سيؤدي ذلك إلى إزالة جميع النتائج من هذا الفحص.",
+        "action": "مسح النتائج"
+      }
+    },
+    "duration_ms": "{duration} ms"
+  }
+}

@@ -157,13 +157,13 @@ else {
       "
     >
       <div
-        class="min-w-0 flex-1 truncate text-left" :class="selectedLinks.length ? `
+        class="min-w-0 flex-1 truncate text-start" :class="selectedLinks.length ? `
           text-foreground
         ` : `text-muted-foreground`"
       >
         {{ selectedLinks.length ? selectedLinks.join(', ') : $t('dashboard.filter_placeholder') }}
       </div>
-      <ChevronsUpDown aria-hidden="true" class="ml-2 size-4 shrink-0 opacity-50" />
+      <ChevronsUpDown aria-hidden="true" class="ms-2 size-4 shrink-0 opacity-50" />
     </Button>
   </TriggerTemplate>
   <FilterTemplate>

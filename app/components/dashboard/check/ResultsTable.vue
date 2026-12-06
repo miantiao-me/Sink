@@ -45,7 +45,7 @@ function resultVariant(result: LinkCheckResult): 'default' | 'secondary' | 'dest
           <TableHead class="w-80">
             {{ $t('check.table.error') }}
           </TableHead>
-          <TableHead class="w-56 text-right">
+          <TableHead class="w-56 text-end">
             {{ $t('check.table.action') }}
           </TableHead>
         </TableRow>
@@ -56,12 +56,12 @@ function resultVariant(result: LinkCheckResult): 'default' | 'secondary' | 'dest
         </TableEmpty>
         <TableRow v-for="(result, index) in results" :key="`${result.slug}-${result.status}-${result.checkedAt}-${index}`">
           <TableCell class="font-medium">
-            <div class="truncate" :title="result.slug">
+            <div dir="ltr" class="truncate" :title="result.slug">
               {{ result.slug }}
             </div>
           </TableCell>
           <TableCell>
-            <div class="max-h-20 overflow-hidden break-all" :title="result.url">
+            <div dir="ltr" class="max-h-20 overflow-hidden break-all" :title="result.url">
               {{ result.url }}
             </div>
           </TableCell>
@@ -90,7 +90,7 @@ function resultVariant(result: LinkCheckResult): 'default' | 'secondary' | 'dest
               {{ result.error || '-' }}
             </div>
           </TableCell>
-          <TableCell class="text-right">
+          <TableCell class="text-end">
             <div
               class="flex justify-end gap-2"
             >
