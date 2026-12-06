@@ -279,7 +279,7 @@ else {
               :value="link.slug"
             >
               <CommandShortcut
-                class="ms-0 flex size-4 shrink-0 items-center justify-center"
+                class="ml-0 flex size-4 shrink-0 items-center justify-center"
               >
                 <Check
                   v-if="selectedLinks.includes(link.slug)"
