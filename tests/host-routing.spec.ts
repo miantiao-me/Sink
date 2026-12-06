@@ -72,6 +72,19 @@ describe('with a dashboard host configured', () => {
     expect(shortLink).toBe(`${LINKS_ORIGIN}/shown-on-links-host`)
   })
 
+  it('answers 404 for paths that are not pages of the host', async () => {
+    for (const [path, origin, status] of [
+      ['/links', DASHBOARD_ORIGIN, 200],
+      ['/unknown/page', DASHBOARD_ORIGIN, 404],
+      ['/missing-slug', DASHBOARD_ORIGIN, 404],
+      ['/', LINKS_ORIGIN, 200],
+      ['/dashboard/links', LINKS_ORIGIN, 404],
+    ] as const) {
+      const response = await fetch(path, { redirect: 'manual', origin })
+      expect(response.status, `${origin}${path}`).toBe(status)
+    }
+  })
+
   it('fails every request when no domain is configured for short links', async () => {
     env.NUXT_PUBLIC_DOMAINS = ''
     const response = await fetch('/', { redirect: 'manual', origin: DASHBOARD_ORIGIN })

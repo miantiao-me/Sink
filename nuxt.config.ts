@@ -3,6 +3,10 @@ import process from 'node:process'
 import tailwindcss from '@tailwindcss/vite'
 import { currentLocales } from './i18n/i18n'
 
+// Paths of the pages in `app/pages/(dashboard)/`, which `server/middleware/4.not-found.ts` reads
+// through `#dashboard-pages` so the page files stay the only list of dashboard routes.
+let dashboardPagePaths: string[] = []
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   ssr: false,
@@ -85,7 +89,17 @@ export default defineNuxtConfig({
     },
   },
   compatibilityDate: '2026-07-13',
+  hooks: {
+    'pages:resolved': (pages) => {
+      dashboardPagePaths = pages
+        .filter(page => page.file?.includes('/pages/(dashboard)/'))
+        .map(page => page.path)
+    },
+  },
   nitro: {
+    virtual: {
+      '#dashboard-pages': () => `export default ${JSON.stringify(dashboardPagePaths)}`,
+    },
     preset: import.meta.env.CF_PAGES !== '1' ? 'cloudflare-module' : undefined,
     experimental: {
       openAPI: true,
