@@ -1,19 +1,9 @@
 import { customAlphabet } from 'nanoid'
 import { z } from 'zod'
 import { normalizeDomain } from '../utils/domain'
-import { resolveDashboardRoutePrefix } from '../utils/host-surface'
 import { LINK_PASSWORD_MASK_PREFIX } from '../utils/link-password'
 
 const { slugRegex } = useAppConfig()
-// Without a dashboard host the dashboard is mounted under this path on the short-link host, so
-// a link with that slug could never resolve: `server/middleware/0.host.ts` sends the path to the
-// dashboard before any lookup. Reject it for new links. Configuring a dashboard host empties the
-// prefix, which is what makes `dashboard` usable as a slug.
-const dashboardRoutePrefix = resolveDashboardRoutePrefix(useRuntimeConfig().public.dashboardURL)
-const reservedSlugs = new Set(
-  dashboardRoutePrefix ? [dashboardRoutePrefix.replace(/^\//, '').toLowerCase()] : [],
-)
-
 const slugDefaultLength = +useRuntimeConfig().public.slugDefaultLength
 const configuredMaxUrlLength = Number(useRuntimeConfig().public.maxUrlLength)
 const MIN_CONFIGURED_URL_LENGTH = 256
@@ -64,13 +54,6 @@ export const UrlSchema = z.string()
   .max(MAX_URL_LENGTH, `URL must not exceed ${MAX_URL_LENGTH} characters`)
   .url('URL format is invalid')
 export const SlugSchema = z.string().trim().max(2048).regex(new RegExp(slugRegex))
-// Compared case-insensitively because write paths lowercase the slug unless `caseSensitive`
-// is set. Never apply this to stored or legacy KV records: links written before this check
-// must stay readable, exportable, and deletable.
-const NewSlugSchema = SlugSchema.refine(
-  slug => !reservedSlugs.has(slug.toLowerCase()),
-  'slug is reserved',
-)
 const FaviconSchema = z.string().trim().max(128).refine((value) => {
   if (value.startsWith('/'))
     return !value.startsWith('//')
@@ -122,7 +105,7 @@ export const CreateLinkSchema = LinkFieldsSchema.extend({
   // instead of generating one. Normalized the way `ImportLinkSchema` handles an empty `id`.
   slug: z.preprocess(
     value => typeof value === 'string' && !value.trim() ? undefined : value,
-    NewSlugSchema.default(nanoid()),
+    SlugSchema.default(nanoid()),
   ).describe('The slug identifying the short link. Omit it or send an empty string to generate one.'),
   createdAt: TimestampSchema.default(() => Math.floor(Date.now() / 1000)),
   updatedAt: TimestampSchema.default(() => Math.floor(Date.now() / 1000)),
@@ -133,7 +116,7 @@ export const EditLinkSchema = LinkFieldsSchema.extend({
 })
 
 export const ImportLinkSchema = LinkFieldsSchema.extend({
-  slug: NewSlugSchema,
+  slug: SlugSchema,
   id: z.preprocess(value => typeof value === 'string' && !value.trim() ? undefined : value, IdSchema.optional()),
   createdAt: TimestampSchema.optional(),
   updatedAt: TimestampSchema.optional(),

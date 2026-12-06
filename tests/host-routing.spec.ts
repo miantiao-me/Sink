@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { deleteStoredLink, deleteStoredLinks, fetch, fetchWithAuth, postJson, setLinkStoreD1Mode } from './utils'
 
 // `resolveHostSurface` compares against the host of NUXT_PUBLIC_DASHBOARD_URL, so these two
@@ -28,11 +28,7 @@ async function createLink(slug: string, url: string, origin?: string): Promise<R
 }
 
 describe('with a dashboard host configured', () => {
-  beforeAll(() => {
-    env.NUXT_PUBLIC_DASHBOARD_URL = DASHBOARD_ORIGIN
-  })
-
-  afterEach(() => {
+  beforeEach(() => {
     env.NUXT_PUBLIC_DASHBOARD_URL = DASHBOARD_ORIGIN
   })
 

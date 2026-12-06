@@ -25,6 +25,8 @@ export default eventHandler(async (event) => {
   assertLinkWritesAllowed(event, 'import')
 
   const importData = await readValidatedBody(event, ImportDataSchema.parse)
+  for (const link of importData.links)
+    assertSlugNotReserved(event, link.slug)
   const { importRequestLimit } = useRuntimeConfig(event)
   if (importData.links.length > importRequestLimit) {
     throw createError({

@@ -50,6 +50,7 @@ async function detectUnsafeLink(event: H3Event, link: Pick<Link, 'url' | 'unsafe
 
 async function prepareIncomingLink(event: H3Event, link: Link): Promise<void> {
   link.slug = normalizeSlug(event, link.slug)
+  assertSlugNotReserved(event, link.slug)
   if (link.domain)
     link.domain = normalizeDomain(link.domain)
   await detectUnsafeLink(event, link)
