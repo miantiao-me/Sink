@@ -182,8 +182,8 @@ type Data = ViewDataPoint
       <div aria-hidden="true" class="absolute inset-0">
         <div
           class="
-            absolute inset-y-2 inset-s-6 inset-e-2 overflow-hidden border-b
-            border-l border-border
+            absolute inset-y-2 right-2 left-6 overflow-hidden border-b border-l
+            border-border
           "
         >
           <div class="absolute top-1/3 w-full border-t border-border/60" />
@@ -195,7 +195,7 @@ type Data = ViewDataPoint
             "
           />
         </div>
-        <div class="absolute inset-s-6 inset-e-2 bottom-0 flex justify-between">
+        <div class="absolute right-2 bottom-0 left-6 flex justify-between">
           <Skeleton v-for="index in 4" :key="index" class="h-1.5 w-8 rounded-sm" />
         </div>
       </div>
