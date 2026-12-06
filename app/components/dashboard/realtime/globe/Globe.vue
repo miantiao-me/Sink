@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
     </canvas>
     <div
       v-if="globe.isReady.value && !isLoading && !hasError"
-      class="absolute inset-s-1/2 bottom-3 z-10 flex -translate-x-1/2 gap-1"
+      class="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 gap-1"
     >
       <Button
         variant="outline"
@@ -336,9 +336,7 @@ onBeforeUnmount(() => {
           class="absolute inset-[18%] rounded-full border border-background/50"
         />
         <div
-          class="
-            absolute inset-y-[12%] inset-s-1/2 border-s border-background/50
-          "
+          class="absolute inset-y-[12%] left-1/2 border-l border-background/50"
         />
         <div
           class="absolute inset-x-[12%] top-1/2 border-t border-background/50"

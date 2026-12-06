@@ -88,7 +88,7 @@ onBeforeUnmount(() => {
     </div>
     <div
       class="
-        absolute inset-s-1/2 top-2 z-20 flex -translate-x-1/2 items-center gap-2
+        absolute top-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2
         text-xs text-muted-foreground
       "
       aria-live="polite"
