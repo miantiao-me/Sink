@@ -32,16 +32,14 @@ const statItems = computed(() => {
   ]
 })
 
-const requestUrl = useRequestURL()
-const host = requestUrl.host
-const displayHost = computed(() => props.link.domain || host)
+const displayHost = computed(() => shortLinkHost(props.link.domain))
 
 function getLinkHost(url: string): string | undefined {
   const { host } = parseURL(url)
   return host
 }
 
-const shortLink = computed(() => `${requestUrl.protocol}//${displayHost.value}/${props.link.slug}`)
+const shortLink = computed(() => shortLinkUrl(props.link))
 const linkIcon = computed(() => {
   if (props.link.favicon)
     return props.link.favicon

@@ -3,7 +3,7 @@ import type { Link } from '#shared/schemas/link'
 import type { LinkOwner, LinkSearchItem } from '#shared/types/link'
 import type { ExpectedLinkVersion, LinkFilterOptions, ListLinksOptions, ListLinksResult, SearchLinksOptions } from '../services/link-store/d1'
 import { getRequestHost, getRequestProtocol } from 'h3'
-import { resolveDashboardRoutePrefix } from '#shared/utils/host-surface'
+import { resolveDashboardRoutePrefix, resolveShortLinkHost } from '#shared/utils/host-surface'
 import {
   d1CountLinks,
   d1CreateLink,
@@ -41,7 +41,9 @@ export function assertSlugNotReserved(event: H3Event, slug: string): void {
 }
 
 export function buildShortLink(event: H3Event, slug: string, domain?: string): string {
-  return `${getRequestProtocol(event)}://${domain || getRequestHost(event)}/${slug}`
+  const { dashboardURL, domains } = useRuntimeConfig(event).public
+  const host = resolveShortLinkHost(domain, getRequestHost(event), { dashboardURL, domains })
+  return `${getRequestProtocol(event)}://${host}/${slug}`
 }
 
 async function writeThroughCache(event: H3Event, link: Link, effectiveExpiresAt?: number | null): Promise<void> {

@@ -24,7 +24,6 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const { disableOg: defaultDisableOg, redirectWithQuery: defaultRedirectWithQuery } = useAuthSession()
 const linksSearchStore = useDashboardLinksSearchStore()
-const requestUrl = useRequestURL()
 
 const slugValidator = SlugSchema
 const commentValidator = z.string().max(500).optional()
@@ -171,8 +170,7 @@ watch(currentUrl, (url) => {
 const shortDuplicateLink = computed(() => {
   if (!duplicateLink.value)
     return ''
-  const targetHost = duplicateLink.value.domain || requestUrl.host
-  return `${requestUrl.protocol}//${targetHost}/${duplicateLink.value.slug}`
+  return shortLinkUrl(duplicateLink.value)
 })
 
 const runtimePublic = useRuntimeConfig().public

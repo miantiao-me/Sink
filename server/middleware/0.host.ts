@@ -1,3 +1,4 @@
+import { parseConfiguredDomains } from '#shared/utils/domain'
 import { resolveDashboardRoutePrefix, resolveHostSurface } from '#shared/utils/host-surface'
 
 // Paths that belong to the dashboard host and must not answer on a short-link host.
@@ -10,8 +11,11 @@ function isDashboardOnlyPath(pathname: string): boolean {
 // Runs before `1.redirect.ts` so every later handler can read one decision about what this host
 // is allowed to serve instead of deriving it again from the path.
 export default eventHandler((event) => {
-  const { dashboardURL } = useRuntimeConfig(event).public
+  const { dashboardURL, domains } = useRuntimeConfig(event).public
   const surface = resolveHostSurface(dashboardURL, getRequestHost(event))
+  // The dashboard host resolves no short links, so we need a domain to show them on.
+  if (surface !== 'both' && !parseConfiguredDomains(domains).length)
+    throw new Error('NUXT_PUBLIC_DASHBOARD_URL requires NUXT_PUBLIC_DOMAINS, whose first entry is the host short links are shown on')
   event.context.hostSurface = surface
 
   const { pathname } = getRequestURL(event)

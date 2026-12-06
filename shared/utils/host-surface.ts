@@ -1,3 +1,5 @@
+import { parseConfiguredDomains } from './domain'
+
 /**
  * Which part of the app a request host is allowed to serve.
  *
@@ -47,4 +49,25 @@ export function resolveHostSurface(dashboardURL: string, requestHost: string): H
     return 'both'
 
   return requestHost.toLowerCase() === dashboardHost ? 'dashboard' : 'links'
+}
+
+/**
+ * Host a short link resolves on. A link's own domain comes first. With a dashboard host, which
+ * resolves no short links, a link without one uses the first `NUXT_PUBLIC_DOMAINS` entry.
+ * @param linkDomain The domain stored on the link, if any.
+ * @param requestHost The host the current request came in on.
+ * @param config The `dashboardURL` and `domains` public runtime config values.
+ * @param config.dashboardURL The configured dashboard origin, or empty.
+ * @param config.domains The comma-separated `NUXT_PUBLIC_DOMAINS` value.
+ */
+export function resolveShortLinkHost(
+  linkDomain: string | undefined,
+  requestHost: string,
+  config: { dashboardURL: string, domains: string },
+): string {
+  if (linkDomain)
+    return linkDomain
+  if (!parseDashboardHost(config.dashboardURL))
+    return requestHost
+  return parseConfiguredDomains(config.domains)[0] ?? requestHost
 }
