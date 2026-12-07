@@ -19,7 +19,7 @@ const options = {
   imageOptions: { hideBackgroundDots: true, imageSize: 0.4, margin: 2 },
   dotsOptions: { type: 'dots' as const, color: '#000000' },
   backgroundOptions: { color: '#ffffff' },
-  image: props.image,
+  image: '',
   cornersSquareOptions: { type: 'extra-rounded' as const, color: '#000000' },
   cornersDotOptions: { type: 'dot' as const, color: '#000000' },
 }
@@ -47,10 +47,25 @@ function downloadQRCode() {
   })
 }
 
-onMounted(() => {
+// qr-code-styling waits for the centre image's onload and never handles an
+// error, so a blocked or CORS-less favicon leaves the QR blank. Draw without
+// the image first, and add it only once we know it can be fetched.
+async function imageLoads(src: string): Promise<boolean> {
+  try {
+    const res = await fetch(src, { mode: 'cors', signal: AbortSignal.timeout(3000) })
+    return res.ok
+  }
+  catch {
+    return false
+  }
+}
+
+onMounted(async () => {
   if (qrCodeEl.value) {
     qrCode.append(qrCodeEl.value as unknown as HTMLElement)
   }
+  if (props.image && await imageLoads(props.image))
+    qrCode.update({ image: props.image })
 })
 </script>
 
