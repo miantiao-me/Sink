@@ -83,6 +83,7 @@ Site Token: SinkCool
   <img alt="Analytics" src="./docs/images/sink.cool_dashboard.png"/>
   <img alt="Links" src="./docs/images/sink.cool_dashboard_links.png"/>
   <img alt="Link Analytics" src="./docs/images/sink.cool_dashboard_link_slug.png"/>
+  <img alt="Realtime" src="./docs/images/sink.cool_dashboard_realtime.png"/>
 </details>
 
 ## 🔀 Sibling versions
