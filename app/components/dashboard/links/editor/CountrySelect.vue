@@ -55,7 +55,7 @@ function selectCountry(code: string) {
       >
         <span
           :class="cn(
-            'flex min-w-0 flex-1 items-center gap-2 text-left',
+            'flex min-w-0 flex-1 items-center gap-2 text-start',
             !selectedCountry && 'text-muted-foreground',
           )"
         >
@@ -67,7 +67,7 @@ function selectCountry(code: string) {
           </span>
         </span>
         <ChevronsUpDown
-          aria-hidden="true" class="ml-2 size-4 shrink-0 opacity-50"
+          aria-hidden="true" class="ms-2 size-4 shrink-0 opacity-50"
         />
       </Button>
     </PopoverTrigger>
@@ -100,7 +100,7 @@ function selectCountry(code: string) {
               <span class="min-w-0 flex-1 truncate">
                 {{ country.name }}
               </span>
-              <span class="ml-auto text-xs text-muted-foreground">
+              <span class="ms-auto text-xs text-muted-foreground">
                 {{ country.code }}
               </span>
             </CommandItem>

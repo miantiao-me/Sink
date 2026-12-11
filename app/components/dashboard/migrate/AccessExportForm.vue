@@ -174,11 +174,11 @@ function updateCustomDateRange(value: DateRange) {
     >
       <Loader
         v-if="isExporting" aria-hidden="true" class="
-          mr-2 size-4
+          me-2 size-4
           motion-safe:animate-spin
         "
       />
-      <Download v-else aria-hidden="true" class="mr-2 size-4" />
+      <Download v-else aria-hidden="true" class="me-2 size-4" />
       <template v-if="isExporting">
         {{ $t('migrate.access_export.exporting') }}
       </template>

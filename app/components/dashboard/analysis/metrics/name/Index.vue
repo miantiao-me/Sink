@@ -21,7 +21,7 @@ function formatName(name: string, type: string): string {
 </script>
 
 <template>
-  <div class="w-full min-w-0 text-left">
+  <div class="w-full min-w-0 text-start">
     <DashboardAnalysisMetricsNameReferer
       v-if="name && type === 'referer'"
       :name="name"

@@ -1,0 +1,77 @@
+{
+  "migrate": {
+    "d1": {
+      "title": "ترحيل KV إلى D1",
+      "description": "انسخ سجلات الروابط من Workers KV إلى D1. تُحفظ سجلات D1 الموجودة.",
+      "status_title": "حالة الترحيل",
+      "status_pending": "لم يكتمل الترحيل.",
+      "status_completed": "اكتمل الترحيل.",
+      "completed_at": "اكتمل في {date}",
+      "run_again": "أعد التشغيل",
+      "running": "جارٍ الترحيل…",
+      "success": "اكتمل الترحيل بنجاح.",
+      "failed": "تعذّر الترحيل",
+      "scanned": "المفحوصة",
+      "inserted": "المُضافة",
+      "skipped": "المتخطاة",
+      "expired": "المنتهية",
+      "failed_count": "الفاشلة",
+      "no_marker": "لم يُعثر على علامة اكتمال."
+    },
+    "access_export": {
+      "title": "تصدير بيانات الوصول",
+      "description": "نزّل إحصاءات الوصول كملف CSV",
+      "date_range": "نطاق التاريخ",
+      "slug_label": "تصفية حسب المعرّف النصي",
+      "slug_description": "اتركه فارغًا لتصدير جميع المعرّفات النصية.",
+      "button": "تصدير CSV",
+      "exporting": "جارٍ التصدير…",
+      "success": "تم التصدير بنجاح",
+      "failed": "تعذّر التصدير"
+    },
+    "backup": {
+      "title": "نسخ احتياطي يدوي",
+      "description": "ابدأ نسخًا احتياطيًا يدويًا لجميع الروابط في حاوية R2 المُعدّة",
+      "button": "بدء النسخ الاحتياطي",
+      "backing_up": "جارٍ النسخ الاحتياطي…",
+      "success": "تم النسخ الاحتياطي بنجاح",
+      "failed": "تعذّر النسخ الاحتياطي"
+    },
+    "export": {
+      "title": "تصدير الروابط",
+      "description": "نزّل جميع روابطك كملف JSON",
+      "button": "تصدير الكل",
+      "button_active": "تصدير النشطة",
+      "button_expired": "تصدير المنتهية",
+      "total_links": "إجمالي الروابط",
+      "success": "تم التصدير بنجاح",
+      "failed": "تعذّر التصدير"
+    },
+    "import": {
+      "title": "استيراد الروابط",
+      "description": "ارفع ملف JSON لاستيراد الروابط",
+      "preview_mode_tip": "وضع المعاينة لا يدعم استيراد الروابط.",
+      "dropzone": "أفلت ملف JSON هنا أو انقر للرفع",
+      "links_found": "الروابط الجاهزة للاستيراد: {count}",
+      "button": "بدء الاستيراد",
+      "importing": "جارٍ الاستيراد…",
+      "import_more": "استيراد المزيد",
+      "download_success": "تنزيل الروابط المستوردة: {count}",
+      "download_skipped": "تنزيل الروابط المتخطاة: {count}",
+      "download_failed": "تنزيل الروابط الفاشلة: {count}",
+      "result": {
+        "title": "نتيجة الاستيراد",
+        "success": "تم استيرادها بنجاح",
+        "skipped": "تم تخطيها (موجودة مسبقًا)",
+        "failed": "فشل",
+        "success_message": "تم استيراد الروابط بنجاح: {count}"
+      },
+      "errors": {
+        "invalid_json": "ملف JSON غير صالح",
+        "invalid_format": "تنسيق الملف غير صحيح. يرجى استخدام ملف مُصدَّر من Sink.",
+        "parse_error": "تعذّر تحليل الملف",
+        "batch_failed": "فشلت هذه الدفعة من الاستيراد."
+      }
+    }
+  }
+}

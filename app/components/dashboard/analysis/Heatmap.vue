@@ -183,7 +183,7 @@ watch([effectiveTimeRange, effectiveFilters, retryKey], async (_values, _oldValu
       >
         <span class="sr-only">{{ $t('dashboard.loading') }}</span>
         <div aria-hidden="true" class="flex h-full min-w-[600px] flex-col">
-          <div class="mb-2 ml-12 grid flex-none grid-cols-12 gap-2">
+          <div class="ms-12 mb-2 grid flex-none grid-cols-12 gap-2">
             <Skeleton
               v-for="hour in 12"
               :key="hour"
@@ -243,7 +243,7 @@ watch([effectiveTimeRange, effectiveFilters, retryKey], async (_values, _oldValu
         <div class="flex h-full min-w-[600px] flex-col">
           <div
             class="
-              mb-2 ml-12 grid flex-none grid-cols-24 gap-2 text-[10px]
+              ms-12 mb-2 grid flex-none grid-cols-24 gap-2 text-[10px]
               text-muted-foreground
             "
           >
@@ -267,9 +267,7 @@ watch([effectiveTimeRange, effectiveFilters, retryKey], async (_values, _oldValu
               role="row"
             >
               <div
-                class="
-                  w-9 shrink-0 text-right text-[10px] text-muted-foreground
-                "
+                class="w-9 shrink-0 text-end text-[10px] text-muted-foreground"
                 role="rowheader"
               >
                 {{ weekdays[arrayIdx] }}
