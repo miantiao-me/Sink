@@ -47,25 +47,43 @@ function downloadQRCode() {
   })
 }
 
-// qr-code-styling waits for the centre image's onload and never handles an
-// error, so a blocked or CORS-less favicon leaves the QR blank. Draw without
-// the image first, and add it only once we know it can be fetched.
-async function imageLoads(src: string): Promise<boolean> {
+onMounted(async () => {
+  if (!qrCodeEl.value)
+    return
+  qrCode.append(qrCodeEl.value)
+  if (!props.image)
+    return
+
+  const signal = AbortSignal.timeout(3000)
   try {
-    const res = await fetch(src, { mode: 'cors', signal: AbortSignal.timeout(3000) })
-    return res.ok
+    const response = await fetch(props.image, { mode: 'cors', credentials: 'omit', signal })
+    if (!response.ok)
+      return
+    const iconUrl = URL.createObjectURL(await response.blob())
+    try {
+      const icon = new Image()
+      icon.src = iconUrl
+      await icon.decode()
+      if (signal.aborted || !qrCodeEl.value)
+        return
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 128
+      const context = canvas.getContext('2d')
+      if (!context)
+        return
+      const scale = Math.min(128 / icon.naturalWidth, 128 / icon.naturalHeight)
+      const width = icon.naturalWidth * scale
+      const height = icon.naturalHeight * scale
+      context.drawImage(icon, (128 - width) / 2, (128 - height) / 2, width, height)
+      qrCode.update({ image: canvas.toDataURL() })
+    }
+    finally {
+      URL.revokeObjectURL(iconUrl)
+    }
   }
   catch {
-    return false
+    // The plain QR is already available for display and download.
   }
-}
-
-onMounted(async () => {
-  if (qrCodeEl.value) {
-    qrCode.append(qrCodeEl.value as unknown as HTMLElement)
-  }
-  if (props.image && await imageLoads(props.image))
-    qrCode.update({ image: props.image })
 })
 </script>
 
