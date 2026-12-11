@@ -24,7 +24,7 @@
       },
       "ai_slug": {
         "title": "Trợ lý AI",
-        "description": "Tạo slug và metadata OpenGraph từ nội dung trang"
+        "description": "Tạo slug và metadata OpenGraph từ URL"
       },
       "link_expiration": {
         "title": "Kiểm soát liên kết",

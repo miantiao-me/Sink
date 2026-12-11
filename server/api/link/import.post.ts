@@ -49,6 +49,7 @@ export default eventHandler(async (event) => {
       const index = offset + chunkIndex
 
       try {
+        assertProxyPermission(event, linkData)
         const slug = normalizeSlug(event, linkData.slug)
         const now = Math.floor(Date.now() / 1000)
         const domain = linkData.domain ? normalizeDomain(linkData.domain) : undefined

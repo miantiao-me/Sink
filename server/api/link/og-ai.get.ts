@@ -73,11 +73,6 @@ export default eventHandler(async (event) => {
   const { aiOgPrompt, aiModel } = useRuntimeConfig(event)
   const locale = resolveMetadataLocale(event, query.locale)
 
-  const markdown = await fetchPageMarkdown(event, url, AI)
-  const userContent = markdown
-    ? `URL: ${url}\n\nPage content:\n${markdown}`
-    : url
-
   const messages = [
     { role: 'system', content: `${aiOgPrompt}\nGenerate the title and description in the language matching this locale: ${locale}.` },
 
@@ -87,7 +82,7 @@ export default eventHandler(async (event) => {
     { role: 'user', content: 'https://github.com/nuxt/' },
     { role: 'assistant', content: '{"title": "Nuxt", "description": "Nuxt is an intuitive and extensible Vue framework for creating modern web applications."}' },
 
-    { role: 'user', content: userContent },
+    { role: 'user', content: url },
   ]
 
   let response: AiChatResponse

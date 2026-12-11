@@ -24,7 +24,7 @@
       },
       "ai_slug": {
         "title": "Bantuan AI",
-        "description": "Buat slug dan metadata OpenGraph dari konten halaman"
+        "description": "Buat slug dan metadata OpenGraph dari URL"
       },
       "link_expiration": {
         "title": "Kontrol Tautan",

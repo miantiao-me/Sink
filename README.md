@@ -54,7 +54,7 @@
 - **📈 Analytics:** Monitor link analytics and gather insightful statistics.
 - **☁️ Serverless:** Deploy without the need for traditional servers.
 - **🎨 Customizable Slug:** Support personalized slugs, UTM parameters, and optional case-sensitive slug matching through configuration.
-- **🪄 AI Assistance:** Optionally use Cloudflare Workers AI to generate slugs and OpenGraph metadata from page content.
+- **🪄 AI Assistance:** Optionally use Cloudflare Workers AI to generate slugs and OpenGraph metadata from the destination URL.
 - **⏰ Link Control:** Set expirations, passwords, and unsafe-link warning pages.
 - **📱 Smart Routing:** Redirect visitors by device or country.
 - **🖼️ Social Preview:** Customize social previews with titles, descriptions, and images.

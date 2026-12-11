@@ -24,7 +24,7 @@
       },
       "ai_slug": {
         "title": "Assistance IA",
-        "description": "Générez des slugs et métadonnées OpenGraph depuis le contenu des pages"
+        "description": "Générez des slugs et métadonnées OpenGraph depuis l'URL"
       },
       "link_expiration": {
         "title": "Contrôle des liens",
