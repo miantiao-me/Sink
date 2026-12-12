@@ -1,80 +1,41 @@
-import type { Query } from '../../shared/schemas/query'
+import type { H3Event } from 'h3'
+import type { FilterQuery } from '../../shared/schemas/query'
 import { sql } from 'kysely'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { compileAnalyticsQuery, createAnalyticsQuery } from '../../server/utils/analytics-sql'
 import { buildAnalyticsFilter } from '../../server/utils/query-filter'
 
-vi.mock('../../server/utils/access-log', () => ({
-  blobsMap: {
-    blob1: 'slug',
-    blob2: 'url',
-    blob3: 'ua',
-    blob4: 'ip',
-    blob5: 'referer',
-    blob6: 'country',
-    blob7: 'region',
-    blob8: 'city',
-    blob9: 'timezone',
-    blob10: 'language',
-    blob11: 'os',
-    blob12: 'browser',
-    blob13: 'browserType',
-    blob14: 'device',
-    blob15: 'deviceType',
-    blob16: 'COLO',
-    blob17: 'domain',
-  },
-}))
-
-const baseQuery: Query = { limit: 500 }
+async function filteredQuery(query: FilterQuery) {
+  const event = { context: { authMethod: 'site-token' } } as H3Event
+  return createAnalyticsQuery('sink').selectAll().where(await buildAnalyticsFilter(query, event))
+}
 
 describe('analytics SQL compiler', () => {
-  it('compiles a query builder with bare identifiers and result aliases', () => {
-    const query = createAnalyticsQuery('sink')
-      .select(sql<number>`SUM(_sample_interval)`.as('visits'))
-
-    expect(compileAnalyticsQuery(query)).toBe('select SUM(_sample_interval) as visits from sink')
-  })
-
-  it('compiles representative Analytics Engine SQL without table aliases', () => {
-    const filter = buildAnalyticsFilter({ ...baseQuery, id: '0' })
-    const query = createAnalyticsQuery('sink')
+  it.each(['sink', 'sink-site-a'])('qualifies the dataset %s and keeps the limit literal', (dataset) => {
+    const query = createAnalyticsQuery(dataset)
       .selectAll()
-      .where(filter!)
+      .where('index1', '=', '0')
       .orderBy('timestamp', 'desc')
       .limit(sql.lit(10))
-    const compiled = compileAnalyticsQuery(query)
 
-    expect(compiled).toBe('select * from sink where index1 in (\'0\') order by timestamp desc limit 10')
-    expect(compiled).not.toContain('`')
-    expect(compiled).not.toContain('as analytics')
-    expect(compiled).not.toContain('analytics.')
+    expect(compileAnalyticsQuery(query)).toEqual({
+      query: `select * from events.analyticsEngine."${dataset}" where index1 = $1 order by timestamp desc limit 10`,
+      params: ['0'],
+    })
   })
 
-  it('rejects parameterized query builder values', () => {
-    const query = createAnalyticsQuery('events').selectAll().where('index1', '=', 'unsafe')
-
-    expect(() => compileAnalyticsQuery(query))
-      .toThrow('Analytics SQL queries must not contain parameters')
+  it('keeps filter values out of the SQL text', async () => {
+    const payload = String.raw`it's \'; DROP TABLE sink; --`
+    const query = await filteredQuery({ slug: payload })
+    expect(compileAnalyticsQuery(query)).toEqual({
+      query: expect.stringContaining('blob1 in ($1)'),
+      params: [payload],
+    })
   })
 
-  it('inlines and escapes query builder literals without parameters', () => {
-    const payload = String.raw`it's \\'; DROP TABLE sink; --`
-    const query = createAnalyticsQuery('events')
-      .selectAll()
-      .where('index1', '=', sql.lit(payload))
-    const compiled = compileAnalyticsQuery(query)
-
-    expect(compiled).toContain('it\'\'s')
-    expect(compiled).toContain(String.raw`\\''; DROP TABLE sink; --`)
-    expect(compiled).not.toContain('?')
-  })
-
-  it('quotes hyphenated dataset names', () => {
-    const query = createAnalyticsQuery('sink-site-a')
-      .select(sql<number>`SUM(_sample_interval)`.as('visits'))
-
-    expect(compileAnalyticsQuery(query)).toBe('select SUM(_sample_interval) as visits from "sink-site-a"')
+  it('rejects oversized SQL without truncating the filters', async () => {
+    const query = await filteredQuery({ slug: Array.from({ length: 2000 }, (_, i) => i).join(',') })
+    expect(() => compileAnalyticsQuery(query)).toThrow(expect.objectContaining({ statusCode: 400, statusMessage: expect.stringContaining('Analytics query too long') }))
   })
 
   it.each([
@@ -89,7 +50,7 @@ describe('analytics SQL compiler', () => {
   })
 
   it('rejects invalid column identifiers while compiling', () => {
-    const query = createAnalyticsQuery('sink').select(sql.ref('invalid-column'))
+    const query = createAnalyticsQuery('sink').select(sql.ref('invalid-column').as('name'))
 
     expect(() => compileAnalyticsQuery(query)).toThrow('Invalid Analytics identifier: invalid-column')
   })
@@ -103,19 +64,14 @@ describe('analytics SQL compiler', () => {
   it('compiles valid bare column identifiers', () => {
     const query = createAnalyticsQuery('sink').select(sql.ref('blob1').as('dynamic_column'))
 
-    expect(compileAnalyticsQuery(query))
-      .toBe('select blob1 as dynamic_column from sink')
+    expect(compileAnalyticsQuery(query).query)
+      .toBe('select blob1 as dynamic_column from events.analyticsEngine."sink"')
   })
 })
 
 describe('analytics filters', () => {
-  it('omits an empty filter', () => {
-    expect(buildAnalyticsFilter(baseQuery)).toBeUndefined()
-  })
-
-  it('combines ordinary, time, and IN-list filters', () => {
-    const filter = buildAnalyticsFilter({
-      ...baseQuery,
+  it('combines ordinary, time, and IN-list filters', async () => {
+    const query = await filteredQuery({
       id: 'first,second',
       slug: 'alpha,beta',
       domain: 'go.example.com,s.example.com',
@@ -123,21 +79,23 @@ describe('analytics filters', () => {
       startAt: 100.9,
       endAt: 200.9,
     })
-    const compiled = compileAnalyticsQuery(createAnalyticsQuery('events').selectAll().where(filter!))
+    const compiled = compileAnalyticsQuery(query)
 
-    expect(compiled).toContain('index1 in (\'first\', \'second\')')
-    expect(compiled).toContain('blob1 in (\'alpha\', \'beta\')')
-    expect(compiled).toContain('blob6 in (\'US\')')
-    expect(compiled).toContain('blob17 in (\'go.example.com\', \'s.example.com\')')
-    expect(compiled).toContain('timestamp >= toDateTime(100)')
-    expect(compiled).toContain('timestamp <= toDateTime(200)')
-    expect(compiled.match(/ and /g)).toHaveLength(5)
+    expect(compiled.query).toContain('index1 in ($1, $2) and blob1 in ($3, $4) and blob6 in ($5) and blob17 in ($6, $7) and timestamp >= $8 and timestamp <= $9')
+    expect(compiled.params).toEqual([
+      'first',
+      'second',
+      'alpha',
+      'beta',
+      'US',
+      'go.example.com',
+      's.example.com',
+      '1970-01-01T00:01:40.000Z',
+      '1970-01-01T00:03:20.000Z',
+    ])
   })
 
-  it('rejects control characters in query filters', () => {
-    expect(() => buildAnalyticsFilter({ ...baseQuery, slug: 'safe\nunsafe' }))
-      .toThrow('Analytics filters must not contain control characters')
-    expect(() => buildAnalyticsFilter({ ...baseQuery, id: 'safe\u007Funsafe' }))
-      .toThrow('Analytics filters must not contain control characters')
+  it.each([{ slug: 'safe\nunsafe' }, { id: 'safe\u007Funsafe' }])('rejects control characters in %j', async (query) => {
+    await expect(filteredQuery(query)).rejects.toThrow('Analytics filters must not contain control characters')
   })
 })

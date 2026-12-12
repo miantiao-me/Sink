@@ -1,57 +1,40 @@
 import type { H3Event } from 'h3'
 import type { Compilable } from 'kysely'
+import { retry } from 'es-toolkit/function'
+import { createError } from 'h3'
+import { compileAnalyticsQuery } from './analytics-sql'
 
-interface FetchErrorLike {
-  status?: number
-  statusText?: string
-  data?: unknown
-  response?: {
-    status?: number
-    statusText?: string
-    _data?: unknown
-  }
-}
-
-function summarizeErrorData(data: unknown): unknown {
-  if (typeof data === 'string' && data.length > 500)
-    return `${data.slice(0, 500)}…`
-  return data
-}
-
-export async function useWAE(event: H3Event, query: Compilable) {
+export async function useWAE<Row extends Record<string, unknown>>(event: H3Event, query: Compilable<Row>) {
+  const binding = event.context.cloudflare?.env.ANALYTICS_SQL
   const { cfAccountId, cfApiToken } = useRuntimeConfig(event)
-  if (!cfAccountId || !cfApiToken)
+  if (!binding && (!cfAccountId || !cfApiToken))
     return { data: [] }
 
-  const compiledQuery = compileAnalyticsQuery(query)
-
-  if (import.meta.dev)
-    console.info('useWAE', compiledQuery)
-
+  const request = compileAnalyticsQuery(query)
   try {
-    return await $fetch(`https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/analytics_engine/sql`, {
+    if (binding) {
+      return await retry(() => binding.query<Row>(request), {
+        retries: 1,
+        delay: 100,
+        shouldRetry: (error, attempt) => attempt === 0
+          && typeof error === 'object' && error !== null && 'retryable' in error && error.retryable === true,
+      })
+    }
+
+    return await $fetch<AnalyticsSQLResult<Row>>('https://api.cloudflare.com/client/v4/analytics/sql', {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${cfApiToken}`,
-      },
-      body: compiledQuery,
+      headers: { Authorization: `Bearer ${cfApiToken}` },
+      body: { ...request, scope: { accountTag: cfAccountId } },
       retry: 1,
-      retryDelay: 100, // ms
+      retryDelay: 100,
     })
   }
   catch (error) {
-    // Log upstream Analytics Engine error details without exposing credentials or SQL.
-    const fetchError = (error && typeof error === 'object' ? error : {}) as FetchErrorLike
-    const status = fetchError.response?.status ?? fetchError.status
-    const statusText = fetchError.response?.statusText ?? fetchError.statusText
-    const data = summarizeErrorData(fetchError.data ?? fetchError.response?._data)
-
+    // Both transports can echo private filter values in error messages.
     console.error('[analytics] SQL request failed', {
-      status,
-      statusText,
-      data,
-      ...(status === undefined && data === undefined && error instanceof Error ? { message: error.message } : {}),
+      transport: binding ? 'binding' : 'http',
+      status: error && typeof error === 'object' && 'status' in error ? error.status : undefined,
     })
-    throw error
+    throw createError({ status: 502, statusText: 'Analytics query failed' })
   }
 }

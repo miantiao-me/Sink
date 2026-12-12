@@ -10,7 +10,7 @@ description: Sink 支持的全部环境变量——做什么、填在哪、什�
 **大多数人需要的**
 
 - 必配：`NUXT_SITE_TOKEN`、D1（`DB`）、KV（`KV`）以及它们的 ID
-- 访问分析：`ANALYTICS` 绑定 + `NUXT_CF_ACCOUNT_ID` + `NUXT_CF_API_TOKEN` — 见[访问分析](/zh-CN/features/analytics)
+- 访问分析：`ANALYTICS` + `ANALYTICS_SQL` (Workers) / `NUXT_CF_ACCOUNT_ID` + `NUXT_CF_API_TOKEN` (Pages) — 见[访问分析](/zh-CN/features/analytics)
 - 其余都是可选
 
 ## 变量填在哪里
@@ -33,14 +33,15 @@ description: Sink 支持的全部环境变量——做什么、填在哪、什�
 
 **绑定** = 把 Cloudflare 产品用固定名称接到 Sink。
 
-| 绑定        | 是否必需 | 说明                                                                                               |
-| ----------- | -------- | -------------------------------------------------------------------------------------------------- |
-| `DB`        | 必需     | D1 数据库 — 保存链接                                                                               |
-| `KV`        | 必需     | 加速跳转的缓存（+ 存储就绪标记）                                                                   |
-| `ANALYTICS` | 推荐     | 访问事件，供分析使用                                                                               |
-| `R2`        | 可选     | 文件存储，用于备份和社交图片。Workers 可用 `DEPLOY_R2_BUCKET_NAME`；Pages 在仪表盘 Bindings 里添加 |
-| `AI`        | 可选     | Workers AI 建议                                                                                    |
-| `ASSETS`    | 自动     | 静态文件 — 系统自动提供                                                                            |
+| 绑定            | 是否必需 | 说明                                                                                               |
+| --------------- | -------- | -------------------------------------------------------------------------------------------------- |
+| `DB`            | 必需     | D1 数据库 — 保存链接                                                                               |
+| `KV`            | 必需     | 加速跳转的缓存（+ 存储就绪标记）                                                                   |
+| `ANALYTICS`     | 推荐     | 访问事件，供分析使用                                                                               |
+| `ANALYTICS_SQL` | Workers  | Analytics SQL                                                                                      |
+| `R2`            | 可选     | 文件存储，用于备份和社交图片。Workers 可用 `DEPLOY_R2_BUCKET_NAME`；Pages 在仪表盘 Bindings 里添加 |
+| `AI`            | 可选     | Workers AI 建议                                                                                    |
+| `ASSETS`        | 自动     | 静态文件 — 系统自动提供                                                                            |
 
 访问分析是可选的。不配也能用短链和仪表盘；图表会是空的。启用步骤见[访问分析](/zh-CN/features/analytics)。
 
@@ -58,12 +59,12 @@ description: Sink 支持的全部环境变量——做什么、填在哪、什�
 | `DEPLOY_D1_DATABASE_ID`  | 构建时         | Workers Builds 或 Pages 变量 | D1 数据库 ID（在 D1 详情页）   |
 | `DEPLOY_KV_NAMESPACE_ID` | 构建时         | Workers Builds 或 Pages 变量 | KV 命名空间 ID（在 KV 详情页） |
 
-## 推荐配置（访问分析）
+## Pages（访问分析）
 
-| 变量                 | 时机           | 放哪里               | 用途                                                        |
-| -------------------- | -------------- | -------------------- | ----------------------------------------------------------- |
-| `NUXT_CF_ACCOUNT_ID` | 运行时         | Worker 或 Pages 变量 | 你的 Cloudflare 账户 ID                                     |
-| `NUXT_CF_API_TOKEN`  | 运行时（密钥） | 加密密钥             | 仅含 **Account → Account Analytics → Read** 的 Custom Token |
+| 变量                 | 时机           | 放哪里     | 用途                                                        |
+| -------------------- | -------------- | ---------- | ----------------------------------------------------------- |
+| `NUXT_CF_ACCOUNT_ID` | 运行时         | Pages 变量 | 你的 Cloudflare 账户 ID                                     |
+| `NUXT_CF_API_TOKEN`  | 运行时（密钥） | 加密密钥   | 仅含 **Account → Account Analytics → Read** 的 Custom Token |
 
 同时绑定 `ANALYTICS`。备份加 `R2`，AI 加 `AI`。令牌步骤见[访问分析](/zh-CN/features/analytics)。
 

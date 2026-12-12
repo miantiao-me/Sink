@@ -1,11 +1,14 @@
 import type { H3Event } from 'h3'
 import type { FilterQuery, Query } from '../../shared/schemas/query'
 import { env } from 'cloudflare:workers'
-import { describe, expect, it, vi } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { links } from '../../server/database/schema'
 import {
+  buildAccessExportQuery,
   buildCountersQuery,
+  buildEventsQuery,
   buildHeatmapQuery,
+  buildLocationsQuery,
   buildMetricsQuery,
   buildViewsQuery,
 } from '../../server/utils/analytics-queries'
@@ -13,61 +16,44 @@ import { compileAnalyticsQuery } from '../../server/utils/analytics-sql'
 import { db, deleteStoredLinks } from '../utils'
 
 vi.hoisted(() => {
-  Object.assign(globalThis, {
-    useRuntimeConfig: () => ({ dataset: 'sink', listQueryLimit: '500', adminEmails: 'admin@example.com' }),
-  })
+  vi.stubGlobal('useRuntimeConfig', () => ({ dataset: 'sink', listQueryLimit: '500', adminEmails: 'admin@example.com' }))
 })
-
-vi.mock('#shared/schemas/query', async () => import('../../shared/schemas/query'))
-
-vi.mock('../../server/utils/access-log', async () => {
-  const blobsMap = {
-    blob1: 'slug',
-    blob2: 'url',
-    blob3: 'ua',
-    blob4: 'ip',
-    blob5: 'referer',
-    blob6: 'country',
-    blob7: 'region',
-    blob8: 'city',
-    blob9: 'timezone',
-    blob10: 'language',
-    blob11: 'os',
-    blob12: 'browser',
-    blob13: 'browserType',
-    blob14: 'device',
-    blob15: 'deviceType',
-    blob16: 'COLO',
-    blob17: 'domain',
-  }
-  const doublesMap = {
-    double1: 'latitude',
-    double2: 'longitude',
-  }
-  return {
-    blobsMap,
-    doublesMap,
-    logsMap: Object.fromEntries([
-      ...Object.entries(blobsMap),
-      ...Object.entries(doublesMap),
-    ].map(([column, name]) => [name, column])),
-  }
+afterAll(() => {
+  vi.unstubAllGlobals()
 })
 
 const event = { context: { authMethod: 'site-token', userEmail: 'root@localhost' } } as H3Event
 const filters: FilterQuery = { slug: 'abc' }
 
 describe('analytics query builders', () => {
-  it('compiles counters without a LIMIT clause and bounds unbounded queries to 90 days', async () => {
-    expect(compileAnalyticsQuery(await buildCountersQuery(filters, event)))
-      .toBe('select SUM(_sample_interval) as visits, ROUND(COUNT(DISTINCT blob4) * SUM(_sample_interval) / COUNT()) as visitors, ROUND(COUNT(DISTINCT blob5) * SUM(_sample_interval) / COUNT()) as referers from sink where blob1 in (\'abc\') and timestamp >= NOW() - INTERVAL \'90\' DAY')
+  it('uses automatic sample weights and distinct counts for counters', async () => {
+    const request = compileAnalyticsQuery(await buildCountersQuery(filters, event))
+    expect(request.query).toContain('COUNT(*) as visits, COUNT(DISTINCT blob4) as visitors, COUNT(DISTINCT blob5) as referers')
+    expect(request.query).not.toContain('limit')
+    expect(request.params).toEqual(['abc'])
+  })
+
+  it('excludes the empty referrer from exported counts', async () => {
+    const request = compileAnalyticsQuery(await buildAccessExportQuery({}, event))
+    expect(request.query).toContain('COUNT(DISTINCT blob5) - if(countIf(blob5 = \'\') > 0, 1, 0) as referer')
+    expect(request.query).toContain('COUNT(*) as views')
   })
 
   it('preserves explicit startAt without adding the default retention window', async () => {
     const compiled = compileAnalyticsQuery(await buildCountersQuery({ ...filters, startAt: 1700000000 }, event))
 
-    expect(compiled).toContain('timestamp >= toDateTime(1700000000)')
-    expect(compiled).not.toContain('NOW() - INTERVAL')
+    expect(compiled.query).toContain('timestamp >= $2')
+    expect(compiled.params).toEqual(['abc', '2023-11-14T22:13:20.000Z'])
+    expect(compiled.query).not.toContain('NOW() - INTERVAL')
+  })
+
+  it('keeps epoch bounds and rejects dates outside the supported range', async () => {
+    const { query, params } = compileAnalyticsQuery(await buildCountersQuery({ startAt: 0, endAt: 0 }, event))
+    expect(query).not.toContain('NOW()')
+    expect(params).toEqual(['1970-01-01T00:00:00.000Z', '1970-01-01T00:00:00.000Z'])
+    await expect(buildCountersQuery({ startAt: Number.MAX_SAFE_INTEGER }, event))
+      .rejects
+      .toMatchObject({ statusCode: 400 })
   })
 
   it('scopes non-admin overview counters without grouping by index1', async () => {
@@ -80,16 +66,17 @@ describe('analytics query builders', () => {
     } as unknown as H3Event
 
     const compiled = compileAnalyticsQuery(await buildCountersQuery({}, nonAdminEvent))
-    expect(compiled).toContain('1 = 0')
-    expect(compiled).not.toContain('group by')
+    expect(compiled.query).toContain('1 = 0')
+    expect(compiled.query).not.toContain('group by')
   })
 
   it('scopes analytics to the owned slug when links share an ID', async () => {
     const suffix = crypto.randomUUID()
     const ownSlug = `owned-${suffix}`
+    const secondSlug = `second-${suffix}`
     const otherSlug = `other-${suffix}`
     const ownerEmail = `${suffix}@example.com`
-    const id = `shared-${suffix.slice(0, 8)}`
+    const id = 'a:z'
     const url = 'https://example.com/'
     const now = Math.floor(Date.now() / 1000)
     const record = { id, url, normalizedUrl: url, createdAt: now, updatedAt: now }
@@ -99,62 +86,72 @@ describe('analytics query builders', () => {
 
     await db.insert(links).values([
       { ...record, slug: ownSlug, ownerEmail },
+      { ...record, slug: secondSlug, ownerEmail },
       { ...record, slug: otherSlug, ownerEmail: 'other@example.com' },
     ])
     try {
-      for (const query of [{}, { id }]) {
+      for (const query of [{}, { id }, { id: `${id},,${id}` }]) {
         const compiled = compileAnalyticsQuery(await buildCountersQuery(query, nonAdminEvent))
-        expect(compiled).toContain(`index1 = '${id}' and blob1 in ('${ownSlug}')`)
-        expect(compiled).not.toContain(otherSlug)
+        expect(compiled.query).toContain('format(\'{}:{}\', hex(index1), blob1) in (')
+        expect(compiled.params).toEqual(expect.arrayContaining([`613A7A:${ownSlug}`, `613A7A:${secondSlug}`]))
+        expect(compiled.params).not.toContain(`613A7A:${otherSlug}`)
       }
+      const missingIds = Array.from({ length: 101 }, (_, i) => `other-${i}`)
+      await expect(buildCountersQuery({ id: [id, ...missingIds].join(',') }, nonAdminEvent))
+        .rejects
+        .toMatchObject({ statusCode: 404 })
     }
     finally {
-      await deleteStoredLinks([ownSlug, otherSlug])
+      await deleteStoredLinks([ownSlug, secondSlug, otherSlug])
     }
   })
 
   it('compiles views buckets with the client timezone and no LIMIT', async () => {
     const compiled = compileAnalyticsQuery(await buildViewsQuery({ ...filters, unit: 'hour', clientTimezone: 'Asia/Shanghai' }, event))
 
-    expect(compiled).toContain('formatDateTime(timestamp, \'%Y-%m-%d %H\', \'Asia/Shanghai\') as time')
-    expect(compiled).toContain('group by time')
-    expect(compiled).not.toContain('limit')
+    expect(compiled.query).toContain('formatDateTime(timestamp, \'%Y-%m-%d %H\', \'Asia/Shanghai\') as time')
+    expect(compiled.query).toContain('group by time')
+    expect(compiled.query).not.toContain('limit')
   })
 
   it('falls back to Etc/UTC for an unknown client timezone', async () => {
     const compiled = compileAnalyticsQuery(await buildViewsQuery({ unit: 'day', clientTimezone: 'Not/A-Zone' }, event))
 
-    expect(compiled).toContain('\'Etc/UTC\'')
+    expect(compiled.query).toContain('\'Etc/UTC\'')
   })
 
   it('compiles the heatmap without a LIMIT clause', async () => {
     const compiled = compileAnalyticsQuery(await buildHeatmapQuery({ clientTimezone: 'Etc/UTC' }, event))
 
-    expect(compiled).toContain('group by weekday, hour')
-    expect(compiled).not.toContain('limit')
+    expect(compiled.query).toContain('group by weekday, hour')
+    expect(compiled.query).not.toContain('limit')
   })
 
   it('inlines the validated row limit for metrics', async () => {
     const query: Query & { type: 'browser' } = { type: 'browser', limit: 25 }
     const compiled = compileAnalyticsQuery(await buildMetricsQuery(query, event))
 
-    expect(compiled).toContain('group by name order by count desc limit 25')
+    expect(compiled.query).toContain('group by name order by count desc limit 25')
   })
 
   it('groups metrics by domain using blob17', async () => {
     const compiled = compileAnalyticsQuery(await buildMetricsQuery({ type: 'domain', domain: 'go.example.com', limit: 10 }, event))
 
-    expect(compiled).toBe('select blob17 as name, SUM(_sample_interval) as count from sink where blob17 in (\'go.example.com\') and timestamp >= NOW() - INTERVAL \'90\' DAY group by name order by count desc limit 10')
+    expect(compiled.query).toContain('select blob17 as name, COUNT(*) as count from events.analyticsEngine."sink" where blob17 in ($1)')
+    expect(compiled.params).toEqual(['go.example.com'])
   })
 
   it('bounds unbounded queries to the 90-day retention window without parameters', async () => {
     for (const compiled of [
+      compileAnalyticsQuery(await buildEventsQuery({ limit: 25 }, event)),
+      compileAnalyticsQuery(await buildLocationsQuery({ limit: 25 }, event)),
+      compileAnalyticsQuery(await buildAccessExportQuery({}, event)),
       compileAnalyticsQuery(await buildCountersQuery({}, event)),
       compileAnalyticsQuery(await buildViewsQuery({ unit: 'minute', clientTimezone: 'Etc/UTC' }, event)),
       compileAnalyticsQuery(await buildHeatmapQuery({ clientTimezone: 'Etc/UTC' }, event)),
     ]) {
-      expect(compiled).toContain('from sink where timestamp >= NOW() - INTERVAL \'90\' DAY')
-      expect(compiled).not.toContain('?')
+      expect(compiled.query).toContain('from events.analyticsEngine."sink" where timestamp >= NOW() - INTERVAL \'90\' DAY')
+      expect(compiled.params).toEqual([])
     }
   })
 })

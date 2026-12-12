@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { env } from 'cloudflare:workers'
+import { describe, expect, it, vi } from 'vitest'
 import { fetchWithAuth } from '../utils'
 
 describe('/api/stats/counters', () => {
@@ -99,14 +100,21 @@ describe('/api/stats/heatmap', () => {
 })
 
 describe('/api/stats/export', () => {
-  it('returns CSV with valid auth', async () => {
+  it('exports Analytics SQL rows in CSV column order', async ({ onTestFinished }) => {
+    const query = vi.spyOn(env.ANALYTICS_SQL, 'query').mockResolvedValueOnce({
+      data: [{ views: 12, viewer: 8, referer: 3, slug: 'go', url: 'https://example.com/a,b' }],
+      rows: 1,
+      statistics: { elapsed_ms: 1, rows_read: 1, bytes_read: 48 },
+    })
+    onTestFinished(() => query.mockRestore())
+
     const response = await fetchWithAuth('/api/stats/export')
 
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('text/csv')
 
     const csv = await response.text()
-    expect(csv.replace(/^\uFEFF/, '').split('\n')[0]).toBe('slug,url,viewer,views,referer')
+    expect(csv.trim()).toBe('slug,url,viewer,views,referer\ngo,"https://example.com/a,b",8,12,3')
   })
 
   it('returns 400 for invalid time range', async () => {

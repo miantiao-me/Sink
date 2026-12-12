@@ -4,8 +4,8 @@
     "target": "esnext",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "types": ["node", "vite/client"],
+    "types": ["node", "vite/client", "@cloudflare/vitest-plugin/types"],
     "skipLibCheck": true
   },
-  "include": ["./**/*.ts", "../worker-configuration.d.ts"]
+  "include": ["./**/*.ts", "../shared/types/cloudflare.d.ts", "../worker-configuration.d.ts"]
 }
