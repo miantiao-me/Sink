@@ -48,7 +48,13 @@ async function detectUnsafeLink(event: H3Event, link: Pick<Link, 'url' | 'unsafe
     link.unsafe = true
 }
 
+export function assertProxyPermission(event: H3Event, link: Pick<Link, 'proxy'>): void {
+  if (link.proxy && !isAdmin(event))
+    throw createError({ status: 403, statusText: 'Only administrators can configure reverse proxy links' })
+}
+
 async function prepareIncomingLink(event: H3Event, link: Link): Promise<void> {
+  assertProxyPermission(event, link)
   link.slug = normalizeSlug(event, link.slug)
   if (link.domain)
     link.domain = normalizeDomain(link.domain)
@@ -141,6 +147,7 @@ export async function replaceLink(event: H3Event, link: EditLink): Promise<LinkR
     await detectUnsafeLink(event, link)
 
   const newLink = mergeEditableLink(existingLink, link)
+  assertProxyPermission(event, newLink)
   await applyEditableLinkPassword(newLink, link.password)
 
   if (!await updateLink(event, newLink, { id: existingLink.id, updatedAt: existingLink.updatedAt }))

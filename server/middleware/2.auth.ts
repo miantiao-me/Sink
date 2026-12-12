@@ -52,6 +52,9 @@ export default eventHandler(async (event) => {
 })
 
 async function verifySiteToken(provided: string | undefined, expected: string): Promise<boolean> {
+  if (!provided || !expected)
+    return false
+
   const encoder = new TextEncoder()
   const [providedHash, expectedHash] = await Promise.all([
     crypto.subtle.digest('SHA-256', encoder.encode(provided || '')),

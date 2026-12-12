@@ -24,7 +24,7 @@
       },
       "ai_slug": {
         "title": "AI Assistance",
-        "description": "Generate slugs and OpenGraph metadata from page content"
+        "description": "Generate slugs and OpenGraph metadata from the URL"
       },
       "link_expiration": {
         "title": "Link Control",

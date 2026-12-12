@@ -24,7 +24,7 @@
       },
       "ai_slug": {
         "title": "AI 지원",
-        "description": "페이지 콘텐츠로부터 슬러그와 OpenGraph 메타데이터를 생성하세요"
+        "description": "URL로 슬러그와 OpenGraph 메타데이터를 생성하세요"
       },
       "link_expiration": {
         "title": "링크 제어",
