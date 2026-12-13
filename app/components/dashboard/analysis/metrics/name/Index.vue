@@ -23,15 +23,20 @@ function formatName(name: string, type: string): string {
 
 <template>
   <div class="w-full min-w-0 text-left">
-    <Button
+    <button
       v-if="type === 'utm_source' || type === 'utm_campaign'"
-      variant="link"
-      class="max-w-full"
+      type="button"
+      class="
+        inline-flex max-w-full cursor-pointer items-start rounded-sm text-left
+        leading-5 text-primary underline-offset-4 outline-none
+        hover:underline
+        focus-visible:ring-2 focus-visible:ring-ring/50
+      "
       :aria-label="`${$t(`dashboard.metrics.${type}`)}: ${name || $t('dashboard.none')}`"
       @click="analysisStore.updateFilter(type, name)"
     >
-      <span class="truncate">{{ name || $t('dashboard.none') }}</span>
-    </Button>
+      <span class="min-w-0 wrap-break-word">{{ name || $t('dashboard.none') }}</span>
+    </button>
     <DashboardAnalysisMetricsNameReferer
       v-else-if="name && type === 'referer'"
       :name="name"

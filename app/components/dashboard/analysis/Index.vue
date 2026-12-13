@@ -17,16 +17,21 @@ const activeUtmFields = computed(() => utmFields.filter(field => analysisStore.f
     {{ $t('dashboard.stats', { slug: link.slug }) }}
   </h2>
   <div
-    v-for="field in activeUtmFields" :key="field" class="
-      flex min-w-0 items-center gap-2
-    "
+    v-if="activeUtmFields.length"
+    class="flex flex-wrap items-center gap-x-4 gap-y-2"
   >
-    <Badge variant="secondary" class="min-w-0">
-      <span class="truncate">{{ $t(`dashboard.metrics.${field}`) }}: {{ analysisStore.filters[field] || $t('dashboard.none') }}</span>
-    </Badge>
-    <Button variant="ghost" size="sm" :aria-label="`${$t('dashboard.clear_selection')} ${$t(`dashboard.metrics.${field}`)}`" @click="analysisStore.clearUtmFilter(field)">
-      {{ $t('dashboard.clear_selection') }}
-    </Button>
+    <div
+      v-for="field in activeUtmFields"
+      :key="field"
+      class="flex max-w-full min-w-0 items-center gap-2"
+    >
+      <Badge variant="secondary" class="min-w-0">
+        <span class="truncate">{{ $t(`dashboard.metrics.${field}`) }}: {{ analysisStore.filters[field] || $t('dashboard.none') }}</span>
+      </Badge>
+      <Button variant="ghost" size="sm" :aria-label="`${$t('dashboard.clear_selection')} ${$t(`dashboard.metrics.${field}`)}`" @click="analysisStore.clearUtmFilter(field)">
+        {{ $t('dashboard.clear_selection') }}
+      </Button>
+    </div>
   </div>
   <DashboardAnalysisCounters />
   <Tabs v-model="analysisStore.viewMode" default-value="trend">
