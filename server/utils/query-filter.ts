@@ -50,7 +50,10 @@ export async function buildAnalyticsFilter(query: FilterQuery, event: H3Event): 
 
   for (const [column, field] of Object.entries(blobsMap)) {
     const value = query[field as keyof FilterQuery]
-    if (typeof value === 'string' && value)
+    // UTM labels can contain commas. Empty labels select untagged visits.
+    if ((field === 'utm_source' || field === 'utm_campaign') && typeof value === 'string')
+      filters.push(sql<boolean>`${sql.ref(column)} = ${value}`)
+    else if (typeof value === 'string' && value)
       filters.push(sql<boolean>`${sql.ref(column)} in (${sql.join(queryValues(value))})`)
   }
 

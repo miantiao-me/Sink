@@ -1,6 +1,7 @@
 import type { H3Event } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { writeAccessLog } from '../../server/utils/access-log'
+import { collectAccessLog, writeAccessLog } from '../../server/utils/access-log'
+import { readAccessLog } from '../../server/utils/analytics-fields'
 import { createAnalyticsQuery } from '../../server/utils/analytics-sql'
 import { useWAE } from '../../server/utils/cloudflare'
 
@@ -27,6 +28,46 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('incoming UTM logging', () => {
+  function collect(query: string) {
+    vi.stubGlobal('getHeader', () => undefined)
+    vi.stubGlobal('getRequestIP', () => '127.0.0.1')
+    vi.stubGlobal('getRequestHost', () => 'go.example.com')
+    vi.stubGlobal('getRequestProtocol', () => 'https')
+    vi.stubGlobal('getRequestURL', vi.fn(() => new URL(`https://go.example.com/event${query}`)))
+    vi.stubGlobal('useRuntimeConfig', () => ({ redirectWithQuery: false }))
+    return collectAccessLog({
+      path: `/event${query}`,
+      context: {
+        cloudflare: { request: { cf: {} } },
+        link: { id: 'event-id', slug: 'event', url: 'https://example.com/?utm_source=destination' },
+      },
+    } as unknown as H3Event)!
+  }
+
+  it('reads historical visits as untagged without shifting the domain', () => {
+    const row = { index1: 'event-id', timestamp: '2023-11-14 22:13:20', blob17: 'go.example.com' }
+    expect(readAccessLog(row)).toMatchObject({ domain: 'go.example.com', utm_source: '', utm_campaign: '' })
+  })
+
+  it('skips URL parsing without a query string', () => {
+    expect(collect('').logs).toMatchObject({ utm_source: '', utm_campaign: '' })
+    expect(getRequestURL).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['?utm_source=wechat&utm_source=xhs&utm_campaign=Open+Day', 'wechat', 'Open Day'],
+    ['?utm_campaign=+spring%0A+&utm_source=+posters%2Cprint+', 'posters,print', 'spring'],
+    ['?utm_medium=qr', '', ''],
+    [`?utm_source=${'x'.repeat(129)}&utm_campaign=${'春'.repeat(129)}`, 'x'.repeat(128), '春'.repeat(128)],
+  ])('records only the incoming UTM labels for %s', (query, source, campaign) => {
+    const { logs, click } = collect(query)
+    expect(logs).toMatchObject({ utm_source: source, utm_campaign: campaign })
+    expect(click).not.toHaveProperty('utm_source')
+    expect(click).not.toHaveProperty('utm_campaign')
+  })
+})
+
 describe('writeAccessLog', () => {
   it('keeps field positions stable when optional fields are missing', () => {
     vi.stubEnv('NODE_ENV', 'production')
@@ -42,7 +83,7 @@ describe('writeAccessLog', () => {
 
     expect(writeDataPoint).toHaveBeenCalledWith({
       indexes: ['link-id'],
-      blobs: ['example', '', '', '192.0.2.1', '', '', '', 'London', '', '', '', '', '', '', '', '', 'go.example.com'],
+      blobs: ['example', '', '', '192.0.2.1', '', '', '', 'London', '', '', '', '', '', '', '', '', 'go.example.com', '', ''],
       doubles: [0, -0.12],
     })
   })

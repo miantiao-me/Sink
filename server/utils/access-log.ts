@@ -13,6 +13,7 @@ import {
   Vehicles,
 } from 'ua-parser-js/extensions'
 import { parseURL } from 'ufo'
+import { UTM_MAX_LENGTH } from '#shared/schemas/analytics'
 import { normalizeDomain } from '#shared/utils/domain'
 import { getFlag } from '#shared/utils/flag'
 import { blobFields, doubleFields } from './analytics-fields'
@@ -39,6 +40,10 @@ function getCountryName(country?: string): string {
   catch {
     return 'Worldwide'
   }
+}
+
+function normalizeUtm(value: string | null): string {
+  return value?.replace(/\p{Cc}/gu, '').trim().slice(0, UTM_MAX_LENGTH).toWellFormed().trimEnd() ?? ''
 }
 
 export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
@@ -76,6 +81,7 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
   const countryName = getCountryName(cf?.country)
   const rawHost = getRequestHost(event)
   const domain = normalizeDomain(`${getRequestProtocol(event)}://${rawHost}`) ?? rawHost.toLowerCase()
+  const params = event.path.includes('?') ? getRequestURL(event).searchParams : undefined
   const logs = {
     url: link.url,
     slug: link.slug,
@@ -94,6 +100,8 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
     deviceType: uaInfo?.device?.type,
     COLO: cf?.colo,
     domain,
+    utm_source: params ? normalizeUtm(params.get('utm_source')) : '',
+    utm_campaign: params ? normalizeUtm(params.get('utm_campaign')) : '',
 
     // For RealTime Globe
     latitude: Number(cf?.latitude || getHeader(event, 'cf-iplatitude') || 0),

@@ -124,6 +124,18 @@ describe('analysis dashboard query', () => {
     expect(serializeAnalysisQuery(state, { slug: 'detail', allowSlugs: false })).toEqual({ slug: 'detail' })
   })
 
+  it.each(['xhs', 'posters,print', '', '小红书', ' News Letter '])('preserves exact UTM sources across overview and detail URLs: %s', (source) => {
+    for (const allowSlugs of [true, false]) {
+      const state = parseAnalysisQuery({ utm_source: source, utm_campaign: 'Open Day', domain: 'go.example.com' }, allowSlugs)
+      expect(serializeAnalysisQuery(state, { allowSlugs }).utm_campaign).toBe('Open Day')
+      expect(serializeAnalysisQuery(state, { allowSlugs }).utm_source).toBe(source)
+    }
+  })
+
+  it.each(['x'.repeat(129), 'bad\nsource'])('ignores invalid UTM source filters', (source) => {
+    expect(parseAnalysisQuery({ utm_source: source }).utm_source).toBeUndefined()
+  })
+
   it('normalizes and serializes analysis domain filter', () => {
     const state = parseAnalysisQuery({ domain: 'https://Go.Example.com/' })
     expect(state.domain).toBe('go.example.com')

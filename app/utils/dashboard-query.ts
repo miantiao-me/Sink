@@ -1,3 +1,4 @@
+import { UtmValueSchema } from '#shared/schemas/analytics'
 import { normalizeDomain } from '#shared/utils/domain'
 
 export type DashboardQueryValue = string | null | (string | null)[] | undefined
@@ -42,6 +43,8 @@ export interface AnalysisQueryState {
   dateRange?: [number, number]
   slugs: string[]
   domain?: string
+  utm_source?: string
+  utm_campaign?: string
   view: AnalysisView
   metric: HeatmapMetric
 }
@@ -145,12 +148,16 @@ export function parseAnalysisQuery(query: DashboardQuery, allowSlugs = true): An
       ?? DEFAULT_ANALYSIS_PRESET
   const routeSlugs = normalizeSlugs(queryValues(query.slugs))
   const domain = allowSlugs ? parseDashboardDomain(query.domain) : undefined
+  const utmCampaign = UtmValueSchema.safeParse(queryValues(query.utm_campaign)[0])
+  const utmSource = UtmValueSchema.safeParse(queryValues(query.utm_source)[0])
 
   return {
     datePreset,
     dateRange: customRange,
     slugs: allowSlugs ? routeSlugs : [],
     ...(domain ? { domain } : {}),
+    ...(utmCampaign.success ? { utm_campaign: utmCampaign.data } : {}),
+    ...(utmSource.success ? { utm_source: utmSource.data } : {}),
     view: enumValue(query.view, ANALYSIS_VIEWS) ?? 'trend',
     metric: enumValue(query.metric, HEATMAP_METRICS) ?? 'visits',
   }
@@ -180,6 +187,10 @@ export function serializeAnalysisQuery(
     if (normalizedDomain)
       query.domain = normalizedDomain
   }
+  if (state.utm_source !== undefined)
+    query.utm_source = state.utm_source
+  if (state.utm_campaign !== undefined)
+    query.utm_campaign = state.utm_campaign
   if (state.view !== 'trend')
     query.view = state.view
   if (state.view === 'heatmap' && state.metric !== 'visits')

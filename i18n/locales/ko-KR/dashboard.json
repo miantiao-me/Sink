@@ -65,6 +65,8 @@
       "region": "지역",
       "city": "도시",
       "referer": "참조자",
+      "utm_source": "UTM 소스",
+      "utm_campaign": "UTM 캠페인",
       "slug": "슬러그",
       "domain": "도메인",
       "language": "언어",

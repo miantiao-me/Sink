@@ -34,6 +34,14 @@ Numbers can be **approximate** (Cloudflare samples high traffic). Low traffic ca
 
 To hide detected bots from stats and [click webhooks](/configuration/webhooks), set `NUXT_DISABLE_BOT_ACCESS_LOG=true`.
 
+## UTM attribution
+
+Share `/event?utm_source=wechat&utm_campaign=spring` and `/event?utm_source=xhs&utm_campaign=spring` to compare two posters for the same event. Sink reads these two parameters from the incoming short link even when query forwarding is off. Tags on the destination URL do not count. Click webhooks are unchanged.
+
+In **UTM Source** or **UTM Campaign**, select a value to filter the dashboard. Combine both filters, share the resulting dashboard URL, or clear each filter separately. **(None)** includes untagged visits and visits recorded before tracking began.
+
+Sink uses the first occurrence of each parameter, removes control characters, trims whitespace, and keeps up to 128 UTF-16 code units per value. Matching is case-sensitive and treats commas as part of the value.
+
 ## Near-realtime page
 
 ::: tip Not a live stream

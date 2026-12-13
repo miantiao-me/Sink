@@ -19,6 +19,8 @@ export const blobsMap = {
   blob15: 'deviceType',
   blob16: 'COLO',
   blob17: 'domain',
+  blob18: 'utm_source',
+  blob19: 'utm_campaign',
 } as const
 
 const doublesMap = {
