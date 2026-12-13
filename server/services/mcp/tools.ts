@@ -70,11 +70,11 @@ const linkTools: McpToolDefinition[] = [
   }),
   defineTool({
     name: 'search_links',
-    description: 'Search links by keyword or exact destination URL. One of `q` or `url` is required; without either the result is empty.',
+    description: 'Search links by keyword, exact slug, or exact destination URL. One of `q`, `slug`, or `url` is required; without any the result is empty.',
     inputSchema: SearchLinksQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
-      const links = args.q || args.url ? await searchLinks(event, args) : []
+      const links = args.q || args.slug || args.url ? await searchLinks(event, args) : []
       return { links }
     },
   }),
@@ -93,7 +93,7 @@ const linkTools: McpToolDefinition[] = [
   }),
   defineTool({
     name: 'count_links',
-    description: 'Count links matching an optional keyword, URL, tag, or expiration status.',
+    description: 'Count links matching an optional keyword, exact slug, URL, tag, or expiration status.',
     inputSchema: LinkFilterQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {

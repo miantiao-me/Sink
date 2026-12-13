@@ -684,6 +684,38 @@ describe('d1 link integration', () => {
     expect(await exact.json()).toEqual([expect.objectContaining({ slug: exactLink.slug })])
   })
 
+  it('searches and counts links by exact slug beyond the 48-byte LIKE limit while applying filters', async () => {
+    const tag = `exactslug-${crypto.randomUUID().slice(0, 8)}`
+    const domain = `${crypto.randomUUID().slice(0, 8)}.example.test`
+    const longSlug = `spring-sale-newsletter-signup-form-${crypto.randomUUID()}`
+    expect(longSlug.length).toBeGreaterThan(48)
+
+    const link = makeLink(longSlug, { tags: [tag], domain })
+    expect((await postJson('/api/link/create', link)).status).toBe(201)
+
+    const exact = await fetchWithAuth(`/api/link/search?slug=${encodeURIComponent(longSlug.toUpperCase())}`)
+    expect(exact.status).toBe(200)
+    expect(await exact.json()).toEqual([expect.objectContaining({ slug: longSlug, domain })])
+
+    const partial = await fetchWithAuth(`/api/link/search?slug=${encodeURIComponent(longSlug.slice(0, -1))}`)
+    expect(partial.status).toBe(200)
+    expect(await partial.json()).toEqual([])
+
+    const filteredMatch = await fetchWithAuth(
+      `/api/link/search?slug=${encodeURIComponent(longSlug)}&tag=${encodeURIComponent(tag)}&domain=${encodeURIComponent(domain)}`,
+    )
+    expect(await filteredMatch.json()).toEqual([expect.objectContaining({ slug: longSlug })])
+
+    const filteredMiss = await fetchWithAuth(
+      `/api/link/search?slug=${encodeURIComponent(longSlug)}&tag=other-tag`,
+    )
+    expect(await filteredMiss.json()).toEqual([])
+
+    const counted = await fetchWithAuth(`/api/link/count?slug=${encodeURIComponent(longSlug)}`)
+    expect(counted.status).toBe(200)
+    expect(await counted.json()).toEqual({ count: 1 })
+  })
+
   it('filters search results by normalized tag and expiration status', async () => {
     const now = Math.floor(Date.now() / 1000)
     const tag = `search-${crypto.randomUUID().slice(0, 8)}`

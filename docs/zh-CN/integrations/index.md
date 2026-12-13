@@ -43,22 +43,22 @@ claude mcp add --transport http sink https://your-domain/api/mcp --header "Autho
 
 ### 工具
 
-| 工具                     | 说明                                        |
-| ------------------------ | ------------------------------------------- |
-| `list_links`             | 按最新优先列出链接，支持游标分页。          |
-| `search_links`           | 按关键字或精确目标 URL 搜索链接。           |
-| `get_link`               | 按 slug 读取单个链接。                      |
-| `count_links`            | 统计匹配关键字、URL、标签或状态的链接数量。 |
-| `list_tags`              | 列出正在使用的标签及其链接数量。            |
-| `create_link`            | 创建链接，未提供 slug 时自动生成。          |
-| `update_link`            | 替换现有链接的全部可写字段。                |
-| `upsert_link`            | 返回该 slug 的现有链接，不存在时创建。      |
-| `delete_link`            | 永久删除链接。                              |
-| `check_links`            | 按 slug 分页检查已存链接的目标 URL。        |
-| `get_analytics_counters` | 总访问量、访客数与来源数。                  |
-| `get_analytics_views`    | 按分钟、小时或天分桶的访问量与访客数。      |
-| `get_analytics_metrics`  | 某个访问日志维度的 Top 值。                 |
-| `get_analytics_heatmap`  | 按星期几和小时分桶的访问量与访客数。        |
+| 工具                     | 说明                                          |
+| ------------------------ | --------------------------------------------- |
+| `list_links`             | 按最新优先列出链接，支持游标分页。            |
+| `search_links`           | 按关键字、精确短链码或精确目标 URL 搜索链接。 |
+| `get_link`               | 按 slug 读取单个链接。                        |
+| `count_links`            | 统计匹配关键字、URL、标签或状态的链接数量。   |
+| `list_tags`              | 列出正在使用的标签及其链接数量。              |
+| `create_link`            | 创建链接，未提供 slug 时自动生成。            |
+| `update_link`            | 替换现有链接的全部可写字段。                  |
+| `upsert_link`            | 返回该 slug 的现有链接，不存在时创建。        |
+| `delete_link`            | 永久删除链接。                                |
+| `check_links`            | 按 slug 分页检查已存链接的目标 URL。          |
+| `get_analytics_counters` | 总访问量、访客数与来源数。                    |
+| `get_analytics_views`    | 按分钟、小时或天分桶的访问量与访客数。        |
+| `get_analytics_metrics`  | 某个访问日志维度的 Top 值。                   |
+| `get_analytics_heatmap`  | 按星期几和小时分桶的访问量与访客数。          |
 
 写入类工具与 REST API 一样遵循 `NUXT_PUBLIC_PREVIEW_MODE` 和 KV 到 D1 的迁移门控；分析类工具读取与仪表盘相同的采样访问日志，因此结果为估算值。对 `update_link`，`password` 传空字符串会清除访问密码，省略则保留原有密码。
 
