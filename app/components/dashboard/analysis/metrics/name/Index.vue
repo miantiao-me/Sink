@@ -4,6 +4,7 @@ defineProps<{
   type: string
 }>()
 
+const analysisStore = useDashboardAnalysisStore()
 const locale = useI18n().locale
 
 function formatName(name: string, type: string): string {
@@ -22,8 +23,17 @@ function formatName(name: string, type: string): string {
 
 <template>
   <div class="w-full min-w-0 text-left">
+    <Button
+      v-if="type === 'utm_source' || type === 'utm_campaign'"
+      variant="link"
+      class="max-w-full"
+      :aria-label="`${$t(`dashboard.metrics.${type}`)}: ${name || $t('dashboard.none')}`"
+      @click="analysisStore.updateFilter(type, name)"
+    >
+      <span class="truncate">{{ name || $t('dashboard.none') }}</span>
+    </Button>
     <DashboardAnalysisMetricsNameReferer
-      v-if="name && type === 'referer'"
+      v-else-if="name && type === 'referer'"
       :name="name"
     />
     <DashboardAnalysisMetricsNameSlug

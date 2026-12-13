@@ -8,12 +8,26 @@ withDefaults(defineProps<{
 })
 
 const analysisStore = useDashboardAnalysisStore()
+const utmFields = ['utm_source', 'utm_campaign'] as const
+const activeUtmFields = computed(() => utmFields.filter(field => analysisStore.filters[field] !== undefined))
 </script>
 
 <template>
   <h2 v-if="link" class="text-xl/10 font-bold">
     {{ $t('dashboard.stats', { slug: link.slug }) }}
   </h2>
+  <div
+    v-for="field in activeUtmFields" :key="field" class="
+      flex min-w-0 items-center gap-2
+    "
+  >
+    <Badge variant="secondary" class="min-w-0">
+      <span class="truncate">{{ $t(`dashboard.metrics.${field}`) }}: {{ analysisStore.filters[field] || $t('dashboard.none') }}</span>
+    </Badge>
+    <Button variant="ghost" size="sm" :aria-label="`${$t('dashboard.clear_selection')} ${$t(`dashboard.metrics.${field}`)}`" @click="analysisStore.clearUtmFilter(field)">
+      {{ $t('dashboard.clear_selection') }}
+    </Button>
+  </div>
   <DashboardAnalysisCounters />
   <Tabs v-model="analysisStore.viewMode" default-value="trend">
     <div class="mb-4 flex flex-wrap items-center gap-2">

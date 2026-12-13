@@ -65,6 +65,8 @@
       "region": "Vùng",
       "city": "Thành phố",
       "referer": "Nguồn giới thiệu",
+      "utm_source": "Nguồn UTM",
+      "utm_campaign": "Chiến dịch UTM",
       "slug": "Slug",
       "domain": "Tên miền",
       "language": "Ngôn ngữ",

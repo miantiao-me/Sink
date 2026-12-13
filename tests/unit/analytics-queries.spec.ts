@@ -134,6 +134,16 @@ describe('analytics query builders', () => {
     expect(compiled.query).toContain('group by name order by count desc limit 25')
   })
 
+  it.each([['utm_source', 'blob18'], ['utm_campaign', 'blob19']] as const)('groups by %s and matches both labels exactly', async (type, column) => {
+    const filters = { utm_source: 'posters,print', utm_campaign: '' }
+    const metrics = compileAnalyticsQuery(await buildMetricsQuery({ type, ...filters, limit: 10 }, event))
+    expect(metrics.query).toContain(`select ${column} as name`)
+    for (const request of [metrics, compileAnalyticsQuery(await buildCountersQuery(filters, event))]) {
+      expect(request.query).toContain('blob18 = $1 and blob19 = $2')
+      expect(request.params).toEqual(['posters,print', ''])
+    }
+  })
+
   it('groups metrics by domain using blob17', async () => {
     const compiled = compileAnalyticsQuery(await buildMetricsQuery({ type: 'domain', domain: 'go.example.com', limit: 10 }, event))
 
