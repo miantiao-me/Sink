@@ -15,10 +15,13 @@
   "upload_source_maps": true,
   "observability": {
     "logs": {
-      "enabled": true
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": false
     },
     "traces": {
-      "enabled": true
+      "enabled": true,
+      "head_sampling_rate": 0.05
     }
   },
   "ai": {
