@@ -230,6 +230,23 @@ describe('/api/link/import', { concurrent: false }, () => {
     expect(response.status).toBe(400)
   })
 
+  it('accepts a minimal top-level array and an object without version', async () => {
+    const arraySlug = trackSlug(`import-array-${crypto.randomUUID()}`)
+    const noVersionSlug = trackSlug(`import-min-${crypto.randomUUID()}`)
+
+    const arrayResponse = await postJson('/api/link/import', [
+      { url: 'https://example.com/array', slug: arraySlug },
+    ])
+    expect(arrayResponse.status).toBe(200)
+    expect(await arrayResponse.json()).toMatchObject({ success: 1, skipped: 0, failed: 0 })
+
+    const noVersionResponse = await postJson('/api/link/import', {
+      links: [{ url: 'https://example.com/no-version', slug: noVersionSlug }],
+    })
+    expect(noVersionResponse.status).toBe(200)
+    expect(await noVersionResponse.json()).toMatchObject({ success: 1, skipped: 0, failed: 0 })
+  })
+
   it('rejects imports over the server request limit', async () => {
     const links = Array.from({ length: 101 }, (_, index) => ({
       url: 'https://example.com',

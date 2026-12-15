@@ -2,7 +2,7 @@ import { SearchLinksQuerySchema } from '#shared/schemas/link'
 
 defineRouteMeta({
   openAPI: {
-    description: 'Search links with a non-empty keyword or exact URL. Tag and status only filter those searches; requests without a search selector return an empty array.',
+    description: 'Search links with a non-empty keyword, exact slug, or exact URL. Tag and status only filter those searches; requests without a search selector return an empty array.',
     security: [{ bearerAuth: [] }],
     parameters: [
       {
@@ -11,6 +11,13 @@ defineRouteMeta({
         required: false,
         schema: { type: 'string' },
         description: 'Non-empty case-insensitive substring to match against slug, URL, comment, or tag',
+      },
+      {
+        name: 'slug',
+        in: 'query',
+        required: false,
+        schema: { type: 'string' },
+        description: 'Short link slug to match exactly',
       },
       {
         name: 'url',
@@ -25,6 +32,20 @@ defineRouteMeta({
         required: false,
         schema: { type: 'string' },
         description: 'Exact normalized tag filter',
+      },
+      {
+        name: 'domain',
+        in: 'query',
+        required: false,
+        schema: { type: 'string' },
+        description: 'Exact domain filter (host)',
+      },
+      {
+        name: 'owner',
+        in: 'query',
+        required: false,
+        schema: { type: 'string' },
+        description: 'Admin-only: restrict to one owner email, or "__unassigned__" for links with no owner. Ignored for non-admins.',
       },
       {
         name: 'status',
@@ -46,7 +67,7 @@ defineRouteMeta({
 
 export default eventHandler(async (event) => {
   const query = await getValidatedQuery(event, SearchLinksQuerySchema.parse)
-  if (!query.q && !query.url)
+  if (!query.q && !query.slug && !query.url)
     return []
 
   return await searchLinks(event, query)

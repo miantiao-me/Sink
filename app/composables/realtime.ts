@@ -1,7 +1,7 @@
 import type { DashboardSlugFilters, RealtimeQueryState } from '@/utils/dashboard-query'
 import { ref } from 'vue'
 import { defineStore } from '#imports'
-import { toSlugFilters } from '@/utils/dashboard-query'
+import { toDashboardFilters } from '@/utils/dashboard-query'
 import { computeRealtimeRange } from '@/utils/time'
 
 export const useDashboardRealtimeStore = defineStore('dashboard-realtime', () => {
@@ -16,10 +16,13 @@ export const useDashboardRealtimeStore = defineStore('dashboard-realtime', () =>
   }
 
   function updateFilter(type: string, value: string) {
-    if (type !== 'slug')
+    if (type === 'slug') {
+      filters.value = toDashboardFilters(value, filters.value.domain)
       return
-
-    filters.value = toSlugFilters(value)
+    }
+    if (type === 'domain') {
+      filters.value = toDashboardFilters(filters.value.slug, value)
+    }
   }
 
   function clearFilters() {
@@ -28,7 +31,7 @@ export const useDashboardRealtimeStore = defineStore('dashboard-realtime', () =>
 
   function applyRouteState(state: RealtimeQueryState) {
     selectPreset(state.window)
-    filters.value = toSlugFilters(state.slugs)
+    filters.value = toDashboardFilters(state.slugs, state.domain)
   }
 
   return {

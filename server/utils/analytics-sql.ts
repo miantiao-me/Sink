@@ -1,74 +1,56 @@
-import type { Compilable, TableNode } from 'kysely'
+import type { Compilable, IdentifierNode, TableNode } from 'kysely'
+import type { AnalyticsRow } from './analytics-fields'
+import { createError } from 'h3'
 import {
-  DummyDriver,
-  Kysely,
+  DefaultQueryCompiler,
+  DefaultQueryExecutor,
   MysqlAdapter,
-  MysqlIntrospector,
-  MysqlQueryCompiler,
+  NOOP_QUERY_EXECUTOR,
+  QueryCreator,
 } from 'kysely'
-
-export interface AnalyticsRow {
-  _sample_interval: number
-  index1: string
-  timestamp: string
-  [column: string]: unknown
-}
 
 type AnalyticsDatabase = Record<string, AnalyticsRow>
 
-// Keep Analytics Engine identifiers to its conservative bare-identifier subset.
-// eslint-disable-next-line regexp/prefer-w, regexp/use-ignore-case
-const identifierPattern = /^[A-Za-z_][A-Za-z0-9_]*$/
-// Analytics Engine bindings accept hyphenated dataset names, but its SQL parser
-// only reads them as double-quoted identifiers.
-// eslint-disable-next-line regexp/prefer-w, regexp/use-ignore-case
-const datasetPattern = /^[A-Za-z_][A-Za-z0-9_-]*$/
+const datasetPattern = /^[a-z_][\w-]*$/i
 
-class AnalyticsQueryCompiler extends MysqlQueryCompiler {
+class AnalyticsQueryCompiler extends DefaultQueryCompiler {
   protected override visitTable(node: TableNode): void {
     const { schema, identifier: { name } } = node.table
     if (schema || !datasetPattern.test(name))
       throw new Error(`Invalid Analytics dataset: ${name}`)
 
-    this.append(identifierPattern.test(name) ? name : `"${name}"`)
+    this.append(`events.analyticsEngine."${name}"`)
   }
 
-  protected override getLeftIdentifierWrapper(): string {
-    return ''
-  }
+  protected override visitIdentifier({ name }: IdentifierNode): void {
+    if (!/^[a-z_]\w*$/i.test(name))
+      throw new Error(`Invalid Analytics identifier: ${name}`)
 
-  protected override getRightIdentifierWrapper(): string {
-    return ''
-  }
-
-  protected override sanitizeIdentifier(identifier: string): string {
-    if (!identifierPattern.test(identifier))
-      throw new Error(`Invalid Analytics identifier: ${identifier}`)
-
-    return identifier
+    this.append(name)
   }
 }
 
-const coldDb = new Kysely<AnalyticsDatabase>({
-  dialect: {
-    createAdapter: () => new MysqlAdapter(),
-    createDriver: () => new DummyDriver(),
-    createIntrospector: db => new MysqlIntrospector(db),
-    createQueryCompiler: () => new AnalyticsQueryCompiler(),
-  },
+// Kysely only compiles SQL. Cloudflare owns the connection and execution.
+const analytics = new QueryCreator<AnalyticsDatabase>({
+  executor: new DefaultQueryExecutor(new AnalyticsQueryCompiler(), new MysqlAdapter(), NOOP_QUERY_EXECUTOR),
 })
 
 export function createAnalyticsQuery(dataset: string) {
   if (!datasetPattern.test(dataset))
     throw new Error(`Invalid Analytics dataset: ${dataset}`)
 
-  return coldDb.selectFrom(dataset)
+  return analytics.selectFrom(dataset)
 }
 
-export function compileAnalyticsQuery(query: Compilable): string {
-  const compiled = query.compile()
-  if (compiled.parameters.length !== 0)
-    throw new Error('Analytics SQL queries must not contain parameters')
+export function compileAnalyticsQuery(query: Compilable): AnalyticsSQLQuery {
+  const { sql, parameters } = query.compile()
+  if (sql.length > 10 * 1024)
+    throw createError({ status: 400, statusText: 'Analytics query too long. Select fewer links or filters.' })
 
-  return compiled.sql
+  if (!parameters.every((value): value is AnalyticsSQLParameter =>
+    value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')) {
+    throw new TypeError('Invalid Analytics SQL parameter')
+  }
+
+  return { query: sql, params: parameters }
 }

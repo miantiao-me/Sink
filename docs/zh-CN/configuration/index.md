@@ -10,7 +10,7 @@ description: Sink 支持的全部环境变量——做什么、填在哪、什�
 **大多数人需要的**
 
 - 必配：`NUXT_SITE_TOKEN`、D1（`DB`）、KV（`KV`）以及它们的 ID
-- 访问分析：`ANALYTICS` 绑定 + `NUXT_CF_ACCOUNT_ID` + `NUXT_CF_API_TOKEN` — 见[访问分析](/zh-CN/features/analytics)
+- 访问分析：`ANALYTICS` + `ANALYTICS_SQL` (Workers) / `NUXT_CF_ACCOUNT_ID` + `NUXT_CF_API_TOKEN` (Pages) — 见[访问分析](/zh-CN/features/analytics)
 - 其余都是可选
 
 ## 变量填在哪里
@@ -33,14 +33,15 @@ description: Sink 支持的全部环境变量——做什么、填在哪、什�
 
 **绑定** = 把 Cloudflare 产品用固定名称接到 Sink。
 
-| 绑定        | 是否必需 | 说明                                                                                               |
-| ----------- | -------- | -------------------------------------------------------------------------------------------------- |
-| `DB`        | 必需     | D1 数据库 — 保存链接                                                                               |
-| `KV`        | 必需     | 加速跳转的缓存（+ 存储就绪标记）                                                                   |
-| `ANALYTICS` | 推荐     | 访问事件，供分析使用                                                                               |
-| `R2`        | 可选     | 文件存储，用于备份和社交图片。Workers 可用 `DEPLOY_R2_BUCKET_NAME`；Pages 在仪表盘 Bindings 里添加 |
-| `AI`        | 可选     | Workers AI 建议                                                                                    |
-| `ASSETS`    | 自动     | 静态文件 — 系统自动提供                                                                            |
+| 绑定            | 是否必需 | 说明                                                                                               |
+| --------------- | -------- | -------------------------------------------------------------------------------------------------- |
+| `DB`            | 必需     | D1 数据库 — 保存链接                                                                               |
+| `KV`            | 必需     | 加速跳转的缓存（+ 存储就绪标记）                                                                   |
+| `ANALYTICS`     | 推荐     | 访问事件，供分析使用                                                                               |
+| `ANALYTICS_SQL` | Workers  | Analytics SQL                                                                                      |
+| `R2`            | 可选     | 文件存储，用于备份和社交图片。Workers 可用 `DEPLOY_R2_BUCKET_NAME`；Pages 在仪表盘 Bindings 里添加 |
+| `AI`            | 可选     | Workers AI 建议                                                                                    |
+| `ASSETS`        | 自动     | 静态文件 — 系统自动提供                                                                            |
 
 访问分析是可选的。不配也能用短链和仪表盘；图表会是空的。启用步骤见[访问分析](/zh-CN/features/analytics)。
 
@@ -58,12 +59,12 @@ description: Sink 支持的全部环境变量——做什么、填在哪、什�
 | `DEPLOY_D1_DATABASE_ID`  | 构建时         | Workers Builds 或 Pages 变量 | D1 数据库 ID（在 D1 详情页）   |
 | `DEPLOY_KV_NAMESPACE_ID` | 构建时         | Workers Builds 或 Pages 变量 | KV 命名空间 ID（在 KV 详情页） |
 
-## 推荐配置（访问分析）
+## Pages（访问分析）
 
-| 变量                 | 时机           | 放哪里               | 用途                                                        |
-| -------------------- | -------------- | -------------------- | ----------------------------------------------------------- |
-| `NUXT_CF_ACCOUNT_ID` | 运行时         | Worker 或 Pages 变量 | 你的 Cloudflare 账户 ID                                     |
-| `NUXT_CF_API_TOKEN`  | 运行时（密钥） | 加密密钥             | 仅含 **Account → Account Analytics → Read** 的 Custom Token |
+| 变量                 | 时机           | 放哪里     | 用途                                                        |
+| -------------------- | -------------- | ---------- | ----------------------------------------------------------- |
+| `NUXT_CF_ACCOUNT_ID` | 运行时         | Pages 变量 | 你的 Cloudflare 账户 ID                                     |
+| `NUXT_CF_API_TOKEN`  | 运行时（密钥） | 加密密钥   | 仅含 **Account → Account Analytics → Read** 的 Custom Token |
 
 同时绑定 `ANALYTICS`。备份加 `R2`，AI 加 `AI`。令牌步骤见[访问分析](/zh-CN/features/analytics)。
 
@@ -71,14 +72,15 @@ description: Sink 支持的全部环境变量——做什么、填在哪、什�
 
 Workers 要在 Builds 和运行时填相同值。Pages 只填一次，然后重新部署。
 
-| 变量                              | 默认    | 用途                                                                |
-| --------------------------------- | ------- | ------------------------------------------------------------------- |
-| `NUXT_PUBLIC_PREVIEW_MODE`        | 空      | `true` = 演示模式（链接只活 5 分钟）                                |
-| `NUXT_PUBLIC_SLUG_DEFAULT_LENGTH` | `6`     | 自动生成短链码的长度                                                |
-| `NUXT_PUBLIC_KV_BATCH_LIMIT`      | `50`    | 导出每页条数；导入每次最多一半                                      |
-| `NUXT_PUBLIC_MAX_URL_LENGTH`      | `16384` | 目标 URL 最大字符数（256-24000）                                    |
-| `NUXT_PUBLIC_HOME_URL`            | 空      | 非空则把 `/` 重定向到该 URL；空则显示 Sink 首页                     |
-| `NUXT_PUBLIC_LINK_PROXY_ENABLED`  | `false` | `true` 时允许链接开启反向代理模式；关闭时存量代理链接回退为普通跳转 |
+| 变量                              | 默认    | 用途                                                                                             |
+| --------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `NUXT_PUBLIC_PREVIEW_MODE`        | 空      | `true` = 演示模式（链接只活 5 分钟）                                                             |
+| `NUXT_PUBLIC_SLUG_DEFAULT_LENGTH` | `6`     | 自动生成短链码的长度                                                                             |
+| `NUXT_PUBLIC_KV_BATCH_LIMIT`      | `50`    | 导出每页条数；导入每次最多一半                                                                   |
+| `NUXT_PUBLIC_MAX_URL_LENGTH`      | `16384` | 目标 URL 最大字符数（256-24000）                                                                 |
+| `NUXT_PUBLIC_HOME_URL`            | 空      | 非空则把 `/` 重定向到该 URL；空则显示 Sink 首页                                                  |
+| `NUXT_PUBLIC_DOMAINS`             | 空      | 逗号分隔的多域名列表（如 `go.example.com,s.example.com`），启用链接域名选择与分析/列表按域名筛选 |
+| `NUXT_PUBLIC_LINK_PROXY_ENABLED`  | `false` | `true` 时允许链接开启反向代理模式；关闭时存量代理链接回退为普通跳转                              |
 
 `NUXT_PUBLIC_*` 的值会打进构建出的页面、同时也在运行时读取，所以修改后需要重新构建，客户端才能拿到新值。
 
@@ -103,11 +105,18 @@ Workers 要在 Builds 和运行时填相同值。Pages 只填一次，然后重�
 | --------------------------------------------------- | -------------------------------------------------------------- |
 | `NUXT_NOT_FOUND_REDIRECT`                           | 未知短链码跳到哪里（**始终 HTTP 302**）                        |
 | `NUXT_CF_ACCESS_TEAM_DOMAIN` + `NUXT_CF_ACCESS_AUD` | 两个都设 → 启用 [Cloudflare Access](./cloudflare-access)       |
+| `NUXT_ADMIN_EMAILS`                                 | 逗号分隔的管理员邮箱列表（配合 Cloudflare Access 多用户隔离）  |
 | `NUXT_SAFE_BROWSING_DOH`                            | 用于检查不安全域名的 DNS-over-HTTPS 地址（未设置 `unsafe` 时） |
 | `NUXT_WEBHOOK_URL`                                  | [点击 Webhook](./webhooks) 的 HTTP(S) 地址                     |
 | `NUXT_WEBHOOK_SECRET`                               | 可选签名密钥，以 `whsec_` 开头                                 |
 
 安全浏览示例：Cloudflare Family DNS `https://family.cloudflare-dns.com/dns-query`。另见[链接功能](/zh-CN/features/links)。
+
+### Expired link retention
+
+Set runtime variable `NUXT_EXPIRED_LINK_RETENTION_DAYS=30` to permanently delete D1 links once they have been expired for 30 days. Unset or empty disables cleanup. Only non-negative integers are accepted; `0` deletes expired links on the next run. Invalid values skip cleanup and log a warning.
+
+Cleanup requires a completed KV-to-D1 migration and Workers cron (daily at **00:00 UTC** in this repository). It runs independently of `NUXT_DISABLE_AUTO_BACKUP` and does not require R2. Pages does not run automatic cleanup. Existing R2 backups are retained.
 
 ## 高级默认值（通常不用改）
 
@@ -122,6 +131,7 @@ Workers 要在 Builds 和运行时填相同值。Pages 只填一次，然后重�
 | `NUXT_LIST_QUERY_LIMIT`       | `500`                        | 分析列表最大行数                                                                         |
 | `NUXT_DISABLE_BOT_ACCESS_LOG` | `false`                      | `true` 时从分析和 Webhook 排除机器人                                                     |
 | `NUXT_DISABLE_AUTO_BACKUP`    | `false`                      | `true` 时关闭计划 R2 备份                                                                |
+| `NUXT_DISABLE_OG`             | `false`                      | `true` 时全局关闭社交平台 OpenGraph 预览卡片（支持单条链接单独覆盖）                     |
 | `NUXT_AI_MODEL`               | `@cf/qwen/qwen3-30b-a3b-fp8` | Workers AI 模型                                                                          |
 | `NUXT_AI_PROMPT`              | 内置                         | 自定义短链提示词必须保留 `{slugRegex}`                                                   |
 | `NUXT_AI_OG_PROMPT`           | 内置                         | 自定义社交预览提示词                                                                     |

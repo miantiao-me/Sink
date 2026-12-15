@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { env } from 'cloudflare:workers'
+import { describe, expect, it, vi } from 'vitest'
 import { fetchWithAuth } from '../utils'
 
 describe('/api/stats/counters', () => {
@@ -22,9 +23,19 @@ describe('/api/stats/metrics', () => {
     expect(data).toHaveProperty('data')
   })
 
-  it.each(['os', 'device', 'country', 'referer'])('accepts the %s metric type', async (type) => {
+  it.each(['os', 'device', 'country', 'referer', 'utm_source', 'utm_campaign'])('accepts the %s metric type', async (type) => {
     const response = await fetchWithAuth(`/api/stats/metrics?slug=0&type=${type}`)
     expect(response.status).toBe(200)
+  })
+
+  it.each(['wechat', '', 'posters,print'])('accepts an exact UTM source filter: %s', async (source) => {
+    const response = await fetchWithAuth(`/api/stats/metrics?type=utm_campaign&utm_campaign=Spring&utm_source=${encodeURIComponent(source)}`)
+    expect(response.status).toBe(200)
+  })
+
+  it.each(['bad\nsource', 'x'.repeat(129)])('rejects invalid UTM source filters', async (source) => {
+    const response = await fetchWithAuth(`/api/stats/metrics?type=utm_campaign&utm_campaign=Spring&utm_source=${encodeURIComponent(source)}`)
+    expect(response.status).toBe(400)
   })
 
   it('returns 400 for invalid metric type', async () => {
@@ -99,14 +110,21 @@ describe('/api/stats/heatmap', () => {
 })
 
 describe('/api/stats/export', () => {
-  it('returns CSV with valid auth', async () => {
+  it('exports Analytics SQL rows in CSV column order', async ({ onTestFinished }) => {
+    const query = vi.spyOn(env.ANALYTICS_SQL, 'query').mockResolvedValueOnce({
+      data: [{ views: 12, viewer: 8, referer: 3, slug: 'go', url: 'https://example.com/a,b' }],
+      rows: 1,
+      statistics: { elapsed_ms: 1, rows_read: 1, bytes_read: 48 },
+    })
+    onTestFinished(() => query.mockRestore())
+
     const response = await fetchWithAuth('/api/stats/export')
 
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toContain('text/csv')
 
     const csv = await response.text()
-    expect(csv.replace(/^\uFEFF/, '').split('\n')[0]).toBe('slug,url,viewer,views,referer')
+    expect(csv.trim()).toBe('slug,url,viewer,views,referer\ngo,"https://example.com/a,b",8,12,3')
   })
 
   it('returns 400 for invalid time range', async () => {

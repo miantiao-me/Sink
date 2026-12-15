@@ -13,6 +13,14 @@ Leave the short code empty to generate a random lowercase one. Case-sensitive mo
 
 Tags are lowercased. Up to 10 tags per link, 1–32 characters each.
 
+## Multiple domains
+
+You can attach multiple custom domains to the same Sink deployment in the Cloudflare Dashboard, then list them in `NUXT_PUBLIC_DOMAINS` (comma-separated, for example `go.example.com,s.example.com`).
+
+- **Optional domain binding:** Leave a link's `domain` unset so it resolves on every attached domain, or assign a specific domain so requests on other hosts return 404 (or `NUXT_NOT_FOUND_REDIRECT`).
+- **Global unique slugs:** Short codes remain unique across the deployment, so links stay portable across domains without URL conflicts.
+- **Per-domain filtering & analytics:** Every visit records the request host, letting you filter links, analytics, and realtime traffic by domain and break down visits by domain.
+
 ## Expiration and preview mode
 
 If you set an expiration, it must be in the future. Expired links stop working. Import allows already-expired records on purpose (to keep history).
@@ -47,9 +55,13 @@ Visitors must confirm unsafe links without a password via `POST` with `confirm=t
 
 ## Social previews (OpenGraph), bots, and cloaking
 
-Custom title, description, and image control how the link looks when shared on social apps. With R2 configured you can upload images (JPEG/PNG/WebP/GIF, max 5 MB).
+Custom title, description, image, and favicon control how the link looks when shared on social apps or rendered by Sink (cloaked links, password prompts, and unsafe warning pages). With R2 configured you can upload preview images (JPEG/PNG/WebP/GIF, max 5 MB) and favicons (PNG/JPEG/WebP/ICO, max 1 MB).
+
+Uploaded R2 images are stored under `images/<slug>/` and are **retained by default** when a link is edited, deleted, or abandoned in the form, so backups and external references are not broken unexpectedly. When deleting a link, you can opt in to delete all uploaded R2 images under that slug (`deleteAssets: true` in the API or the checkbox in the delete dialog).
 
 When a social bot visits a link that has preview fields, Sink returns a preview page instead of redirecting.
+
+If you want to prevent social apps from unfurling preview cards or images when a short link is shared, set `NUXT_DISABLE_OG=true` globally or override **Social Preview (OpenGraph)** per link (`disableOg: true` / `false` in the API). When disabled, social preview bots receive a minimal `noindex` page without OpenGraph metadata or the destination URL, while regular browsers redirect normally.
 
 ::: warning Cloaking is not privacy
 Cloaking shows the target site inside the page while the address bar still shows the short link. Browsers and developer tools still see the real URL. Sites that block embedding (and most OAuth/payment pages) will not load.
@@ -91,15 +103,10 @@ This flag only controls resolution: when disabled, links configured with proxy m
 
 ### Security notes and protections
 
-::: warning Same-origin security risk
-Proxied responses are served under your Sink domain and execute in the **same origin without a CSP sandbox**.
+Only administrators can enable or retain proxy mode. Every proxied response includes a CSP `sandbox` policy, including responses from existing links. Cross-origin redirects forward only `Accept`, `Accept-Language`, and `User-Agent`.
 
-Any active upstream content (HTML, JavaScript, SVG) runs in the same origin as your Sink dashboard and can access cookies and `localStorage` (including dashboard site tokens). **Never proxy untrusted or unknown destinations.**
-:::
+Set `NUXT_OUTBOUND_TRUSTED_ORIGINS` to comma-separated trusted origins such as `https://example.com`. Link checks and reverse proxies require an exact match on every hop and follow at most five redirects. The default list is empty.
 
-Sink enforces the following built-in protections:
-
-- **Private target blocking:** Only public `http(s)` targets are allowed. Requests to `localhost`, IPv4 private/reserved ranges, and IPv6 `::`, `::1`, ULA, link-local, multicast, or `::ffff:` mapped addresses are blocked. Literal-IP checks cannot defend against DNS rebinding on hostname targets. Upstream redirects are followed automatically by the runtime, and only the initial target is validated.
 - **Request header filtering:** Client `cookie`, `host`, hop-by-hop headers, `content-length`, `cf-*`, `x-forwarded-*`, `x-real-ip`, and `x-link-*` headers are stripped; `authorization` and other custom headers are forwarded. Sink automatically populates `x-forwarded-for`, `x-forwarded-proto`, and `x-forwarded-host`.
 - **Response header filtering:** Upstream hop-by-hop headers and `set-cookie` headers are stripped. Responses always include `X-Content-Type-Options: nosniff`.
 - **Protected link isolation:** When a visitor confirms a password or unsafe warning form, the upstream request is made within the same request as a bodyless GET, ensuring submitted passwords are never sent upstream. API clients can stream request bodies (JSON or binary) directly by passing `x-link-password` and `x-link-confirm: true` headers. Responses for password-protected or unsafe links are always marked `Cache-Control: private, no-store`.

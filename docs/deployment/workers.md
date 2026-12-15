@@ -29,7 +29,11 @@ In the Cloudflare dashboard, create a Worker with **Git integration** and connec
 - **Build command:** `pnpm build`
 - **Deploy command:** `pnpm deploy:worker`
 
-Add these **build variables** (do **not** put production IDs into tracked `wrangler.jsonc` — set `DEPLOY_*` instead):
+Add these **build variables** under **Settings → Build → Variables and secrets** (do **not** put production IDs into tracked `wrangler.jsonc` — set `DEPLOY_*` instead):
+
+::: warning Build variables vs. runtime variables
+Set all `DEPLOY_*` variables in **Settings → Build → Variables and secrets** (read by `pnpm deploy:worker`). Putting them in Worker runtime **Settings → Variables and Secrets** causes deployment to fail because the build environment cannot read runtime variables.
+:::
 
 | Variable                         | Value                                                                                      |
 | -------------------------------- | ------------------------------------------------------------------------------------------ |
@@ -47,15 +51,13 @@ Add these **build variables** (do **not** put production IDs into tracked `wrang
 
 Under **Settings → Variables and Secrets**, add:
 
-| Variable             | Type             | Purpose                                                                                          |
-| -------------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
-| `NUXT_SITE_TOKEN`    | Encrypted secret | Dashboard login password and API password (at least 8 characters, no whitespace, keep it stable) |
-| `NUXT_CF_ACCOUNT_ID` | Variable         | Recommended for analytics                                                                        |
-| `NUXT_CF_API_TOKEN`  | Encrypted secret | Recommended for analytics                                                                        |
+| Variable          | Type             | Purpose                                                                                          |
+| ----------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
+| `NUXT_SITE_TOKEN` | Encrypted secret | Dashboard login password and API password (at least 8 characters, no whitespace, keep it stable) |
 
-Analytics details: [Analytics and Realtime](/features/analytics). Full list: [configuration](/configuration/).
+Wrangler configures `ANALYTICS_SQL` automatically. No separate API token is needed for [analytics](/features/analytics). See [configuration](/configuration/) for other settings.
 
-Confirm bindings use the exact names `DB`, `KV`, `ANALYTICS`, `R2`, and `AI`.
+Confirm bindings use the exact names `DB`, `KV`, `ANALYTICS`, `ANALYTICS_SQL`, `R2`, and `AI`.
 
 ## 4. Deploy and first use
 

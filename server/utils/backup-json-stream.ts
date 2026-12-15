@@ -63,12 +63,7 @@ export function createBackupJsonStream(links: AsyncIterable<Link>, options: Back
   let emitted = 0
   let prefixed = false
   let settled = false
-  let resolveCount!: (count: number) => void
-  let rejectCount!: (error: unknown) => void
-  const count = new Promise<number>((resolve, reject) => {
-    resolveCount = resolve
-    rejectCount = reject
-  })
+  const { promise: count, resolve: resolveCount, reject: rejectCount } = Promise.withResolvers<number>()
   void count.catch(() => {})
 
   const stream = new ReadableStream<Uint8Array>({

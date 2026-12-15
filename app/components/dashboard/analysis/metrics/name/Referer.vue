@@ -15,7 +15,7 @@ defineProps<{
       class="size-5 shrink-0 p-0.5"
     >
       <AvatarImage
-        :src="`https://unavatar.webp.se/${name}?fallback=false`"
+        :src="name ? `https://favicon.domain.pizza/${name}?large=true` : '/icon.png'"
         :alt="name"
         loading="lazy"
         width="20"

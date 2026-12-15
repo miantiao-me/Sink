@@ -13,6 +13,14 @@ description: 自定义短链码、路由、过期、密码、安全检查、社�
 
 标签会转成小写。每个链接最多 10 个标签，每个 1–32 个字符。
 
+## 多域名支持
+
+你可以在 Cloudflare 控制台为同一个 Sink 实例绑定多个自定义域名，并在环境变量 `NUXT_PUBLIC_DOMAINS` 中以逗号分隔列出（例如 `go.example.com,s.example.com`）。
+
+- **按需绑定域名：** 链接的 `domain` 留空时在所有绑定域名下均可访问；指定域名后，仅当请求 Host 匹配时才跳转，其他域名访问返回 404（或跳转到 `NUXT_NOT_FOUND_REDIRECT`）。
+- **全局唯一短链码：** 短链码在整个实例内保持唯一，可随时切换所属域名而无需重新创建链接。
+- **按域名筛选与统计：** 每次访问自动记录请求域名，可在链接列表、统计分析与实时流量页面按域名筛选，并查看各域名的访问分布。
+
 ## 过期时间与预览模式
 
 如果设置过期时间，必须是未来时间。过期后链接失效。导入允许已过期记录（为了保留历史）。
@@ -47,9 +55,13 @@ DNS 检查失败时，Sink 会放行链接，而不是拦截。
 
 ## 社交预览（OpenGraph）、机器人与隐匿
 
-自定义标题、描述和图片，控制链接在社交应用里分享时的样子。配置 R2 后可上传图片（JPEG/PNG/WebP/GIF，最大 5 MB）。
+自定义标题、描述、图片和网站图标，控制链接在社交应用里分享时或由 Sink 渲染页面（链接隐匿、密码页与警告页）时的展示效果。配置 R2 后可上传预览图片（JPEG/PNG/WebP/GIF，最大 5 MB）和网站图标（PNG/JPEG/WebP/ICO，最大 1 MB）。
+
+上传到 R2 的图片存放在 `images/<slug>/` 下，并在编辑换图、放弃表单或删除链接时**默认保留**，避免影响备份恢复或外部引用。删除链接时，可按需勾选删除确认框中的选项（或在 API 传入 `deleteAssets: true`），一并清理该短链下上传的所有 R2 图片残留。
 
 社交机器人访问带有预览字段的链接时，Sink 返回预览页而不是直接跳转。
+
+如果你不希望分享短链时被社交软件展开预览卡片或抓取目标页图片，可以通过环境变量 `NUXT_DISABLE_OG=true` 全局关闭，或在单条链接的 OpenGraph 设置中按需覆盖（API 字段 `disableOg: true` / `false`，留空则跟随全局设置）。关闭后，社交预览爬虫将收到不含 OpenGraph 标签与目标地址的极简 `noindex` 页面，普通浏览器访问不受影响。
 
 ::: warning 隐匿不是隐私功能
 隐匿会在页面里打开目标站，地址栏仍显示短链接。浏览器和开发者工具仍能看到真实 URL。禁止被嵌入的网站（以及多数 OAuth/支付页）无法加载。
@@ -91,15 +103,10 @@ Sink 采用极简代理设计，不做全站代理，也不使用额外域名或
 
 ### 安全说明与防护机制
 
-::: warning 同源安全风险
-被代理的内容直接在你的 Sink 域名下提供，且**不包含 CSP sandbox 隔离**。
+只有管理员可以启用或保留反代配置。所有反代响应均附加 CSP `sandbox`，已有链接也会立即生效。跨源跳转仅转发 `Accept`、`Accept-Language` 和 `User-Agent`。
 
-这意味着上游返回的活动内容（HTML、JavaScript、SVG 等）会直接在 Sink 的**同源环境**中执行，可以读取该域名下的 Cookie 和 localStorage（包括管理后台的认证 Token）。**切勿代理不受信或不可控的目标。**
-:::
+使用 `NUXT_OUTBOUND_TRUSTED_ORIGINS` 配置可信目标，以逗号分隔完整 origin（如 `https://example.com`）。链接检查和反代均逐跳校验，最多跟随五次跳转。默认为空。
 
-Sink 保留了以下防护机制：
-
-- **私网目标拦截：** 仅允许代理公网 `http(s)` 目标，拦截 `localhost`、IPv4 私网与保留段，以及 IPv6 的 `::`、`::1`、ULA、链路本地、组播和 `::ffff:` 映射地址。字面 IP 检查无法防御针对域名的 DNS rebinding。上游重定向由运行时自动跟随，仅对初始目标进行公网校验。
 - **请求头过滤：** 客户端请求中的 `cookie`、`host`、hop-by-hop 头、`content-length`、`cf-*`、`x-forwarded-*`、`x-real-ip` 与 `x-link-*` 不会转发给上游；`authorization` 及其他自定义请求头会透传。Sink 会自动补全 `x-forwarded-for`、`x-forwarded-proto` 和 `x-forwarded-host`。
 - **响应头过滤：** 剥离上游返回的 hop-by-hop 头与 `set-cookie`。响应始终附加 `X-Content-Type-Options: nosniff`。
 - **受保护链接隔离：** 密码验证或不安全警告表单确认后，会在同一次请求中以不带请求体的 GET 请求上游，表单中的密码绝不会发往上游。API 客户端可直接通过 `x-link-password` 和 `x-link-confirm: true` 请求头透传请求体（JSON/二进制）。带有密码或 unsafe 的链接响应统一附加 `Cache-Control: private, no-store`。

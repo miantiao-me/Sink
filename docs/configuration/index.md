@@ -10,7 +10,7 @@ All values are strings. Boolean switches use `true` unless noted.
 **What most people need**
 
 - Always: `NUXT_SITE_TOKEN`, D1 (`DB`), KV (`KV`), and their IDs
-- For analytics: `ANALYTICS` binding + `NUXT_CF_ACCOUNT_ID` + `NUXT_CF_API_TOKEN` — see [Analytics](/features/analytics)
+- For analytics: `ANALYTICS` for writes and `ANALYTICS_SQL` (Workers) or API credentials (Pages) for queries — see [Analytics](/features/analytics)
 - Everything else is optional
 
 ## Where to put variables
@@ -33,14 +33,15 @@ Names starting with `DEPLOY_*` are only for connecting resources during deploy. 
 
 A **binding** connects a Cloudflare product to Sink under a fixed name.
 
-| Binding     | Required?   | Description                                                                                                         |
-| ----------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| `DB`        | Yes         | D1 database — stores links                                                                                          |
-| `KV`        | Yes         | Fast cache for redirects (+ storage-ready flag)                                                                     |
-| `ANALYTICS` | Recommended | Visit events for analytics                                                                                          |
-| `R2`        | Optional    | File storage for backups and social images. Workers can set `DEPLOY_R2_BUCKET_NAME`; Pages adds R2 in the dashboard |
-| `AI`        | Optional    | Workers AI suggestions                                                                                              |
-| `ASSETS`    | Automatic   | Static files — provided for you                                                                                     |
+| Binding         | Required?   | Description                                                                                                         |
+| --------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `DB`            | Yes         | D1 database — stores links                                                                                          |
+| `KV`            | Yes         | Fast cache for redirects (+ storage-ready flag)                                                                     |
+| `ANALYTICS`     | Recommended | Visit events for analytics                                                                                          |
+| `ANALYTICS_SQL` | Workers     | Queries the Worker account’s visit data                                                                             |
+| `R2`            | Optional    | File storage for backups and social images. Workers can set `DEPLOY_R2_BUCKET_NAME`; Pages adds R2 in the dashboard |
+| `AI`            | Optional    | Workers AI suggestions                                                                                              |
+| `ASSETS`        | Automatic   | Static files — provided for you                                                                                     |
 
 Analytics is optional. Without it, short links and the dashboard still work; charts stay empty. Setup: [Analytics](/features/analytics).
 
@@ -58,12 +59,14 @@ If you leave it empty, Sink may invent a random password at build time that can 
 | `DEPLOY_D1_DATABASE_ID`  | Build            | Workers Builds or Pages variables    | D1 database ID (from the D1 detail page)  |
 | `DEPLOY_KV_NAMESPACE_ID` | Build            | Workers Builds or Pages variables    | KV namespace ID (from the KV detail page) |
 
-## Recommended (analytics)
+## Analytics credentials for Pages
 
-| Variable             | When             | Where                    | Purpose                                                       |
-| -------------------- | ---------------- | ------------------------ | ------------------------------------------------------------- |
-| `NUXT_CF_ACCOUNT_ID` | Runtime          | Worker or Pages variable | Your Cloudflare account ID                                    |
-| `NUXT_CF_API_TOKEN`  | Runtime (secret) | Encrypted secret         | Custom Token with **Account → Account Analytics → Read** only |
+Workers with the default `ANALYTICS_SQL` binding can omit both variables. Set them only when the binding is absent.
+
+| Variable             | When             | Where            | Purpose                                                       |
+| -------------------- | ---------------- | ---------------- | ------------------------------------------------------------- |
+| `NUXT_CF_ACCOUNT_ID` | Runtime          | Pages variable   | Your Cloudflare account ID                                    |
+| `NUXT_CF_API_TOKEN`  | Runtime (secret) | Encrypted secret | Custom Token with **Account → Account Analytics → Read** only |
 
 Also bind `ANALYTICS`. Add `R2` for [backups](/features/backups), `AI` for [Workers AI](/features/ai). Token steps: [Analytics](/features/analytics).
 
@@ -71,14 +74,15 @@ Also bind `ANALYTICS`. Add `R2` for [backups](/features/backups), `AI` for [Work
 
 On Workers, set the same value in Builds and runtime. On Pages, set once, then redeploy.
 
-| Variable                          | Default | Purpose                                                                                            |
-| --------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
-| `NUXT_PUBLIC_PREVIEW_MODE`        | empty   | `true` = demo mode (links last 5 minutes)                                                          |
-| `NUXT_PUBLIC_SLUG_DEFAULT_LENGTH` | `6`     | Length of auto-generated short codes                                                               |
-| `NUXT_PUBLIC_KV_BATCH_LIMIT`      | `50`    | Export page size; import accepts at most half per request                                          |
-| `NUXT_PUBLIC_MAX_URL_LENGTH`      | `16384` | Maximum target URL length in characters (256-24000)                                                |
-| `NUXT_PUBLIC_HOME_URL`            | empty   | Non-empty URL redirects `/`; empty shows the Sink homepage                                         |
-| `NUXT_PUBLIC_LINK_PROXY_ENABLED`  | `false` | `true` allows links to opt into reverse proxy mode; off, stored proxy links fall back to redirects |
+| Variable                          | Default | Purpose                                                                                                                  |
+| --------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `NUXT_PUBLIC_PREVIEW_MODE`        | empty   | `true` = demo mode (links last 5 minutes)                                                                                |
+| `NUXT_PUBLIC_SLUG_DEFAULT_LENGTH` | `6`     | Length of auto-generated short codes                                                                                     |
+| `NUXT_PUBLIC_KV_BATCH_LIMIT`      | `50`    | Export page size; import accepts at most half per request                                                                |
+| `NUXT_PUBLIC_MAX_URL_LENGTH`      | `16384` | Maximum target URL length in characters (256-24000)                                                                      |
+| `NUXT_PUBLIC_HOME_URL`            | empty   | Non-empty URL redirects `/`; empty shows the Sink homepage                                                               |
+| `NUXT_PUBLIC_DOMAINS`             | empty   | Comma-separated custom domains (for example `go.example.com,s.example.com`) for multi-domain links and analytics filters |
+| `NUXT_PUBLIC_LINK_PROXY_ENABLED`  | `false` | `true` allows links to opt into reverse proxy mode; off, stored proxy links fall back to redirects                       |
 
 `NUXT_PUBLIC_*` values are baked into the built UI and read at runtime, so changes need a rebuild before the client picks them up.
 
@@ -103,11 +107,18 @@ Click analytics store the target URL in Workers Analytics Engine, which limits a
 | --------------------------------------------------- | ------------------------------------------------------------------------ |
 | `NUXT_NOT_FOUND_REDIRECT`                           | Where to send unknown short codes (**always HTTP 302**)                  |
 | `NUXT_CF_ACCESS_TEAM_DOMAIN` + `NUXT_CF_ACCESS_AUD` | Both set → enable [Cloudflare Access](./cloudflare-access)               |
+| `NUXT_ADMIN_EMAILS`                                 | Comma-separated Cloudflare Access emails treated as admin (multi-user)   |
 | `NUXT_SAFE_BROWSING_DOH`                            | DNS-over-HTTPS URL used to check unsafe domains when `unsafe` is not set |
 | `NUXT_WEBHOOK_URL`                                  | HTTP(S) URL for [click webhooks](./webhooks)                             |
 | `NUXT_WEBHOOK_SECRET`                               | Optional signing secret starting with `whsec_`                           |
 
 Safe browsing example: Cloudflare Family DNS `https://family.cloudflare-dns.com/dns-query`. See also [Link Features](/features/links).
+
+### Expired link retention
+
+Set runtime variable `NUXT_EXPIRED_LINK_RETENTION_DAYS=30` to permanently delete D1 links once they have been expired for 30 days. Unset or empty disables cleanup. Only non-negative integers are accepted; `0` deletes expired links on the next run. Invalid values skip cleanup and log a warning.
+
+Cleanup requires a completed KV-to-D1 migration and Workers cron (daily at **00:00 UTC** in this repository). It runs independently of `NUXT_DISABLE_AUTO_BACKUP` and does not require R2. Pages does not run automatic cleanup. Existing R2 backups are retained.
 
 ## Advanced defaults (usually leave alone)
 
@@ -122,6 +133,7 @@ Safe browsing example: Cloudflare Family DNS `https://family.cloudflare-dns.com/
 | `NUXT_LIST_QUERY_LIMIT`       | `500`                        | Max rows in analytics lists                                                                                  |
 | `NUXT_DISABLE_BOT_ACCESS_LOG` | `false`                      | `true` drops detected bots from analytics and webhooks                                                       |
 | `NUXT_DISABLE_AUTO_BACKUP`    | `false`                      | `true` turns off scheduled R2 backups                                                                        |
+| `NUXT_DISABLE_OG`             | `false`                      | `true` disables social media OpenGraph preview cards globally (can be overridden per link)                   |
 | `NUXT_AI_MODEL`               | `@cf/qwen/qwen3-30b-a3b-fp8` | Workers AI model                                                                                             |
 | `NUXT_AI_PROMPT`              | built-in                     | Custom slug prompt must keep `{slugRegex}`                                                                   |
 | `NUXT_AI_OG_PROMPT`           | built-in                     | Custom social-preview prompt                                                                                 |

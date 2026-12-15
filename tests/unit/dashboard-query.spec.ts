@@ -114,11 +114,33 @@ describe('analysis dashboard query', () => {
   it('disallows slugs for detail query state and serialization', () => {
     const state = parseAnalysisQuery({
       slugs: ['beta', 'alpha'],
+      domain: 'Go.Example.com',
     }, false)
     expect(state.slugs).toEqual([])
+    expect(state.domain).toBeUndefined()
 
     state.slugs = ['alpha']
+    state.domain = 'go.example.com'
     expect(serializeAnalysisQuery(state, { slug: 'detail', allowSlugs: false })).toEqual({ slug: 'detail' })
+  })
+
+  it.each(['xhs', 'posters,print', '', '小红书', ' News Letter '])('preserves exact UTM sources across overview and detail URLs: %s', (source) => {
+    for (const allowSlugs of [true, false]) {
+      const state = parseAnalysisQuery({ utm_source: source, utm_campaign: 'Open Day', domain: 'go.example.com' }, allowSlugs)
+      expect(serializeAnalysisQuery(state, { allowSlugs }).utm_campaign).toBe('Open Day')
+      expect(serializeAnalysisQuery(state, { allowSlugs }).utm_source).toBe(source)
+    }
+  })
+
+  it.each(['x'.repeat(129), 'bad\nsource'])('ignores invalid UTM source filters', (source) => {
+    expect(parseAnalysisQuery({ utm_source: source }).utm_source).toBeUndefined()
+  })
+
+  it('normalizes and serializes analysis domain filter', () => {
+    const state = parseAnalysisQuery({ domain: 'https://Go.Example.com/' })
+    expect(state.domain).toBe('go.example.com')
+    expect(serializeAnalysisQuery(state)).toEqual({ domain: 'go.example.com' })
+    expect(parseAnalysisQuery({ domain: 'bad/path' }).domain).toBeUndefined()
   })
 })
 
@@ -146,7 +168,11 @@ describe('realtime dashboard query', () => {
     expect(parseRealtimeQuery({
       window: 'forever',
       slugs: ['valid', 'not valid', '/bad'],
-    })).toEqual({ window: 'last-1h', slugs: ['valid'] })
+      domain: 'https://S.Example.com/',
+    })).toEqual({ window: 'last-1h', slugs: ['valid'], domain: 's.example.com' })
+    expect(serializeRealtimeQuery({ window: 'last-1h', slugs: [], domain: 'S.Example.com' })).toEqual({
+      domain: 's.example.com',
+    })
   })
 })
 
@@ -161,9 +187,9 @@ describe('links dashboard query', () => {
   })
 
   it('normalizes and serializes non-default values', () => {
-    const state = parseLinksQuery({ status: 'expired', sort: 'az', tag: '  Product  ' })
-    expect(state).toEqual({ status: 'expired', sort: 'az', tag: 'product' })
-    expect(serializeLinksQuery(state)).toEqual({ status: 'expired', sort: 'az', tag: 'product' })
+    const state = parseLinksQuery({ status: 'expired', sort: 'az', tag: '  Product  ', domain: 'https://Go.Example.com/', owner: ' Alice@Example.com ' })
+    expect(state).toEqual({ status: 'expired', sort: 'az', tag: 'product', domain: 'go.example.com', owner: 'alice@example.com' })
+    expect(serializeLinksQuery(state)).toEqual({ status: 'expired', sort: 'az', tag: 'product', domain: 'go.example.com', owner: 'alice@example.com' })
   })
 })
 

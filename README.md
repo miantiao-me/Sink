@@ -54,7 +54,7 @@
 - **📈 Analytics:** Monitor link analytics and gather insightful statistics.
 - **☁️ Serverless:** Deploy without the need for traditional servers.
 - **🎨 Customizable Slug:** Support personalized slugs, UTM parameters, and optional case-sensitive slug matching through configuration.
-- **🪄 AI Assistance:** Optionally use Cloudflare Workers AI to generate slugs and OpenGraph metadata from page content.
+- **🪄 AI Assistance:** Optionally use Cloudflare Workers AI to generate slugs and OpenGraph metadata from the destination URL.
 - **⏰ Link Control:** Set expirations, passwords, and unsafe-link warning pages.
 - **📱 Smart Routing:** Redirect visitors by device or country.
 - **🖼️ Social Preview:** Customize social previews with titles, descriptions, and images.
@@ -83,6 +83,7 @@ Site Token: SinkCool
   <img alt="Analytics" src="./docs/images/sink.cool_dashboard.png"/>
   <img alt="Links" src="./docs/images/sink.cool_dashboard_links.png"/>
   <img alt="Link Analytics" src="./docs/images/sink.cool_dashboard_link_slug.png"/>
+  <img alt="Realtime" src="./docs/images/sink.cool_dashboard_realtime.png"/>
 </details>
 
 ## 🔀 Sibling versions
@@ -109,7 +110,7 @@ We welcome your contributions and PRs.
 - [x] Chrome Extension - [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
 - [x] Raycast Extension - [Raycast-Sink](https://github.com/foru17/raycast-sink)
 - [x] Apple Shortcuts - [Sink Shortcuts](https://s.search1api.com/sink001)
-- [x] iOS App - [Sink](https://apps.apple.com/app/id6745417598)
+- [x] iOS App - [Sink Link Shortener](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
 - [x] Enhanced Link Management (with Cloudflare D1)
 - [x] Analytics Enhancements (Multi-link filtering)
 - [x] Dashboard Performance Optimization (Infinite loading)

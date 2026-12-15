@@ -16,7 +16,7 @@ function handleFilterChange(type: string, value: string) {
 </script>
 
 <template>
-  <main
+  <div
     class="
       w-full
       lg:h-full lg:overflow-hidden
@@ -39,9 +39,13 @@ function handleFilterChange(type: string, value: string) {
         {{ $t(isPaused ? 'dashboard.realtime.resume' : 'dashboard.realtime.pause') }}
       </Button>
       <DashboardTimePicker />
+      <DashboardDomainFilter
+        :model-value="realtimeStore.filters.domain"
+        @update:model-value="handleFilterChange('domain', $event ?? '')"
+      />
       <DashboardFilters :filters="realtimeStore.filters" @change="handleFilterChange" />
     </Teleport>
 
     <DashboardRealtime />
-  </main>
+  </div>
 </template>

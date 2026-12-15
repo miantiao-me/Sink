@@ -73,8 +73,8 @@ function selectLink(link: DashboardLinkSearchItem | undefined) {
 
 function visibleTags(link: DashboardLinkSearchItem) {
   const normalizedQuery = searchTerm.value.trim().toLowerCase()
-  return [...(link.tags ?? [])]
-    .sort((a, b) => Number(b.includes(normalizedQuery)) - Number(a.includes(normalizedQuery)))
+  return (link.tags ?? [])
+    .toSorted((a, b) => Number(b.includes(normalizedQuery)) - Number(a.includes(normalizedQuery)))
     .slice(0, 3)
 }
 
@@ -82,7 +82,7 @@ function hiddenTagCount(link: DashboardLinkSearchItem) {
   return Math.max(0, (link.tags?.length ?? 0) - 3)
 }
 
-watch([searchTerm, () => linksStore.status, () => linksStore.tag], ([query]) => {
+watch([searchTerm, () => linksStore.status, () => linksStore.tag, () => linksStore.domain, () => linksStore.owner], ([query]) => {
   linksSearchStore.invalidateSearch(query)
   if (!isOpen.value || !query.trim())
     return
@@ -221,7 +221,7 @@ watch([searchTerm, () => linksStore.status, () => linksStore.tag], ([query]) => 
             <div class="min-w-0 flex-1 space-y-1 text-left">
               <div class="flex min-w-0 items-baseline gap-2">
                 <div class="min-w-0 flex-1 truncate text-sm font-medium">
-                  {{ link.slug }}
+                  {{ link.domain ? `${link.domain}/${link.slug}` : link.slug }}
                 </div>
                 <div
                   v-if="link.comment"

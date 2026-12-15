@@ -109,24 +109,17 @@ export async function deliverWebhook(options: DeliverWebhookOptions): Promise<vo
   if (options.secret)
     headers.set('webhook-signature', await signWebhook(options.payload.id, deliveryTimestamp, rawBody, options.secret))
 
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), WEBHOOK_TIMEOUT_MS)
-  try {
-    const response = await (options.fetcher || fetch)(url, {
-      method: 'POST',
-      redirect: 'manual',
-      signal: controller.signal,
-      headers,
-      body: rawBody,
-    })
+  const response = await (options.fetcher || fetch)(url, {
+    method: 'POST',
+    redirect: 'manual',
+    signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
+    headers,
+    body: rawBody,
+  })
 
-    await response.body?.cancel()
-    if (!response.ok)
-      throw new WebhookDeliveryError('unexpected_status', response.status)
-  }
-  finally {
-    clearTimeout(timeout)
-  }
+  await response.body?.cancel()
+  if (!response.ok)
+    throw new WebhookDeliveryError('unexpected_status', response.status)
 }
 
 export async function handleWebhookDelivery(delivery: Promise<void>): Promise<void> {

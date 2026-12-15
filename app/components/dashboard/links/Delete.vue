@@ -15,8 +15,15 @@ const { t } = useI18n()
 const linksStore = useDashboardLinksStore()
 const linksSearchStore = useDashboardLinksSearchStore()
 const deleting = shallowRef(false)
+const deleteAssets = shallowRef(false)
 const pendingDelete = shallowRef<Link | null>(null)
 const open = defineModel<boolean>('open', { default: false })
+const deleteAssetsId = useId()
+
+watch(open, (isOpen) => {
+  if (isOpen)
+    deleteAssets.value = false
+})
 
 async function deleteLink() {
   if (deleting.value)
@@ -28,6 +35,7 @@ async function deleteLink() {
       method: 'POST',
       body: {
         slug: props.link.slug,
+        deleteAssets: deleteAssets.value,
       },
     })
     pendingDelete.value = props.link
@@ -80,6 +88,17 @@ function handleCloseAutoFocus(event: Event) {
           {{ $t('links.dialogs.delete.description', { slug: link.slug }) }}
         </AlertDialogDescription>
       </AlertDialogHeader>
+      <div class="flex items-center gap-2 py-1">
+        <Checkbox
+          :id="deleteAssetsId"
+          :model-value="deleteAssets"
+          :disabled="deleting"
+          @update:model-value="deleteAssets = $event === true"
+        />
+        <Label :for="deleteAssetsId" class="cursor-pointer font-normal">
+          {{ $t('links.dialogs.delete.delete_assets') }}
+        </Label>
+      </div>
       <AlertDialogFooter>
         <AlertDialogCancel :disabled="deleting">
           {{ $t('common.cancel') }}

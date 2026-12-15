@@ -82,6 +82,14 @@ NUXT_CF_ACCESS_AUD=paste-application-aud-here
 - **工具（API）：** 发送 `Authorization: Bearer YOUR_SITE_TOKEN`。自动化优先用这种方式。
 - **Access 服务令牌：** 若 Access 策略允许，Sink 会把它当作完整管理员（`root`）。只允许受信任的服务令牌。
 
+## 多用户隔离与管理员
+
+启用 Cloudflare Access 后（包括在 Cloudflare Zero Trust 中接入任意 Generic OIDC 身份提供商），Sink 会按登录邮箱自动隔离每个用户的短链、标签、导入导出与访问统计：
+
+- **普通 Access 用户：** 仅能查看、编辑、删除、导入导出自己创建的短链及其访问统计；访问他人短链或统计会返回 `404`。
+- **管理员（`NUXT_ADMIN_EMAILS`）：** 以逗号分隔填写管理员邮箱（例如 `alice@example.com,bob@example.com`）。管理员、`NUXT_SITE_TOKEN` 与 Access 服务令牌可查看所有链接（包含历史未分配链接）、按所有者筛选、重新分配链接归属，并执行全站备份与 D1 迁移。
+- **单用户部署：** 未开启 Cloudflare Access 时保持单管理员模式不变，不会出现额外的所有者管理界面。
+
 ## 更严格的选项：连 `/api` 也保护
 
 你也可以把 **`/dashboard` 和 `/api` 都**放进 Access。

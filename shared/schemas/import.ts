@@ -1,12 +1,17 @@
 import { z } from 'zod'
 import { ImportLinkSchema } from './link'
 
-export const ImportDataSchema = z.object({
-  version: z.string(),
+const ImportObjectSchema = z.object({
+  version: z.string().default('1.0'),
   exportedAt: z.string().optional(),
   count: z.number().int().optional(),
   links: z.array(ImportLinkSchema).min(1),
 })
+
+const ImportArraySchema = z.array(ImportLinkSchema).min(1)
+
+export const ImportDataSchema = z.union([ImportObjectSchema, ImportArraySchema])
+  .transform(data => Array.isArray(data) ? { version: '1.0', links: data } : data)
 
 export type ImportData = z.infer<typeof ImportDataSchema>
 export type ImportLink = z.infer<typeof ImportLinkSchema>

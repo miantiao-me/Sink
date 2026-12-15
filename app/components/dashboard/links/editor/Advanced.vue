@@ -7,7 +7,7 @@ import type { DashboardLinkFormData } from '@/types/dashboard-links'
 import { today } from '@internationalized/date'
 import { CalendarIcon, Plus, Sparkles, Trash2 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import { isMaskedLinkPassword, LINK_PASSWORD_MASK_PREFIX } from '#shared/utils/link-password'
+import { formatMaskedLinkPasswordPlaceholder, isMaskedLinkPassword } from '#shared/utils/link-password'
 import { cn } from '@/lib/utils'
 
 const props = defineProps<{
@@ -27,11 +27,20 @@ const openSections = defineModel<string[]>('openSections', { default: () => [] }
 
 const datePickerOpen = ref(false)
 const { t, locale } = useI18n()
+const { disableOg: defaultDisableOg, redirectWithQuery: defaultRedirectWithQuery } = useAuthSession()
 
 type GeoRoute = DashboardLinkFormData['geo'][number]
 
 // Runtime env parsing turns NUXT_PUBLIC_LINK_PROXY_ENABLED into a boolean.
 const linkProxyEnabled = !!useRuntimeConfig().public.linkProxyEnabled
+
+function getGlobalSwitchBadgeLabel(value: boolean, globalDefault: boolean) {
+  return value === globalDefault ? t('links.form.following_global') : t('links.form.overriding_global')
+}
+
+function getGlobalSwitchBadgeVariant(value: boolean, globalDefault: boolean) {
+  return value === globalDefault ? 'secondary' : 'outline'
+}
 
 // Proxy and cloaking are exclusive delivery modes; enabling one turns the other off.
 // A hidden proxy switch keeps its stored value instead of being cleared by cloaking.
@@ -49,12 +58,6 @@ function updateGeoRoute(routes: GeoRoute[], index: number | string, value: Parti
 function removeGeoRoute(routes: GeoRoute[], index: number | string) {
   const targetIndex = Number(index)
   return routes.filter((_, routeIndex) => routeIndex !== targetIndex)
-}
-
-function formatPasswordDisplay(password: string) {
-  return isMaskedLinkPassword(password)
-    ? password.replace(LINK_PASSWORD_MASK_PREFIX, '')
-    : password
 }
 
 const aiOgPending = ref(false)
@@ -104,6 +107,8 @@ async function aiOg() {
               :model-value="field.state.value"
               :label="$t('links.form.redirect_with_query_label')"
               :description="$t('links.form.redirect_with_query_description')"
+              :badge="getGlobalSwitchBadgeLabel(field.state.value, defaultRedirectWithQuery)"
+              :badge-variant="getGlobalSwitchBadgeVariant(field.state.value, defaultRedirectWithQuery)"
               @update:model-value="field.handleChange"
             />
           </props.form.Field>
@@ -201,19 +206,32 @@ async function aiOg() {
               <FieldLabel :for="`${idPrefix}-${field.name}`">
                 {{ $t('links.form.password_label') }}
               </FieldLabel>
-              <FieldDescription>
+              <FieldDescription :id="`${idPrefix}-${field.name}-description`">
                 {{ $t('links.form.password_description') }}
               </FieldDescription>
               <Input
                 :id="`${idPrefix}-${field.name}`"
                 :name="field.name"
-                :model-value="formatPasswordDisplay(field.state.value)"
-                :placeholder="$t('links.form.password_placeholder')"
-                :type="isMaskedLinkPassword(field.state.value) ? 'text' : 'password'"
-                autocomplete="off"
+                :model-value="isMaskedLinkPassword(field.state.value) ? '' : field.state.value"
+                :placeholder="isMaskedLinkPassword(field.state.value) ? formatMaskedLinkPasswordPlaceholder(field.state.value) : $t('links.form.password_placeholder')"
+                :aria-describedby="`${idPrefix}-${field.name}-description`"
+                type="password"
+                autocomplete="new-password"
+                data-1p-ignore
+                data-lpignore="true"
+                data-bwignore="true"
                 @blur="field.handleBlur"
                 @input="field.handleChange(($event.target as HTMLInputElement).value)"
               />
+              <Button
+                v-if="isMaskedLinkPassword(field.state.value)"
+                type="button"
+                variant="ghost"
+                size="sm"
+                @click="field.handleChange('')"
+              >
+                {{ $t('links.form.clear_password') }}
+              </Button>
             </Field>
           </props.form.Field>
         </FieldGroup>
@@ -226,6 +244,18 @@ async function aiOg() {
       </AccordionTrigger>
       <AccordionContent class="px-1">
         <FieldGroup>
+          <props.form.Field v-slot="{ field }" name="disableOg">
+            <DashboardLinksEditorFieldSwitch
+              :id="`${idPrefix}-${field.name}`"
+              :model-value="!field.state.value"
+              :label="$t('links.form.disable_og_label')"
+              :description="$t('links.form.disable_og_description')"
+              :badge="getGlobalSwitchBadgeLabel(field.state.value, defaultDisableOg)"
+              :badge-variant="getGlobalSwitchBadgeVariant(field.state.value, defaultDisableOg)"
+              @update:model-value="field.handleChange(!$event)"
+            />
+          </props.form.Field>
+
           <props.form.Field v-slot="{ field }" name="title">
             <Field>
               <div class="flex items-center justify-between">
@@ -277,6 +307,24 @@ async function aiOg() {
                 :model-value="field.state.value"
                 :slug="currentSlug"
                 :input-id="`${idPrefix}-${field.name}`"
+                @update:model-value="field.handleChange($event || '')"
+              />
+            </Field>
+          </props.form.Field>
+
+          <props.form.Field v-slot="{ field }" name="favicon">
+            <Field>
+              <FieldLabel :for="`${idPrefix}-${field.name}`">
+                {{ $t('links.form.favicon') }}
+              </FieldLabel>
+              <FieldDescription>
+                {{ $t('links.form.favicon_description') }}
+              </FieldDescription>
+              <DashboardLinksEditorImageUploader
+                :model-value="field.state.value"
+                :slug="currentSlug"
+                :input-id="`${idPrefix}-${field.name}`"
+                kind="favicon"
                 @update:model-value="field.handleChange($event || '')"
               />
             </Field>

@@ -24,7 +24,7 @@
       },
       "ai_slug": {
         "title": "AI 助手",
-        "description": "根据页面内容生成短链和 OpenGraph 元数据"
+        "description": "根据 URL 生成短链和 OpenGraph 元数据"
       },
       "link_expiration": {
         "title": "链接控制",

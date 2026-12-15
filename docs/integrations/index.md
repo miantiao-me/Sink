@@ -43,22 +43,22 @@ Any client that supports an HTTP transport with custom headers can connect the s
 
 ### Tools
 
-| Tool                     | Description                                           |
-| ------------------------ | ----------------------------------------------------- |
-| `list_links`             | List links newest first, with cursor pagination.      |
-| `search_links`           | Search links by keyword or exact destination URL.     |
-| `get_link`               | Read a single link by slug.                           |
-| `count_links`            | Count links matching a keyword, URL, tag, or status.  |
-| `list_tags`              | List tags in use and how many links carry each.       |
-| `create_link`            | Create a link, generating a slug when none is given.  |
-| `update_link`            | Replace every writable field of an existing link.     |
-| `upsert_link`            | Return the existing link for a slug, or create it.    |
-| `delete_link`            | Permanently delete a link.                            |
-| `check_links`            | Check stored link targets, paginated by slug.         |
-| `get_analytics_counters` | Total visits, visitors, and referers.                 |
-| `get_analytics_views`    | Visits and visitors bucketed by minute, hour, or day. |
-| `get_analytics_metrics`  | Top values for one access-log dimension.              |
-| `get_analytics_heatmap`  | Visits and visitors by weekday and hour of day.       |
+| Tool                     | Description                                                    |
+| ------------------------ | -------------------------------------------------------------- |
+| `list_links`             | List links newest first, with cursor pagination.               |
+| `search_links`           | Search links by keyword, exact slug, or exact destination URL. |
+| `get_link`               | Read a single link by slug.                                    |
+| `count_links`            | Count links matching a keyword, URL, tag, or status.           |
+| `list_tags`              | List tags in use and how many links carry each.                |
+| `create_link`            | Create a link, generating a slug when none is given.           |
+| `update_link`            | Replace every writable field of an existing link.              |
+| `upsert_link`            | Return the existing link for a slug, or create it.             |
+| `delete_link`            | Permanently delete a link.                                     |
+| `check_links`            | Check stored link targets, paginated by slug.                  |
+| `get_analytics_counters` | Total visits, visitors, and referers.                          |
+| `get_analytics_views`    | Visits and visitors bucketed by minute, hour, or day.          |
+| `get_analytics_metrics`  | Top values for one access-log dimension.                       |
+| `get_analytics_heatmap`  | Visits and visitors by weekday and hour of day.                |
 
 The write tools honor `NUXT_PUBLIC_PREVIEW_MODE` and the KV-to-D1 migration gate exactly as the REST API does, and analytics tools read the same sampled access log as the dashboard, so their counts are estimates. For `update_link`, sending an empty `password` clears protection while omitting it keeps the stored one.
 
@@ -94,6 +94,6 @@ Use your own instance URL and site token. Restrict the exposed route set to the 
 - [Sink Quick Shorten for Chrome](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
 - [Raycast-Sink](https://github.com/foru17/raycast-sink)
 - [Sink Apple Shortcuts](https://s.search1api.com/sink001)
-- [Sink for iOS](https://apps.apple.com/app/id6745417598)
+- [Sink Link Shortener for iOS](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
 
 These integrations may be maintained independently of the core Sink repository. Confirm their compatibility with your deployed API version in your instance's [OpenAPI reference](/api/).

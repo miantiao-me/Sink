@@ -24,7 +24,7 @@
       },
       "ai_slug": {
         "title": "KI-Unterstützung",
-        "description": "Generiere Slugs und OpenGraph-Metadaten aus Seiteninhalten"
+        "description": "Generiere Slugs und OpenGraph-Metadaten aus der URL"
       },
       "link_expiration": {
         "title": "Link-Steuerung",

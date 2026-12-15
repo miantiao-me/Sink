@@ -1,5 +1,7 @@
 import { timingSafeEqual } from 'node:crypto'
 
+const ADMIN_ONLY_ROUTES = /^\/api\/(?:backup|link\/migration\/run|link\/owner|link\/owners)\/?$/
+
 export default eventHandler(async (event) => {
   if (!event.path.startsWith('/api/'))
     return
@@ -19,6 +21,12 @@ export default eventHandler(async (event) => {
         event.context,
         mapCloudflareAccessIdentity(accessIdentity, getRequestURL(event).hostname),
       )
+      if (ADMIN_ONLY_ROUTES.test(getRequestURL(event).pathname) && !isAdmin(event)) {
+        throw createError({
+          status: 403,
+          statusText: 'Forbidden',
+        })
+      }
       return
     }
 
@@ -44,6 +52,9 @@ export default eventHandler(async (event) => {
 })
 
 async function verifySiteToken(provided: string | undefined, expected: string): Promise<boolean> {
+  if (!provided || !expected)
+    return false
+
   const encoder = new TextEncoder()
   const [providedHash, expectedHash] = await Promise.all([
     crypto.subtle.digest('SHA-256', encoder.encode(provided || '')),

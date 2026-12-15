@@ -43,6 +43,34 @@
       "when": 1789995773114,
       "tag": "0005_tan_karma",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1794261120248,
+      "tag": "0006_huge_abomination",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796457896838,
+      "tag": "0007_needy_rhodey",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796459468042,
+      "tag": "0008_cultured_toro",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796460033810,
+      "tag": "0009_rainy_maverick",
+      "breakpoints": true
     }
   ]
 }

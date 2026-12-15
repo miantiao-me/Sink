@@ -13,6 +13,7 @@ defineRouteMeta({
             required: ['slug'],
             properties: {
               slug: { type: 'string', description: 'The slug of the link to delete' },
+              deleteAssets: { type: 'boolean', default: false, description: 'Also delete uploaded R2 images under this slug' },
             },
           },
         },
@@ -23,6 +24,6 @@ defineRouteMeta({
 
 export default eventHandler(async (event) => {
   assertLinkWritesAllowed(event, 'delete')
-  const { slug } = await readValidatedBody(event, DeleteLinkSchema.parse)
-  await removeLink(event, slug)
+  const { slug, deleteAssets } = await readValidatedBody(event, DeleteLinkSchema.parse)
+  await removeLink(event, slug, { deleteAssets })
 })

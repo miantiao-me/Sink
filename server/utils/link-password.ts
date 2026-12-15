@@ -1,5 +1,12 @@
 import type { Link } from '#shared/schemas/link'
-import { isHashedLinkPassword, isMaskedLinkPassword, LINK_PASSWORD_HASH_PREFIX, maskLinkPassword } from '#shared/utils/link-password'
+import {
+  isHashedLinkPassword,
+  isMaskedLinkPassword,
+  LINK_PASSWORD_HASH_PREFIX,
+  LINK_PASSWORD_MIN_TAIL_LENGTH,
+  LINK_PASSWORD_NO_TAIL_MARKER,
+  maskLinkPassword,
+} from '#shared/utils/link-password'
 
 const LINK_PASSWORD_ITERATIONS = 10_000
 const LINK_PASSWORD_SALT_BYTES = 16
@@ -63,10 +70,10 @@ function parseStoredLinkPassword(password: string): StoredLinkPassword | undefin
   if (!isHashedLinkPassword(password))
     return undefined
 
-  const [iterationsValue, saltValue, hashValue, tailValue] = password.slice(LINK_PASSWORD_HASH_PREFIX.length).split(':')
+  const [iterationsValue, saltValue, hashValue] = password.slice(LINK_PASSWORD_HASH_PREFIX.length).split(':')
   const iterations = Number(iterationsValue)
 
-  if (!Number.isSafeInteger(iterations) || iterations < 1 || !saltValue || !hashValue || !tailValue)
+  if (!Number.isSafeInteger(iterations) || iterations < 1 || !saltValue || !hashValue)
     return undefined
 
   try {
@@ -95,7 +102,10 @@ function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
 export async function hashLinkPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(LINK_PASSWORD_SALT_BYTES))
   const hash = await deriveLinkPasswordHash(password, salt, LINK_PASSWORD_ITERATIONS)
-  const tail = bytesToBase64Url(encodeText([...password].slice(-3).join('')))
+  const chars = [...password]
+  const tail = chars.length >= LINK_PASSWORD_MIN_TAIL_LENGTH
+    ? bytesToBase64Url(encodeText(chars.slice(-3).join('')))
+    : LINK_PASSWORD_NO_TAIL_MARKER
 
   return `${LINK_PASSWORD_HASH_PREFIX}${LINK_PASSWORD_ITERATIONS}:${bytesToBase64Url(salt)}:${bytesToBase64Url(hash)}:${tail}`
 }

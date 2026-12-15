@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { UtmValueSchema } from './analytics'
 
 const listQueryLimit = +useRuntimeConfig().listQueryLimit
 
@@ -9,7 +10,10 @@ export const FilterQuerySchema = z.object({
   endAt: z.coerce.number().int().safe().optional().describe('End of the window, unix seconds.'),
   url: z.string().optional(),
   slug: z.string().optional(),
+  domain: z.string().optional(),
   referer: z.string().optional(),
+  utm_source: UtmValueSchema.optional().describe('Exact incoming UTM source; an empty string selects untagged visits.'),
+  utm_campaign: UtmValueSchema.optional().describe('Exact incoming UTM campaign. An empty string selects untagged visits.'),
   country: z.string().optional(),
   region: z.string().optional(),
   city: z.string().optional(),

@@ -5,10 +5,11 @@ import { desc, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { createError } from 'h3'
 import { linkMigrationRuns } from '../../database/schema'
+import { requireCloudflareEnv, requireD1Database } from '../../utils/bindings'
 import { buildD1LinkValues } from './d1'
 
 export async function readCompletedLinkMigrationMarker(env: Cloudflare.Env): Promise<LinkMigrationMarker | null> {
-  const [run] = await drizzle(env.DB)
+  const [run] = await drizzle(requireD1Database(env))
     .select({
       scanned: linkMigrationRuns.scanned,
       inserted: linkMigrationRuns.inserted,
@@ -39,7 +40,7 @@ export async function readCompletedLinkMigrationMarker(env: Cloudflare.Env): Pro
  * callers never operate on a store that is not yet authoritative.
  */
 export async function assertLinkStoreReady(event: H3Event): Promise<void> {
-  if (await readCompletedLinkMigrationMarker(event.context.cloudflare.env))
+  if (await readCompletedLinkMigrationMarker(requireCloudflareEnv(event)))
     return
 
   throw createError({
@@ -50,20 +51,21 @@ export async function assertLinkStoreReady(event: H3Event): Promise<void> {
 
 export async function insertMigratedKvLink(event: H3Event, link: Link, effectiveExpiresAt?: number): Promise<boolean> {
   const values = buildD1LinkValues(event, link, effectiveExpiresAt)
-  const { DB } = event.context.cloudflare.env
+  const DB = requireD1Database(requireCloudflareEnv(event))
   const insert = DB.prepare(`
     INSERT INTO links (
-      slug, id, url, comment, created_at, updated_at, expiration, title,
-      description, image, apple, google, cloaking, redirect_with_query,
-      proxy, password, unsafe, geo, normalized_url, effective_expires_at
+      slug, id, url, domain, comment, created_at, updated_at, expiration, title,
+      description, image, favicon, apple, google, cloaking, redirect_with_query,
+      disable_og, proxy, password, unsafe, geo, normalized_url, effective_expires_at
     )
-    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
     WHERE NOT EXISTS (SELECT 1 FROM link_tombstones WHERE slug = ?)
     ON CONFLICT(slug) DO NOTHING
   `).bind(
     values.slug,
     values.id,
     values.url,
+    values.domain,
     values.comment,
     values.createdAt,
     values.updatedAt,
@@ -71,10 +73,12 @@ export async function insertMigratedKvLink(event: H3Event, link: Link, effective
     values.title,
     values.description,
     values.image,
+    values.favicon,
     values.apple,
     values.google,
     values.cloaking === null ? null : Number(values.cloaking),
     values.redirectWithQuery === null ? null : Number(values.redirectWithQuery),
+    values.disableOg === null ? null : Number(values.disableOg),
     values.proxy === null ? null : Number(values.proxy),
     values.password,
     values.unsafe === null ? null : Number(values.unsafe),

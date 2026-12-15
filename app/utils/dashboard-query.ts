@@ -1,3 +1,6 @@
+import { UtmValueSchema } from '#shared/schemas/analytics'
+import { normalizeDomain } from '#shared/utils/domain'
+
 export type DashboardQueryValue = string | null | (string | null)[] | undefined
 export type DashboardQuery = Record<string, DashboardQueryValue>
 export type DashboardQueryOutput = Record<string, string | string[]>
@@ -39,6 +42,9 @@ export interface AnalysisQueryState {
   datePreset: AnalysisDatePreset | null
   dateRange?: [number, number]
   slugs: string[]
+  domain?: string
+  utm_source?: string
+  utm_campaign?: string
   view: AnalysisView
   metric: HeatmapMetric
 }
@@ -46,22 +52,37 @@ export interface AnalysisQueryState {
 export interface RealtimeQueryState {
   window: RealtimeWindow
   slugs: string[]
+  domain?: string
 }
 
 export interface LinksQueryState {
   status: DashboardLinkStatusQuery
   sort: DashboardLinkSort
   tag?: string
+  domain?: string
+  owner?: string
 }
 
 export interface DashboardSlugFilters {
   slug?: string
+  domain?: string
 }
 
 export function toSlugFilters(value: string | string[]): DashboardSlugFilters {
   const values = Array.isArray(value) ? value : [value]
   const slugs = [...new Set(values.flatMap(item => item.split(',')).map(slug => slug.trim()).filter(Boolean))]
   return slugs.length ? { slug: slugs.join(',') } : {}
+}
+
+export function toDashboardFilters(
+  slugValue: string | string[] | undefined,
+  domainValue?: string,
+): DashboardSlugFilters {
+  const filters: DashboardSlugFilters = slugValue ? toSlugFilters(slugValue) : {}
+  const domain = domainValue ? normalizeDomain(domainValue) : undefined
+  if (domain)
+    filters.domain = domain
+  return filters
 }
 
 const DEFAULT_ANALYSIS_PRESET: AnalysisDatePreset = 'last-7d'
@@ -110,6 +131,11 @@ function normalizeSlugs(values: string[]): string[] {
   )].sort((a, b) => a.localeCompare(b))
 }
 
+function parseDashboardDomain(value: DashboardQueryValue): string | undefined {
+  const candidate = firstQueryValue(value)
+  return candidate ? normalizeDomain(candidate) : undefined
+}
+
 export function parseAnalysisQuery(query: DashboardQuery, allowSlugs = true): AnalysisQueryState {
   const from = unixTimestamp(query.from)
   const to = unixTimestamp(query.to)
@@ -121,11 +147,17 @@ export function parseAnalysisQuery(query: DashboardQuery, allowSlugs = true): An
     : enumValue(query.range, ANALYSIS_DATE_PRESETS)
       ?? DEFAULT_ANALYSIS_PRESET
   const routeSlugs = normalizeSlugs(queryValues(query.slugs))
+  const domain = allowSlugs ? parseDashboardDomain(query.domain) : undefined
+  const utmCampaign = UtmValueSchema.safeParse(queryValues(query.utm_campaign)[0])
+  const utmSource = UtmValueSchema.safeParse(queryValues(query.utm_source)[0])
 
   return {
     datePreset,
     dateRange: customRange,
     slugs: allowSlugs ? routeSlugs : [],
+    ...(domain ? { domain } : {}),
+    ...(utmCampaign.success ? { utm_campaign: utmCampaign.data } : {}),
+    ...(utmSource.success ? { utm_source: utmSource.data } : {}),
     view: enumValue(query.view, ANALYSIS_VIEWS) ?? 'trend',
     metric: enumValue(query.metric, HEATMAP_METRICS) ?? 'visits',
   }
@@ -150,6 +182,15 @@ export function serializeAnalysisQuery(
 
   if (options.allowSlugs !== false && state.slugs.length)
     query.slugs = normalizeSlugs(state.slugs)
+  if (options.allowSlugs !== false && state.domain) {
+    const normalizedDomain = normalizeDomain(state.domain)
+    if (normalizedDomain)
+      query.domain = normalizedDomain
+  }
+  if (state.utm_source !== undefined)
+    query.utm_source = state.utm_source
+  if (state.utm_campaign !== undefined)
+    query.utm_campaign = state.utm_campaign
   if (state.view !== 'trend')
     query.view = state.view
   if (state.view === 'heatmap' && state.metric !== 'visits')
@@ -159,9 +200,11 @@ export function serializeAnalysisQuery(
 
 export function parseRealtimeQuery(query: DashboardQuery): RealtimeQueryState {
   const routeSlugs = normalizeSlugs(queryValues(query.slugs))
+  const domain = parseDashboardDomain(query.domain)
   return {
     window: enumValue(query.window, REALTIME_WINDOWS) ?? DEFAULT_REALTIME_WINDOW,
     slugs: routeSlugs,
+    ...(domain ? { domain } : {}),
   }
 }
 
@@ -171,15 +214,24 @@ export function serializeRealtimeQuery(state: RealtimeQueryState): DashboardQuer
     query.window = state.window
   if (state.slugs.length)
     query.slugs = normalizeSlugs(state.slugs)
+  if (state.domain) {
+    const normalizedDomain = normalizeDomain(state.domain)
+    if (normalizedDomain)
+      query.domain = normalizedDomain
+  }
   return query
 }
 
 export function parseLinksQuery(query: DashboardQuery): LinksQueryState {
   const tag = firstQueryValue(query.tag)?.trim().toLowerCase()
+  const domain = parseDashboardDomain(query.domain)
+  const owner = firstQueryValue(query.owner)?.trim().toLowerCase()
   return {
     status: enumValue(query.status, LINK_STATUSES) ?? DEFAULT_LINK_STATUS,
     sort: enumValue(query.sort, LINK_SORTS) ?? DEFAULT_LINK_SORT,
     tag: tag && tag.length <= 32 ? tag : undefined,
+    ...(domain ? { domain } : {}),
+    ...(owner && owner.length <= 320 ? { owner } : {}),
   }
 }
 
@@ -191,6 +243,13 @@ export function serializeLinksQuery(state: LinksQueryState): DashboardQueryOutpu
     query.sort = state.sort
   if (state.tag)
     query.tag = state.tag
+  if (state.domain) {
+    const normalizedDomain = normalizeDomain(state.domain)
+    if (normalizedDomain)
+      query.domain = normalizedDomain
+  }
+  if (state.owner)
+    query.owner = state.owner
   return query
 }
 

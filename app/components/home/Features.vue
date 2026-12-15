@@ -70,6 +70,7 @@ const features = computed(() => [
   <section
     class="
       bg-background py-12 text-foreground
+      [contain-intrinsic-size:auto_none_auto_900px] [content-visibility:auto]
       md:py-20
     "
   >

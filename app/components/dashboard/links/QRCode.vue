@@ -19,7 +19,7 @@ const options = {
   imageOptions: { hideBackgroundDots: true, imageSize: 0.4, margin: 2 },
   dotsOptions: { type: 'dots' as const, color: '#000000' },
   backgroundOptions: { color: '#ffffff' },
-  image: props.image,
+  image: '',
   cornersSquareOptions: { type: 'extra-rounded' as const, color: '#000000' },
   cornersDotOptions: { type: 'dot' as const, color: '#000000' },
 }
@@ -47,9 +47,42 @@ function downloadQRCode() {
   })
 }
 
-onMounted(() => {
-  if (qrCodeEl.value) {
-    qrCode.append(qrCodeEl.value as unknown as HTMLElement)
+onMounted(async () => {
+  if (!qrCodeEl.value)
+    return
+  qrCode.append(qrCodeEl.value)
+  if (!props.image)
+    return
+
+  const signal = AbortSignal.timeout(3000)
+  try {
+    const response = await fetch(props.image, { mode: 'cors', credentials: 'omit', signal })
+    if (!response.ok)
+      return
+    const iconUrl = URL.createObjectURL(await response.blob())
+    try {
+      const icon = new Image()
+      icon.src = iconUrl
+      await icon.decode()
+      if (signal.aborted || !qrCodeEl.value)
+        return
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 128
+      const context = canvas.getContext('2d')
+      if (!context)
+        return
+      const scale = Math.min(128 / icon.naturalWidth, 128 / icon.naturalHeight)
+      const width = icon.naturalWidth * scale
+      const height = icon.naturalHeight * scale
+      context.drawImage(icon, (128 - width) / 2, (128 - height) / 2, width, height)
+      qrCode.update({ image: canvas.toDataURL() })
+    }
+    finally {
+      URL.revokeObjectURL(iconUrl)
+    }
+  }
+  catch {
+    // The plain QR is already available for display and download.
   }
 })
 </script>

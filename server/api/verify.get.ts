@@ -33,7 +33,7 @@ export default eventHandler((event) => {
     })
   }
 
-  const { cfAccessTeamDomain, cfAccessAud } = useRuntimeConfig(event)
+  const { cfAccessTeamDomain, cfAccessAud, disableOg, redirectWithQuery } = useRuntimeConfig(event)
 
   return {
     name: 'Sink',
@@ -42,5 +42,8 @@ export default eventHandler((event) => {
     userID,
     userEmail,
     accessEnabled: isCloudflareAccessConfigured(cfAccessTeamDomain, cfAccessAud),
+    isAdmin: isAdmin(event),
+    disableOg: Boolean(disableOg),
+    redirectWithQuery: Boolean(redirectWithQuery),
   }
 })

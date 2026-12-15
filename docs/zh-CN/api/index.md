@@ -36,7 +36,7 @@ Authorization: Bearer YOUR_SITE_TOKEN
 :::
 
 - `upsert` 空闲时创建；短链码已存在则返回已有记录且 `status: "existing"`（**不**覆盖）
-- `search` 匹配短链码、URL、备注和标签
+- `search` 匹配短链码、URL、备注和标签（也支持按精确 `slug` 或目标 `url` 查找）
 - `check` 从服务端探测目标 URL
 - `verify` 检查当前如何登录
 - `location` 在 Cloudflare 提供时返回大致坐标

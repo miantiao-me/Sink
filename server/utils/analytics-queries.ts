@@ -1,18 +1,13 @@
 import type { H3Event } from 'h3'
 import type { RawBuilder } from 'kysely'
 import type { FilterQuery, Query } from '#shared/schemas/query'
-import type { BlobsMap, DoublesMap } from './access-log'
 import { sql } from 'kysely'
 import { z } from 'zod'
 import { FilterQuerySchema, QuerySchema } from '#shared/schemas/query'
-import { blobsMap, doublesMap, logsMap } from './access-log'
+import { blobFields, doubleFields, logsMap } from './analytics-fields'
 import { createAnalyticsQuery } from './analytics-sql'
 import { buildAnalyticsFilter } from './query-filter'
 import { getSafeTimezone } from './time'
-
-type MetricType = BlobsMap[keyof BlobsMap] | DoublesMap[keyof DoublesMap]
-
-const validMetricTypes = [...Object.values(blobsMap), ...Object.values(doublesMap)] as [MetricType, ...MetricType[]]
 
 const viewUnits = { minute: '%Y-%m-%d %H:%i', hour: '%Y-%m-%d %H', day: '%Y-%m-%d' } as const
 
@@ -28,7 +23,7 @@ export const ViewsQuerySchema = FilterQuerySchema.extend({
 })
 
 export const MetricsQuerySchema = QuerySchema.extend({
-  type: z.enum(validMetricTypes).describe('The access-log dimension to group by.'),
+  type: z.enum([...blobFields, ...doubleFields]).describe('The access-log dimension to group by.'),
 })
 
 export const HeatmapQuerySchema = FilterQuerySchema.extend({
@@ -45,112 +40,103 @@ export type MetricsQuery = z.infer<typeof MetricsQuerySchema>
 export type HeatmapQuery = z.infer<typeof HeatmapQuerySchema>
 export type StatsExportQuery = z.infer<typeof StatsExportQuerySchema>
 
-/** Weighted distinct count: COUNT(DISTINCT col) * SUM(_sample_interval) / COUNT() ≈ actual distinct count */
-function weightedDistinct(column: string): RawBuilder<number> {
-  return sql<number>`ROUND(COUNT(DISTINCT ${sql.ref(column)}) * SUM(_sample_interval) / COUNT())`
+function distinctCount(column: string): RawBuilder<number> {
+  return sql<number>`COUNT(DISTINCT ${sql.ref(column)})`
 }
 
-function weightedReferers(column: string): RawBuilder<number> {
-  const reference = sql.ref(column)
-  return sql<number>`ROUND((COUNT(DISTINCT ${reference}) - MAX(if(${reference} = ${sql.lit('')}, ${sql.lit(1)}, ${sql.lit(0)}))) * SUM(_sample_interval) / COUNT())`
+function distinctReferers(): RawBuilder<number> {
+  const column = logsMap.referer
+  return sql<number>`${distinctCount(column)} - if(countIf(${sql.ref(column)} = '') > 0, 1, 0)`
 }
 
-/** The dataset query every analytics endpoint starts from, with the shared filters applied. */
-function filteredQuery(query: FilterQuery, event: H3Event) {
-  // buildAnalyticsFilter types its argument as the paginated Query for
-  // historical reasons; the limit it never reads is filled with a placeholder.
-  const filter = buildAnalyticsFilter({ ...query, limit: 0 })
+async function filteredQuery(query: FilterQuery, event: H3Event) {
   const { dataset } = useRuntimeConfig(event)
-  const analyticsQuery = createAnalyticsQuery(dataset)
-  return filter ? analyticsQuery.where(filter) : analyticsQuery
+  return createAnalyticsQuery(dataset).where(await buildAnalyticsFilter(query, event))
 }
 
-export function buildCountersQuery(query: FilterQuery, event: H3Event) {
-  const statement = filteredQuery(query, event).select([
-    sql<number>`SUM(_sample_interval)`.as('visits'),
-    weightedDistinct(logsMap.ip!).as('visitors'),
-    weightedDistinct(logsMap.referer!).as('referers'),
+export async function buildCountersQuery(query: FilterQuery, event: H3Event) {
+  const statement = (await filteredQuery(query, event)).select([
+    sql<number>`COUNT(*)`.as('visits'),
+    distinctCount(logsMap.ip).as('visitors'),
+    distinctCount(logsMap.referer).as('referers'),
   ])
 
   return query.id
-    ? statement.select(sql.ref('index1').as('id')).groupBy('index1')
+    ? statement.select(sql.ref<string>('index1').as('id')).groupBy('index1')
     : statement
 }
 
-export function buildViewsQuery(query: ViewsQuery, event: H3Event) {
+export async function buildViewsQuery(query: ViewsQuery, event: H3Event) {
   const timezone = getSafeTimezone(query.clientTimezone)
 
-  return filteredQuery(query, event)
+  return (await filteredQuery(query, event))
     .select([
       sql<string>`formatDateTime(${sql.ref('timestamp')}, ${sql.lit(viewUnits[query.unit])}, ${sql.lit(timezone)})`.as('time'),
-      sql<number>`SUM(_sample_interval)`.as('visits'),
-      sql<number>`COUNT(DISTINCT ${sql.ref(logsMap.ip!)})`.as('visitors'),
+      sql<number>`COUNT(*)`.as('visits'),
+      distinctCount(logsMap.ip).as('visitors'),
     ])
     .groupBy('time')
     .orderBy('time')
 }
 
-export function buildMetricsQuery(query: MetricsQuery, event: H3Event) {
-  const metricColumn = logsMap[query.type] as string
-
-  return filteredQuery(query, event)
+export async function buildMetricsQuery(query: MetricsQuery, event: H3Event) {
+  return (await filteredQuery(query, event))
     .select([
-      sql.ref(metricColumn).as('name'),
-      sql<number>`SUM(_sample_interval)`.as('count'),
+      sql.ref<string | number>(logsMap[query.type]).as('name'),
+      sql<number>`COUNT(*)`.as('count'),
     ])
     .groupBy('name')
     .orderBy('count', 'desc')
     .limit(sql.lit(query.limit))
 }
 
-export function buildHeatmapQuery(query: HeatmapQuery, event: H3Event) {
+export async function buildHeatmapQuery(query: HeatmapQuery, event: H3Event) {
   const timezone = getSafeTimezone(query.clientTimezone)
   const tzTimestamp = sql<string>`toDateTime(toUnixTimestamp(${sql.ref('timestamp')}), ${sql.lit(timezone)})`
 
-  return filteredQuery(query, event)
+  return (await filteredQuery(query, event))
     .select([
       sql<number>`toDayOfWeek(${tzTimestamp})`.as('weekday'),
       sql<number>`toHour(${tzTimestamp})`.as('hour'),
-      sql<number>`SUM(_sample_interval)`.as('visits'),
-      sql<number>`COUNT(DISTINCT ${sql.ref(logsMap.ip!)})`.as('visitors'),
+      sql<number>`COUNT(*)`.as('visits'),
+      distinctCount(logsMap.ip).as('visitors'),
     ])
     .groupBy(['weekday', 'hour'])
     .orderBy('weekday')
     .orderBy('hour')
 }
 
-export function buildAccessExportQuery(query: StatsExportQuery, event: H3Event) {
-  return filteredQuery(query, event)
+export async function buildAccessExportQuery(query: StatsExportQuery, event: H3Event) {
+  return (await filteredQuery(query, event))
     .select([
-      sql.ref(logsMap.slug!).as('slug'),
-      sql.ref(logsMap.url!).as('url'),
-      weightedDistinct(logsMap.ip!).as('viewer'),
-      sql<number>`SUM(_sample_interval)`.as('views'),
-      weightedReferers(logsMap.referer!).as('referer'),
+      sql.ref<string>(logsMap.slug).as('slug'),
+      sql.ref<string>(logsMap.url).as('url'),
+      distinctCount(logsMap.ip).as('viewer'),
+      sql<number>`COUNT(*)`.as('views'),
+      distinctReferers().as('referer'),
     ])
     .groupBy(['slug', 'url'])
     .orderBy('views', 'desc')
 }
 
-export function buildEventsQuery(query: Query, event: H3Event) {
-  return filteredQuery(query, event)
+export async function buildEventsQuery(query: Query, event: H3Event) {
+  return (await filteredQuery(query, event))
     .selectAll()
     .orderBy('timestamp', 'desc')
     .limit(sql.lit(query.limit))
 }
 
-export function buildLocationsQuery(query: Query, event: H3Event) {
-  // Use SUM(_sample_interval) instead of count() to account for sampling
-  return filteredQuery(query, event)
-    .where('double1', '!=', sql.lit(0))
-    .where('double2', '!=', sql.lit(0))
+export async function buildLocationsQuery(query: Query, event: H3Event) {
+  return (await filteredQuery(query, event))
+    .where(logsMap.latitude, '!=', sql.lit(0))
+    .where(logsMap.longitude, '!=', sql.lit(0))
     .select([
-      sql.ref('blob8').as(blobsMap.blob8),
-      sql.ref('double1').as(doublesMap.double1),
-      sql.ref('double2').as(doublesMap.double2),
-      sql<number>`SUM(_sample_interval)`.as('count'),
+      sql.ref<string>(logsMap.city).as('city'),
+      sql.ref<number>(logsMap.latitude).as('latitude'),
+      sql.ref<number>(logsMap.longitude).as('longitude'),
+      sql<number>`COUNT(*)`.as('count'),
     ])
-    .groupBy(['blob8', 'double1', 'double2'])
+    .groupBy([logsMap.city, logsMap.latitude, logsMap.longitude])
     .orderBy('count', 'desc')
     .limit(sql.lit(query.limit))
 }

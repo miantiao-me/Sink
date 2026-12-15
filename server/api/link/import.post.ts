@@ -1,6 +1,7 @@
 import type { ImportResult } from '#shared/schemas/import'
 import { ImportDataSchema } from '#shared/schemas/import'
 import { nanoid } from '#shared/schemas/link'
+import { normalizeDomain } from '#shared/utils/domain'
 
 defineRouteMeta({
   openAPI: {
@@ -48,12 +49,15 @@ export default eventHandler(async (event) => {
       const index = offset + chunkIndex
 
       try {
+        assertProxyPermission(event, linkData)
         const slug = normalizeSlug(event, linkData.slug)
         const now = Math.floor(Date.now() / 1000)
+        const domain = linkData.domain ? normalizeDomain(linkData.domain) : undefined
         const link = {
           ...linkData,
           id: linkData.id || nanoid(10)(),
           slug,
+          ...(domain ? { domain } : {}),
           createdAt: linkData.createdAt ?? now,
           updatedAt: linkData.updatedAt ?? now,
         }

@@ -1,15 +1,19 @@
 import type { H3Event } from 'h3'
 import type { EditLink, Link } from '#shared/schemas/link'
+import { normalizeDomain } from '#shared/utils/domain'
 
 const editableOptionalLinkFields = [
+  'domain',
   'comment',
   'title',
   'description',
   'image',
+  'favicon',
   'apple',
   'google',
   'cloaking',
   'redirectWithQuery',
+  'disableOg',
   'proxy',
   'expiration',
   'unsafe',
@@ -44,8 +48,16 @@ async function detectUnsafeLink(event: H3Event, link: Pick<Link, 'url' | 'unsafe
     link.unsafe = true
 }
 
+export function assertProxyPermission(event: H3Event, link: Pick<Link, 'proxy'>): void {
+  if (link.proxy && !isAdmin(event))
+    throw createError({ status: 403, statusText: 'Only administrators can configure reverse proxy links' })
+}
+
 async function prepareIncomingLink(event: H3Event, link: Link): Promise<void> {
+  assertProxyPermission(event, link)
   link.slug = normalizeSlug(event, link.slug)
+  if (link.domain)
+    link.domain = normalizeDomain(link.domain)
   await detectUnsafeLink(event, link)
 }
 
@@ -57,7 +69,7 @@ async function hashNewLinkPassword(link: Link): Promise<void> {
 function buildLinkResponse(event: H3Event, link: Link): LinkResponse {
   return {
     link: sanitizeLinkPassword(link),
-    shortLink: buildShortLink(event, link.slug),
+    shortLink: buildShortLink(event, link.slug, link.domain),
   }
 }
 
@@ -102,25 +114,30 @@ export async function saveNewLink(event: H3Event, link: Link): Promise<LinkRespo
 export async function upsertLink(event: H3Event, link: Link): Promise<LinkResponse & { status: 'created' | 'existing' }> {
   await prepareIncomingLink(event, link)
 
-  const existingLink = await getAuthoritativeLink(event, link.slug)
-  if (existingLink)
-    return { ...buildLinkResponse(event, existingLink), status: 'existing' }
+  const existing = await getAuthoritativeLink(event, link.slug)
+  if (existing) {
+    if (!canAccessLink(event, existing))
+      throw createError({ status: 409, statusText: 'Link already exists' })
+    return { ...buildLinkResponse(event, existing.link), status: 'existing' }
+  }
 
   await hashNewLinkPassword(link)
   if (await createLink(event, link))
     return { ...buildLinkResponse(event, link), status: 'created' }
 
   // Another writer claimed the slug between the lookup and the insert.
-  const racedLink = await getAuthoritativeLink(event, link.slug)
-  if (!racedLink)
+  const raced = await getAuthoritativeLink(event, link.slug)
+  if (!raced || !canAccessLink(event, raced))
     throw createError({ status: 409, statusText: 'Link already exists' })
 
-  return { ...buildLinkResponse(event, racedLink), status: 'existing' }
+  return { ...buildLinkResponse(event, raced.link), status: 'existing' }
 }
 
 export async function replaceLink(event: H3Event, link: EditLink): Promise<LinkResponse> {
   assertLinkWritesAllowed(event, 'edit')
   link.slug = normalizeSlug(event, link.slug)
+  if (link.domain)
+    link.domain = normalizeDomain(link.domain)
 
   const existingLink = await getAnyAuthoritativeLink(event, link.slug)
   if (!existingLink)
@@ -130,6 +147,7 @@ export async function replaceLink(event: H3Event, link: EditLink): Promise<LinkR
     await detectUnsafeLink(event, link)
 
   const newLink = mergeEditableLink(existingLink, link)
+  assertProxyPermission(event, newLink)
   await applyEditableLinkPassword(newLink, link.password)
 
   if (!await updateLink(event, newLink, { id: existingLink.id, updatedAt: existingLink.updatedAt }))
@@ -138,7 +156,11 @@ export async function replaceLink(event: H3Event, link: EditLink): Promise<LinkR
   return buildLinkResponse(event, newLink)
 }
 
-export async function removeLink(event: H3Event, slug: string): Promise<void> {
+export async function removeLink(event: H3Event, slug: string, options?: { deleteAssets?: boolean }): Promise<void> {
   assertLinkWritesAllowed(event, 'delete')
-  await deleteLink(event, normalizeSlug(event, slug))
+  const normalizedSlug = normalizeSlug(event, slug)
+  if (!await deleteLink(event, normalizedSlug))
+    throw createError({ status: 404, statusText: 'Link not found' })
+  if (options?.deleteAssets)
+    await deleteLinkAssets(event.context.cloudflare?.env, [normalizedSlug, slug])
 }

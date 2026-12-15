@@ -15,7 +15,12 @@ const typedTestimonials = testimonials as Testimonial[]
 </script>
 
 <template>
-  <section class="bg-background text-foreground">
+  <section
+    class="
+      bg-background text-foreground
+      [contain-intrinsic-size:auto_none_auto_800px] [content-visibility:auto]
+    "
+  >
     <div
       class="
         py-16

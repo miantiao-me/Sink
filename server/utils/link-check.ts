@@ -1,7 +1,6 @@
 import type { H3Event } from 'h3'
 import type { LinkCheckRequest, LinkCheckResponse, LinkCheckResult } from '#shared/types/link-check'
 import { getHeader } from 'h3'
-import { ofetch } from 'ofetch'
 import { toErrorMessage } from '#shared/utils/error'
 import { listLinks } from './link-store'
 import { isPublicHttpUrl } from './public-url'
@@ -21,6 +20,7 @@ function getSafeHeaders(event: H3Event): Headers {
 }
 
 async function checkLink(
+  event: H3Event,
   target: { slug: string, url: string },
   headers: Headers,
   timeoutSeconds: number,
@@ -41,12 +41,10 @@ async function checkLink(
   }
 
   try {
-    const response = await ofetch.raw(link.url, {
+    const response = await fetchTrustedTarget(event, link.url, {
       method: 'GET',
       headers,
-      timeout: timeoutSeconds * 1000,
-      ignoreResponseError: true,
-      responseType: 'stream',
+      signal: AbortSignal.timeout(timeoutSeconds * 1000),
     })
     const status = response.status
 
@@ -83,7 +81,7 @@ export async function checkLinksPage(event: H3Event, { cursor, limit, timeout }:
   })
 
   return {
-    results: await Promise.all(page.links.map(({ slug, url }) => checkLink({ slug, url }, headers, timeout))),
+    results: await Promise.all(page.links.map(({ slug, url }) => checkLink(event, { slug, url }, headers, timeout))),
     cursor: page.cursor,
     list_complete: page.list_complete,
   }

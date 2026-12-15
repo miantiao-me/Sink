@@ -29,7 +29,11 @@ description: 通过 Git 集成将 Sink 部署到 Cloudflare Workers。
 - **构建命令：** `pnpm build`
 - **部署命令：** `pnpm deploy:worker`
 
-添加这些**构建变量**（**不要**把生产环境 ID 写进仓库里的 `wrangler.jsonc` — 请用 `DEPLOY_*`）：
+在 **Settings → Build → Variables and secrets** 中添加这些**构建变量**（**不要**把生产环境 ID 写进仓库里的 `wrangler.jsonc` — 请用 `DEPLOY_*`）：
+
+::: warning 区分构建变量与运行时变量
+所有 `DEPLOY_*` 变量都必须添加到 **Settings → Build → Variables and secrets**（供 `pnpm deploy:worker` 在构建/部署阶段读取）。如果误填在 Worker 运行时的 **Settings → Variables and Secrets** 中，部署阶段读取不到这些变量会导致部署失败。
+:::
 
 | 变量                             | 填什么                                                                            |
 | -------------------------------- | --------------------------------------------------------------------------------- |
@@ -47,15 +51,13 @@ description: 通过 Git 集成将 Sink 部署到 Cloudflare Workers。
 
 在 **Settings → Variables and Secrets** 中添加：
 
-| 变量                 | 类型     | 用途                                                               |
-| -------------------- | -------- | ------------------------------------------------------------------ |
-| `NUXT_SITE_TOKEN`    | 加密密钥 | 仪表盘登录密码和 API 密码（至少 8 个字符且不含空白字符，保持稳定） |
-| `NUXT_CF_ACCOUNT_ID` | 变量     | 访问分析推荐                                                       |
-| `NUXT_CF_API_TOKEN`  | 加密密钥 | 访问分析推荐                                                       |
+| 变量              | 类型     | 用途                                                               |
+| ----------------- | -------- | ------------------------------------------------------------------ |
+| `NUXT_SITE_TOKEN` | 加密密钥 | 仪表盘登录密码和 API 密码（至少 8 个字符且不含空白字符，保持稳定） |
 
 访问分析细节见[访问分析与近实时视图](/zh-CN/features/analytics)。完整列表见[配置参考](/zh-CN/configuration/)。
 
-确认绑定名称正好是 `DB`、`KV`、`ANALYTICS`、`R2`、`AI`。
+确认绑定名称正好是 `DB`、`KV`、`ANALYTICS`、`ANALYTICS_SQL`、`R2`、`AI`。
 
 ## 4. 部署并首次使用
 

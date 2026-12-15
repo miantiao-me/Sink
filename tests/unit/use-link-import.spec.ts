@@ -115,6 +115,16 @@ describe('useLinkImport', () => {
     expect(empty.parsedData.value).toBeNull()
     expect(empty.parseError.value).toBe('migrate.import.errors.invalid_format')
     expect(empty.validationErrors.value).not.toHaveLength(0)
+
+    const minimalArray = createImport()
+    await minimalArray.handleFile(jsonFile([link(0)]))
+    expect(minimalArray.parseError.value).toBeNull()
+    expect(minimalArray.parsedData.value).toMatchObject({ version: '1.0', links: [expect.objectContaining(link(0))] })
+
+    const withoutVersion = createImport()
+    await withoutVersion.handleFile(jsonFile({ links: [link(1)] }))
+    expect(withoutVersion.parseError.value).toBeNull()
+    expect(withoutVersion.parsedData.value).toMatchObject({ version: '1.0', links: [expect.objectContaining(link(1))] })
   })
 
   it('merges batch results with global indexes and completes after a failed batch', async () => {

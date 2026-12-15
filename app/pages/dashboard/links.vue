@@ -7,6 +7,7 @@ definePageMeta({
 
 const migration = useLinkMigration()
 const linksStore = useDashboardLinksStore()
+const { isAdmin } = useAuthSession()
 useDashboardLinksRouteState()
 
 onMounted(() => {
@@ -16,7 +17,7 @@ onMounted(() => {
 
 <template>
   <Tabs v-if="migration.completed.value" v-model="linksStore.status" default-value="active" as-child>
-    <main class="space-y-6">
+    <div class="space-y-6">
       <h1 class="sr-only">
         {{ $t('links.group_title') }}
       </h1>
@@ -32,7 +33,7 @@ onMounted(() => {
       <TabsContent value="expired">
         <DashboardLinks />
       </TabsContent>
-    </main>
+    </div>
   </Tabs>
   <section
     v-else
@@ -59,7 +60,7 @@ onMounted(() => {
         <Button :disabled="migration.running.value" @click="migration.autoMigration">
           {{ $t('links.migration_gate.retry') }}
         </Button>
-        <Button variant="outline" as-child>
+        <Button v-if="isAdmin" variant="outline" as-child>
           <NuxtLink to="/dashboard/migrate?tab=d1">
             {{ $t('links.migration_gate.open_migration') }}
           </NuxtLink>

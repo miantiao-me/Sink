@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RotateCcw, ZoomIn, ZoomOut } from '@lucide/vue'
-import { useDevicePixelRatio, useElementSize, useEventListener, usePreferredReducedMotion } from '@vueuse/core'
+import { useDevicePixelRatio, useDocumentVisibility, useElementSize, useEventListener, usePreferredReducedMotion } from '@vueuse/core'
 import { useGlobeColors, useGlobeData, useWebGLGlobe } from '@/composables/globe'
 
 const { t } = useI18n()
@@ -13,6 +13,9 @@ const { pixelRatio } = useDevicePixelRatio()
 const preferredMotion = usePreferredReducedMotion()
 const reducedMotion = computed(() => preferredMotion.value === 'reduce')
 const isPaused = inject(REALTIME_PAUSED_KEY, shallowRef(false))
+const visibility = useDocumentVisibility()
+const isRenderingSkipped = shallowRef(false)
+const effectivePaused = computed(() => isPaused.value || visibility.value === 'hidden' || isRenderingSkipped.value)
 const instructionsId = useId()
 const isLoading = shallowRef(true)
 const hasLoaded = shallowRef(false)
@@ -22,7 +25,9 @@ const isContextLost = shallowRef(false)
 let disposed = false
 let initializationController: AbortController | null = null
 let resizeTimer: ReturnType<typeof setTimeout> | null = null
+let visibilityObserver: IntersectionObserver | null = null
 let textureResizePending = false
+let textureDirtyWhilePaused = false
 let trafficListening = false
 
 const globeData = useGlobeData()
@@ -42,7 +47,7 @@ const globe = useWebGLGlobe({
   countryColorTiers,
   heatmapColorTiers,
   reducedMotion,
-  paused: isPaused,
+  paused: effectivePaused,
 })
 
 const trafficEvent = useTrafficEvent({
@@ -64,9 +69,18 @@ function handleTextureError(error: unknown) {
 }
 
 const stopTextureWatch = watch([globeData.countryStats, countryColorTiers, heatmapColorTiers, colors, globeData.countries, globeData.locations], () => {
-  if (isPaused.value)
+  if (effectivePaused.value) {
+    textureDirtyWhilePaused = true
     return
+  }
   void globe.updateCountryTexture().catch(handleTextureError)
+})
+
+const stopPausedWatch = watch(effectivePaused, (paused) => {
+  if (!paused && textureDirtyWhilePaused && !disposed && globe.isReady.value) {
+    textureDirtyWhilePaused = false
+    void globe.updateCountryTexture().catch(handleTextureError)
+  }
 })
 
 const stopDataErrorWatch = watch(globeData.error, (value) => {
@@ -85,8 +99,12 @@ const stopResizeWatch = watch([width, height, pixelRatio], ([nextWidth, nextHeig
     resizeTimer = null
     if (!disposed) {
       globe.updateCanvasSize()
-      if (textureResizePending && !isPaused.value)
-        void globe.updateCountryTexture().catch(handleTextureError)
+      if (textureResizePending) {
+        if (effectivePaused.value)
+          textureDirtyWhilePaused = true
+        else
+          void globe.updateCountryTexture().catch(handleTextureError)
+      }
     }
     textureResizePending = false
   }, 100)
@@ -120,6 +138,8 @@ async function initialize() {
       throw new Error('Failed to initialize WebGL')
 
     globe.updateCanvasSize()
+    if (effectivePaused.value)
+      textureDirtyWhilePaused = true
     await globe.updateCountryTexture()
     if (disposed || controller.signal.aborted)
       return
@@ -197,8 +217,21 @@ watch(hasError, (value) => {
 
 useEventListener(canvasRef, 'webglcontextlost', handleContextLost)
 useEventListener(canvasRef, 'webglcontextrestored', handleContextRestored)
+useEventListener(containerRef, 'contentvisibilityautostatechange', (event: Event) => {
+  if ('skipped' in event && typeof event.skipped === 'boolean')
+    isRenderingSkipped.value = event.skipped
+})
 
 onMounted(() => {
+  // Fall back to IntersectionObserver where CSS content-visibility is unavailable.
+  if (containerRef.value && !('contentVisibility' in document.documentElement.style) && typeof IntersectionObserver !== 'undefined') {
+    visibilityObserver = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1)
+      if (entry)
+        isRenderingSkipped.value = !entry.isIntersecting
+    }, { rootMargin: '200px' })
+    visibilityObserver.observe(containerRef.value)
+  }
   void initialize()
 })
 
@@ -206,10 +239,13 @@ onBeforeUnmount(() => {
   disposed = true
   initializationController?.abort()
   initializationController = null
+  visibilityObserver?.disconnect()
+  visibilityObserver = null
   if (resizeTimer)
     clearTimeout(resizeTimer)
   resizeTimer = null
   stopTextureWatch()
+  stopPausedWatch()
   stopDataErrorWatch()
   stopResizeWatch()
   globeData.dispose()
@@ -224,7 +260,10 @@ onBeforeUnmount(() => {
 <template>
   <div
     ref="containerRef"
-    class="relative size-full"
+    class="
+      relative size-full [contain-intrinsic-size:auto_none_auto_360px]
+      [content-visibility:auto]
+    "
     :aria-busy="isLoading"
   >
     <p :id="instructionsId" class="sr-only">
