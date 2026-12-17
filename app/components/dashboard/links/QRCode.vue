@@ -41,7 +41,9 @@ watch(color, (newColor) => {
 
 function downloadQRCode() {
   const slug = props.data.split('/').pop()
-  qrCode.download({
+  // qr-code-styling 1.9.2 reuses the PNG canvas from the first export, and update() redraws only the SVG.
+  // Download from a fresh instance until kozakdenys/qr-code-styling#325 is released.
+  new QRCodeStyling(qrCode._options).download({
     extension: 'png',
     name: `qr_${slug}`,
   })
