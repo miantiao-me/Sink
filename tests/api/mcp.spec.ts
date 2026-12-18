@@ -249,11 +249,24 @@ describe('/api/mcp tools', () => {
   it.each([
     ['business failures', 'get_link', { slug: `missing-${crypto.randomUUID()}` }, '404'],
     ['invalid arguments', 'create_link', { url: 'not-a-url' }, 'Invalid arguments'],
+    ['oversized arguments', 'create_link', { tags: Array.from({ length: 1_001 }).fill('x') }, 'more than the maximum of 1000 elements'],
   ] as const)('reports %s as tool errors, not protocol errors', async (_label, tool, args, text) => {
     const { response, payload } = await callTool(tool, args)
     expect(response.status).toBe(200)
     expect(payload.result?.isError).toBe(true)
     expect(payload.result?.content[0].text).toContain(text)
+  })
+
+  it('accepts a link with a geo target for every two-letter code', async () => {
+    const slug = trackSlug(`mcp-${crypto.randomUUID()}`)
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    const geo = Object.fromEntries([...letters].flatMap(a => [...letters].map(b => [a + b, 'https://example.com/geo'])))
+
+    const created = await callTool('create_link', { url: 'https://example.com/mcp-geo', slug, geo })
+    expect(created.payload.result?.isError).toBeUndefined()
+
+    const read = await callTool('get_link', { slug })
+    expect(Object.keys(read.payload.result?.structuredContent.geo)).toHaveLength(676)
   })
 
   // SDK v2 rejects unknown tool names at dispatch, before any tool callback runs.
