@@ -3,6 +3,7 @@ import type { DashboardLinkSearchItem } from '@/types/dashboard-links'
 import type { DashboardSlugFilters } from '@/utils/dashboard-query'
 import { Check, ChevronsUpDown, LoaderCircle, SearchIcon } from '@lucide/vue'
 import { createReusableTemplate, useMediaQuery, useWindowSize, watchDebounced } from '@vueuse/core'
+import { isEqual } from 'es-toolkit/predicate'
 import { ListboxFilter } from 'reka-ui'
 import { VList } from 'virtua/vue'
 
@@ -26,18 +27,15 @@ const [FilterTemplate, FilterComponent] = createReusableTemplate()
 
 const isDesktop = useMediaQuery('(min-width: 640px)')
 const { height: visualViewportHeight } = useWindowSize({ type: 'visual' })
+const resolveSearchSelector = useLinkSearchSelector()
 
 const links = ref<FilterLink[]>([])
 const isOpen = shallowRef(false)
-const isLoading = shallowRef(false)
-const hasError = shallowRef(false)
+const requestStatus = shallowRef<'idle' | 'loading' | 'success' | 'error'>('idle')
 const selectedLinks = ref<string[]>(props.filters?.slug?.split(',').filter(Boolean) ?? [])
 const searchTerm = shallowRef('')
 const hasSearchActivity = computed(() =>
-  searchTerm.value.trim().length > 0
-  || isLoading.value
-  || hasError.value
-  || links.value.length > 0,
+  searchTerm.value.trim().length > 0 || requestStatus.value !== 'idle',
 )
 const drawerStyle = computed(() => {
   const viewportHeight = visualViewportHeight.value
@@ -51,7 +49,7 @@ let requestGeneration = 0
 
 watch(() => props.filters?.slug, (newSlug) => {
   const newValue = newSlug?.split(',').filter(Boolean) ?? []
-  if (JSON.stringify(newValue) !== JSON.stringify(selectedLinks.value)) {
+  if (!isEqual(newValue, selectedLinks.value)) {
     selectedLinks.value = newValue
   }
 })
@@ -65,51 +63,49 @@ function cancelSearch() {
   requestGeneration++
   requestController?.abort()
   requestController = null
-  isLoading.value = false
+  requestStatus.value = 'idle'
 }
 
 async function getLinks(query: string) {
-  const normalizedQuery = query.trim()
-  if (!normalizedQuery)
+  const selector = resolveSearchSelector(query)
+  if (!selector)
     return
 
   requestController?.abort()
   const controller = new AbortController()
   requestController = controller
   const generation = ++requestGeneration
-  isLoading.value = true
-  hasError.value = false
+  requestStatus.value = 'loading'
 
   try {
     const data = await useAPI<FilterLink[]>('/api/link/search', {
       signal: controller.signal,
       query: {
-        q: normalizedQuery,
+        ...selector,
         limit: 50,
       },
     })
-    if (!controller.signal.aborted && generation === requestGeneration)
+    if (!controller.signal.aborted && generation === requestGeneration) {
       links.value = data
+      requestStatus.value = 'success'
+    }
   }
   catch {
     if (!controller.signal.aborted && generation === requestGeneration) {
       links.value = []
-      hasError.value = true
+      requestStatus.value = 'error'
     }
   }
   finally {
-    if (requestController === controller && generation === requestGeneration) {
+    if (requestController === controller && generation === requestGeneration)
       requestController = null
-      isLoading.value = false
-    }
   }
 }
 
 watch(searchTerm, () => {
   cancelSearch()
   links.value = []
-  hasError.value = false
-  isLoading.value = Boolean(searchTerm.value.trim())
+  requestStatus.value = searchTerm.value.trim() ? 'loading' : 'idle'
 })
 
 watchDebounced(searchTerm, (query) => {
@@ -169,7 +165,7 @@ else {
   <FilterTemplate>
     <Command
       v-model="selectedLinks"
-      :aria-busy="isLoading"
+      :aria-busy="requestStatus === 'loading'"
       class="
         h-full min-h-0 flex-1
         sm:h-auto
@@ -215,7 +211,7 @@ else {
         </Button>
       </div>
       <div
-        v-if="isLoading"
+        v-if="requestStatus === 'loading'"
         role="status"
         aria-live="polite"
         class="
@@ -234,7 +230,7 @@ else {
         <span>{{ $t('dashboard.loading') }}</span>
       </div>
       <div
-        v-else-if="hasError"
+        v-else-if="requestStatus === 'error'"
         role="alert"
         class="
           flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-4
@@ -250,7 +246,7 @@ else {
         </Button>
       </div>
       <div
-        v-else-if="searchTerm.trim() && links.length === 0"
+        v-else-if="requestStatus === 'success' && links.length === 0"
         role="status"
         aria-live="polite"
         class="
@@ -262,7 +258,7 @@ else {
         {{ $t('links.no_results') }}
       </div>
       <CommandList
-        v-else-if="links.length"
+        v-else-if="requestStatus === 'success' && links.length"
         class="
           max-h-none min-h-0 flex-1 overflow-hidden
           sm:h-72 sm:max-h-72 sm:flex-none

@@ -24,6 +24,7 @@ node_modules
 !.env.example
 .wrangler
 wrangler.deploy.jsonc
+/worker-configuration.d.ts
 site
 cache
 public/world.json

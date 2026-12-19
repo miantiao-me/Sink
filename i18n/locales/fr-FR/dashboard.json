@@ -65,6 +65,8 @@
       "region": "Région",
       "city": "Ville",
       "referer": "Referrer",
+      "utm_source": "Source UTM",
+      "utm_campaign": "Campagne UTM",
       "slug": "Slug",
       "domain": "Domaine",
       "language": "Langue",

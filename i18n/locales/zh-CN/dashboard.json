@@ -65,6 +65,8 @@
       "region": "地区",
       "city": "城市",
       "referer": "来源",
+      "utm_source": "UTM 来源",
+      "utm_campaign": "UTM 活动",
       "slug": "短链",
       "domain": "域名",
       "language": "语言",

@@ -65,6 +65,8 @@
       "region": "Wilayah",
       "city": "Kota",
       "referer": "Referer",
+      "utm_source": "Sumber UTM",
+      "utm_campaign": "Kampanye UTM",
       "slug": "Slug",
       "domain": "Domain",
       "language": "Bahasa",

@@ -15,14 +15,21 @@
   "upload_source_maps": true,
   "observability": {
     "logs": {
-      "enabled": true
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": false
     },
     "traces": {
-      "enabled": true
+      "enabled": true,
+      "head_sampling_rate": 0.05
     }
   },
   "ai": {
     "binding": "AI",
+    "remote": true
+  },
+  "analytics": {
+    "binding": "ANALYTICS_SQL",
     "remote": true
   },
   // Values marked with DEPLOY_* below are placeholders for local/dev.

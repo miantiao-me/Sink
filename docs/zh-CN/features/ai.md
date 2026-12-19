@@ -15,7 +15,7 @@ Sink 可以使用 Cloudflare **Workers AI** 建议短链码和社交预览标题
 
 ## 行为
 
-对于一个 URL，Sink 会尽量读取页面内容，并让模型返回结构化结果：
+Sink 使用目标 URL 生成以下结果。
 
 - `GET /api/link/ai?url=...` — 短链码建议
 - `GET /api/link/og-ai?url=...&locale=...` — 标题与描述；可用 `locale` 查询参数指定语言
@@ -23,5 +23,5 @@ Sink 可以使用 Cloudflare **Workers AI** 建议短链码和社交预览标题
 模型失败时，Sink 会回退到基于 URL 的简单建议。保存前请人工检查。
 
 ::: warning 会向 Workers AI 发送数据
-页面内容和目标 URL 可能会发送到 Cloudflare Workers AI。使用前请确认敏感性和策略。
+目标 URL 会发送到 Cloudflare Workers AI。使用前请确认敏感性和策略。
 :::

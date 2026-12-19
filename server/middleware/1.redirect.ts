@@ -58,6 +58,16 @@ function hasOgConfig(link: Link): boolean {
   return !!(link.title || link.image)
 }
 
+function isHttpUrl(url: string): boolean {
+  try {
+    const { protocol } = new URL(url)
+    return protocol === 'http:' || protocol === 'https:'
+  }
+  catch {
+    return false
+  }
+}
+
 export default eventHandler(async (event) => {
   const { pathname: slug } = parsePath(event.path.replace(/^\/|\/$/g, ''))
   const { slugRegex, reserveSlug } = useAppConfig()
@@ -232,7 +242,7 @@ export default eventHandler(async (event) => {
         }))
       }
 
-      if (link.cloaking) {
+      if (link.cloaking && isHttpUrl(targetUrl)) {
         const baseUrl = `${getRequestProtocol(event)}://${getRequestHost(event)}`
         const html = generateCloakingHtml(link, targetUrl, baseUrl, { disableOg: shouldDisableOg })
         setHeader(event, 'Content-Type', 'text/html; charset=utf-8')

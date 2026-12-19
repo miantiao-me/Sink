@@ -1,13 +1,15 @@
 import type { LinkUpdateType } from '@/types'
 import type { DashboardLink, DashboardLinkSearchItem } from '@/types/dashboard-links'
-import { parseURL, stringifyParsedURL } from 'ufo'
 import { computed, readonly, ref, shallowRef } from 'vue'
 import { defineStore } from '#imports'
 import { UNASSIGNED_OWNER } from '#shared/types/link'
+import { matchesLinkSearchSelector, stripUrlQuery } from '#shared/utils/link-search'
 import { useAPI } from '@/utils/api'
+import { useLinkSearchSelector } from './useLinkSearchSelector'
 
 export const useDashboardLinksSearchStore = defineStore('dashboard-links-search', () => {
   const linksStore = useDashboardLinksStore()
+  const resolveSearchSelector = useLinkSearchSelector()
   const links = ref<DashboardLinkSearchItem[]>([])
   const query = shallowRef('')
   const requestStatus = shallowRef<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -24,26 +26,10 @@ export const useDashboardLinksSearchStore = defineStore('dashboard-links-search'
     error.value = null
   }
 
-  function isValidUrl(url: string): boolean {
-    try {
-      return Boolean(new URL(url).protocol)
-    }
-    catch {
-      return false
-    }
-  }
-
-  function withoutUrlQuery(url: string): string | undefined {
-    const trimmedUrl = url.trim()
-    if (!trimmedUrl || !isValidUrl(trimmedUrl))
-      return undefined
-
-    return stringifyParsedURL({ ...parseURL(trimmedUrl), search: '' })
-  }
-
   async function searchLinks(searchQuery: string): Promise<DashboardLinkSearchItem[]> {
     const normalizedQuery = searchQuery.trim()
-    if (!normalizedQuery) {
+    const selector = resolveSearchSelector(normalizedQuery)
+    if (!selector) {
       invalidateSearch()
       return []
     }
@@ -55,7 +41,7 @@ export const useDashboardLinksSearchStore = defineStore('dashboard-links-search'
     try {
       const data = await useAPI<DashboardLinkSearchItem[]>('/api/link/search', {
         query: {
-          q: normalizedQuery,
+          ...selector,
           limit: 20,
           status: linksStore.status,
           ...(linksStore.tag ? { tag: linksStore.tag } : {}),
@@ -88,13 +74,13 @@ export const useDashboardLinksSearchStore = defineStore('dashboard-links-search'
 
     const nextLink: DashboardLinkSearchItem = {
       slug: link.slug,
-      url: withoutUrlQuery(link.url) ?? link.url,
+      url: stripUrlQuery(link.url) ?? link.url,
       domain: link.domain,
       comment: link.comment,
       expiration: link.expiration,
       tags: link.tags,
     }
-    const normalizedQuery = query.value.toLocaleLowerCase()
+    const selector = resolveSearchSelector(query.value)
     const isExpired = Boolean(nextLink.expiration && nextLink.expiration <= Math.floor(Date.now() / 1000))
     const matchesOwner = !linksStore.owner
       || (linksStore.owner === UNASSIGNED_OWNER ? !link.ownerEmail : link.ownerEmail === linksStore.owner)
@@ -102,9 +88,8 @@ export const useDashboardLinksSearchStore = defineStore('dashboard-links-search'
       && (!linksStore.tag || nextLink.tags?.includes(linksStore.tag))
       && (!linksStore.domain || nextLink.domain === linksStore.domain)
       && matchesOwner
-    const matchesCurrentQuery = matchesCurrentFilters && normalizedQuery
-      && [nextLink.slug, nextLink.url, nextLink.comment, ...(nextLink.tags ?? [])]
-        .some(value => value?.toLocaleLowerCase().includes(normalizedQuery))
+    const matchesCurrentQuery = matchesCurrentFilters
+      && matchesLinkSearchSelector(nextLink, selector)
     const index = links.value.findIndex(item => item.slug === link.slug)
     if (index === -1) {
       if (matchesCurrentQuery)
@@ -118,7 +103,7 @@ export const useDashboardLinksSearchStore = defineStore('dashboard-links-search'
   }
 
   async function findDuplicateLink(url: string, currentSlug?: string): Promise<DashboardLinkSearchItem | undefined> {
-    const targetUrl = withoutUrlQuery(url)
+    const targetUrl = stripUrlQuery(url)
     if (!targetUrl)
       return undefined
 

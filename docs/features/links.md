@@ -103,15 +103,10 @@ This flag only controls resolution: when disabled, links configured with proxy m
 
 ### Security notes and protections
 
-::: warning Same-origin security risk
-Proxied responses are served under your Sink domain and execute in the **same origin without a CSP sandbox**.
+Only administrators can enable or retain proxy mode. Every proxied response includes a CSP `sandbox` policy, including responses from existing links. Cross-origin redirects forward only `Accept`, `Accept-Language`, and `User-Agent`.
 
-Any active upstream content (HTML, JavaScript, SVG) runs in the same origin as your Sink dashboard and can access cookies and `localStorage` (including dashboard site tokens). **Never proxy untrusted or unknown destinations.**
-:::
+Set `NUXT_OUTBOUND_TRUSTED_ORIGINS` to comma-separated trusted origins such as `https://example.com`. Link checks and reverse proxies require an exact match on every hop and follow at most five redirects. The default list is empty.
 
-Sink enforces the following built-in protections:
-
-- **Private target blocking:** Only public `http(s)` targets are allowed. Requests to `localhost`, IPv4 private/reserved ranges, and IPv6 `::`, `::1`, ULA, link-local, multicast, or `::ffff:` mapped addresses are blocked. Literal-IP checks cannot defend against DNS rebinding on hostname targets. Upstream redirects are followed automatically by the runtime, and only the initial target is validated.
 - **Request header filtering:** Client `cookie`, `host`, hop-by-hop headers, `content-length`, `cf-*`, `x-forwarded-*`, `x-real-ip`, and `x-link-*` headers are stripped; `authorization` and other custom headers are forwarded. Sink automatically populates `x-forwarded-for`, `x-forwarded-proto`, and `x-forwarded-host`.
 - **Response header filtering:** Upstream hop-by-hop headers and `set-cookie` headers are stripped. Responses always include `X-Content-Type-Options: nosniff`.
 - **Protected link isolation:** When a visitor confirms a password or unsafe warning form, the upstream request is made within the same request as a bodyless GET, ensuring submitted passwords are never sent upstream. API clients can stream request bodies (JSON or binary) directly by passing `x-link-password` and `x-link-confirm: true` headers. Responses for password-protected or unsafe links are always marked `Cache-Control: private, no-store`.

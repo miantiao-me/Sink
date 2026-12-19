@@ -10,7 +10,7 @@ All values are strings. Boolean switches use `true` unless noted.
 **What most people need**
 
 - Always: `NUXT_SITE_TOKEN`, D1 (`DB`), KV (`KV`), and their IDs
-- For analytics: `ANALYTICS` binding + `NUXT_CF_ACCOUNT_ID` + `NUXT_CF_API_TOKEN` — see [Analytics](/features/analytics)
+- For analytics: `ANALYTICS` for writes and `ANALYTICS_SQL` (Workers) or API credentials (Pages) for queries — see [Analytics](/features/analytics)
 - Everything else is optional
 
 ## Where to put variables
@@ -33,14 +33,15 @@ Names starting with `DEPLOY_*` are only for connecting resources during deploy. 
 
 A **binding** connects a Cloudflare product to Sink under a fixed name.
 
-| Binding     | Required?   | Description                                                                                                         |
-| ----------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| `DB`        | Yes         | D1 database — stores links                                                                                          |
-| `KV`        | Yes         | Fast cache for redirects (+ storage-ready flag)                                                                     |
-| `ANALYTICS` | Recommended | Visit events for analytics                                                                                          |
-| `R2`        | Optional    | File storage for backups and social images. Workers can set `DEPLOY_R2_BUCKET_NAME`; Pages adds R2 in the dashboard |
-| `AI`        | Optional    | Workers AI suggestions                                                                                              |
-| `ASSETS`    | Automatic   | Static files — provided for you                                                                                     |
+| Binding         | Required?   | Description                                                                                                         |
+| --------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `DB`            | Yes         | D1 database — stores links                                                                                          |
+| `KV`            | Yes         | Fast cache for redirects (+ storage-ready flag)                                                                     |
+| `ANALYTICS`     | Recommended | Visit events for analytics                                                                                          |
+| `ANALYTICS_SQL` | Workers     | Queries the Worker account’s visit data                                                                             |
+| `R2`            | Optional    | File storage for backups and social images. Workers can set `DEPLOY_R2_BUCKET_NAME`; Pages adds R2 in the dashboard |
+| `AI`            | Optional    | Workers AI suggestions                                                                                              |
+| `ASSETS`        | Automatic   | Static files — provided for you                                                                                     |
 
 Analytics is optional. Without it, short links and the dashboard still work; charts stay empty. Setup: [Analytics](/features/analytics).
 
@@ -58,12 +59,14 @@ If you leave it empty, Sink may invent a random password at build time that can 
 | `DEPLOY_D1_DATABASE_ID`  | Build            | Workers Builds or Pages variables    | D1 database ID (from the D1 detail page)  |
 | `DEPLOY_KV_NAMESPACE_ID` | Build            | Workers Builds or Pages variables    | KV namespace ID (from the KV detail page) |
 
-## Recommended (analytics)
+## Analytics credentials for Pages
 
-| Variable             | When             | Where                    | Purpose                                                       |
-| -------------------- | ---------------- | ------------------------ | ------------------------------------------------------------- |
-| `NUXT_CF_ACCOUNT_ID` | Runtime          | Worker or Pages variable | Your Cloudflare account ID                                    |
-| `NUXT_CF_API_TOKEN`  | Runtime (secret) | Encrypted secret         | Custom Token with **Account → Account Analytics → Read** only |
+Workers with the default `ANALYTICS_SQL` binding can omit both variables. Set them only when the binding is absent.
+
+| Variable             | When             | Where            | Purpose                                                       |
+| -------------------- | ---------------- | ---------------- | ------------------------------------------------------------- |
+| `NUXT_CF_ACCOUNT_ID` | Runtime          | Pages variable   | Your Cloudflare account ID                                    |
+| `NUXT_CF_API_TOKEN`  | Runtime (secret) | Encrypted secret | Custom Token with **Account → Account Analytics → Read** only |
 
 Also bind `ANALYTICS`. Add `R2` for [backups](/features/backups), `AI` for [Workers AI](/features/ai). Token steps: [Analytics](/features/analytics).
 

@@ -51,15 +51,13 @@ Set all `DEPLOY_*` variables in **Settings → Build → Variables and secrets**
 
 Under **Settings → Variables and Secrets**, add:
 
-| Variable             | Type             | Purpose                                                                                          |
-| -------------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
-| `NUXT_SITE_TOKEN`    | Encrypted secret | Dashboard login password and API password (at least 8 characters, no whitespace, keep it stable) |
-| `NUXT_CF_ACCOUNT_ID` | Variable         | Recommended for analytics                                                                        |
-| `NUXT_CF_API_TOKEN`  | Encrypted secret | Recommended for analytics                                                                        |
+| Variable          | Type             | Purpose                                                                                          |
+| ----------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
+| `NUXT_SITE_TOKEN` | Encrypted secret | Dashboard login password and API password (at least 8 characters, no whitespace, keep it stable) |
 
-Analytics details: [Analytics and Realtime](/features/analytics). Full list: [configuration](/configuration/).
+Wrangler configures `ANALYTICS_SQL` automatically. No separate API token is needed for [analytics](/features/analytics). See [configuration](/configuration/) for other settings.
 
-Confirm bindings use the exact names `DB`, `KV`, `ANALYTICS`, `R2`, and `AI`.
+Confirm bindings use the exact names `DB`, `KV`, `ANALYTICS`, `ANALYTICS_SQL`, `R2`, and `AI`.
 
 ## 4. Deploy and first use
 

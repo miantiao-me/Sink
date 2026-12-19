@@ -270,6 +270,13 @@ describe('/api/mcp tools', () => {
     const { payload } = await callTool('search_links', { q: slug })
     expect(Array.isArray(payload.result?.structuredContent.links)).toBe(true)
     expect(payload.result?.structuredContent.links[0].slug).toBe(slug)
+
+    const longSlug = trackSlug(`mcp-long-slug-search-${crypto.randomUUID()}`)
+    await callTool('create_link', { url: 'https://example.com/mcp-long-search', slug: longSlug })
+    const { payload: exactPayload } = await callTool('search_links', { slug: longSlug })
+    expect(exactPayload.result?.structuredContent.links).toEqual([
+      expect.objectContaining({ slug: longSlug }),
+    ])
   })
 
   it('counts links and lists tags', async () => {

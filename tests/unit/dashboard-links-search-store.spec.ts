@@ -14,13 +14,24 @@ describe('dashboard links search store', () => {
   const linksStore = reactive({
     status: 'active',
     tag: undefined as string | undefined,
+    domain: undefined as string | undefined,
+    owner: undefined as string | undefined,
   })
 
   beforeEach(() => {
     setActivePinia(createPinia())
+    linksStore.status = 'active'
     linksStore.tag = undefined
+    linksStore.domain = undefined
+    linksStore.owner = undefined
     useAPIMock.mockClear()
     vi.stubGlobal('useDashboardLinksStore', () => linksStore)
+    vi.stubGlobal('useRequestURL', () => new URL('https://example.com/dashboard/links'))
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { domains: 'go.example.com' } }))
+    vi.stubGlobal('useAppConfig', () => ({
+      slugRegex: /^[a-z0-9]+(?:-[a-z0-9]+)*$/i,
+      reserveSlug: ['dashboard'],
+    }))
   })
 
   afterEach(() => {
@@ -99,5 +110,71 @@ describe('dashboard links search store', () => {
     store.invalidateSearch()
     expect(store.requestStatus).toBe('idle')
     expect(store.error).toBeNull()
+  })
+
+  it('resolves pasted own short links and long slugs to exact slug queries', async () => {
+    const store = useDashboardLinksSearchStore()
+    const longSlug = 'spring-sale-newsletter-signup-form-with-extra-segments'
+
+    await store.searchLinks('https://example.com/spring-sale-newsletter-signup-form')
+    expect(useAPIMock).toHaveBeenLastCalledWith('/api/link/search', {
+      query: {
+        slug: 'spring-sale-newsletter-signup-form',
+        limit: 20,
+        status: 'active',
+      },
+    })
+
+    linksStore.tag = 'marketing'
+    await store.searchLinks('https://go.example.com/promo?utm_source=xhs')
+    expect(useAPIMock).toHaveBeenLastCalledWith('/api/link/search', {
+      query: {
+        slug: 'promo',
+        limit: 20,
+        status: 'active',
+        tag: 'marketing',
+      },
+    })
+
+    await store.searchLinks(longSlug)
+    expect(useAPIMock).toHaveBeenLastCalledWith('/api/link/search', {
+      query: {
+        slug: longSlug,
+        limit: 20,
+        status: 'active',
+        tag: 'marketing',
+      },
+    })
+  })
+
+  it('keeps links synchronized after edits when searching by full short link', async () => {
+    const store = useDashboardLinksSearchStore()
+    useAPIMock.mockResolvedValueOnce([{
+      slug: 'promo',
+      url: 'https://target.example/old',
+      tags: [],
+    }])
+
+    await store.searchLinks('https://go.example.com/promo')
+    expect(store.links).toHaveLength(1)
+
+    store.syncLink({
+      id: 'id-1',
+      slug: 'promo',
+      url: 'https://target.example/new?ref=1',
+      comment: 'Updated',
+      tags: ['sale'],
+      createdAt: 1,
+      updatedAt: 2,
+    }, 'edit')
+
+    expect(store.links).toEqual([{
+      slug: 'promo',
+      url: 'https://target.example/new',
+      domain: undefined,
+      comment: 'Updated',
+      expiration: undefined,
+      tags: ['sale'],
+    }])
   })
 })

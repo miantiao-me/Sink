@@ -16,6 +16,7 @@ beforeAll(async () => {
 })
 
 afterEach(() => {
+  Object.assign(env, { NUXT_OUTBOUND_TRUSTED_ORIGINS: '' })
   upstreamHandlers.clear()
   fetchSpy?.mockRestore()
   fetchSpy = undefined
@@ -27,6 +28,7 @@ afterAll(async () => {
 })
 
 function mockUpstream(handlers: Record<string, UpstreamHandler>) {
+  Object.assign(env, { NUXT_OUTBOUND_TRUSTED_ORIGINS: Object.keys(handlers).map(host => `https://${host}`).join(',') })
   for (const [host, handler] of Object.entries(handlers))
     upstreamHandlers.set(host, handler)
 
@@ -383,6 +385,28 @@ describe('/', () => {
     expect(received.contentType).toBe('application/octet-stream')
   })
 
+  it('validates redirected destinations and strips cross-origin credentials', async () => {
+    mockUpstream({
+      'first.test': () => Response.redirect('https://second.test/'),
+      'second.test': init => Response.json(upstreamHeaders(init)),
+    })
+    const slug = await createProxyLink('https://first.test/')
+    const result = await fetch(`/${slug}`, { headers: { 'Authorization': 'Bearer fixture', 'X-Api-Key': 'fixture' } })
+    expect(result.status).toBe(200)
+    const headers = await result.json()
+    expect(headers).not.toHaveProperty('authorization')
+    expect(headers).not.toHaveProperty('x-api-key')
+    upstreamHandlers.set('first.test', () => Response.redirect('https://untrusted.test/'))
+    expect((await fetch(`/${slug}`)).status).toBe(502)
+  })
+
+  it('stops after five upstream redirects', async () => {
+    mockUpstream({ 'loop.test': () => Response.redirect('https://loop.test/') })
+    const slug = await createProxyLink('https://loop.test/')
+    expect((await fetch(`/${slug}`)).status).toBe(502)
+    expect(upstreamCalls('loop.test')).toHaveLength(6)
+  })
+
   it('supports OPTIONS requests through the proxy', async () => {
     mockUpstream({
       'options.test': () => new Response(null, {
@@ -397,7 +421,7 @@ describe('/', () => {
     expect(response.headers.get('allow')).toBe('GET, POST, OPTIONS')
   })
 
-  it('serves active proxied content without adding a CSP sandbox', async () => {
+  it('sandboxes active proxied content alongside the upstream CSP', async () => {
     mockUpstream({
       'sandbox.test': () => new Response('<html><body>served</body></html>', {
         headers: {
@@ -413,13 +437,12 @@ describe('/', () => {
     expect(response.status).toBe(200)
     expect(await response.text()).toContain('served')
 
-    // Only the upstream CSP survives; the proxy must not add a sandbox.
-    expect(response.headers.get('content-security-policy')).toBe('script-src https://upstream.example')
+    expect(response.headers.get('content-security-policy')).toBe('script-src https://upstream.example, sandbox')
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
     expect(response.headers.get('set-cookie')).toBeNull()
   })
 
-  it('marks every proxied response nosniff without adding a CSP', async () => {
+  it('marks every proxied response nosniff and sandboxed', async () => {
     mockUpstream({
       'types.test': () => new Response('<svg/>', { headers: { 'Content-Type': 'image/svg+xml' } }),
       'binary.test': () => new Response(new Uint8Array([1, 2, 3]), { headers: { 'Content-Type': 'application/octet-stream' } }),
@@ -428,11 +451,11 @@ describe('/', () => {
     const binSlug = await createProxyLink('https://binary.test/file.bin')
 
     const svgResponse = await fetch(`/${svgSlug}`, { redirect: 'manual' })
-    expect(svgResponse.headers.get('content-security-policy')).toBeNull()
+    expect(svgResponse.headers.get('content-security-policy')).toBe('sandbox')
     expect(svgResponse.headers.get('x-content-type-options')).toBe('nosniff')
 
     const binResponse = await fetch(`/${binSlug}`, { redirect: 'manual' })
-    expect(binResponse.headers.get('content-security-policy')).toBeNull()
+    expect(binResponse.headers.get('content-security-policy')).toBe('sandbox')
     expect(binResponse.headers.get('x-content-type-options')).toBe('nosniff')
     expect(binResponse.headers.get('content-type')).toBe('application/octet-stream')
   })
@@ -600,7 +623,7 @@ describe('proxied link gates', { concurrent: false }, () => {
     expect(await confirmed.text()).toContain('gated html')
     expect(confirmed.headers.get('cache-control')).toBe('private, no-store')
     expect(confirmed.headers.get('etag')).toBe('"abc"')
-    expect(confirmed.headers.get('content-security-policy')).toBeNull()
+    expect(confirmed.headers.get('content-security-policy')).toBe('sandbox')
     expect(seen.method).toBe('GET')
     expect(seen.hasBody).toBe(false)
   })

@@ -2,6 +2,7 @@ import { customAlphabet } from 'nanoid'
 import { z } from 'zod'
 import { normalizeDomain } from '../utils/domain'
 import { LINK_PASSWORD_MASK_PREFIX } from '../utils/link-password'
+import { isWithinLinkSearchKeywordLimit, LINK_SEARCH_KEYWORD_MAX_BYTES, MAX_SLUG_LENGTH } from '../utils/link-search'
 
 const { slugRegex, reserveSlug } = useAppConfig()
 
@@ -57,7 +58,7 @@ export const UrlSchema = z.string()
   .min(1, 'URL is required')
   .max(MAX_URL_LENGTH, `URL must not exceed ${MAX_URL_LENGTH} characters`)
   .url('URL format is invalid')
-export const SlugSchema = z.string().trim().max(2048).regex(new RegExp(slugRegex))
+export const SlugSchema = z.string().trim().max(MAX_SLUG_LENGTH).regex(new RegExp(slugRegex))
 // `server/middleware/1.redirect.ts` skips reserved slugs before it looks a link up, so a
 // link written to one never redirects. Reject them where new links come in, and compare
 // case-insensitively because write paths lowercase the slug unless `caseSensitive` is set.
@@ -144,10 +145,11 @@ export const StoredLinkSchema = LinkFieldsSchema.extend({
 })
 
 const LinkKeywordSchema = z.string().trim().refine(
-  value => new TextEncoder().encode(value.toLowerCase().replace(/[!%_]/g, '!$&')).length <= 48,
-  { message: 'Search query must not exceed 48 UTF-8 bytes' },
-).describe('Case-insensitive substring matched against slug, URL, comment, or tag. Limited to 48 UTF-8 bytes.')
+  isWithinLinkSearchKeywordLimit,
+  { message: `Search query must not exceed ${LINK_SEARCH_KEYWORD_MAX_BYTES} UTF-8 bytes` },
+).describe(`Case-insensitive substring matched against slug, URL, comment, or tag. Limited to ${LINK_SEARCH_KEYWORD_MAX_BYTES} UTF-8 bytes.`)
 
+const LinkSlugFilterSchema = z.string().trim().min(1).max(MAX_SLUG_LENGTH).describe('Short link slug matched exactly.')
 const LinkTagFilterSchema = z.string().trim().toLowerCase().min(1).max(32).describe('Exact tag match, normalized to lowercase.')
 const LinkOwnerFilterSchema = z.string().trim().min(1).max(320).describe('Admin-only: exact owner email filter, or "__unassigned__" for links with no owner. Ignored for non-admins.')
 const LinkStatusFilterSchema = z.enum(['active', 'expired', 'all']).default('active')
@@ -156,6 +158,7 @@ const LinkQueryLimitSchema = z.coerce.number().int().min(1).max(1000).default(20
 /** Read contracts shared by the REST link routes and the MCP link tools. */
 export const LinkFilterQuerySchema = z.object({
   q: LinkKeywordSchema.optional(),
+  slug: LinkSlugFilterSchema.optional(),
   url: z.string().trim().url().max(MAX_URL_LENGTH).optional().describe('Target URL matched exactly.'),
   tag: LinkTagFilterSchema.optional(),
   domain: DomainSchema.optional().describe('Exact domain filter (host).'),
@@ -183,7 +186,7 @@ export const ListLinksQuerySchema = z.object({
 })
 
 export const LinkSlugQuerySchema = z.object({
-  slug: z.string().trim().min(1).max(2048),
+  slug: z.string().trim().min(1).max(MAX_SLUG_LENGTH),
 })
 
 export const DeleteLinkSchema = z.object({

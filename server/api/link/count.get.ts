@@ -2,7 +2,7 @@ import { LinkFilterQuerySchema } from '#shared/schemas/link'
 
 defineRouteMeta({
   openAPI: {
-    description: 'Count links matching keyword, URL, tag, and expiration status filters',
+    description: 'Count links matching keyword, exact slug, URL, tag, and expiration status filters',
     security: [{ bearerAuth: [] }],
     parameters: [
       {
@@ -11,6 +11,13 @@ defineRouteMeta({
         required: false,
         schema: { type: 'string' },
         description: 'Case-insensitive substring to match against slug, URL, comment, or tag',
+      },
+      {
+        name: 'slug',
+        in: 'query',
+        required: false,
+        schema: { type: 'string' },
+        description: 'Short link slug to match exactly',
       },
       {
         name: 'url',

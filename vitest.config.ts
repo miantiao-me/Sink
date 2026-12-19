@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-pool-workers'
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 
@@ -31,7 +31,7 @@ function isHandledValidationError(error: unknown): error is HandledValidationErr
 export default defineConfig(async ({ mode }) => ({
   plugins: [
     cloudflareTest({
-      // Tests simulate Workers AI locally, including its failure paths.
+      // Keep Workers AI and Analytics SQL offline during tests.
       remoteBindings: false,
       wrangler: {
         configPath: './wrangler.jsonc',

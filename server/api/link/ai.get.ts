@@ -53,11 +53,6 @@ export default eventHandler(async (event) => {
   const { aiPrompt, aiModel } = useRuntimeConfig(event)
   const { slugRegex } = useAppConfig()
 
-  const markdown = await fetchPageMarkdown(event, url, AI)
-  const userContent = markdown
-    ? `URL: ${url}\n\nPage content:\n${markdown}`
-    : url
-
   const messages = [
     { role: 'system', content: aiPrompt.replace('{slugRegex}', slugRegex.toString()) },
 
@@ -73,7 +68,7 @@ export default eventHandler(async (event) => {
     { role: 'user', content: 'https://github.com/miantiao-me/sink' },
     { role: 'assistant', content: '{"slug": "sink"}' },
 
-    { role: 'user', content: userContent },
+    { role: 'user', content: url },
   ]
 
   let response: AiChatResponse

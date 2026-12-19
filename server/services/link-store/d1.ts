@@ -37,6 +37,7 @@ export interface ListLinksResult {
 
 export interface LinkFilterOptions {
   q?: string
+  slug?: string
   url?: string
   tag?: string
   domain?: string
@@ -426,6 +427,15 @@ export async function* d1IterateAllLinks(env: Cloudflare.Env): AsyncIterable<Lin
 function linkFilterCondition(db: LinkDatabase, options: LinkFilterOptions, event: H3Event) {
   const scope = getOwnerScope(event)
   const conditions = commonLinkConditions(db, scope, normalizeLinkFilters(scope, options))
+  if (options.slug) {
+    const { caseSensitive } = useRuntimeConfig(event)
+    const lowerSlug = options.slug.toLowerCase()
+    conditions.push(
+      caseSensitive || lowerSlug === options.slug
+        ? eq(links.slug, options.slug)
+        : inArray(links.slug, [lowerSlug, options.slug]),
+    )
+  }
   if (options.url)
     conditions.push(eq(links.normalizedUrl, withoutQuery(options.url)))
   if (options.q) {

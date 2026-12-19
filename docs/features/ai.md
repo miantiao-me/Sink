@@ -15,7 +15,7 @@ If AI is not bound, AI endpoints return **501** (“not enabled”).
 
 ## Behavior
 
-For a URL, Sink tries to read the page and ask the model for structured output:
+Sink asks the model for structured output using the destination URL.
 
 - `GET /api/link/ai?url=...` — short-code suggestion
 - `GET /api/link/og-ai?url=...&locale=...` — title and description; optional `locale` query for preferred language
@@ -23,5 +23,5 @@ For a URL, Sink tries to read the page and ask the model for structured output:
 If the model fails after the request starts, Sink falls back to a simple URL-based suggestion. Always review before saving.
 
 ::: warning Data is sent to Workers AI
-Page content and the destination URL may be sent to Cloudflare Workers AI. Check sensitivity and policy first.
+The destination URL is sent to Cloudflare Workers AI. Check sensitivity and policy first.
 :::

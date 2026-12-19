@@ -28,6 +28,8 @@ export function useDashboardAnalysisRouteState(options: { detail?: boolean } = {
       dateRange: [store.dateRange.startAt, store.dateRange.endAt],
       slugs: filterSlugs(store.filters),
       domain: store.filters.domain,
+      utm_source: store.filters.utm_source,
+      utm_campaign: store.filters.utm_campaign,
       view: store.viewMode,
       metric: store.heatmapMetric,
     }, {
