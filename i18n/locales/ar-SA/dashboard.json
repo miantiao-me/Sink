@@ -65,6 +65,8 @@
       "region": "المنطقة",
       "city": "المدينة",
       "referer": "المصدر المُحيل",
+      "utm_source": "مصدر UTM",
+      "utm_campaign": "حملة UTM",
       "slug": "المعرّف النصي",
       "domain": "النطاق",
       "language": "اللغة",

@@ -27,7 +27,7 @@ function formatName(name: string, type: string): string {
       v-if="type === 'utm_source' || type === 'utm_campaign'"
       type="button"
       class="
-        inline-flex max-w-full cursor-pointer items-start rounded-sm text-left
+        inline-flex max-w-full cursor-pointer items-start rounded-sm text-start
         leading-5 text-primary underline-offset-4 outline-none
         hover:underline
         focus-visible:ring-2 focus-visible:ring-ring/50
