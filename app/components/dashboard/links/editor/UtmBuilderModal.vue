@@ -48,7 +48,7 @@ function applyBuilder(url: string) {
         type="reset"
         :form="formId"
         variant="ghost"
-        class="mr-auto"
+        class="me-auto"
       >
         {{ $t('links.form.utm_clear') }}
       </Button>

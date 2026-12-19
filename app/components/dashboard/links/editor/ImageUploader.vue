@@ -190,7 +190,7 @@ function openFilePicker() {
         type="button"
         variant="destructive"
         size="icon"
-        class="absolute top-2 right-2"
+        class="absolute inset-e-2 top-2"
         :aria-label="`${$t('common.delete')}: ${$t(isFavicon ? 'links.form.favicon_preview' : 'links.form.image_preview')}`"
         @click="clearImage"
       >

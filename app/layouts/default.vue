@@ -20,6 +20,7 @@ import {
 const mobileMenuOpen = shallowRef(false)
 const { title, documentation, telegram, twitter, github } = useAppConfig()
 const { rawStats } = useGithubStats()
+const { isRtl } = useLocaleDirection()
 
 function closeMobileMenu() {
   mobileMenuOpen.value = false
@@ -31,7 +32,7 @@ function closeMobileMenu() {
     <a
       href="#main-content"
       class="
-        fixed top-4 left-4 z-50 -translate-y-24 rounded-md bg-background px-4
+        fixed inset-s-4 top-4 z-50 -translate-y-24 rounded-md bg-background px-4
         py-2 text-sm font-medium shadow-lg
         focus:translate-y-0
         focus-visible:ring-2 focus-visible:ring-ring
@@ -132,7 +133,7 @@ function closeMobileMenu() {
                   type="button"
                   :aria-label="$t('layouts.header.toggle_menu_aria_label')"
                   class="
-                    -mr-2 flex size-11 touch-manipulation items-center
+                    -me-2 flex size-11 touch-manipulation items-center
                     justify-center rounded-xl
                     hover:bg-muted
                     focus-visible:ring-2 focus-visible:ring-ring
@@ -143,14 +144,20 @@ function closeMobileMenu() {
                 </button>
               </SheetTrigger>
               <SheetContent
-                side="right"
+                :side="isRtl ? 'left' : 'right'"
                 class="
                   overscroll-contain p-0
                   **:data-[slot=sheet-close]:top-[calc(1rem+env(safe-area-inset-top))]
-                  **:data-[slot=sheet-close]:right-2
                   **:data-[slot=sheet-close]:size-11
                   lg:hidden
-                "
+                " :class="[
+                  isRtl
+                    ? `
+                      **:data-[slot=sheet-close]:right-auto
+                      **:data-[slot=sheet-close]:left-2
+                    `
+                    : '**:data-[slot=sheet-close]:right-2',
+                ]"
               >
                 <SheetHeader class="sr-only">
                   <SheetTitle>

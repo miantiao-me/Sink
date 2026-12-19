@@ -59,7 +59,7 @@ onBeforeUnmount(() => {
     <DashboardRealtimeChart
       class="
         z-10
-        lg:absolute lg:top-0 lg:left-0
+        lg:absolute lg:inset-s-0 lg:top-0
       "
     />
     <div
@@ -103,7 +103,7 @@ onBeforeUnmount(() => {
     <DashboardRealtimeLogs
       class="
         z-10 h-[400px]
-        lg:absolute lg:top-0 lg:right-0 lg:h-full
+        lg:absolute lg:inset-e-0 lg:top-0 lg:h-full
       "
       @error-change="logsError = $event"
     />

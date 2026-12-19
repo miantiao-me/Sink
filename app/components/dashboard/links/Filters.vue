@@ -101,7 +101,7 @@ linksStore.onLinkUpdate(() => {
     <div
       class="
         flex min-w-0 flex-wrap items-center gap-2
-        md:ml-auto
+        md:ms-auto
       "
     >
       <DashboardLinksSort />

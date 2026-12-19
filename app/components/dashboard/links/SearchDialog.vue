@@ -106,19 +106,19 @@ watch([searchTerm, () => linksStore.status, () => linksStore.tag, () => linksSto
       <SearchIcon class="size-4 shrink-0" aria-hidden="true" />
       <span
         class="
-          hidden min-w-0 flex-1 truncate text-left
+          hidden min-w-0 flex-1 truncate text-start
           md:inline-flex
         "
       >{{ $t('links.search_placeholder') }}</span>
       <span
         class="
-          inline-flex min-w-0 flex-1 truncate text-left
+          inline-flex min-w-0 flex-1 truncate text-start
           md:hidden
         "
       >{{ $t('common.search') }}</span>
       <Kbd
         class="
-          ml-auto hidden
+          ms-auto hidden
           sm:flex
         "
       >
@@ -218,9 +218,11 @@ watch([searchTerm, () => linksStore.status, () => linksStore.tag, () => linksSto
               class="mt-0.5 size-4 shrink-0 self-start text-muted-foreground"
               aria-hidden="true"
             />
-            <div class="min-w-0 flex-1 space-y-1 text-left">
+            <div class="min-w-0 flex-1 space-y-1 text-start">
               <div class="flex min-w-0 items-baseline gap-2">
-                <div class="min-w-0 flex-1 truncate text-sm font-medium">
+                <div
+                  dir="ltr" class="min-w-0 flex-1 truncate text-sm font-medium"
+                >
                   {{ link.domain ? `${link.domain}/${link.slug}` : link.slug }}
                 </div>
                 <div
@@ -230,7 +232,7 @@ watch([searchTerm, () => linksStore.status, () => linksStore.tag, () => linksSto
                   {{ link.comment }}
                 </div>
               </div>
-              <div class="truncate text-xs text-muted-foreground">
+              <div dir="ltr" class="truncate text-xs text-muted-foreground">
                 {{ link.url }}
               </div>
               <div v-if="link.tags?.length" class="flex min-w-0 flex-wrap gap-1">

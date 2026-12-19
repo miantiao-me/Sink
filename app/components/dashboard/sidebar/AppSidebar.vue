@@ -8,6 +8,7 @@ interface NavItem {
 
 const { title } = useAppConfig()
 const { isActive } = useDashboardRoute()
+const { isRtl } = useLocaleDirection()
 
 const platformItems = computed<NavItem[]>(() => [
   {
@@ -47,7 +48,7 @@ const settingsItems = computed<NavItem[]>(() => [
 </script>
 
 <template>
-  <Sidebar collapsible="icon" variant="inset">
+  <Sidebar collapsible="icon" variant="inset" :side="isRtl ? 'right' : 'left'">
     <SidebarHeader>
       <SidebarMenu>
         <SidebarMenuItem>
@@ -69,7 +70,7 @@ const settingsItems = computed<NavItem[]>(() => [
                   class="size-8 rounded-full"
                 >
               </div>
-              <div class="grid flex-1 text-left text-sm/tight">
+              <div class="grid flex-1 text-start text-sm/tight">
                 <span class="truncate font-medium">{{ title }}</span>
                 <span class="truncate text-xs">{{ $t('sidebar.subtitle') }}</span>
               </div>

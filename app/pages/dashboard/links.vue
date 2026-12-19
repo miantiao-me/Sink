@@ -77,7 +77,7 @@ onMounted(() => {
         <Database class="size-10 text-muted-foreground" />
         <Loader
           class="
-            absolute -right-3 -bottom-2 size-5
+            absolute -inset-e-3 -bottom-2 size-5
             motion-safe:animate-spin
           "
         />

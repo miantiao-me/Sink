@@ -15,7 +15,7 @@ const linksStore = useDashboardLinksStore()
           aria-hidden="true"
           class="
             size-4
-            sm:mr-2
+            sm:me-2
           "
         />
         <span

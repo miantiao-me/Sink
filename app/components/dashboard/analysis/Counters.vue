@@ -93,7 +93,7 @@ watch([() => analysisStore.dateRange, () => analysisStore.filters, retryKey], as
           />
           <Skeleton
             v-if="loading && !hasLoaded"
-            class="absolute inset-y-0 left-0 h-8 w-20"
+            class="absolute inset-y-0 inset-s-0 h-8 w-20"
             aria-hidden="true"
           />
         </div>
@@ -117,7 +117,7 @@ watch([() => analysisStore.dateRange, () => analysisStore.filters, retryKey], as
           />
           <Skeleton
             v-if="loading && !hasLoaded"
-            class="absolute inset-y-0 left-0 h-8 w-20"
+            class="absolute inset-y-0 inset-s-0 h-8 w-20"
             aria-hidden="true"
           />
         </div>
@@ -141,7 +141,7 @@ watch([() => analysisStore.dateRange, () => analysisStore.filters, retryKey], as
           />
           <Skeleton
             v-if="loading && !hasLoaded"
-            class="absolute inset-y-0 left-0 h-8 w-20"
+            class="absolute inset-y-0 inset-s-0 h-8 w-20"
             aria-hidden="true"
           />
         </div>

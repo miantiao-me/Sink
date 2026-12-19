@@ -1,0 +1,46 @@
+{
+  "layouts": {
+    "footer": {
+      "social": {
+        "email": "البريد الإلكتروني",
+        "telegram": "Telegram",
+        "blog": "المدونة",
+        "twitter": "Twitter",
+        "mastodon": "Mastodon",
+        "github": "GitHub"
+      }
+    },
+    "header": {
+      "select_language": "اختر اللغة",
+      "toggle_menu_aria_label": "إظهار القائمة أو إخفاؤها"
+    },
+    "links": {
+      "documentation": "التوثيق",
+      "api_reference": "مرجع واجهة API",
+      "documentation_aria_label": "فتح توثيق Sink في علامة تبويب جديدة",
+      "resources_aria_label": "المصادر",
+      "skip_to_content": "تخطَّ إلى المحتوى",
+      "home_aria_label": "الرئيسية",
+      "github_aria_label": "Sink على GitHub"
+    }
+  },
+  "nav": {
+    "links": "الروابط",
+    "analysis": "التحليل",
+    "realtime": "الفوري",
+    "check": "الفحص",
+    "migrate": "الاستيراد والتصدير"
+  },
+  "sidebar": {
+    "subtitle": "مختصر الروابط",
+    "platform": "المنصة",
+    "settings": "الإعدادات",
+    "import": "استيراد",
+    "export": "تصدير",
+    "coffee": "ادعمني بفنجان قهوة",
+    "github": "GitHub",
+    "releases": "الإصدارات",
+    "stars": "النجوم",
+    "update": "يتوفر إصدار جديد {version} (الحالي: {current})"
+  }
+}

@@ -13,7 +13,7 @@ defineProps<{
   <ResponsiveModal :title="title" content-class="md:max-w-(--breakpoint-md)">
     <template #trigger>
       <Button variant="link" class="w-full">
-        <Maximize aria-hidden="true" class="mr-2 size-4" />
+        <Maximize aria-hidden="true" class="me-2 size-4" />
         {{ $t('dashboard.details') }}
       </Button>
     </template>

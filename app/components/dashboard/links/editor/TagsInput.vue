@@ -125,7 +125,7 @@ defineExpose({ commit })
         :key="tag"
         variant="secondary"
         class="
-          h-10 max-w-full gap-1 py-0 pr-1
+          h-10 max-w-full gap-1 py-0 pe-1
           sm:h-5
         "
       >
