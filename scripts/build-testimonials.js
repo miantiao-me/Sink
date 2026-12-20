@@ -78,8 +78,7 @@ async function fetchTweet(id) {
       verified: tweet.user.is_blue_verified || false,
       date: tweet.created_at,
     }
-  }
-  catch (error) {
+  } catch (error) {
     console.warn(`Failed to fetch tweet ${id}:`, error)
     return null
   }
@@ -97,7 +96,7 @@ async function main() {
   const results = []
   for (let i = 0; i < shuffledIds.length; i += BATCH_SIZE) {
     const batch = shuffledIds.slice(i, i + BATCH_SIZE)
-    results.push(...await Promise.all(batch.map(fetchTweet)))
+    results.push(...(await Promise.all(batch.map(fetchTweet))))
   }
   const testimonials = results.filter(Boolean)
 
@@ -107,7 +106,7 @@ async function main() {
   }
 
   // Ensure data directory exists
-  const dataDir = join(import.meta.dirname, '../app/data')
+  const dataDir = join(import.meta.dirname, '../src/data')
   mkdirSync(dataDir, { recursive: true })
 
   const outputPath = join(dataDir, 'testimonials.json')

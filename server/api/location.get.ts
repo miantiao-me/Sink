@@ -1,3 +1,7 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+
+import { getCloudflareContext } from '../utils/bindings'
+
 defineRouteMeta({
   openAPI: {
     description: 'Get the location of the user',
@@ -9,9 +13,8 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler((event) => {
-  const { cloudflare } = event.context
-  const { request: { cf } } = cloudflare
+export default defineHandler((event) => {
+  const cf = getCloudflareContext(event)?.cf
   return {
     latitude: cf?.latitude,
     longitude: cf?.longitude,

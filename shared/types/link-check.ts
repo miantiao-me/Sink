@@ -1,4 +1,9 @@
-import type { LinkCheckConfig, LinkCheckConfigInput, LinkCheckRequest, LinkCheckTarget } from '#shared/schemas/link-check'
+import type {
+  LinkCheckConfig,
+  LinkCheckConfigInput,
+  LinkCheckRequest,
+  LinkCheckTarget,
+} from '#shared/schemas/link-check'
 
 export type { LinkCheckConfig, LinkCheckConfigInput, LinkCheckRequest, LinkCheckTarget }
 

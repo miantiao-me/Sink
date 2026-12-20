@@ -1,9 +1,12 @@
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
+import { getHeader } from 'nitro/h3'
+
 import type { LinkCheckRequest, LinkCheckResponse, LinkCheckResult } from '#shared/types/link-check'
-import { getHeader } from 'h3'
 import { toErrorMessage } from '#shared/utils/error'
+
 import { listLinks } from './link-store'
 import { isPublicHttpUrl } from './public-url'
+import { fetchTrustedTarget } from './trusted-outbound'
 
 const SAFE_FORWARDED_HEADERS = ['accept-language', 'user-agent'] as const
 
@@ -12,8 +15,7 @@ function getSafeHeaders(event: H3Event): Headers {
 
   for (const name of SAFE_FORWARDED_HEADERS) {
     const value = getHeader(event, name)
-    if (value)
-      headers.set(name, value)
+    if (value) headers.set(name, value)
   }
 
   return headers
@@ -21,7 +23,7 @@ function getSafeHeaders(event: H3Event): Headers {
 
 async function checkLink(
   event: H3Event,
-  target: { slug: string, url: string },
+  target: { slug: string; url: string },
   headers: Headers,
   timeoutSeconds: number,
 ): Promise<LinkCheckResult> {
@@ -48,8 +50,7 @@ async function checkLink(
     })
     const status = response.status
 
-    if (response.body)
-      await response.body.cancel().catch(() => undefined)
+    if (response.body) await response.body.cancel().catch(() => undefined)
 
     return {
       ...link,
@@ -58,8 +59,7 @@ async function checkLink(
       duration: Date.now() - startedAt,
       checkedAt,
     }
-  }
-  catch (error) {
+  } catch (error) {
     return {
       ...link,
       status: 0,
@@ -71,7 +71,10 @@ async function checkLink(
   }
 }
 
-export async function checkLinksPage(event: H3Event, { cursor, limit, timeout }: LinkCheckRequest): Promise<LinkCheckResponse> {
+export async function checkLinksPage(
+  event: H3Event,
+  { cursor, limit, timeout }: LinkCheckRequest,
+): Promise<LinkCheckResponse> {
   const headers = getSafeHeaders(event)
   const page = await listLinks(event, {
     cursor,
@@ -81,7 +84,9 @@ export async function checkLinksPage(event: H3Event, { cursor, limit, timeout }:
   })
 
   return {
-    results: await Promise.all(page.links.map(({ slug, url }) => checkLink(event, { slug, url }, headers, timeout))),
+    results: await Promise.all(
+      page.links.map(({ slug, url }) => checkLink(event, { slug, url }, headers, timeout)),
+    ),
     cursor: page.cursor,
     list_complete: page.list_complete,
   }

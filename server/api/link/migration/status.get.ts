@@ -1,5 +1,9 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+
 import type { LinkMigrationStatus } from '#shared/schemas/link-migration'
+
 import { readCompletedLinkMigrationMarker } from '../../../services/link-store/migration'
+import { requireCloudflareEnv } from '../../../utils/bindings'
 
 defineRouteMeta({
   openAPI: {
@@ -8,7 +12,7 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event): Promise<LinkMigrationStatus> => {
+export default defineHandler(async (event): Promise<LinkMigrationStatus> => {
   const marker = await readCompletedLinkMigrationMarker(requireCloudflareEnv(event))
   return {
     completed: marker !== null,

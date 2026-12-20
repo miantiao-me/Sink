@@ -1,7 +1,7 @@
-import type { H3Event } from 'h3'
-import type { Link } from '../../shared/schemas/link'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { H3Event } from 'nitro/h3'
+
 import { createLinks } from '../../server/utils/link-store'
+import type { Link } from '../../shared/schemas/link'
 
 const mocks = vi.hoisted(() => ({
   d1CreateLinks: vi.fn(),
@@ -63,6 +63,8 @@ describe('createLinks', () => {
 
     expect(mocks.d1CreateLinks).toHaveBeenCalledOnce()
     expect(mocks.deleteLinkCache).toHaveBeenCalledWith(expect.anything(), link.slug)
-    expect(consoleError).toHaveBeenCalledWith(expect.objectContaining({ operation: 'bulk-write-through' }))
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.objectContaining({ operation: 'bulk-write-through' }),
+    )
   })
 })

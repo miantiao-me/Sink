@@ -1,9 +1,12 @@
-import type { H3Event } from 'h3'
 import type { RawBuilder } from 'kysely'
-import type { FilterQuery, Query } from '#shared/schemas/query'
 import { sql } from 'kysely'
+import type { H3Event } from 'nitro/h3'
 import { z } from 'zod'
+
+import type { FilterQuery, Query } from '#shared/schemas/query'
 import { FilterQuerySchema, QuerySchema } from '#shared/schemas/query'
+
+import { getRuntimeConfig } from '../config/runtime'
 import { blobFields, doubleFields, logsMap } from './analytics-fields'
 import { createAnalyticsQuery } from './analytics-sql'
 import { buildAnalyticsFilter } from './query-filter'
@@ -11,7 +14,8 @@ import { getSafeTimezone } from './time'
 
 const viewUnits = { minute: '%Y-%m-%d %H:%i', hour: '%Y-%m-%d %H', day: '%Y-%m-%d' } as const
 
-const ClientTimezoneSchema = z.string()
+const ClientTimezoneSchema = z
+  .string()
   .regex(/^[\w+-]+(?:\/[\w+-]+)*$/)
   .max(64)
   .default('Etc/UTC')
@@ -31,7 +35,8 @@ export const HeatmapQuerySchema = FilterQuerySchema.extend({
 })
 
 export const StatsExportQuerySchema = FilterQuerySchema.refine(
-  query => query.startAt === undefined || query.endAt === undefined || query.startAt <= query.endAt,
+  (query) =>
+    query.startAt === undefined || query.endAt === undefined || query.startAt <= query.endAt,
   { message: 'startAt must be less than or equal to endAt', path: ['startAt'] },
 )
 
@@ -50,7 +55,7 @@ function distinctReferers(): RawBuilder<number> {
 }
 
 async function filteredQuery(query: FilterQuery, event: H3Event) {
-  const { dataset } = useRuntimeConfig(event)
+  const { dataset } = getRuntimeConfig(event)
   return createAnalyticsQuery(dataset).where(await buildAnalyticsFilter(query, event))
 }
 
@@ -71,7 +76,9 @@ export async function buildViewsQuery(query: ViewsQuery, event: H3Event) {
 
   return (await filteredQuery(query, event))
     .select([
-      sql<string>`formatDateTime(${sql.ref('timestamp')}, ${sql.lit(viewUnits[query.unit])}, ${sql.lit(timezone)})`.as('time'),
+      sql<string>`formatDateTime(${sql.ref('timestamp')}, ${sql.lit(viewUnits[query.unit])}, ${sql.lit(timezone)})`.as(
+        'time',
+      ),
       sql<number>`COUNT(*)`.as('visits'),
       distinctCount(logsMap.ip).as('visitors'),
     ])

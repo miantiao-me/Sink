@@ -1,21 +1,19 @@
-import type { H3Error } from 'h3'
-import { isError } from 'h3'
-import { describe, expect, it } from 'vitest'
+import { isError } from 'nitro/h3'
 import { z } from 'zod'
+
 import { parseValidated } from '../../server/utils/validation'
 
 interface ValidationErrorData {
   message: string
-  issues: { path: string, message: string }[]
+  issues: { path: string; message: string }[]
 }
 
-function captureValidationError(fn: () => unknown): H3Error<ValidationErrorData> {
+function captureValidationError(fn: () => unknown) {
   try {
     fn()
-  }
-  catch (error) {
+  } catch (error) {
     if (isError(error))
-      return error as H3Error<ValidationErrorData>
+      return error as { status?: number; statusCode?: number; data?: ValidationErrorData }
     throw error
   }
   throw new Error('Expected parseValidated to throw')
@@ -35,7 +33,7 @@ describe('parseValidated', () => {
 
     const caught = captureValidationError(() => parseValidated(schema, { [longKey]: '' }))
 
-    expect(caught.statusCode).toBe(400)
+    expect(caught.status ?? caught.statusCode).toBe(400)
     expect(caught.data?.issues).toHaveLength(5)
     expect(caught.data?.issues[0]?.path.length).toBeLessThanOrEqual(128)
     expect(caught.data?.issues[0]?.message.length).toBeLessThanOrEqual(256)
@@ -47,10 +45,13 @@ describe('parseValidated', () => {
     const schema = z.union([z.array(item), z.object({ links: z.array(item) })])
 
     const caught = captureValidationError(() =>
-      parseValidated(schema, Array.from({ length: 100 }, () => ({ url: 'bad' }))),
+      parseValidated(
+        schema,
+        Array.from({ length: 100 }, () => ({ url: 'bad' })),
+      ),
     )
 
-    expect(caught.statusCode).toBe(400)
+    expect(caught.status ?? caught.statusCode).toBe(400)
     expect(JSON.stringify(caught.data).length).toBeLessThan(512)
     expect(caught.data?.issues).toEqual([
       expect.objectContaining({ path: '', message: expect.any(String) }),

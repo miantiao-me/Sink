@@ -1,11 +1,12 @@
 {
-  "$schema": "https://shadcn-vue.com/schema.json",
-  "style": "reka-maia",
-  "typescript": true,
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "base-vega",
+  "rsc": false,
+  "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "app/assets/css/tailwind.css",
-    "baseColor": "zinc",
+    "css": "src/styles/globals.css",
+    "baseColor": "neutral",
     "cssVariables": true,
     "prefix": ""
   },
@@ -15,12 +16,9 @@
     "utils": "@/lib/utils",
     "ui": "@/components/ui",
     "lib": "@/lib",
-    "composables": "@/composables"
+    "hooks": "@/hooks"
   },
-  "font": "ibm-plex-sans",
-  "rtl": false,
-  "pointer": true,
-  "menuColor": "default",
-  "menuAccent": "subtle",
-  "registries": {}
+  "registries": {
+    "@bklit": "https://bklit.com/r/{name}.json"
+  }
 }

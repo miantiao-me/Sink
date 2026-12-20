@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers'
-import { describe, expect, it } from 'vitest'
+
 import { fetch, fetchWithAuth, postJson, setLinkStoreD1Mode, TEST_PNG_BYTES } from '../utils'
 
 describe('/api/upload/image', () => {
@@ -18,7 +18,7 @@ describe('/api/upload/image', () => {
       })
       expect(response.status).toBe(200)
 
-      const data = await response.json() as { url: string, key: string }
+      const data = (await response.json()) as { url: string; key: string }
       key = data.key
       expect(data.url).toBe(`/_assets/${data.key}`)
       expect(data.key).toMatch(new RegExp(`^images/${slug}/[a-z0-9]+\\.png$`))
@@ -29,17 +29,18 @@ describe('/api/upload/image', () => {
       expect(assetResponse.headers.get('Content-Type')).toBe('image/png')
       expect(assetResponse.headers.get('ETag')).toBeTruthy()
       expect(assetResponse.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable')
-    }
-    finally {
-      if (key)
-        await env.R2.delete(key)
+    } finally {
+      if (key) await env.R2!.delete(key)
     }
   })
 
   it('stores an ICO favicon with an .ico extension', async () => {
     const formData = new FormData()
     const slug = `upload-${crypto.randomUUID()}`
-    formData.append('file', new File([TEST_PNG_BYTES], 'favicon.ico', { type: 'image/vnd.microsoft.icon' }))
+    formData.append(
+      'file',
+      new File([TEST_PNG_BYTES], 'favicon.ico', { type: 'image/vnd.microsoft.icon' }),
+    )
     formData.append('slug', slug)
     formData.append('kind', 'favicon')
 
@@ -51,12 +52,10 @@ describe('/api/upload/image', () => {
       })
       expect(response.status).toBe(200)
 
-      key = (await response.json() as { key: string }).key
+      key = ((await response.json()) as { key: string }).key
       expect(key).toMatch(new RegExp(`^images/${slug}/[a-z0-9]+\\.ico$`))
-    }
-    finally {
-      if (key)
-        await env.R2.delete(key)
+    } finally {
+      if (key) await env.R2!.delete(key)
     }
   })
 
@@ -155,25 +154,42 @@ describe('/api/upload/image', () => {
     const keyDelCurrent = `images/${slugB}/current.png`
 
     try {
-      await env.R2.put(keyKeep, TEST_PNG_BYTES)
-      await env.R2.put(keyDelOld, TEST_PNG_BYTES)
-      await env.R2.put(keyDelCurrent, TEST_PNG_BYTES)
+      await env.R2!.put(keyKeep, TEST_PNG_BYTES)
+      await env.R2!.put(keyDelOld, TEST_PNG_BYTES)
+      await env.R2!.put(keyDelCurrent, TEST_PNG_BYTES)
 
-      expect((await postJson('/api/link/create', { url: 'https://example.com/a', slug: slugA, image: `/_assets/${keyKeep}` })).status).toBe(201)
-      expect((await postJson('/api/link/create', { url: 'https://example.com/b', slug: slugB, image: `/_assets/${keyDelCurrent}` })).status).toBe(201)
+      expect(
+        (
+          await postJson('/api/link/create', {
+            url: 'https://example.com/a',
+            slug: slugA,
+            image: `/_assets/${keyKeep}`,
+          })
+        ).status,
+      ).toBe(201)
+      expect(
+        (
+          await postJson('/api/link/create', {
+            url: 'https://example.com/b',
+            slug: slugB,
+            image: `/_assets/${keyDelCurrent}`,
+          })
+        ).status,
+      ).toBe(201)
 
       // Default delete leaves R2 assets untouched.
       expect((await postJson('/api/link/delete', { slug: slugA })).status).toBe(204)
-      expect(await env.R2.get(keyKeep)).not.toBeNull()
+      expect(await env.R2!.get(keyKeep)).not.toBeNull()
 
       // Opt-in deleteAssets removes every object under images/<slug>/ without affecting other slugs.
-      expect((await postJson('/api/link/delete', { slug: slugB, deleteAssets: true })).status).toBe(204)
-      expect(await env.R2.get(keyDelOld)).toBeNull()
-      expect(await env.R2.get(keyDelCurrent)).toBeNull()
-      expect(await env.R2.get(keyKeep)).not.toBeNull()
-    }
-    finally {
-      await env.R2.delete([keyKeep, keyDelOld, keyDelCurrent])
+      expect((await postJson('/api/link/delete', { slug: slugB, deleteAssets: true })).status).toBe(
+        204,
+      )
+      expect(await env.R2!.get(keyDelOld)).toBeNull()
+      expect(await env.R2!.get(keyDelCurrent)).toBeNull()
+      expect(await env.R2!.get(keyKeep)).not.toBeNull()
+    } finally {
+      await env.R2!.delete([keyKeep, keyDelOld, keyDelCurrent])
     }
   })
 })

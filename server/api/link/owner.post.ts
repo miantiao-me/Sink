@@ -1,5 +1,13 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { createError } from 'nitro/h3'
 import { z } from 'zod'
+
 import { SetLinkOwnerSchema } from '#shared/schemas/link'
+
+import { assertLinkWritesAllowed } from '../../utils/link-processing'
+import { normalizeSlug, setLinkOwner } from '../../utils/link-store'
+import { isAdmin } from '../../utils/ownership'
+import { parseValidatedBody } from '../../utils/validation'
 
 defineRouteMeta({
   openAPI: {
@@ -14,7 +22,11 @@ defineRouteMeta({
             required: ['slug', 'ownerEmail'],
             properties: {
               slug: { type: 'string', description: 'The slug of the link to reassign' },
-              ownerEmail: { type: 'string', nullable: true, description: 'New owner email, or null/empty to unassign' },
+              ownerEmail: {
+                type: 'string',
+                nullable: true,
+                description: 'New owner email, or null/empty to unassign',
+              },
             },
           },
         },
@@ -23,9 +35,8 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
-  if (!isAdmin(event))
-    throw createError({ status: 403, statusText: 'Forbidden' })
+export default defineHandler(async (event) => {
+  if (!isAdmin(event)) throw createError({ status: 403, statusText: 'Forbidden' })
 
   assertLinkWritesAllowed(event, 'reassign link owners')
 
@@ -37,7 +48,7 @@ export default eventHandler(async (event) => {
   if (ownerEmail && !z.string().email().safeParse(ownerEmail).success)
     throw createError({ status: 400, statusText: 'Invalid owner email' })
 
-  if (!await setLinkOwner(event, slug, ownerEmail))
+  if (!(await setLinkOwner(event, slug, ownerEmail)))
     throw createError({ status: 404, statusText: 'Link not found' })
 
   return { slug, ownerEmail }

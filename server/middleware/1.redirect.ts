@@ -1,7 +1,35 @@
-import type { Link } from '#shared/schemas/link'
+import { defineMiddleware } from 'nitro'
+import {
+  createError,
+  getHeader,
+  getQuery,
+  getRequestHost,
+  getRequestProtocol,
+  readBody,
+  sendRedirect,
+  setHeader,
+} from 'nitro/h3'
 import { parsePath, withQuery } from 'ufo'
+
+import { APP_CONFIG } from '#shared/config/app'
+import type { Link } from '#shared/schemas/link'
 import { normalizeDomain } from '#shared/utils/domain'
+
+import { getRuntimeConfig } from '../config/runtime'
 import { proxyLinkRequest } from '../services/link-proxy'
+import { type AccessLogResult, collectAccessLog, writeAccessLog } from '../utils/access-log'
+import { getCloudflareContext } from '../utils/bindings'
+import { verifyLinkPassword } from '../utils/link-password'
+import { getLink } from '../utils/link-store'
+import { type RedirectLocale, resolveRedirectLocale } from '../utils/redirect-i18n'
+import {
+  generateCloakingHtml,
+  generateNoOgHtml,
+  generateOgHtml,
+  generatePasswordHtml,
+  generateUnsafeWarningHtml,
+} from '../utils/template'
+import { queueLinkClickedWebhook } from '../utils/webhook'
 
 const SOCIAL_BOTS = [
   'applebot',
@@ -34,12 +62,11 @@ const APPLE_DEVICE_UA_MARKERS = ['iphone', 'ipad', 'ipod', 'crios']
 
 function isSocialBot(userAgent: string): boolean {
   const ua = userAgent.toLowerCase()
-  return SOCIAL_BOTS.some(bot => ua.includes(bot))
+  return SOCIAL_BOTS.some((bot) => ua.includes(bot))
 }
 
 function getDeviceRedirectUrl(userAgent: string, link: Link): string | null {
-  if (!link.apple && !link.google)
-    return null
+  if (!link.apple && !link.google) return null
 
   const ua = userAgent.toLowerCase()
 
@@ -47,7 +74,7 @@ function getDeviceRedirectUrl(userAgent: string, link: Link): string | null {
     return link.google
   }
 
-  if (link.apple && APPLE_DEVICE_UA_MARKERS.some(marker => ua.includes(marker))) {
+  if (link.apple && APPLE_DEVICE_UA_MARKERS.some((marker) => ua.includes(marker))) {
     return link.apple
   }
 
@@ -62,32 +89,42 @@ function isHttpUrl(url: string): boolean {
   try {
     const { protocol } = new URL(url)
     return protocol === 'http:' || protocol === 'https:'
-  }
-  catch {
+  } catch {
     return false
   }
 }
 
-export default eventHandler(async (event) => {
-  const { pathname: slug } = parsePath(event.path.replace(/^\/|\/$/g, ''))
-  const { slugRegex, reserveSlug } = useAppConfig()
-  const { linkCacheTtl, caseSensitive, redirectWithQuery, redirectStatusCode, redirectNoStore, disableOg } = useRuntimeConfig(event)
-  const runtimeConfig = useRuntimeConfig(event)
+export default defineMiddleware(async (event) => {
+  const pathname = event.url.pathname
+  const { pathname: slug } = parsePath(pathname.replace(/^\/|\/$/g, ''))
+  const { slugRegex, reserveSlug } = APP_CONFIG
+  const runtimeConfig = getRuntimeConfig(event)
+  const {
+    linkCacheTtl,
+    caseSensitive,
+    redirectWithQuery,
+    redirectStatusCode,
+    redirectNoStore,
+    disableOg,
+    notFoundRedirect,
+  } = runtimeConfig
   const { linkProxyEnabled } = runtimeConfig.public
-  // runtimeConfig.homeURL reads the deprecated NUXT_HOME_URL at runtime.
   const homeURL = runtimeConfig.public.homeURL || runtimeConfig.homeURL
-  const { cloudflare } = event.context
+  const cloudflare = getCloudflareContext(event)
 
-  if (event.path === '/' && homeURL)
-    return sendRedirect(event, homeURL)
+  if (pathname === '/' && homeURL) return sendRedirect(event, homeURL, 302)
 
-  const { notFoundRedirect } = useRuntimeConfig(event)
   // Bypass redirect check for notFoundRedirect path to prevent infinite loop
-  if (notFoundRedirect && event.path === notFoundRedirect) {
+  if (notFoundRedirect && pathname === notFoundRedirect) {
     return
   }
 
-  if (slug && !reserveSlug.includes(slug) && slugRegex.test(slug) && cloudflare) {
+  if (
+    slug &&
+    !(reserveSlug as readonly string[]).includes(slug) &&
+    slugRegex.test(slug) &&
+    cloudflare
+  ) {
     let link: Link | null = null
 
     const lowerCaseSlug = slug.toLowerCase()
@@ -100,9 +137,9 @@ export default eventHandler(async (event) => {
 
     if (link?.domain) {
       const rawHost = getRequestHost(event)
-      const requestHost = normalizeDomain(`${getRequestProtocol(event)}://${rawHost}`) ?? rawHost.toLowerCase()
-      if (link.domain.toLowerCase() !== requestHost)
-        link = null
+      const requestHost =
+        normalizeDomain(`${getRequestProtocol(event)}://${rawHost}`) ?? rawHost.toLowerCase()
+      if (link.domain.toLowerCase() !== requestHost) link = null
     }
 
     if (link) {
@@ -120,10 +157,11 @@ export default eventHandler(async (event) => {
       const query = getQuery(event)
       const shouldRedirectWithQuery = link.redirectWithQuery ?? redirectWithQuery
       const shouldDisableOg = link.disableOg ?? disableOg
-      const buildTarget = (url: string) => shouldRedirectWithQuery ? withQuery(url, query) : url
+      const buildTarget = (url: string) =>
+        shouldRedirectWithQuery ? withQuery(url, query as Record<string, string>) : url
 
       let targetUrl = link.url
-      const country = event.context.cloudflare?.request?.cf?.country
+      const country = cloudflare.cf?.country
       if (country && typeof country === 'string' && link.geo?.[country.toUpperCase()]) {
         targetUrl = link.geo[country.toUpperCase()]!
       }
@@ -133,62 +171,77 @@ export default eventHandler(async (event) => {
       const finalTargetUrl = deviceRedirectUrl ?? targetUrl
 
       // Reverse proxying is opt-in per link AND requires the instance flag
-      // (NUXT_PUBLIC_LINK_PROXY_ENABLED). With the flag off, stored proxy links
+      // (SINK_LINK_PROXY_ENABLED). With the flag off, stored proxy links
       // keep their data and degrade to plain redirects.
       const isProxyLink = !!link.proxy && linkProxyEnabled
 
-      // Header credentials come first so authenticated clients can stream
-      // JSON/binary bodies straight through: x-link-password authenticates and
-      // x-link-confirm: true carries the unsafe confirmation. Other POSTs are
-      // read as gate form submissions — on a proxied link a confirmed form is
-      // replayed upstream as a bodyless GET so the password never leaks.
       const headerPassword = getHeader(event, 'x-link-password')
       const headerConfirmed = getHeader(event, 'x-link-confirm') === 'true'
       let formConfirmed = false
 
-      // Password protection check
       if (link.password) {
         if (headerPassword) {
-          if (!await verifyLinkPassword(headerPassword, link.password)) {
+          if (!(await verifyLinkPassword(headerPassword, link.password))) {
             throw createError({ status: 403, statusText: 'Incorrect password' })
           }
           if (link.unsafe && !headerConfirmed) {
-            throw createError({ status: 403, statusText: 'Unsafe link: confirmation required (set x-link-confirm: true header)' })
+            throw createError({
+              status: 403,
+              statusText: 'Unsafe link: confirmation required (set x-link-confirm: true header)',
+            })
           }
-        }
-        else if (event.method === 'POST') {
-          const body = await readBody(event)
+        } else if (event.req.method === 'POST') {
+          const body = await readBody<{ password?: unknown; confirm?: unknown }>(event)
           const submittedPassword = typeof body?.password === 'string' ? body.password : ''
 
-          if (!await verifyLinkPassword(submittedPassword, link.password)) {
-            return sendNoStoreHtml(generatePasswordHtml(slug, { hasError: true, locale: getLocale(), favicon: link.favicon }))
+          if (!(await verifyLinkPassword(submittedPassword, link.password))) {
+            return sendNoStoreHtml(
+              generatePasswordHtml(slug, {
+                hasError: true,
+                locale: getLocale(),
+                favicon: link.favicon,
+              }),
+            )
           }
 
-          // Password correct - show unsafe warning if needed
           if (link.unsafe && body?.confirm !== 'true') {
-            return sendNoStoreHtml(generateUnsafeWarningHtml(slug, finalTargetUrl, { password: submittedPassword || undefined, locale: getLocale(), favicon: link.favicon }))
+            return sendNoStoreHtml(
+              generateUnsafeWarningHtml(slug, finalTargetUrl, {
+                password: submittedPassword || undefined,
+                locale: getLocale(),
+                favicon: link.favicon,
+              }),
+            )
           }
 
           formConfirmed = true
-        }
-        else {
-          return sendNoStoreHtml(generatePasswordHtml(slug, { locale: getLocale(), favicon: link.favicon }))
+        } else {
+          return sendNoStoreHtml(
+            generatePasswordHtml(slug, { locale: getLocale(), favicon: link.favicon }),
+          )
         }
       }
 
-      // Unsafe link warning (for links without password)
       if (!link.password && link.unsafe && !headerConfirmed) {
-        if (event.method === 'POST') {
-          const body = await readBody(event)
+        if (event.req.method === 'POST') {
+          const body = await readBody<{ confirm?: unknown }>(event)
           if (body?.confirm === 'true') {
             formConfirmed = true
+          } else {
+            return sendNoStoreHtml(
+              generateUnsafeWarningHtml(slug, finalTargetUrl, {
+                locale: getLocale(),
+                favicon: link.favicon,
+              }),
+            )
           }
-          else {
-            return sendNoStoreHtml(generateUnsafeWarningHtml(slug, finalTargetUrl, { locale: getLocale(), favicon: link.favicon }))
-          }
-        }
-        else {
-          return sendNoStoreHtml(generateUnsafeWarningHtml(slug, finalTargetUrl, { locale: getLocale(), favicon: link.favicon }))
+        } else {
+          return sendNoStoreHtml(
+            generateUnsafeWarningHtml(slug, finalTargetUrl, {
+              locale: getLocale(),
+              favicon: link.favicon,
+            }),
+          )
         }
       }
 
@@ -196,23 +249,20 @@ export default eventHandler(async (event) => {
       let accessLogResult: AccessLogResult | undefined
       try {
         accessLogResult = collectAccessLog(event)
-      }
-      catch {
+      } catch {
         console.error({ event: 'access_log.collection.failed' })
       }
 
       if (accessLogResult) {
         try {
           writeAccessLog(event, accessLogResult.logs)
-        }
-        catch {
+        } catch {
           console.error({ event: 'access_log.write.failed' })
         }
 
         try {
           queueLinkClickedWebhook(event, accessLogResult.click, link)
-        }
-        catch {
+        } catch {
           console.error({ event: 'webhook.scheduling.failed' })
         }
       }
@@ -223,11 +273,10 @@ export default eventHandler(async (event) => {
       }
 
       if (deviceRedirectUrl) {
-        if (redirectNoStore)
-          setHeader(event, 'Cache-Control', 'no-store')
+        if (redirectNoStore) setHeader(event, 'Cache-Control', 'no-store')
         return sendRedirect(event, finalTargetUrl, +redirectStatusCode)
       }
-      // Link previews use the configured OG metadata even for proxied links.
+
       if (isSocialBot(userAgent) && hasOgConfig(link)) {
         const baseUrl = `${getRequestProtocol(event)}://${getRequestHost(event)}`
         const html = generateOgHtml(link, targetUrl, baseUrl)
@@ -236,10 +285,10 @@ export default eventHandler(async (event) => {
       }
 
       if (isProxyLink) {
-        return sendWebResponse(event, await proxyLinkRequest(event, finalTargetUrl, {
-          method: formConfirmed ? 'GET' : event.method,
+        return await proxyLinkRequest(event, finalTargetUrl, {
+          method: formConfirmed ? 'GET' : event.req.method,
           privateCache: !!(link.password || link.unsafe),
-        }))
+        })
       }
 
       if (link.cloaking && isHttpUrl(targetUrl)) {
@@ -250,11 +299,9 @@ export default eventHandler(async (event) => {
         return html
       }
 
-      if (redirectNoStore)
-        setHeader(event, 'Cache-Control', 'no-store')
+      if (redirectNoStore) setHeader(event, 'Cache-Control', 'no-store')
       return sendRedirect(event, finalTargetUrl, +redirectStatusCode)
-    }
-    else {
+    } else {
       if (notFoundRedirect) {
         return sendRedirect(event, notFoundRedirect, 302)
       }
@@ -267,13 +314,13 @@ export default eventHandler(async (event) => {
   // a short link, so it is an unknown short code too. Paths with more segments, a file
   // extension or a leading underscore are left to the app, its assets and public files.
   if (
-    notFoundRedirect
-    && slug
-    && !slug.includes('/')
-    && !slug.startsWith('_')
-    && !/\.\w+$/.test(slug)
-    && !reserveSlug.includes(slug)
-    && !slugRegex.test(slug)
+    notFoundRedirect &&
+    slug &&
+    !slug.includes('/') &&
+    !slug.startsWith('_') &&
+    !/\.\w+$/.test(slug) &&
+    !(reserveSlug as readonly string[]).includes(slug) &&
+    !slugRegex.test(slug)
   ) {
     return sendRedirect(event, notFoundRedirect, 302)
   }

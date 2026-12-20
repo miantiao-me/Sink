@@ -16,10 +16,9 @@ function decodeBase64Url(value: string): string | undefined {
   try {
     const base64 = value.replaceAll('-', '+').replaceAll('_', '/')
     const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
-    const bytes = Uint8Array.from(atob(padded), char => char.charCodeAt(0))
+    const bytes = Uint8Array.from(atob(padded), (char) => char.charCodeAt(0))
     return new TextDecoder().decode(bytes)
-  }
-  catch {
+  } catch {
     return undefined
   }
 }
@@ -32,8 +31,7 @@ export function getLinkPasswordTail(password: string): string {
 
   const parts = password.slice(LINK_PASSWORD_HASH_PREFIX.length).split(':')
   const tail = parts[3]
-  if (!tail || tail === LINK_PASSWORD_NO_TAIL_MARKER)
-    return ''
+  if (!tail || tail === LINK_PASSWORD_NO_TAIL_MARKER) return ''
 
   return decodeBase64Url(tail) ?? ''
 }

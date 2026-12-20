@@ -1,6 +1,12 @@
-import type { H3Event } from 'h3'
-import type { AccessLogFields } from './analytics-fields'
 import { parseAcceptLanguage } from 'intl-parse-accept-language'
+import type { H3Event } from 'nitro/h3'
+import {
+  getHeader,
+  getRequestHost,
+  getRequestIP,
+  getRequestProtocol,
+  getRequestURL,
+} from 'nitro/h3'
 import { UAParser } from 'ua-parser-js'
 import {
   CLIs,
@@ -13,10 +19,15 @@ import {
   Vehicles,
 } from 'ua-parser-js/extensions'
 import { parseURL } from 'ufo'
+
 import { UTM_MAX_LENGTH } from '#shared/schemas/analytics'
 import { normalizeDomain } from '#shared/utils/domain'
 import { getFlag } from '#shared/utils/flag'
+
+import { getRuntimeConfig } from '../config/runtime'
+import type { AccessLogFields } from './analytics-fields'
 import { blobFields, doubleFields } from './analytics-fields'
+import { getCloudflareContext } from './bindings'
 
 export interface WebhookClickContext {
   country: string
@@ -36,18 +47,27 @@ export interface AccessLogResult {
 function getCountryName(country?: string): string {
   try {
     return new Intl.DisplayNames(['en'], { type: 'region' }).of(country || 'WD') || 'Worldwide'
-  }
-  catch {
+  } catch {
     return 'Worldwide'
   }
 }
 
 function normalizeUtm(value: string | null): string {
-  return value?.replace(/\p{Cc}/gu, '').trim().slice(0, UTM_MAX_LENGTH).toWellFormed().trimEnd() ?? ''
+  return (
+    value
+      ?.replace(/\p{Cc}/gu, '')
+      .trim()
+      .slice(0, UTM_MAX_LENGTH)
+      .toWellFormed()
+      .trimEnd() ?? ''
+  )
 }
 
 export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
-  const ip = getHeader(event, 'cf-connecting-ip') || getHeader(event, 'x-real-ip') || getRequestIP(event, { xForwardedFor: true })
+  const ip =
+    getHeader(event, 'cf-connecting-ip') ||
+    getHeader(event, 'x-real-ip') ||
+    getRequestIP(event, { xForwardedFor: true })
 
   const { host: referer } = parseURL(getHeader(event, 'referer'))
 
@@ -55,42 +75,52 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
   const language = (parseAcceptLanguage(acceptLanguage) || [])[0]
 
   const userAgent = getHeader(event, 'user-agent') || ''
-  const uaInfo = (new UAParser(userAgent, {
+  const getExtList = (ext: unknown, key: 'browser' | 'device') =>
+    ((ext as Record<string, unknown[]> | undefined)?.[key] ?? []) as never[]
+  const uaInfo = new UAParser(userAgent, {
+    browser: [
+      ...getExtList(Crawlers, 'browser'),
+      ...getExtList(CLIs, 'browser'),
+      ...getExtList(Emails, 'browser'),
+      ...getExtList(Fetchers, 'browser'),
+      ...getExtList(InApps, 'browser'),
+      ...getExtList(MediaPlayers, 'browser'),
+      ...getExtList(Vehicles, 'browser'),
+    ],
+    device: [...getExtList(ExtraDevices, 'device')],
+  }).getResult()
 
-    // @ts-expect-error
-    browser: [Crawlers.browser || [], CLIs.browser || [], Emails.browser || [], Fetchers.browser || [], InApps.browser || [], MediaPlayers.browser || [], Vehicles.browser || []].flat(),
+  const cloudflare = getCloudflareContext(event)
+  const cf = cloudflare?.cf
+  const link = event.context.link || ({} as { id?: string; url?: string; slug?: string })
 
-    // @ts-expect-error
-    device: [ExtraDevices.device || []].flat(),
-  })).getResult()
+  const isBot =
+    (cf as { botManagement?: { verifiedBot?: boolean } } | undefined)?.botManagement?.verifiedBot ||
+    ['crawler', 'fetcher'].includes(uaInfo?.browser?.type || '') ||
+    ['spider', 'bot'].includes(uaInfo?.browser?.name?.toLowerCase() || '')
 
-  const { cloudflare } = event.context
-  const { request: { cf } } = cloudflare
-  const link = event.context.link || {}
-
-  const isBot = cf?.botManagement?.verifiedBot
-    || ['crawler', 'fetcher'].includes(uaInfo?.browser?.type || '')
-    || ['spider', 'bot'].includes(uaInfo?.browser?.name?.toLowerCase() || '')
-
-  const { disableBotAccessLog } = useRuntimeConfig(event)
+  const { disableBotAccessLog } = getRuntimeConfig(event)
   if (isBot && disableBotAccessLog) {
     console.log('bot access log disabled:', userAgent)
     return
   }
 
-  const countryName = getCountryName(cf?.country)
+  const country = typeof cf?.country === 'string' ? cf.country : undefined
+  const countryName = getCountryName(country)
   const rawHost = getRequestHost(event)
-  const domain = normalizeDomain(`${getRequestProtocol(event)}://${rawHost}`) ?? rawHost.toLowerCase()
-  const params = event.path.includes('?') ? getRequestURL(event).searchParams : undefined
+  const domain =
+    normalizeDomain(`${getRequestProtocol(event)}://${rawHost}`) ?? rawHost.toLowerCase()
+  const requestUrl = getRequestURL(event)
+  const params = requestUrl.search ? requestUrl.searchParams : undefined
   const logs = {
     url: link.url,
     slug: link.slug,
     ua: userAgent,
     ip,
     referer,
-    country: cf?.country,
-    region: `${getFlag(cf?.country)} ${[cf?.region, countryName].filter(Boolean).join(',')}`,
-    city: `${getFlag(cf?.country)} ${[cf?.city, countryName].filter(Boolean).join(',')}`,
+    country,
+    region: `${getFlag(country)} ${[cf?.region, countryName].filter(Boolean).join(',')}`,
+    city: `${getFlag(country)} ${[cf?.city, countryName].filter(Boolean).join(',')}`,
     timezone: cf?.timezone,
     language,
     os: uaInfo?.os?.name,
@@ -111,9 +141,9 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
   return {
     logs,
     click: {
-      country: cf?.country || '',
-      region: cf?.region || '',
-      city: cf?.city || '',
+      country: country || '',
+      region: typeof cf?.region === 'string' ? cf.region : '',
+      city: typeof cf?.city === 'string' ? cf.city : '',
       device: uaInfo?.device?.type || uaInfo?.device?.model || '',
       browser: uaInfo?.browser?.name || '',
       os: uaInfo?.os?.name || '',
@@ -123,18 +153,17 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
 }
 
 export function writeAccessLog(event: H3Event, accessLogs: AccessLogFields): void {
-  const { cloudflare } = event.context
-  const link = event.context.link || {}
+  const cloudflare = getCloudflareContext(event)
+  const link = event.context.link || ({} as { id?: string })
 
   if (process.env.NODE_ENV === 'production') {
-    const analytics = cloudflare.env.ANALYTICS
-    if (!analytics)
-      return
+    const analytics = cloudflare?.env.ANALYTICS
+    if (!analytics) return
 
     analytics.writeDataPoint({
-      indexes: [link.id], // only one index
-      blobs: blobFields.map(field => accessLogs[field] || ''),
-      doubles: doubleFields.map(field => accessLogs[field] || 0),
+      indexes: [link.id || ''], // only one index
+      blobs: blobFields.map((field) => accessLogs[field] || ''),
+      doubles: doubleFields.map((field) => accessLogs[field] || 0),
     })
     return
   }

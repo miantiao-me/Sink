@@ -1,8 +1,14 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { getValidatedQuery } from 'nitro/h3'
+
 import { SearchLinksQuerySchema } from '#shared/schemas/link'
+
+import { searchLinks } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {
-    description: 'Search links with a non-empty keyword, exact slug, or exact URL. Tag and status only filter those searches; requests without a search selector return an empty array.',
+    description:
+      'Search links with a non-empty keyword, exact slug, or exact URL. Tag and status only filter those searches; requests without a search selector return an empty array.',
     security: [{ bearerAuth: [] }],
     parameters: [
       {
@@ -10,7 +16,8 @@ defineRouteMeta({
         in: 'query',
         required: false,
         schema: { type: 'string' },
-        description: 'Non-empty case-insensitive substring to match against slug, URL, comment, or tag',
+        description:
+          'Non-empty case-insensitive substring to match against slug, URL, comment, or tag',
       },
       {
         name: 'slug',
@@ -45,7 +52,8 @@ defineRouteMeta({
         in: 'query',
         required: false,
         schema: { type: 'string' },
-        description: 'Admin-only: restrict to one owner email, or "__unassigned__" for links with no owner. Ignored for non-admins.',
+        description:
+          'Admin-only: restrict to one owner email, or "__unassigned__" for links with no owner. Ignored for non-admins.',
       },
       {
         name: 'status',
@@ -65,10 +73,9 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const query = await getValidatedQuery(event, SearchLinksQuerySchema.parse)
-  if (!query.q && !query.slug && !query.url)
-    return []
+  if (!query.q && !query.slug && !query.url) return []
 
   return await searchLinks(event, query)
 })

@@ -1,14 +1,18 @@
-import type { H3Event } from 'h3'
-import type { Link } from '#shared/schemas/link'
-import type { LinkMigrationMarker } from '#shared/schemas/link-migration'
 import { desc, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
-import { createError } from 'h3'
+import type { H3Event } from 'nitro/h3'
+import { createError } from 'nitro/h3'
+
+import type { Link } from '#shared/schemas/link'
+import type { LinkMigrationMarker } from '#shared/schemas/link-migration'
+
 import { linkMigrationRuns } from '../../database/schema'
 import { requireCloudflareEnv, requireD1Database } from '../../utils/bindings'
 import { buildD1LinkValues } from './d1'
 
-export async function readCompletedLinkMigrationMarker(env: Cloudflare.Env): Promise<LinkMigrationMarker | null> {
+export async function readCompletedLinkMigrationMarker(
+  env: Cloudflare.Env,
+): Promise<LinkMigrationMarker | null> {
   const [run] = await drizzle(requireD1Database(env))
     .select({
       scanned: linkMigrationRuns.scanned,
@@ -19,11 +23,14 @@ export async function readCompletedLinkMigrationMarker(env: Cloudflare.Env): Pro
     })
     .from(linkMigrationRuns)
     .where(eq(linkMigrationRuns.status, 'completed'))
-    .orderBy(desc(linkMigrationRuns.updatedAt), desc(linkMigrationRuns.createdAt), desc(linkMigrationRuns.id))
+    .orderBy(
+      desc(linkMigrationRuns.updatedAt),
+      desc(linkMigrationRuns.createdAt),
+      desc(linkMigrationRuns.id),
+    )
     .limit(1)
 
-  if (!run)
-    return null
+  if (!run) return null
 
   return {
     version: 1,
@@ -40,8 +47,7 @@ export async function readCompletedLinkMigrationMarker(env: Cloudflare.Env): Pro
  * callers never operate on a store that is not yet authoritative.
  */
 export async function assertLinkStoreReady(event: H3Event): Promise<void> {
-  if (await readCompletedLinkMigrationMarker(requireCloudflareEnv(event)))
-    return
+  if (await readCompletedLinkMigrationMarker(requireCloudflareEnv(event))) return
 
   throw createError({
     status: 423,
@@ -49,7 +55,11 @@ export async function assertLinkStoreReady(event: H3Event): Promise<void> {
   })
 }
 
-export async function insertMigratedKvLink(event: H3Event, link: Link, effectiveExpiresAt?: number): Promise<boolean> {
+export async function insertMigratedKvLink(
+  event: H3Event,
+  link: Link,
+  effectiveExpiresAt?: number,
+): Promise<boolean> {
   const values = buildD1LinkValues(event, link, effectiveExpiresAt)
   const DB = requireD1Database(requireCloudflareEnv(event))
   const insert = DB.prepare(`
@@ -88,7 +98,7 @@ export async function insertMigratedKvLink(event: H3Event, link: Link, effective
     values.slug,
   )
   // Each tag statement relies on the preceding SQLite changes() result to keep the tombstone-guarded link and tags atomic.
-  const tagStatements = link.tags.flatMap(tag => [
+  const tagStatements = link.tags.flatMap((tag) => [
     DB.prepare(`
       INSERT INTO tags (name)
       SELECT ? WHERE changes() = 1

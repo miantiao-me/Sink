@@ -24,11 +24,10 @@ function stripCodeFence(content: string): string {
 
 export function parseAiResponse(response: AiChatResponse): Record<string, unknown> {
   const content = response.response ?? response.choices?.[0]?.message?.content ?? ''
-  if (!content.trim())
-    return {}
+  if (!content.trim()) return {}
 
   const parsed = destr(stripCodeFence(content))
   return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-    ? parsed as Record<string, unknown>
+    ? (parsed as Record<string, unknown>)
     : {}
 }

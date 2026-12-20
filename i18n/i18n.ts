@@ -1,13 +1,20 @@
-import type { LocaleObject } from '@nuxtjs/i18n'
 import localeConfig from './config.json'
 
-function localeFiles(code: string): string[] {
-  return localeConfig.modules.map(module => `${code}/${module}.json`)
+export interface SinkLocale {
+  code: string
+  emoji: string
+  name: string
+  files: string[]
 }
 
-const locales: LocaleObject[] = localeConfig.locales.map(locale => ({
+export const localeModules = localeConfig.modules
+
+function localeFiles(code: string): string[] {
+  return localeConfig.modules.map((module) => `${code}/${module}.json`)
+}
+
+const locales: SinkLocale[] = localeConfig.locales.map((locale) => ({
   ...locale,
-  code: locale.code as LocaleObject['code'],
   files: localeFiles(locale.code),
 }))
 

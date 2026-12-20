@@ -1,0 +1,74 @@
+---
+title: Deploy on Cloudflare Workers
+description: Deploy Sink on Cloudflare Workers with Static Assets using cf.
+---
+
+# Deploy on Cloudflare Workers
+
+Sink targets **Cloudflare Workers with Static Assets** via the `cf` CLI and `cloudflare.config.ts`.
+
+## 1. Fork Sink and create resources
+
+Create a [fork of the Sink repository](https://github.com/miantiao-me/Sink/fork). In the [Cloudflare dashboard](https://dash.cloudflare.com/), create:
+
+| Binding name | Product                  | Required?   | Description               |
+| ------------ | ------------------------ | ----------- | ------------------------- |
+| `DB`         | D1 database              | Yes         | Authoritative link store  |
+| `KV`         | KV namespace             | Yes         | Edge read cache           |
+| `ANALYTICS`  | Analytics Engine dataset | Recommended | Visit stats               |
+| `R2`         | R2 bucket                | Optional    | Backups and social images |
+| `AI`         | Workers AI               | Optional    | AI suggestions            |
+
+Copy the **D1 database ID** and **KV namespace ID** from each resource's detail page.
+
+Analytics is optional — short links still work without it. Setup: [Analytics and Realtime](/features/analytics).
+
+## 2. Connect Git (Workers Builds)
+
+In the Cloudflare dashboard, create a Worker with **Git integration** and connect your fork:
+
+- **Production branch:** `master`
+- **Build command:** `pnpm build`
+- **Deploy command:** `pnpm deploy`
+
+Add these **build variables** under **Settings → Build → Variables and secrets** (do **not** hardcode production IDs into tracked `cloudflare.config.ts`):
+
+<Callout type="warn" title="Build variables vs. runtime variables">
+Set all `DEPLOY_*` variables in **Settings → Build → Variables and secrets** (read by `cloudflare.config.ts` and `pnpm deploy`). Putting them only in Worker runtime **Settings → Variables and Secrets** causes deployment to fail because the build step cannot read runtime secrets.
+</Callout>
+
+| Variable                         | Value                                                                             |
+| -------------------------------- | --------------------------------------------------------------------------------- |
+| `DEPLOY_D1_DATABASE_ID`          | Your D1 database ID (from the D1 detail page)                                     |
+| `DEPLOY_KV_NAMESPACE_ID`         | Your KV namespace ID (from the KV detail page)                                    |
+| `DEPLOY_KV_PREVIEW_NAMESPACE_ID` | Optional preview KV namespace ID (defaults to `DEPLOY_KV_NAMESPACE_ID`)           |
+| `DEPLOY_R2_BUCKET_NAME`          | Your R2 bucket name (only if you use R2; omit to skip R2)                         |
+| `DEPLOY_R2_PREVIEW_BUCKET_NAME`  | Optional preview R2 bucket name (defaults to `DEPLOY_R2_BUCKET_NAME`)             |
+| `DEPLOY_D1_DATABASE_NAME`        | Optional; default `sink`                                                          |
+| `DEPLOY_ANALYTICS_DATASET`       | Optional; default `sink` (keep in sync with `SINK_DATASET` if you change it)      |
+
+`pnpm build` compiles the Nitro v3 + TanStack Start bundle and emits `.cloudflare/output/v1/`. `pnpm deploy` applies pending D1 migrations via `cf d1 migrations apply` and runs `cf deploy --prebuilt`.
+
+## 3. App settings (login password and more)
+
+Under **Settings → Variables and Secrets**, add:
+
+| Variable          | Type             | Purpose                                                                                          |
+| ----------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
+| `SINK_SITE_TOKEN` | Encrypted secret | Dashboard login password and API password (at least 8 characters, no whitespace, keep it stable) |
+
+Existing deployments using `NUXT_SITE_TOKEN` and other `NUXT_*` variables remain fully supported as automatic runtime fallbacks. `ANALYTICS_SQL` is configured automatically in `cloudflare.config.ts` so no separate API token is needed for [analytics](/features/analytics). See [configuration](/configuration) for all settings.
+
+## 4. Deploy and first use
+
+Start a build from `master` and wait until it finishes.
+
+1. Open `/dashboard` and sign in with `SINK_SITE_TOKEN`
+2. Open **Dashboard → Links** once (one-time storage setup)
+3. Create a link
+
+<Callout type="info" title="First open of Links">
+Until storage setup finishes, creating links may fail with "storage not ready" (HTTP 423).
+</Callout>
+
+Later upgrades: [Upgrading Sink](/deployment/upgrading).

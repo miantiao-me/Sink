@@ -1,0 +1,29 @@
+---
+title: 简介
+description: 简洁、快速、安全、无服务器的短链接与访问分析应用，完全运行在 Cloudflare 上。
+---
+
+# Sink 文档
+
+**简洁 / 快速 / 安全**的短链接与访问分析平台，100% 运行在 Cloudflare Workers 上。
+
+<Cards>
+  <Card title="快速开始" href="/zh-CN/guide/getting-started">
+    几分钟内在 Cloudflare Workers 上部署你的专属 Sink 实例。
+  </Card>
+  <Card title="Cloudflare Workers 部署" href="/zh-CN/deployment/workers">
+    使用 cf CLI 配置 D1、KV、Analytics Engine、R2 与 Workers AI。
+  </Card>
+  <Card title="环境变量配置" href="/zh-CN/configuration">
+    了解 SINK_* 运行时变量、旧 NUXT_* 兼容回退与 Cloudflare 绑定。
+  </Card>
+  <Card title="API 参考" href="/zh-CN/api">
+    通过 REST API、OpenAPI 或 MCP 自动化管理短链与分析数据。
+  </Card>
+</Cards>
+
+## 核心特性
+
+- **100% 运行于 Cloudflare Workers**：基于 Nitro v3 构建，使用 D1 作为权威链接存储、KV 作为边缘加速缓存、Analytics Engine 记录访问统计、R2 托管备份与图片、Workers AI 生成短码与 OpenGraph 摘要。
+- **全功能短链管理**：支持自定义短码、过期时间、访问密码、安全检测、标签、UTM 构造器、二维码、按设备与国家/地区分流以及反向代理模式。
+- **Bklit 数据分析与实时地球**：支持趋势折线/柱状图、7×24 活跃热力图、国家级分布地图以及 3D/2D 实时脉动地球。

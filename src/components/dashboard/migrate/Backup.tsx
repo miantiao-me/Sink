@@ -1,0 +1,55 @@
+import { CloudUpload, Loader } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { apiFetch } from '@/lib/api'
+
+export function MigrateBackup() {
+  const { t } = useTranslation()
+  const [isBackingUp, setIsBackingUp] = useState(false)
+
+  const handleBackup = async () => {
+    setIsBackingUp(true)
+    try {
+      await apiFetch('/api/backup', { method: 'POST' })
+      toast.success(t('migrate.backup.success'))
+    } catch (error) {
+      toast.error(t('migrate.backup.failed'), {
+        description: error instanceof Error ? error.message : String(error),
+      })
+    } finally {
+      setIsBackingUp(false)
+    }
+  }
+
+  return (
+    <Card className="h-fit">
+      <CardHeader>
+        <CardTitle>
+          <h2>{t('migrate.backup.title')}</h2>
+        </CardTitle>
+        <CardDescription>{t('migrate.backup.description')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button
+          type="button"
+          disabled={isBackingUp}
+          aria-busy={isBackingUp}
+          onClick={() => {
+            void handleBackup()
+          }}
+        >
+          {isBackingUp ? (
+            <Loader aria-hidden="true" className="mr-2 size-4 motion-safe:animate-spin" />
+          ) : (
+            <CloudUpload aria-hidden="true" className="mr-2 size-4" />
+          )}
+          {t(isBackingUp ? 'migrate.backup.backing_up' : 'migrate.backup.button')}
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}

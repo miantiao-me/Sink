@@ -1,5 +1,50 @@
-import type { H3Event } from 'h3'
-import { createError } from 'h3'
+import type { H3Event } from 'nitro/h3'
+import { createError } from 'nitro/h3'
+
+export interface CloudflareRuntimeContext {
+  env: Cloudflare.Env
+  context?: ExecutionContext
+  cf?: IncomingRequestCfProperties
+}
+
+type RequestWithCloudflare = Request & {
+  cf?: IncomingRequestCfProperties
+  runtime?: {
+    name?: string
+    cloudflare?: {
+      env?: Cloudflare.Env
+      context?: ExecutionContext
+      request?: Request<unknown, IncomingRequestCfProperties>
+    }
+  }
+}
+
+export function getCloudflareContext(event: H3Event): CloudflareRuntimeContext | undefined {
+  const req = event.req as RequestWithCloudflare | undefined
+  const runtimeCf = req?.runtime?.cloudflare
+  if (runtimeCf?.env) {
+    return {
+      env: runtimeCf.env,
+      context: runtimeCf.context,
+      cf: req?.cf ?? runtimeCf.request?.cf,
+    }
+  }
+
+  const legacyCf = event.context?.cloudflare
+  if (legacyCf?.env) {
+    return {
+      env: legacyCf.env,
+      context: legacyCf.context,
+      cf: legacyCf.request?.cf ?? req?.cf,
+    }
+  }
+
+  return undefined
+}
+
+export function getCloudflareEnv(event: H3Event): Cloudflare.Env | undefined {
+  return getCloudflareContext(event)?.env
+}
 
 /**
  * Cloudflare bindings are absent when the request runs outside a Worker, or when
@@ -7,7 +52,7 @@ import { createError } from 'h3'
  * always present, so every binding read goes through an accessor here.
  */
 export function requireCloudflareEnv(event: H3Event): Cloudflare.Env {
-  const env = event.context.cloudflare?.env
+  const env = getCloudflareEnv(event)
   if (!env) {
     throw createError({
       statusCode: 503,

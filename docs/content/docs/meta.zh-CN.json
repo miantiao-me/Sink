@@ -1,0 +1,28 @@
+{
+  "title": "Sink",
+  "pages": [
+    "index",
+    "---指南---",
+    "guide/getting-started",
+    "guide/architecture",
+    "---部署---",
+    "deployment/workers",
+    "deployment/upgrading",
+    "---配置---",
+    "configuration/index",
+    "configuration/cloudflare-access",
+    "configuration/webhooks",
+    "---功能---",
+    "features/links",
+    "features/analytics",
+    "features/ai",
+    "---运维---",
+    "features/import-export",
+    "features/backups",
+    "storage/kv-to-d1",
+    "---集成与参考---",
+    "integrations/index",
+    "api/index",
+    "faqs"
+  ]
+}

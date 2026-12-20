@@ -1,0 +1,291 @@
+import { Link } from '@tanstack/react-router'
+import {
+  CalendarPlus2,
+  Flame,
+  Hourglass,
+  MousePointerClick,
+  ShieldAlert,
+  Users,
+} from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { parseURL } from 'ufo'
+
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
+import { useLinkCountersContext } from '@/hooks/use-link-counters'
+import { longDate, shortDate } from '@/lib/time'
+import { useAuthStore } from '@/stores/useAuthStore'
+import type { DashboardLink } from '@/types/dashboard-links'
+
+import { LinkActions } from './LinkActions'
+
+export function LinkCard({ link }: { link: DashboardLink }) {
+  const { t, i18n } = useTranslation()
+  const isAdmin = useAuthStore((state) => state.isAdmin)
+  const accessEnabled = useAuthStore((state) => state.accessEnabled)
+  const countersCtx = useLinkCountersContext()
+  const [nowUnix] = useState(() => Math.floor(Date.now() / 1000))
+
+  const showOwnerControls = isAdmin && accessEnabled
+  const ownerLabel = showOwnerControls && link.ownerEmail ? link.ownerEmail : undefined
+
+  const counters = countersCtx?.countersMap[link.id]
+  const countersError = countersCtx?.counterErrorIds.has(link.id) ?? false
+  const statItems = counters
+    ? [
+        {
+          key: 'visits',
+          icon: MousePointerClick,
+          value: counters.visits,
+          label: t('links.stats.visits', { count: counters.visits }),
+          name: t('dashboard.visits'),
+        },
+        {
+          key: 'visitors',
+          icon: Users,
+          value: counters.visitors,
+          label: t('links.stats.visitors', { count: counters.visitors }),
+          name: t('dashboard.visitors'),
+        },
+        {
+          key: 'referers',
+          icon: Flame,
+          value: counters.referers,
+          label: t('links.stats.referers', { count: counters.referers }),
+          name: t('dashboard.referers'),
+        },
+      ]
+    : []
+
+  const host = typeof window !== 'undefined' ? window.location.host : ''
+  const protocol = typeof window !== 'undefined' ? window.location.protocol : 'https:'
+  const displayHost = link.domain || host
+  const shortLink = `${protocol}//${displayHost}/${link.slug}`
+
+  const targetHost = parseURL(link.url).host
+  const linkIcon =
+    link.favicon ||
+    (targetHost ? `https://favicon.domain.pizza/${targetHost}?large=true` : '/icon.png')
+  const isExpired = Boolean(link.expiration && link.expiration <= nowUnix)
+  const noteText = link.comment?.trim() ?? ''
+  const noteTitle = noteText.split('\n')[0]?.trim() ?? ''
+  const summaryText = link.title?.trim() || link.description?.trim() || ''
+  const tags = link.tags ?? []
+  const visibleTags = tags.slice(0, 2)
+  const hiddenTagCount = Math.max(0, tags.length - visibleTags.length)
+
+  return (
+    <Card size="sm" className="relative isolate h-full min-w-0">
+      <CardContent className="flex h-full min-w-0 flex-1 flex-col gap-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <div className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+            <Avatar>
+              <AvatarImage src={linkIcon} alt={link.slug} loading="lazy" />
+              <AvatarFallback>
+                <img src="/icon.png" alt={link.slug} loading="lazy" />
+              </AvatarFallback>
+            </Avatar>
+
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <div className="flex min-w-0 items-center">
+                <Link
+                  className="min-w-0 truncate rounded-md leading-5 font-bold outline-none group-hover:underline group-hover:underline-offset-4 after:absolute after:inset-0 after:z-10 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                  to="/dashboard/link"
+                  search={getDashboardLinkDetailSearch(link.slug)}
+                >
+                  {noteText ? (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={<span className="relative z-20 block truncate">{noteTitle}</span>}
+                      />
+                      <TooltipContent className="max-w-[90svw]">
+                        <p className="break-words whitespace-pre-line">{noteText}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <>
+                      <span className="sm:hidden">
+                        {link.domain ? `${link.domain}/${link.slug}` : link.slug}
+                      </span>
+                      <span className="hidden sm:inline">
+                        {displayHost}/{link.slug}
+                      </span>
+                    </>
+                  )}
+                </Link>
+
+                {link.unsafe ? (
+                  <span
+                    title={t('links.unsafe')}
+                    className="ml-1 inline-flex shrink-0 text-destructive"
+                  >
+                    <ShieldAlert aria-hidden="true" className="size-4" />
+                    <span className="sr-only">{t('links.unsafe')}</span>
+                  </span>
+                ) : null}
+                {isExpired ? (
+                  <Badge variant="destructive" className="ml-1 shrink-0">
+                    {t('links.expired')}
+                  </Badge>
+                ) : null}
+                {ownerLabel ? (
+                  <Badge
+                    variant="outline"
+                    className="ml-1 max-w-32 min-w-0 shrink-0 truncate"
+                    title={ownerLabel}
+                  >
+                    {ownerLabel}
+                  </Badge>
+                ) : null}
+              </div>
+
+              {noteTitle ? (
+                <p className="truncate text-sm text-muted-foreground">
+                  <span className="sm:hidden">
+                    {link.domain ? `${link.domain}/${link.slug}` : link.slug}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {displayHost}/{link.slug}
+                  </span>
+                </p>
+              ) : null}
+              {summaryText ? <p className="truncate text-sm">{summaryText}</p> : null}
+            </div>
+          </div>
+
+          <LinkActions
+            link={link}
+            shortLink={shortLink}
+            icon={linkIcon}
+            showOwnerControls={showOwnerControls}
+          />
+        </div>
+
+        <p className="truncate text-sm text-muted-foreground" title={link.url}>
+          {link.url}
+        </p>
+
+        <div className="mt-auto flex flex-col space-y-3">
+          {tags.length > 0 ? (
+            <div className="flex h-5 w-full min-w-0 items-center gap-1">
+              {visibleTags.map((tag) => (
+                <Badge key={tag} variant="outline" className="max-w-24 min-w-0 shrink truncate">
+                  {tag}
+                </Badge>
+              ))}
+              {hiddenTagCount > 0 ? (
+                <Badge variant="outline" className="shrink-0 text-muted-foreground">
+                  +{hiddenTagCount}
+                </Badge>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="flex h-5 w-full min-w-0 items-center gap-2 text-sm">
+            {countersCtx ? (
+              <div className="flex shrink-0 items-center gap-1 tabular-nums">
+                {countersError ? (
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="relative z-20 h-5 px-0 text-xs text-destructive"
+                    aria-label={t('links.stats.retry', { slug: link.slug })}
+                    onClick={() => countersCtx.retryCounter(link.id)}
+                  >
+                    {t('common.try_again')}
+                  </Button>
+                ) : counters ? (
+                  statItems.map((item) => {
+                    const Icon = item.icon
+                    return (
+                      <Tooltip key={item.key}>
+                        <TooltipTrigger
+                          render={
+                            <button
+                              type="button"
+                              className="relative z-20 inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                              aria-label={item.label}
+                            >
+                              <Badge variant="secondary" className="shrink-0">
+                                <Icon aria-hidden="true" className="size-3.5" />
+                                {item.value}
+                              </Badge>
+                            </button>
+                          }
+                        />
+                        <TooltipContent>{item.name}</TooltipContent>
+                      </Tooltip>
+                    )
+                  })
+                ) : (
+                  <Skeleton className="h-5 w-28 rounded-full bg-secondary" />
+                )}
+              </div>
+            ) : null}
+
+            <div className="ml-auto flex shrink-0 items-center space-x-2 text-xs text-muted-foreground">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      className="relative z-20 inline-flex items-center rounded-sm leading-5 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      aria-label={t('links.created_at')}
+                    >
+                      <CalendarPlus2 aria-hidden="true" className="mr-1 size-3.5" />
+                      <span className="tabular-nums">
+                        {shortDate(link.createdAt, i18n.language)}
+                      </span>
+                    </button>
+                  }
+                />
+                <TooltipContent>
+                  <div className="flex flex-col">
+                    <p>
+                      {t('links.created_at')}: {longDate(link.createdAt, i18n.language)}
+                    </p>
+                    <p>
+                      {t('links.updated_at')}: {longDate(link.updatedAt, i18n.language)}
+                    </p>
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+
+              {link.expiration ? (
+                <>
+                  <Separator orientation="vertical" className="h-3.5" />
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          type="button"
+                          className="relative z-20 inline-flex items-center rounded-sm leading-5 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                          aria-label={t('links.expires_at')}
+                        >
+                          <Hourglass aria-hidden="true" className="mr-1 size-3.5" />
+                          <span className="tabular-nums">
+                            {shortDate(link.expiration, i18n.language)}
+                          </span>
+                        </button>
+                      }
+                    />
+                    <TooltipContent>
+                      {t('links.expires_at')}: {longDate(link.expiration, i18n.language)}
+                    </TooltipContent>
+                  </Tooltip>
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

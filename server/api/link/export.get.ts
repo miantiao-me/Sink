@@ -1,5 +1,12 @@
-import type { ExportData, Link } from '#shared/schemas/link'
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { getValidatedQuery, setResponseHeader } from 'nitro/h3'
 import { z } from 'zod'
+
+import type { ExportData, Link } from '#shared/schemas/link'
+
+import { getRuntimeConfig } from '../../config/runtime'
+import { protectLinkPasswordForExport } from '../../utils/link-password'
+import { listLinks } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {
@@ -29,12 +36,17 @@ const ExportQuerySchema = z.object({
   status: z.enum(['active', 'expired', 'all']).default('all'),
 })
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const { cursor, status } = await getValidatedQuery(event, ExportQuerySchema.parse)
-  const kvBatchLimit = useRuntimeConfig(event).public.kvBatchLimit as string
-  const limit = +kvBatchLimit
+  const limit = getRuntimeConfig(event).public.kvBatchLimit
 
-  const list = await listLinks(event, { limit, cursor, status, backfillExpiration: true, includeOwner: false })
+  const list = await listLinks(event, {
+    limit,
+    cursor,
+    status,
+    backfillExpiration: true,
+    includeOwner: false,
+  })
   const links: Link[] = []
   for (const link of list.links) {
     if (link) {

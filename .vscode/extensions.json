@@ -1,5 +1,3 @@
 {
-  "recommendations": [
-    "vue.volar"
-  ]
+  "recommendations": ["oxc.oxc-vscode", "bradlc.vscode-tailwindcss"]
 }

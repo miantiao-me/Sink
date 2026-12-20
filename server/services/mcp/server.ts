@@ -1,7 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/server'
-import type { H3Event } from 'h3'
 import { createMcpHandler, McpServer as SdkMcpServer } from '@modelcontextprotocol/server'
-import { getHeader, getRequestHost, toWebRequest } from 'h3'
+import type { H3Event } from 'nitro/h3'
+import { getHeader, getRequestHost } from 'nitro/h3'
+
 import { version } from '../../../package.json'
 import { registerMcpTools } from './tools'
 
@@ -38,13 +39,11 @@ function createMcpServer(event: H3Event): McpServer {
  */
 function isAllowedOrigin(event: H3Event): boolean {
   const origin = getHeader(event, 'origin')
-  if (!origin)
-    return true
+  if (!origin) return true
 
   try {
     return new URL(origin).host === getRequestHost(event)
-  }
-  catch {
+  } catch {
     return false
   }
 }
@@ -68,22 +67,19 @@ function jsonError(status: number, code: number, message: string): Response {
  * `Internal server error` JSON-RPC response.
  */
 export async function handleMcpRequest(event: H3Event): Promise<Response> {
-  if (!isAllowedOrigin(event))
-    return jsonError(403, -32600, 'Origin not allowed')
+  if (!isAllowedOrigin(event)) return jsonError(403, -32600, 'Origin not allowed')
 
   const handler = createMcpHandler(() => createMcpServer(event), {
     legacy: 'stateless',
-    onerror: error => console.error('[mcp]', error),
+    onerror: (error) => console.error('[mcp]', error),
   })
 
   try {
-    return await handler.fetch(toWebRequest(event))
-  }
-  finally {
+    return await handler.fetch(event.req as unknown as Request)
+  } finally {
     try {
       await handler.close()
-    }
-    catch {
+    } catch {
       // Closing a per-request handler never fails the response.
     }
   }

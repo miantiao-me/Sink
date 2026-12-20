@@ -1,7 +1,13 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { setResponseStatus } from 'nitro/h3'
+
 import { CreateLinkSchema } from '#shared/schemas/link'
 
+import { saveNewLink } from '../../utils/link-processing'
+import { parseValidatedBody } from '../../utils/validation'
+
 // Nitro's defineRouteMeta extractor only supports static literals; request body
-// schemas are injected into /_docs/openapi.json by server/plugins/openapi.ts.
+// schemas are injected into /_docs/openapi.json by server/middleware/0.openapi.ts.
 defineRouteMeta({
   openAPI: {
     $global: {
@@ -24,7 +30,7 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const link = await parseValidatedBody(event, CreateLinkSchema)
   const response = await saveNewLink(event, link)
 

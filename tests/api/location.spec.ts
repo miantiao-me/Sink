@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest'
 import { fetch, fetchWithAuth } from '../utils'
 
 describe('/api/location', () => {

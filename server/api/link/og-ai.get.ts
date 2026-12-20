@@ -1,7 +1,13 @@
-import type { H3Event } from 'h3'
-import type { AiChatResponse } from '../../utils/ai'
+import { defineHandler, defineRouteMeta } from 'nitro'
+import type { H3Event } from 'nitro/h3'
+import { createError, getValidatedQuery } from 'nitro/h3'
 import { z } from 'zod'
+
+import { getRuntimeConfig } from '../../config/runtime'
+import type { AiChatResponse } from '../../utils/ai'
 import { parseAiResponse } from '../../utils/ai'
+import { requireCloudflareEnv } from '../../utils/bindings'
+import { resolveRedirectLocale } from '../../utils/redirect-i18n'
 
 defineRouteMeta({
   openAPI: {
@@ -26,7 +32,7 @@ defineRouteMeta({
   },
 })
 
-function fallbackMetadata(url: string): { title: string, description: string } {
+function fallbackMetadata(url: string): { title: string; description: string } {
   try {
     const { hostname } = new URL(url)
 
@@ -34,8 +40,7 @@ function fallbackMetadata(url: string): { title: string, description: string } {
       title: hostname.replace(/^www\./, ''),
       description: `Short link for ${url}`,
     }
-  }
-  catch {
+  } catch {
     return {
       title: 'Short Link',
       description: 'Check out this link on Sink.',
@@ -51,36 +56,48 @@ function resolveMetadataLocale(event: H3Event, locale?: string): string {
 
   try {
     return Intl.getCanonicalLocales(value)[0] || resolveRedirectLocale(event)
-  }
-  catch {
+  } catch {
     return resolveRedirectLocale(event)
   }
 }
 
-export default eventHandler(async (event) => {
-  const query = await getValidatedQuery(event, z.object({
-    url: z.url(),
-    locale: z.string().optional(),
-  }).parse)
+export default defineHandler(async (event) => {
+  const query = await getValidatedQuery(
+    event,
+    z.object({
+      url: z.url(),
+      locale: z.string().optional(),
+    }).parse,
+  )
   const { url } = query
-  const { cloudflare } = event.context
-  const { AI } = cloudflare.env
+  const { AI } = requireCloudflareEnv(event)
 
   if (!AI) {
     throw createError({ status: 501, statusText: 'AI not enabled' })
   }
 
-  const { aiOgPrompt, aiModel } = useRuntimeConfig(event)
+  const { aiOgPrompt, aiModel } = getRuntimeConfig(event)
   const locale = resolveMetadataLocale(event, query.locale)
 
   const messages = [
-    { role: 'system', content: `${aiOgPrompt}\nGenerate the title and description in the language matching this locale: ${locale}.` },
+    {
+      role: 'system',
+      content: `${aiOgPrompt}\nGenerate the title and description in the language matching this locale: ${locale}.`,
+    },
 
     { role: 'user', content: 'https://www.cloudflare.com/' },
-    { role: 'assistant', content: '{"title": "Cloudflare", "description": "Cloudflare is a global network designed to make everything you connect to the Internet secure, private, fast, and reliable."}' },
+    {
+      role: 'assistant',
+      content:
+        '{"title": "Cloudflare", "description": "Cloudflare is a global network designed to make everything you connect to the Internet secure, private, fast, and reliable."}',
+    },
 
     { role: 'user', content: 'https://github.com/nuxt/' },
-    { role: 'assistant', content: '{"title": "Nuxt", "description": "Nuxt is an intuitive and extensible Vue framework for creating modern web applications."}' },
+    {
+      role: 'assistant',
+      content:
+        '{"title": "Nuxt", "description": "Nuxt is an intuitive and extensible Vue framework for creating modern web applications."}',
+    },
 
     { role: 'user', content: url },
   ]
@@ -88,15 +105,14 @@ export default eventHandler(async (event) => {
   let response: AiChatResponse
   try {
     // @ts-expect-error Workers AI supports model-specific chat template options at runtime.
-    response = await AI.run(aiModel as keyof AiModels, {
+    response = (await AI.run(aiModel as keyof AiModels, {
       messages,
       chat_template_kwargs: {
         enable_thinking: false,
         thinking: false,
       },
-    }) as AiChatResponse
-  }
-  catch (error) {
+    })) as AiChatResponse
+  } catch (error) {
     console.warn('Workers AI metadata generation failed; using fallback.', error)
     return fallbackMetadata(url)
   }

@@ -7,7 +7,7 @@ export const IMAGE_UPLOAD_KINDS = {
     types: ['image/png', 'image/jpeg', 'image/webp', 'image/x-icon', 'image/vnd.microsoft.icon'],
     maxSize: 1024 * 1024,
   },
-} satisfies Record<string, { types: string[], maxSize: number }>
+} satisfies Record<string, { types: string[]; maxSize: number }>
 
 export type ImageUploadKind = keyof typeof IMAGE_UPLOAD_KINDS
 

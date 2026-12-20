@@ -1,14 +1,5 @@
 {
-  "modules": [
-    "core",
-    "auth",
-    "shell",
-    "home",
-    "dashboard",
-    "links",
-    "check",
-    "migrate"
-  ],
+  "modules": ["core", "auth", "shell", "home", "dashboard", "links", "check", "migrate"],
   "locales": [
     {
       "code": "en-US",

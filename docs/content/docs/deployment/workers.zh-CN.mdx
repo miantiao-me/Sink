@@ -1,0 +1,74 @@
+---
+title: 部署到 Cloudflare Workers
+description: 使用 cf CLI 与 Static Assets 将 Sink 部署到 Cloudflare Workers。
+---
+
+# 部署到 Cloudflare Workers
+
+Sink 通过 `cf` CLI 与 `cloudflare.config.ts` 部署到 **Cloudflare Workers（含 Static Assets）**。
+
+## 1. Fork Sink 并创建资源
+
+先 [Fork Sink 仓库](https://github.com/miantiao-me/Sink/fork)。在 [Cloudflare 控制台](https://dash.cloudflare.com/) 中创建以下资源：
+
+| 绑定名称    | 产品                     | 是否必填 | 说明               |
+| ----------- | ------------------------ | -------- | ------------------ |
+| `DB`        | D1 数据库                | 是       | 权威短链存储       |
+| `KV`        | KV 命名空间              | 是       | 边缘高速读缓存     |
+| `ANALYTICS` | Analytics Engine 数据集  | 推荐     | 访问统计事件       |
+| `R2`        | R2 存储桶                | 可选     | 自动备份与社交图片 |
+| `AI`        | Workers AI               | 可选     | AI 短码与 OG 建议  |
+
+从各资源详情页复制 **D1 database ID** 和 **KV namespace ID**。
+
+访问分析为可选项，不配置也不会影响短链跳转。详细说明见 [分析与实时视图](/zh-CN/features/analytics)。
+
+## 2. 连接 Git（Workers Builds）
+
+在 Cloudflare 控制台新建启用 **Git 集成** 的 Worker，连接你 Fork 的仓库：
+
+- **生产分支：** `master`
+- **构建命令：** `pnpm build`
+- **部署命令：** `pnpm deploy`
+
+在 **Settings → Build → Variables and secrets** 添加以下**构建变量**（请勿把生产 ID 硬编码进 `cloudflare.config.ts`）：
+
+<Callout type="warn" title="区分构建变量与运行时变量">
+所有 `DEPLOY_*` 变量都必须配置在 **Settings → Build → Variables and secrets**（供 `cloudflare.config.ts` 与 `pnpm deploy` 读取）。仅填在 Worker 运行时环境变量里会导致部署失败。
+</Callout>
+
+| 变量名                           | 值说明                                                       |
+| -------------------------------- | ------------------------------------------------------------ |
+| `DEPLOY_D1_DATABASE_ID`          | D1 数据库 ID                                                 |
+| `DEPLOY_KV_NAMESPACE_ID`         | KV 命名空间 ID                                               |
+| `DEPLOY_KV_PREVIEW_NAMESPACE_ID` | 可选：预览环境 KV ID（默认同 `DEPLOY_KV_NAMESPACE_ID`）      |
+| `DEPLOY_R2_BUCKET_NAME`          | R2 存储桶名称（不使用 R2 时留空即可）                        |
+| `DEPLOY_R2_PREVIEW_BUCKET_NAME`  | 可选：预览环境 R2 名称（默认同 `DEPLOY_R2_BUCKET_NAME`）     |
+| `DEPLOY_D1_DATABASE_NAME`        | 可选：默认 `sink`                                            |
+| `DEPLOY_ANALYTICS_DATASET`       | 可选：默认 `sink`（更改时需与 `SINK_DATASET` 保持一致）      |
+
+`pnpm build` 会编译 Nitro v3 + TanStack Start 产物并生成 `.cloudflare/output/v1/`；`pnpm deploy` 会先执行 `cf d1 migrations apply` 迁移数据库，再运行 `cf deploy --prebuilt` 发布。
+
+## 3. 应用配置（登录密码等）
+
+在 Worker 的 **Settings → Variables and Secrets** 添加：
+
+| 变量名            | 类型     | 用途                                                                   |
+| ----------------- | -------- | ---------------------------------------------------------------------- |
+| `SINK_SITE_TOKEN` | 加密密钥 | 仪表盘登录密码与 API 密钥（至少 8 位且不含空白字符，建议保持长期稳定） |
+
+已有实例若仍在使用 `NUXT_SITE_TOKEN` 或其它 `NUXT_*` 变量，服务端会自动兼容回退读取。`ANALYTICS_SQL` 已在 `cloudflare.config.ts` 自动声明，无需额外配置 Analytics API Token。全部配置项见 [环境变量](/zh-CN/configuration)。
+
+## 4. 部署与首次使用
+
+从 `master` 触发构建并等待完成：
+
+1. 打开 `/dashboard` 并使用 `SINK_SITE_TOKEN` 登录
+2. 打开一次 **仪表盘 → 链接** 完成一次性存储初始化
+3. 创建第一条短链接
+
+<Callout type="info" title="必须先打开一次 Links">
+存储初始化完成前，创建链接会返回“storage not ready”（HTTP 423）。
+</Callout>
+
+后续升级请参考 [升级 Sink](/zh-CN/deployment/upgrading)。

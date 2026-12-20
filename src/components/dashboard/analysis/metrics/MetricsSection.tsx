@@ -1,0 +1,55 @@
+import { useTranslation } from 'react-i18next'
+
+import { AnalysisLocations } from './Locations'
+import { MetricsGroup } from './MetricsGroup'
+
+const TABS = {
+  location: ['country', 'region', 'city'],
+  referer: ['referer', 'utm_source', 'utm_campaign', 'slug', 'domain'],
+  time: ['language', 'timezone'],
+  device: ['device', 'deviceType'],
+  browser: ['os', 'browser', 'browserType'],
+} as const
+
+export function AnalysisMetricsSection({ linkId }: { linkId?: string }) {
+  const { t } = useTranslation()
+
+  const translateTabs = (keys: readonly string[]) =>
+    keys.map((tab) => t(`dashboard.metrics.${tab}`))
+
+  return (
+    <section aria-label={t('dashboard.details')} className="grid gap-8 lg:grid-cols-12">
+      <AnalysisLocations linkId={linkId} className="col-span-1 lg:col-span-8" />
+      <MetricsGroup
+        linkId={linkId}
+        className="lg:col-span-4"
+        tabs={translateTabs(TABS.location)}
+        rawTabs={TABS.location}
+      />
+      <MetricsGroup
+        linkId={linkId}
+        className="lg:col-span-6"
+        tabs={translateTabs(TABS.referer)}
+        rawTabs={TABS.referer}
+      />
+      <MetricsGroup
+        linkId={linkId}
+        className="lg:col-span-6"
+        tabs={translateTabs(TABS.time)}
+        rawTabs={TABS.time}
+      />
+      <MetricsGroup
+        linkId={linkId}
+        className="lg:col-span-6"
+        tabs={translateTabs(TABS.device)}
+        rawTabs={TABS.device}
+      />
+      <MetricsGroup
+        linkId={linkId}
+        className="lg:col-span-6"
+        tabs={translateTabs(TABS.browser)}
+        rawTabs={TABS.browser}
+      />
+    </section>
+  )
+}

@@ -1,3 +1,10 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { createError } from 'nitro/h3'
+
+import { getRuntimeConfig } from '../config/runtime'
+import { isCloudflareAccessConfigured } from '../utils/cloudflare-access'
+import { isAdmin } from '../utils/ownership'
+
 defineRouteMeta({
   openAPI: {
     description: 'Verify the current authentication method',
@@ -12,20 +19,18 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler((event) => {
+export default defineHandler((event) => {
   const authMethod: unknown = event.context.authMethod
   const userID: unknown = event.context.userID
   const userEmail: unknown = event.context.userEmail
   if (
-    (
-      authMethod !== 'site-token'
-      && authMethod !== 'access-user'
-      && authMethod !== 'access-service'
-    )
-    || typeof userID !== 'string'
-    || !userID
-    || typeof userEmail !== 'string'
-    || !userEmail
+    (authMethod !== 'site-token' &&
+      authMethod !== 'access-user' &&
+      authMethod !== 'access-service') ||
+    typeof userID !== 'string' ||
+    !userID ||
+    typeof userEmail !== 'string' ||
+    !userEmail
   ) {
     throw createError({
       status: 401,
@@ -33,7 +38,7 @@ export default eventHandler((event) => {
     })
   }
 
-  const { cfAccessTeamDomain, cfAccessAud, disableOg, redirectWithQuery } = useRuntimeConfig(event)
+  const { cfAccessTeamDomain, cfAccessAud, disableOg, redirectWithQuery } = getRuntimeConfig(event)
 
   return {
     name: 'Sink',

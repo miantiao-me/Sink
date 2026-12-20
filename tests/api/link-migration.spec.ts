@@ -1,8 +1,18 @@
 import type { ImportResult } from '../../shared/schemas/import'
 import type { ExportData } from '../../shared/schemas/link'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { LINK_PASSWORD_HASH_PREFIX, LINK_PASSWORD_MASK_PREFIX } from '../../shared/utils/link-password'
-import { clearLinkMigrationState, deleteStoredLinks, expectStoredHashedPassword, fetchWithAuth, getStoredLink, postJson, setLinkStoreD1Mode } from '../utils'
+import {
+  LINK_PASSWORD_HASH_PREFIX,
+  LINK_PASSWORD_MASK_PREFIX,
+} from '../../shared/utils/link-password'
+import {
+  clearLinkMigrationState,
+  deleteStoredLinks,
+  expectStoredHashedPassword,
+  fetchWithAuth,
+  getStoredLink,
+  postJson,
+  setLinkStoreD1Mode,
+} from '../utils'
 
 const createdSlugs = new Set<string>()
 
@@ -67,7 +77,7 @@ describe('/api/link/export', { concurrent: false }, () => {
     expect(response.status).toBe(200)
 
     const data: ExportData = await response.json()
-    const link = data.links.find(link => link.slug === payload.slug)
+    const link = data.links.find((link) => link.slug === payload.slug)
     expect(link?.password?.startsWith(LINK_PASSWORD_HASH_PREFIX), link?.password).toBe(true)
     expect(link?.password).not.toBe(password)
     expect(link?.password?.startsWith(LINK_PASSWORD_MASK_PREFIX)).toBe(false)
@@ -131,11 +141,17 @@ describe('/api/link/import', { concurrent: false }, () => {
     const last = createLinkPayload()
     expect((await postJson('/api/link/create', existing)).status).toBe(201)
 
-    const response = await postJson('/api/link/import', { version: '1.0', links: [first, existing, last] })
+    const response = await postJson('/api/link/import', {
+      version: '1.0',
+      links: [first, existing, last],
+    })
     const data: ImportResult = await response.json()
 
     expect(data).toMatchObject({ success: 2, skipped: 1, failed: 0 })
-    expect(data.successItems).toEqual([{ index: 0, ...first }, { index: 2, ...last }])
+    expect(data.successItems).toEqual([
+      { index: 0, ...first },
+      { index: 2, ...last },
+    ])
     expect(data.skippedItems).toEqual([{ index: 1, ...existing }])
   })
 
@@ -143,11 +159,13 @@ describe('/api/link/import', { concurrent: false }, () => {
     const password = 'import-secret123'
     const payload = {
       version: '1.0',
-      links: [{
-        url: 'https://example.com',
-        slug: trackSlug(`import-password-${crypto.randomUUID()}`),
-        password,
-      }],
+      links: [
+        {
+          url: 'https://example.com',
+          slug: trackSlug(`import-password-${crypto.randomUUID()}`),
+          password,
+        },
+      ],
     }
 
     const response = await postJson('/api/link/import', payload)
@@ -174,20 +192,21 @@ describe('/api/link/import', { concurrent: false }, () => {
     expect(exportResponse.status).toBe(200)
 
     const exportData: ExportData = await exportResponse.json()
-    const exportedLink = exportData.links.find(link => link.slug === sourcePayload.slug)
+    const exportedLink = exportData.links.find((link) => link.slug === sourcePayload.slug)
     const exportedPassword = exportedLink?.password
     expect(exportedPassword?.startsWith(LINK_PASSWORD_HASH_PREFIX), exportedPassword).toBe(true)
-    if (!exportedPassword)
-      throw new Error('Missing exported password')
+    if (!exportedPassword) throw new Error('Missing exported password')
 
     const importSlug = trackSlug(`reimport-hash-${crypto.randomUUID()}`)
     const importResponse = await postJson('/api/link/import', {
       version: '1.0',
-      links: [{
-        url: sourcePayload.url,
-        slug: importSlug,
-        password: exportedPassword,
-      }],
+      links: [
+        {
+          url: sourcePayload.url,
+          slug: importSlug,
+          password: exportedPassword,
+        },
+      ],
     })
     expect(importResponse.status).toBe(200)
 

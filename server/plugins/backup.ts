@@ -1,15 +1,18 @@
-/// <reference path="../../worker-configuration.d.ts" />
+import { definePlugin } from 'nitro'
 
-export default defineNitroPlugin((nitroApp) => {
+import { getRuntimeConfigFromEnv } from '../config/runtime'
+import { backupLinksToR2 } from '../utils/backup'
+
+export default definePlugin((nitroApp) => {
   nitroApp.hooks.hook('cloudflare:scheduled', async (event) => {
-    const config = useRuntimeConfig()
+    const env = event.env as Cloudflare.Env
+    const config = getRuntimeConfigFromEnv(env)
 
     if (config.disableAutoBackup) {
       console.info('[backup] Auto backup is disabled by configuration')
       return
     }
 
-    const env = event.env as Cloudflare.Env
     await backupLinksToR2(env)
   })
 })
