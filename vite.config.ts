@@ -176,6 +176,10 @@ export default defineConfig({
       },
       hooks: {
         async compiled(nitroApp) {
+          // Nitro also invokes `compiled` for dev and the unbundled prerenderer,
+          // where `output.serverDir` is not the production Worker bundle directory.
+          if (nitroApp.options.dev || nitroApp.options.preset === 'nitro-prerender') return
+
           const root = nitroApp.options.rootDir
           const workerWrapperPath = resolve(nitroApp.options.output.serverDir, 'worker.mjs')
           await writeFile(workerWrapperPath, WORKER_WRAPPER_SOURCE, 'utf8')
