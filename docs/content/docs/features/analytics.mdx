@@ -1,52 +1,43 @@
 ---
-title: Analytics and Realtime
-description: Turn on visit analytics, read charts and logs, understand near-realtime view, exclude bots, and export CSV.
+title: Analytics & Realtime
+description: Track clicks, filter by UTM parameters, view the near-realtime globe, exclude bots, and export CSV reports.
 ---
 
-# Analytics and Realtime
+Analytics is **optional**. Without it, short links and the dashboard work normally while charts, logs, and the realtime view remain empty.
 
-Analytics is **optional**. Without it, short links, login, and link management still work — charts, logs, and realtime stay empty.
+## Setup
 
-## Cloudflare Workers bindings
+On Cloudflare Workers, analytics works automatically once you create an Analytics Engine dataset named `sink` (bound as `ANALYTICS`). The Worker reads click data from the same Cloudflare account using the built-in `ANALYTICS_SQL` binding — no extra API token is needed.
 
-The default deployment writes visits through `ANALYTICS` and reads them through [`ANALYTICS_SQL`](https://developers.cloudflare.com/analytics/sql-api/workers-binding/) in the same Cloudflare account. `cloudflare.config.ts` configures both bindings automatically. You can omit `SINK_CF_ACCOUNT_ID` and `SINK_CF_API_TOKEN`.
+- **Custom dataset name:** Set both `DEPLOY_ANALYTICS_DATASET` (build variable) and `SINK_DATASET` (runtime variable) to the same name.
+- **HTTPS SQL fallback (only if `ANALYTICS_SQL` is unavailable):** Set `SINK_CF_ACCOUNT_ID` and an encrypted `SINK_CF_API_TOKEN` with **Account → Account Analytics → Read** permission scoped to that account.
 
-The dataset defaults to `sink`. For a custom dataset, set `DEPLOY_ANALYTICS_DATASET` at build time and `SINK_DATASET` at runtime to the same name.
+## Exploring traffic
 
-## Optional HTTPS SQL fallback
+Every successful visit feeds summary counters, trend charts, 7×24 activity heatmaps, top dimensions, and geographic views. You can filter by link, domain, time range, country, browser, OS, device, referrer, and UTM tags.
 
-Without an `ANALYTICS_SQL` binding, Sink queries the Cloudflare SQL API over HTTPS. Set both runtime variables:
-
-1. **Account ID** — set `SINK_CF_ACCOUNT_ID` to the Cloudflare account that hosts this app (Dashboard sidebar → account name, or the URL after you log in)
-
-2. **API token** — set `SINK_CF_API_TOKEN` as an encrypted secret:
-   - Cloudflare dashboard → profile icon → **My Profile** → **API Tokens** → **Create Token** → **Custom Token**
-   - Permission: **Account → Account Analytics → Read** only
-   - Prefer limiting the token to that same account
-
-## What you can see
-
-Successful visits feed counters, charts, heatmaps, recent events, and locations. Filter by link, time, country, browser, OS, device, and referrer.
-
-Numbers can be **approximate** (Cloudflare samples high traffic). Low traffic can look uneven for the same reason.
-
-To hide detected bots from stats and [click webhooks](/configuration/webhooks), set `SINK_DISABLE_BOT_ACCESS_LOG=true`.
+- **Sampling:** High-traffic numbers may be approximate because Cloudflare Analytics Engine samples traffic.
+- **Exclude bots:** Set `SINK_DISABLE_BOT_ACCESS_LOG=true` to omit detected bots from both analytics and [click webhooks](/configuration/webhooks).
 
 ## UTM attribution
 
-Share `/event?utm_source=wechat&utm_campaign=spring` and `/event?utm_source=xhs&utm_campaign=spring` to compare two posters for the same event. Sink reads these two parameters from the incoming short link even when query forwarding is off. Tags on the destination URL do not count. Click webhooks are unchanged.
+Append `utm_source` and `utm_campaign` directly to your short link to compare channels or posters without changing the link itself:
 
-In **UTM Source** or **UTM Campaign**, select a value to filter the dashboard. Combine both filters, share the resulting dashboard URL, or clear each filter separately. **(None)** includes untagged visits and visits recorded before tracking began.
+```txt
+https://your-domain/event?utm_source=wechat&utm_campaign=spring
+https://your-domain/event?utm_source=xhs&utm_campaign=spring
+```
 
-Sink uses the first occurrence of each parameter, removes control characters, trims whitespace, and keeps up to 128 UTF-16 code units per value. Matching is case-sensitive and treats commas as part of the value.
+- Sink records these two parameters from the **incoming short link** even when query forwarding is off (UTM parameters embedded in the destination URL are not tracked here).
+- Filter by **UTM Source** and **UTM Campaign** in the dashboard; **(None)** shows untagged visits and visits recorded before UTM tracking was introduced.
+- Matching is case-sensitive and preserves commas; Sink uses the first occurrence of each parameter, trims whitespace, and keeps up to 128 characters.
 
-## Near-realtime page
+## Near-realtime view
 
-<Callout type="info" title="Not a live stream">
-This page does **not** use WebSocket. It refreshes about every 10 seconds and plays new events at about one per second. Pause or a hidden tab stops playback. Treat it as a live-looking overview, not a perfect event feed.
+<Callout type="info" title="Near-realtime playback">
+  The realtime page does not open a WebSocket stream. It polls analytics roughly every 10 seconds and replays newly discovered visits at about one event per second. Pausing the view or switching to a background tab pauses playback.
 </Callout>
-## Export
 
-Download filtered stats as CSV from the dashboard or the stats export API (slug, URL, viewers, views, referrers).
+## CSV export
 
-Link JSON export is separate — see [Import and Export](./import-export).
+Export filtered analytics as CSV from the dashboard (slug, URL, visitors, views, referers). To export or import link records themselves, see [Import, Export & Backups](/features/data).

@@ -1,29 +1,28 @@
 ---
-title: Introduction
-description: A Simple, Speedy, Secure, and Serverless Link Shortener with Analytics, Running Entirely on Cloudflare.
+title: Sink Documentation
+description: A simple, speedy, secure link shortener with built-in analytics that runs entirely on Cloudflare Workers.
 ---
 
-# Sink Documentation
-
-A **Simple / Speedy / Secure** link shortener with analytics, running 100% on Cloudflare Workers.
+Shorten URLs under your own domain, inspect click analytics, and automate link workflows — with zero servers to maintain.
 
 <Cards>
-  <Card title="Getting Started" href="/guide/getting-started">
-    Deploy your own Sink instance on Cloudflare Workers in minutes.
+  <Card title="Quick Start & Deploy" href="/deployment/workers">
+    Create Cloudflare resources, deploy your own Sink instance, and shorten your first link.
   </Card>
-  <Card title="Deploy on Workers" href="/deployment/workers">
-    Configure D1, KV, Analytics Engine, R2, and Workers AI with the cf CLI.
+  <Card title="Link Management" href="/features/links">
+    Custom slugs, multiple domains, expiration, passwords, smart routing, social previews, and health checks.
   </Card>
   <Card title="Configuration" href="/configuration">
-    Explore SINK_* runtime variables, legacy NUXT_* fallbacks, and bindings.
+    Set your login token, custom domains, redirects, webhooks, and runtime options.
   </Card>
-  <Card title="API Reference" href="/api">
-    Automate links and analytics via REST API, OpenAPI, or MCP.
+  <Card title="API & MCP" href="/integrations">
+    Connect AI assistants via MCP, browser extensions, Raycast, Apple Shortcuts, or the REST API.
   </Card>
 </Cards>
 
-## Highlights
+## What you can do with Sink
 
-- **100% Cloudflare Workers**: Powered by Nitro v3, D1 for authoritative link storage, KV for edge-speed redirects, Analytics Engine for click metrics, R2 for backups/images, and Workers AI for slug and OpenGraph suggestions.
-- **Full-featured Link Management**: Custom slugs, expiration, passwords, safe browsing, tags, UTM builder, QR codes, device routing, geo routing, and optional link proxying.
-- **Bklit Analytics & Realtime Globe**: Area and bar trends, 7×24 activity heatmaps, interactive country choropleth, and a 3D/2D live globe.
+- **Run on Cloudflare without a VPS**: Store links reliably in D1, serve edge-cached redirects via KV, track visits with Analytics Engine, and optionally store backups and preview images in R2.
+- **Control how every link behaves**: Configure custom short codes, expiration times, passwords, unsafe-domain checks, country and mobile routing, OpenGraph preview cards, cloaking, and optional reverse proxying.
+- **Understand your traffic**: View click trends, 7×24 activity heatmaps, UTM attribution, country maps, a near-realtime globe, and CSV exports.
+- **Work solo or with a team**: Protect the dashboard with a private token or Cloudflare Access SSO with per-user link isolation and admin roles.

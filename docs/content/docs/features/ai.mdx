@@ -1,27 +1,26 @@
 ---
 title: Workers AI
-description: Optional AI help for short-code suggestions and social preview text.
+description: Use optional Cloudflare Workers AI to generate readable short codes and OpenGraph titles and descriptions.
 ---
 
-# Workers AI
+Sink can use Cloudflare **Workers AI** to suggest human-readable short codes and social preview titles and descriptions directly inside the link editor. This feature is optional — normal link creation works without it.
 
-Sink can use Cloudflare **Workers AI** to suggest short codes and social preview titles/descriptions. Optional — normal links work without it.
+## Setup
 
-## Enable
+Workers AI (`AI`) is bound automatically by `cloudflare.config.ts`. To customize the model or prompts, set `SINK_AI_MODEL`, `SINK_AI_PROMPT`, or `SINK_AI_OG_PROMPT` in [Configuration](/configuration#advanced-runtime-defaults).
 
-Bind Workers AI as `AI`. You can change the model or prompts in [configuration](/configuration/#advanced-defaults). A custom short-code prompt must keep the `{slugRegex}` placeholder.
+- A custom `SINK_AI_PROMPT` must include the `{slugRegex}` placeholder.
+- If the `AI` binding is removed or unavailable, AI endpoints return **HTTP 501**.
 
-If AI is not bound, AI endpoints return **501** (“not enabled”).
+## How it works
 
-## Behavior
+Sink sends the destination URL to the model and requests structured output:
 
-Sink asks the model for structured output using the destination URL.
+- **Short-code suggestion** (`GET /api/link/ai?url=...`) — generates a concise slug derived from the URL.
+- **Social preview suggestion** (`GET /api/link/og-ai?url=...&locale=...`) — generates a title and description, optionally honoring the requested `locale`.
 
-- `GET /api/link/ai?url=...` — short-code suggestion
-- `GET /api/link/og-ai?url=...&locale=...` — title and description; optional `locale` query for preferred language
+If the model request fails after starting, Sink falls back to a simple URL-based suggestion. Always review generated text before saving.
 
-If the model fails after the request starts, Sink falls back to a simple URL-based suggestion. Always review before saving.
-
-<Callout type="warn" title="Data is sent to Workers AI">
-The destination URL is sent to Cloudflare Workers AI. Check sensitivity and policy first.
+<Callout type="warn" title="Destination URLs are sent to Workers AI">
+  When you trigger an AI suggestion, the destination URL is sent to Cloudflare Workers AI. Avoid using AI suggestions for sensitive or private URLs.
 </Callout>

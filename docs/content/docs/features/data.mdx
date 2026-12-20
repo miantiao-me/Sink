@@ -1,0 +1,83 @@
+---
+title: Import, Export & Backups
+description: Move links between instances with JSON import/export, migrate from other shorteners, and schedule R2 snapshots.
+---
+
+Sink provides two separate ways to work with your link data:
+
+- **Import & Export:** Move links between Sink instances or migrate from other shorteners via JSON (in **Dashboard → Migrate** or the API).
+- **R2 Backups:** Save scheduled or manual JSON snapshots of all links in Cloudflare R2.
+
+Neither is a full database dump — for database-level point-in-time recovery, use [Cloudflare D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
+
+---
+
+## Export links (JSON)
+
+Export downloads links from D1 in pages (using cursor pagination until `list_complete` is `true`). Page size is controlled by `SINK_KV_BATCH_LIMIT` (default `50`).
+
+Each exported record includes slug, destination URL, timestamps, routing rules, tags, social preview fields, flags, and a **protected password hash** (never plaintext).
+
+## Import links (JSON)
+
+- **Batch limits:** The dashboard splits uploads into batches of `floor(SINK_KV_BATCH_LIMIT / 2)` by default; the `POST /api/link/import` API accepts up to `SINK_IMPORT_REQUEST_LIMIT` links per request (default `100`).
+- **Conflict & validation behavior:** Sink validates the payload first, then reports `success`, `skipped`, and `failed` per item:
+  - Already-expired links are accepted so history is preserved.
+  - Existing active slugs are **skipped** (never overwritten).
+  - Slugs follow the destination site's `SINK_CASE_SENSITIVE` setting.
+  - Protected password hashes from a Sink export can be imported directly; masked password placeholders copied from the UI are rejected.
+
+### Minimal JSON format (migrating from other tools)
+
+Import accepts either a Sink export object (`{ "links": [...] }`) or a plain JSON array. Only **`url`** and **`slug`** are required — `id`, `createdAt`, `updatedAt`, and all other fields are optional:
+
+```json
+[
+  { "url": "https://example.com/docs", "slug": "docs" },
+  {
+    "url": "https://example.com/launch",
+    "slug": "launch",
+    "comment": "Product launch campaign",
+    "tags": ["marketing", "2026"]
+  }
+]
+```
+
+Common optional fields: `comment`, `domain`, `tags` (up to 10 lowercase strings), `title`, `description`, `expiration` (Unix seconds), `createdAt` (Unix seconds), `updatedAt` (Unix seconds), `cloaking`, `redirectWithQuery`, `unsafe`, `disableOg`, `apple`, `google`, `geo`.
+
+To convert an export from Shlink, Bitly, YOURLS, or a CSV file, paste it into an AI assistant with a prompt like:
+
+> Convert this export into a JSON array for Sink import. Output only valid JSON: an array of objects where each object has required `url` (valid http/https URL) and `slug` (lowercase letters, digits, and single hyphens only, matching `^[a-z0-9]+(?:-[a-z0-9]+)*$`). Map optional notes/titles to `comment` or `title`, split tags into a lowercase string array `tags` (max 10), and convert timestamps to Unix seconds in `createdAt` / `expiration`. Omit any empty fields.
+
+<Callout type="info" title="Not a full database restore">
+  JSON import creates link records only. It does not recreate delete markers, migration history, or analytics data.
+</Callout>
+
+---
+
+## R2 backups
+
+A Sink backup is a **JSON snapshot of all link records** written to Cloudflare R2.
+
+### Requirements
+
+1. Attach an R2 bucket via `DEPLOY_R2_BUCKET_NAME`.
+2. Ensure one-time storage setup is finished (open **Dashboard → Links** once after your first deploy; otherwise backups return HTTP 423).
+3. Trigger a manual snapshot in **Dashboard → Migrate → Backup** or via `POST /api/backup`.
+
+Automatic daily snapshots run on the Workers cron trigger at **00:00 UTC**. To turn them off, set `SINK_DISABLE_AUTO_BACKUP=true`.
+
+Snapshot keys in your R2 bucket:
+
+- Automatic: `backups/links-<timestamp>.json`
+- Manual: `backups/manual-links-<timestamp>.json`
+
+### Contents and restore
+
+Snapshots contain every link in D1, including expired records and password hashes, and exclude analytics data, delete markers, and migration history.
+
+<Callout type="warn" title="Treat snapshots as secret">
+  Restrict read access to your R2 bucket. Snapshots contain full destination URLs and password hashes.
+</Callout>
+
+Sink does not automatically prune old snapshots or provide one-click full restore. You can re-import records from any snapshot file using **Import** above, or use [Cloudflare D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) for full database recovery.

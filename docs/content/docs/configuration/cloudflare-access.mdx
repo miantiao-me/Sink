@@ -1,118 +1,55 @@
 ---
 title: Cloudflare Access
-description: Optional Zero Trust login for the Sink dashboard, while keeping short links public and API clients working.
+description: Protect the Sink dashboard with Zero Trust SSO and multi-user isolation while keeping short links public and API tokens working.
 ---
 
-# Cloudflare Access
+Cloudflare Access is **optional**. Enable it when you want team members to sign in with Google, email OTP, or corporate SSO instead of sharing `SINK_SITE_TOKEN`. Short links remain public either way.
 
-Cloudflare Access is **optional**. Use it when you want people to sign in to the dashboard with your company identity (Google, email OTP, SSO, and so on) instead of only sharing `SINK_SITE_TOKEN`.
+## Recommended setup
 
-Short links stay public either way. Access only affects who can open the dashboard and call the API.
+Protect `/dashboard` with Cloudflare Access while leaving `/api` open to Sink's own authentication (which accepts **either** a verified Access JWT **or** `Authorization: Bearer <SINK_SITE_TOKEN>`). This lets humans sign in via SSO while scripts, extensions, and MCP clients keep using the site token.
 
-## What changes after you enable it
+| Path              | Protect in Access?   | Result                                                            |
+| ----------------- | -------------------- | ----------------------------------------------------------------- |
+| `/dashboard`      | **Yes**              | Users sign in through Cloudflare Access first                     |
+| `/api`            | **No** (recommended) | Accepts verified Access sessions **or** `SINK_SITE_TOKEN`         |
+| Short links       | **No**               | Visitors open short links freely                                  |
+| `/_docs`          | Optional             | Protect only if you want OpenAPI docs private                     |
 
-| Path                     | Without Access             | With recommended Access setup                                 |
-| ------------------------ | -------------------------- | ------------------------------------------------------------- |
-| Short links (`/abc`)     | Public                     | Still public                                                  |
-| Dashboard (`/dashboard`) | Anyone with the site token | Must pass Cloudflare Access first, then use the dashboard     |
-| API (`/api/**`)          | Site token (`Bearer …`)    | Site token **or** a valid Access login (browser cookie / JWT) |
-| API docs (`/_docs`)      | Public on your host        | Still public unless you protect it separately in Access       |
+### Step-by-step
 
-Sink never trusts “there is a cookie”. It verifies the Access **JWT** — think of it as a short-lived electronic pass (signature, issuer, audience, and expiry are all checked).
-
-## Recommended setup (most people)
-
-Goal: protect the dashboard with Access, keep short links public, and still allow scripts/extensions to use the site token on `/api`.
-
-### 1. Create an Access application
-
-In Cloudflare Zero Trust, create a **self-hosted** Access application for your Sink hostname (for example `links.example.com`).
-
-### 2. Choose which paths Access protects
-
-In the Access application path rules:
-
-| Path                      | Protect with Access? | Why                                                                                     |
-| ------------------------- | -------------------- | --------------------------------------------------------------------------------------- |
-| `/dashboard` and children | **Yes**              | This is the admin UI                                                                    |
-| `/api`                    | **No** (recommended) | Lets site-token clients (scripts, extensions) call the API without going through Access |
-| Short-link paths          | **No**               | Visitors must open short links freely                                                   |
-| `/_docs`                  | Optional             | Protect only if you do not want OpenAPI public                                          |
-
-### 3. Leave Cookie Path unrestricted
-
-In the Access application settings, keep **Cookie Path** disabled / empty so the signed Access cookie can reach `/api` when the browser calls the API from the dashboard.
-
-If Cookie Path is limited to `/dashboard` only, the dashboard may load but API calls can fail with 401.
-
-### 4. Set Sink environment variables
-
-Both values are required. Access is enabled only when **both** are set:
+1. **Create an Access application:** In Cloudflare Zero Trust, create a **Self-hosted** application for your Sink hostname (e.g. `links.example.com`) covering `/dashboard` (and optionally `/_docs`).
+2. **Keep Cookie Path unrestricted:** Leave **Cookie Path** empty/disabled in the Access app settings so the signed Access cookie is sent to `/api` when the dashboard calls the API. Limiting it to `/dashboard` causes `401` errors in the UI.
+3. **Set both runtime variables** in Cloudflare Workers and redeploy:
 
 ```ini
 SINK_CF_ACCESS_TEAM_DOMAIN=https://your-team.cloudflareaccess.com
 SINK_CF_ACCESS_AUD=paste-application-aud-here
 ```
 
-| Variable                     | Where to get it                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| `SINK_CF_ACCESS_TEAM_DOMAIN` | Your Zero Trust team domain. Use the full origin, no path: `https://<team>.cloudflareaccess.com` |
-| `SINK_CF_ACCESS_AUD`         | Access application → **Application Audience (AUD) Tag**                                          |
+- `SINK_CF_ACCESS_TEAM_DOMAIN`: Full Zero Trust team origin without a trailing path.
+- `SINK_CF_ACCESS_AUD`: Found in the Access application under **Application Audience (AUD) Tag**.
 
-Redeploy after setting them.
+4. **Keep a strong `SINK_SITE_TOKEN`:** API clients and integrations continue to use it, and it acts as an admin credential.
 
-### 5. Keep a strong site token
+## Multi-user isolation and admin roles
 
-Even with Access, keep a strong `SINK_SITE_TOKEN`:
+When Cloudflare Access is enabled, Sink automatically isolates data per authenticated email:
 
-- API clients and integrations still use it
-- It is a backup admin credential
-- Any hostname that reaches this Worker can still accept the site token unless Access blocks that path at the edge
+- **Regular users:** Can view, edit, delete, import, export, and inspect analytics only for links they created. Accessing another user's link returns `404`.
+- **Admins (`SINK_ADMIN_EMAILS`):** Comma-separated admin emails (e.g. `alice@example.com,bob@example.com`). Admins — along with `SINK_SITE_TOKEN` and Access service tokens — can see all links (including legacy unassigned links), filter or reassign owners, toggle reverse proxy mode, and run site-wide backups and D1 migrations.
+- **Without Access:** Sink works as a single-admin instance.
 
-## How people and tools sign in
+## Stricter option: protect `/api` as well
 
-```txt
-Browser → Access login page → dashboard
-         ↘ Access cookie/JWT → Sink verifies it → /api works
+You can place both `/dashboard` and `/api` behind Access so Cloudflare blocks unauthenticated requests at the edge. Note that site-token-only clients will then also need an Access service token or a separate unprotected hostname.
 
-Script/extension → Authorization: Bearer <SINK_SITE_TOKEN> → /api works
-```
-
-- **People (browser):** pass Access, then use the dashboard as usual. Logout goes through Cloudflare (`/cdn-cgi/access/logout`).
-- **Tools (API):** send `Authorization: Bearer YOUR_SITE_TOKEN`. Prefer this for automation.
-- **Access service tokens:** if allowed by your Access policy, Sink treats them as full admin (`root`). Only allow trusted service tokens.
-
-## Multi-user isolation and admins
-
-When Cloudflare Access is enabled (including Generic OIDC identity providers configured in Cloudflare Zero Trust), Sink automatically scopes links, tags, exports, and analytics per authenticated email:
-
-- **Regular Access users:** see, edit, delete, import, export, and inspect analytics only for links they created. Attempting to access another user's link returns `404`.
-- **Admins (`SINK_ADMIN_EMAILS`):** list comma-separated admin emails (for example `alice@example.com,bob@example.com`). Admins, `SINK_SITE_TOKEN`, and Access service tokens see all links (including unassigned legacy links), can filter by owner, reassign link ownership, and run site-wide backups and D1 migrations.
-- **Single-user deployments:** without Cloudflare Access, Sink behaves unchanged as a single-admin deployment.
-
-## Stricter option: protect `/api` too
-
-You can put **both** `/dashboard` and `/api` behind Access.
-
-Then Cloudflare blocks unauthenticated requests **before** they reach Sink. Site-token-only clients cannot call that hostname unless they also satisfy Access.
-
-If you need both:
-
-- human dashboard behind Access, and
-- simple Bearer-token automation without Access,
-
-use the recommended setup above, or put automation on a separate hostname that is not Access-protected.
-
-## Important limits
+## Security reminders
 
 <Callout type="warn" title="Protect every hostname">
-If `app.example.com` is behind Access but `old.example.com` points at the same Sink deployment without Access, the old host is still only as safe as `SINK_SITE_TOKEN`. Protect every hostname that reaches the app.
+  If an alternate hostname points to the same Sink Worker without an Access policy, that hostname still accepts `SINK_SITE_TOKEN`. Protect every hostname serving the app.
 </Callout>
-<Callout type="info" title="Session length still matters">
-Sink checks the JWT locally. If you revoke an Access session, the old JWT can work until it expires. Pick an Access session duration that fits your risk.
-</Callout>
-## Cloudflare references
 
-- [Validate Access JWTs](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)
-- [Access application paths](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/)
-- [Access session management](https://developers.cloudflare.com/cloudflare-one/access-controls/access-settings/session-management/)
+<Callout type="info" title="Session duration matters">
+  Sink verifies the Access JWT locally (signature, issuer, audience, and expiry). Revoked sessions remain valid until the JWT expires, so choose an appropriate Access session duration.
+</Callout>

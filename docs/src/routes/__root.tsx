@@ -25,9 +25,16 @@ export const Route = createRootRoute({
   component: RootComponent,
 })
 
+function getLocaleFromPathname(pathname: string): 'zh-CN' | 'en' {
+  return pathname === '/zh-CN' || pathname.startsWith('/zh-CN/') ? 'zh-CN' : 'en'
+}
+
 function RootDocument({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  const locale = getLocaleFromPathname(pathname)
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
@@ -41,7 +48,7 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { pathname } = useLocation()
-  const locale = pathname === '/zh-CN' || pathname.startsWith('/zh-CN/') ? 'zh-CN' : 'en'
+  const locale = getLocaleFromPathname(pathname)
 
   return (
     <RootProvider

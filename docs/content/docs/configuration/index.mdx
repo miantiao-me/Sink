@@ -1,101 +1,111 @@
 ---
 title: Configuration Reference
-description: Every supported Sink environment variable — what it does, where to set it, and legacy NUXT_* fallbacks.
+description: All Sink environment variables grouped to match .env.example, plus where to configure them in Cloudflare Workers.
 ---
 
-# Configuration Reference
+All values are strings. Boolean options use `true` / `false`. Sections below mirror [`.env.example`](https://github.com/miantiao-me/Sink/blob/master/.env.example) so you can copy settings directly.
 
-All values are strings. Boolean switches use `true` unless noted.
+## Where to configure variables
 
-Sink uses the **`SINK_*`** prefix for runtime configuration. Every runtime variable automatically falls back to legacy `NITRO_*`, `NUXT_PUBLIC_*`, and `NUXT_*` names so existing deployments keep working without immediate changes. Public UI settings are served at runtime via `GET /api/config`, so you only configure them once in Worker runtime variables — no duplicate build-time configuration is required.
+| Type              | Variable prefixes                  | Where in Cloudflare Workers                  |
+| ----------------- | ---------------------------------- | -------------------------------------------- |
+| **Build / deploy** | `DEPLOY_*`, `SINK_API_CORS`        | **Settings → Build → Variables and secrets** |
+| **Runtime**       | `SINK_*` (except `SINK_API_CORS`)  | **Settings → Variables and Secrets**         |
 
-## Where to put variables
+Public UI settings are served to the dashboard at runtime via `GET /api/config`, so you only configure them once under Worker runtime variables.
 
-| When              | Meaning                                                    | Where in Cloudflare Workers                 |
-| ----------------- | ---------------------------------------------------------- | ------------------------------------------- |
-| **At build time** | Connects D1, KV, R2, and optional API CORS during build    | **Settings → Build → Variables and secrets** |
-| **At runtime**    | Controls the running Worker and dashboard UI (`/api/config`) | Worker **Settings → Variables and Secrets** |
+---
 
-Names starting with `DEPLOY_*` are read by `cloudflare.config.ts` and `pnpm deploy`. Names starting with `SINK_*` configure the running app.
+## Required authentication
 
-## Cloudflare bindings
-
-| Binding         | Required?   | Description                                                    |
-| --------------- | ----------- | -------------------------------------------------------------- |
-| `DB`            | Yes         | D1 database — authoritative link store                         |
-| `KV`            | Yes         | Edge cache for redirects and migration marker                  |
-| `ANALYTICS`     | Recommended | Workers Analytics Engine dataset for click events              |
-| `ANALYTICS_SQL` | Automatic   | Queries the Worker account's visit data                        |
-| `R2`            | Optional    | Backups and uploaded OpenGraph / favicon images                |
-| `AI`            | Optional    | Workers AI slug and OpenGraph suggestions                      |
-| `ASSETS`        | Automatic   | Static assets bundle served by Workers Static Assets           |
-
-## Required
-
-<Callout type="warn" title="SINK_SITE_TOKEN">
-Set this yourself. It is the **dashboard login password** and **API bearer token**. Use at least 8 characters without whitespace and keep it stable. Legacy `NUXT_SITE_TOKEN` is still accepted as a fallback.
+<Callout type="warn" title="Set SINK_SITE_TOKEN as an encrypted secret">
+  Use a strong random string (at least 8 characters, no whitespace) and keep it stable — changing it signs out active dashboard sessions and breaks existing API clients.
 </Callout>
 
-| Variable                 | When             | Where                                    | Purpose                                  |
-| ------------------------ | ---------------- | ---------------------------------------- | ---------------------------------------- |
-| `SINK_SITE_TOKEN`        | Runtime (secret) | Worker encrypted secret                  | Dashboard login + API bearer token       |
-| `DEPLOY_D1_DATABASE_ID`  | Build            | Workers Builds variables                 | D1 database ID                           |
-| `DEPLOY_KV_NAMESPACE_ID` | Build            | Workers Builds variables                 | KV namespace ID                          |
+| Variable          | Where            | Purpose                                    |
+| ----------------- | ---------------- | ------------------------------------------ |
+| `SINK_SITE_TOKEN` | Runtime (secret) | Dashboard login password & API bearer token |
 
-## Public runtime settings (served via `/api/config`)
+## Required deployment configuration
 
-Set these once in Worker runtime variables (legacy `NUXT_PUBLIC_*` fallbacks are supported automatically):
+Read by `cloudflare.config.ts` during `pnpm build` and `pnpm deploy`:
 
-| Variable                   | Legacy Fallback                   | Default | Purpose                                                                                             |
-| -------------------------- | --------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `SINK_PREVIEW_MODE`        | `NUXT_PUBLIC_PREVIEW_MODE`        | `false` | `true` = demo mode (links expire after 5 minutes)                                                   |
-| `SINK_SLUG_DEFAULT_LENGTH` | `NUXT_PUBLIC_SLUG_DEFAULT_LENGTH` | `6`     | Length of auto-generated short slugs                                                                |
-| `SINK_KV_BATCH_LIMIT`      | `NUXT_PUBLIC_KV_BATCH_LIMIT`      | `50`    | Export page size; import accepts up to half per request                                             |
-| `SINK_MAX_URL_LENGTH`      | `NUXT_PUBLIC_MAX_URL_LENGTH`      | `16384` | Maximum target URL length in characters (256-24000)                                                 |
-| `SINK_HOME_URL`            | `NUXT_PUBLIC_HOME_URL`            | empty   | Non-empty URL redirects `/`; empty shows the prerendered Sink homepage                              |
-| `SINK_DOMAINS`             | `NUXT_PUBLIC_DOMAINS`             | empty   | Comma-separated custom domains (e.g. `go.example.com,s.example.com`)                                |
-| `SINK_LINK_PROXY_ENABLED`  | `NUXT_PUBLIC_LINK_PROXY_ENABLED`  | `false` | `true` enables per-link reverse proxy mode; when `false`, stored proxy links fall back to redirects |
+| Variable                         | Required? | Purpose                                                                 |
+| -------------------------------- | --------- | ----------------------------------------------------------------------- |
+| `DEPLOY_D1_DATABASE_ID`          | Yes       | D1 database ID (`DB` binding)                                           |
+| `DEPLOY_KV_NAMESPACE_ID`         | Yes       | KV namespace ID (`KV` binding)                                          |
+| `DEPLOY_KV_PREVIEW_NAMESPACE_ID` | Optional  | Preview KV namespace ID (defaults to `DEPLOY_KV_NAMESPACE_ID`)          |
 
-## Optional
+## Analytics SQL fallback
 
-### Build-time options
+Workers using the default `ANALYTICS_SQL` binding in `cloudflare.config.ts` do **not** need these. Set them only if your environment queries Cloudflare Analytics SQL over HTTPS instead:
 
-| Variable                         | Purpose                                                                                                  |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `SINK_API_CORS`                  | `true` enables CORS on `/api/**` (legacy fallback: `NUXT_API_CORS`)                                      |
-| `DEPLOY_R2_BUCKET_NAME`          | Existing R2 bucket name to attach `R2`                                                                   |
-| `DEPLOY_KV_PREVIEW_NAMESPACE_ID` | Optional preview KV ID; defaults to `DEPLOY_KV_NAMESPACE_ID`                                             |
-| `DEPLOY_R2_PREVIEW_BUCKET_NAME`  | Optional preview R2 bucket name; defaults to `DEPLOY_R2_BUCKET_NAME`                                     |
-| `DEPLOY_D1_DATABASE_NAME`        | Overrides D1 database name (default `sink`)                                                              |
-| `DEPLOY_ANALYTICS_DATASET`       | Overrides Analytics Engine dataset name (default `sink`; keep aligned with `SINK_DATASET`)               |
+| Variable             | Where            | Purpose                                                               |
+| -------------------- | ---------------- | --------------------------------------------------------------------- |
+| `SINK_CF_ACCOUNT_ID` | Runtime          | Cloudflare account ID hosting Sink                                    |
+| `SINK_CF_API_TOKEN`  | Runtime (secret) | Custom token with **Account → Account Analytics → Read** permission   |
 
-### Runtime options
+## Public runtime overrides
 
-| Variable                                            | Legacy Fallback                                     | Purpose                                                                |
-| --------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------- |
-| `SINK_NOT_FOUND_REDIRECT`                           | `NUXT_NOT_FOUND_REDIRECT`                           | Where to redirect unknown slugs (always HTTP 302)                      |
-| `SINK_CF_ACCESS_TEAM_DOMAIN` + `SINK_CF_ACCESS_AUD` | `NUXT_CF_ACCESS_TEAM_DOMAIN` + `NUXT_CF_ACCESS_AUD` | Enable [Cloudflare Access](/configuration/cloudflare-access)           |
-| `SINK_ADMIN_EMAILS`                                 | `NUXT_ADMIN_EMAILS`                                 | Comma-separated Cloudflare Access emails with admin permissions        |
-| `SINK_SAFE_BROWSING_DOH`                            | `NUXT_SAFE_BROWSING_DOH`                            | DNS-over-HTTPS endpoint for unsafe domain checks                       |
-| `SINK_WEBHOOK_URL`                                  | `NUXT_WEBHOOK_URL`                                  | HTTP(S) URL for [click webhooks](/configuration/webhooks)              |
-| `SINK_WEBHOOK_SECRET`                               | `NUXT_WEBHOOK_SECRET`                               | Optional signing secret starting with `whsec_`                         |
-| `SINK_EXPIRED_LINK_RETENTION_DAYS`                  | `NUXT_EXPIRED_LINK_RETENTION_DAYS`                  | Permanently purge links expired for N days via daily 00:00 UTC cron    |
-| `SINK_CF_ACCOUNT_ID` + `SINK_CF_API_TOKEN`          | `NUXT_CF_ACCOUNT_ID` + `NUXT_CF_API_TOKEN`          | Optional fallback when `ANALYTICS_SQL` binding is unavailable          |
+Configure once in Worker runtime variables (served to the dashboard via `/api/config`, except `SINK_OUTBOUND_TRUSTED_ORIGINS` which stays server-only):
 
-## Advanced defaults
+| Variable                        | Default | Purpose                                                                                            |
+| ------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
+| `SINK_PREVIEW_MODE`             | `false` | `true` enables demo mode (new links expire in 5 minutes and cannot be edited or deleted)           |
+| `SINK_SLUG_DEFAULT_LENGTH`      | `6`     | Length of auto-generated short codes                                                               |
+| `SINK_KV_BATCH_LIMIT`           | `50`    | Export page size; dashboard import sends `floor(limit / 2)` items per batch                        |
+| `SINK_MAX_URL_LENGTH`           | `16384` | Maximum target URL length in characters (`256`–`24000`)                                            |
+| `SINK_HOME_URL`                 | empty   | Non-empty URL redirects `/` (`302`); empty shows the built-in Sink homepage                        |
+| `SINK_DOMAINS`                  | empty   | Comma-separated custom domains (e.g. `go.example.com,s.example.org`); empty for single-domain mode |
+| `SINK_LINK_PROXY_ENABLED`       | `false` | `true` allows admin links to use reverse proxy mode; when `false`, proxy links fall back to redirects |
+| `SINK_OUTBOUND_TRUSTED_ORIGINS` | empty   | Server-only comma-separated exact trusted origins for reverse proxy hops and link health checks    |
 
-| Variable                      | Default                      | Purpose                                                              |
-| ----------------------------- | ---------------------------- | -------------------------------------------------------------------- |
-| `SINK_REDIRECT_STATUS_CODE`   | `301`                        | Normal redirect status (`302` / `307` / `308` supported)             |
-| `SINK_LINK_CACHE_TTL`         | `60`                         | KV read-cache TTL in seconds                                         |
-| `SINK_REDIRECT_WITH_QUERY`    | `false`                      | `true` forwards visitor query params to the target URL               |
-| `SINK_REDIRECT_NO_STORE`      | `false`                      | `true` sends `Cache-Control: no-store` on redirects                  |
-| `SINK_CASE_SENSITIVE`         | `false`                      | `true` preserves slug letter casing (`Docs` ≠ `docs`)                |
-| `SINK_DATASET`                | `sink`                       | Analytics dataset name (must match `ANALYTICS`)                      |
-| `SINK_LIST_QUERY_LIMIT`       | `500`                        | Maximum rows returned in analytics lists                             |
-| `SINK_DISABLE_BOT_ACCESS_LOG` | `false`                      | `true` skips detected bots in analytics and webhooks                 |
-| `SINK_DISABLE_AUTO_BACKUP`    | `false`                      | `true` disables scheduled daily R2 backups                           |
-| `SINK_DISABLE_OG`             | `false`                      | `true` disables social OpenGraph cards globally                      |
-| `SINK_AI_MODEL`               | `@cf/qwen/qwen3-30b-a3b-fp8` | Workers AI model                                                     |
-| `SINK_AI_PROMPT`              | built-in                     | Custom slug prompt (must keep `{slugRegex}`)                         |
-| `SINK_AI_OG_PROMPT`           | built-in                     | Custom OpenGraph summary prompt                                      |
+## Optional build & R2 storage
+
+| Variable                        | Where         | Purpose                                                               |
+| ------------------------------- | ------------- | --------------------------------------------------------------------- |
+| `SINK_API_CORS`                 | Build         | `true` enables CORS headers on `/api/**`                              |
+| `DEPLOY_R2_BUCKET_NAME`         | Build / deploy | R2 bucket name for backups and uploaded images/favicons (`R2` binding) |
+| `DEPLOY_R2_PREVIEW_BUCKET_NAME` | Build / deploy | Optional preview R2 bucket name (defaults to `DEPLOY_R2_BUCKET_NAME`)  |
+
+## Optional runtime configuration
+
+| Variable                                            | Where            | Purpose                                                                          |
+| --------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------- |
+| `SINK_NOT_FOUND_REDIRECT`                           | Runtime          | Redirect URL for unknown short codes (always HTTP `302`)                         |
+| `SINK_CF_ACCESS_TEAM_DOMAIN` + `SINK_CF_ACCESS_AUD` | Runtime          | Enable [Cloudflare Access](/configuration/cloudflare-access) login               |
+| `SINK_ADMIN_EMAILS`                                 | Runtime          | Comma-separated Cloudflare Access emails granted admin permissions               |
+| `SINK_SAFE_BROWSING_DOH`                            | Runtime          | DNS-over-HTTPS endpoint for automatic unsafe-domain checks                       |
+| `SINK_WEBHOOK_URL`                                  | Runtime          | HTTP(S) endpoint for [click webhooks](/configuration/webhooks)                   |
+| `SINK_WEBHOOK_SECRET`                               | Runtime (secret) | Optional webhook signing secret starting with `whsec_`                           |
+
+## Advanced runtime defaults
+
+| Variable                           | Default                      | Purpose                                                                         |
+| ---------------------------------- | ---------------------------- | ------------------------------------------------------------------------------- |
+| `SINK_REDIRECT_STATUS_CODE`        | `301`                        | Default redirect status (`301`, `302`, `307`, or `308`)                         |
+| `SINK_LINK_CACHE_TTL`              | `60`                         | KV edge cache TTL in seconds                                                    |
+| `SINK_REDIRECT_WITH_QUERY`         | `false`                      | `true` appends visitor query strings to the destination URL globally            |
+| `SINK_REDIRECT_NO_STORE`           | `false`                      | `true` sends `Cache-Control: no-store` on redirects                             |
+| `SINK_CASE_SENSITIVE`              | `false`                      | `true` preserves letter casing on custom slugs (`Docs` ≠ `docs`)                |
+| `SINK_DATASET`                     | `sink`                       | Analytics dataset name (must match `DEPLOY_ANALYTICS_DATASET`)                  |
+| `SINK_IMPORT_REQUEST_LIMIT`        | `100`                        | Maximum links accepted per `POST /api/link/import` request                      |
+| `SINK_LIST_QUERY_LIMIT`            | `500`                        | Maximum rows returned in analytics metric lists                                 |
+| `SINK_DISABLE_BOT_ACCESS_LOG`      | `false`                      | `true` excludes detected bots from analytics and click webhooks                 |
+| `SINK_DISABLE_AUTO_BACKUP`         | `false`                      | `true` disables scheduled daily R2 backups (`00:00 UTC`)                        |
+| `SINK_DISABLE_OG`                  | `false`                      | `true` disables social OpenGraph preview cards globally (overridable per link)  |
+| `SINK_EXPIRED_LINK_RETENTION_DAYS` | empty                        | Days to keep expired links before daily cron cleanup (`0` purges on next run)   |
+| `SINK_AI_MODEL`                    | `@cf/qwen/qwen3-30b-a3b-fp8` | Workers AI model for slug and OpenGraph suggestions                             |
+| `SINK_AI_PROMPT`                   | built-in                     | Custom slug generation prompt (must include `{slugRegex}`)                      |
+| `SINK_AI_OG_PROMPT`                | built-in                     | Custom OpenGraph title/description prompt                                       |
+
+## Advanced build/deploy defaults
+
+| Variable                   | Default | Purpose                                                                 |
+| -------------------------- | ------- | ----------------------------------------------------------------------- |
+| `DEPLOY_D1_DATABASE_NAME`  | `sink`  | Overrides the D1 database name used during migrations and deployment    |
+| `DEPLOY_ANALYTICS_DATASET` | `sink`  | Overrides the Analytics Engine dataset name (keep in sync with `SINK_DATASET`) |
+
+## Legacy variable compatibility
+
+Upgrading from an older Sink release? Every `SINK_*` runtime variable automatically falls back to legacy `NITRO_*`, `NUXT_PUBLIC_*`, and `NUXT_*` names (for example `NUXT_SITE_TOKEN`), and `SINK_API_CORS` falls back to `NUXT_API_CORS`, so existing deployments continue working without immediate renames.

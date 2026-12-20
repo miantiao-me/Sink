@@ -1,29 +1,71 @@
 ---
-title: Upgrading Sink
-description: Upgrade Sink by syncing your GitHub fork and redeploying.
+title: Upgrading & Migration
+description: Keep your Sink deployment up to date, handle legacy NUXT_* variables, and migrate older KV-only installs to D1.
 ---
 
-# Upgrading Sink
+## Upgrading an existing deployment
 
-## Before you upgrade
+### Before you upgrade
 
-1. Skim the upstream release notes
-2. Do not delete your Cloudflare bindings, secrets, or env vars
-3. If R2 is set up, consider a manual [backup](/features/backups)
+1. Review the upstream release notes for any breaking changes.
+2. Keep your existing Cloudflare bindings, secrets, and environment variables intact.
+3. If you use R2, create a manual [backup](/features/data#r2-backups) beforehand.
 
-## Normal upgrade (current D1 installs)
+### Standard upgrade
 
-1. On GitHub, open your fork → click **Sync fork** to pull the latest `master`. If you changed files yourself, resolve conflicts first
-2. In Cloudflare Workers Builds, redeploy the updated `master` branch (`pnpm build` + `pnpm deploy`)
-3. Wait for the deploy to finish (database updates run as part of deploy)
+1. Open your GitHub fork and click **Sync fork** to pull the latest `master` branch (resolve any conflicts if you customized files).
+2. Trigger a redeploy in Cloudflare Workers Builds (`pnpm build` followed by `pnpm deploy`).
+3. Wait for deployment to complete — database schema migrations run automatically during `pnpm deploy`.
 
-## Upgrading a very old install (links only in KV)
+### Moving from v0.3 (`NUXT_*` variables)
 
-If your instance stored links only in KV (older Sink versions), keep that KV data and follow [storage setup / migration](/storage/kv-to-d1).
+- **Workers only:** Cloudflare Pages is no longer supported. Deploy via [Cloudflare Workers Builds](/deployment/workers) with `pnpm build` and `pnpm deploy`.
+- **Variables keep working:** Existing `NUXT_*` and `NUXT_PUBLIC_*` environment variables still work as automatic fallbacks at runtime. You can migrate to `SINK_*` names whenever convenient.
+- **No duplicate public vars:** Public UI settings are served at runtime through `/api/config`, so you only need to maintain them once in Worker runtime variables.
 
-## After upgrade — quick check
+### Quick post-upgrade check
 
-- Sign in to the dashboard
-- Open **Dashboard → Links** once (finishes storage setup if needed)
-- Create, open, edit, and delete a test link
-- Check analytics if you use it
+- Sign in to `/dashboard` and open **Dashboard → Links** once.
+- Create, open, edit, and delete a test link.
+- Confirm analytics charts load if analytics is enabled.
+
+---
+
+## Migrating from KV-only installs
+
+<Callout type="info" title="Who needs KV migration?">
+  **New installs** only need to open **Dashboard → Links** once after deploying — Sink performs a quick empty check and marks storage ready automatically. Follow the steps below **only** if you are upgrading from an older Sink version that stored links exclusively in KV.
+</Callout>
+
+<Callout type="warn" title="Before storage is ready">
+  Until the one-time check or migration completes, link write APIs and backups return **HTTP 423**. Opening **Dashboard → Links** starts or resumes the process automatically.
+</Callout>
+
+### Before you migrate
+
+- Keep your existing KV namespace and data untouched in Cloudflare.
+- Attach that same KV namespace (`DEPLOY_KV_NAMESPACE_ID`) alongside your new D1 database (`DEPLOY_D1_DATABASE_ID`) on the upgraded deploy.
+- Pause link edits until migration finishes.
+- Optionally back up KV first via the Cloudflare dashboard or [Wrangler](https://developers.cloudflare.com/kv/api/read-key-value-pairs/).
+
+### Migration steps
+
+1. Deploy the latest `master` branch with both `DB` (D1) and your original `KV` attached.
+2. Sign in and open **Dashboard → Links** — migration starts or resumes automatically.
+3. Open **Dashboard → Migrate → D1** to monitor progress and review results.
+4. Once complete, test several existing short links before resuming normal edits.
+
+### How records are handled
+
+During migration, Sink:
+
+- Skips expired links.
+- Preserves links that already exist in D1 (never overwrites).
+- Does not restore links that were already deleted.
+- Keeps migrated links intact if an individual record fails.
+
+### Recovering from a failed record
+
+Migration is safe to retry. Fix or remove the malformed entry in your original KV namespace, then open **Dashboard → Links** again.
+
+Use **Dashboard → Migrate → D1** to inspect failures. **Force rescan** is only for controlled recovery after a completed run and still never overwrites existing or deleted D1 records.

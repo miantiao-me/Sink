@@ -12,15 +12,15 @@ export function baseOptions(locale: string): BaseLayoutProps {
     githubUrl: 'https://github.com/miantiao-me/Sink',
     links: [
       {
-        text: isChinese ? '指南' : 'Guide',
-        url: `${prefix}/guide/getting-started`,
-      },
-      {
-        text: isChinese ? '部署' : 'Deployment',
+        text: isChinese ? '快速开始' : 'Quick Start',
         url: `${prefix}/deployment/workers`,
       },
       {
-        text: isChinese ? 'API' : 'API',
+        text: isChinese ? '配置' : 'Configuration',
+        url: `${prefix}/configuration`,
+      },
+      {
+        text: 'API',
         url: `${prefix}/api`,
       },
       {

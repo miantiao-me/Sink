@@ -1,81 +1,61 @@
 ---
 title: Troubleshooting
-description: Fix common deploy, login, analytics, redirect, import, backup, and feature problems.
+description: Quick fixes for common deployment, login, analytics, redirect, import, and backup issues.
 ---
 
-# Troubleshooting
+## Cannot create or open short links (or HTTP 423)
 
-## I cannot create or open short links
+1. Confirm `DEPLOY_D1_DATABASE_ID` and `DEPLOY_KV_NAMESPACE_ID` are set under **Settings → Build → Variables and secrets** (not only in runtime variables).
+2. Redeploy the latest `master` branch so `pnpm deploy` applies D1 migrations and binds `DB` and `KV`.
+3. Open **Dashboard → Links** once to complete the one-time storage check.
 
-1. Confirm D1 and KV are bound with the exact names `DB` and `KV`
-2. Redeploy the latest `master` branch
-3. Open **Dashboard → Links** once (one-time storage setup)
+If you see **HTTP 423**, step 3 has not finished yet. Upgrading from a legacy KV-only install? See [Upgrading & Migration](/deployment/upgrading#migrating-from-kv-only-installs).
 
-If you see **“storage not ready” (HTTP 423)**, step 3 is missing. New installs only need that one open. Very old KV-only installs need [storage migration](/storage/kv-to-d1).
+## Cannot sign in or API returns 401
 
-<details>
-  <summary><b>KV binding screenshot</b></summary>
-  <img alt="KV binding settings in Cloudflare" src="/images/faqs-kv.png" />
-</details>
-
-## I cannot sign in or call the API
-
-The password must match `SINK_SITE_TOKEN` (or legacy `NUXT_SITE_TOKEN`) exactly (no extra spaces or whitespace). Use at least 8 characters. If you never set the token, an ephemeral random password is generated at runtime — set an explicit secret and redeploy.
-
-If you use Cloudflare Access:
-
-- Both `SINK_CF_ACCESS_TEAM_DOMAIN` and `SINK_CF_ACCESS_AUD` are set
-- The AUD value is from this Access application
-- The Access cookie can reach `/api` (do not limit Cookie Path to `/dashboard` only)
+- Verify `SINK_SITE_TOKEN` is set in Worker **Settings → Variables and Secrets** with at least 8 characters and no whitespace, and redeploy if you just added it.
+- If `SINK_SITE_TOKEN` is unset, Sink generates a temporary random token on each runtime instance, preventing reliable logins.
+- When using [Cloudflare Access](/configuration/cloudflare-access):
+  - Confirm **both** `SINK_CF_ACCESS_TEAM_DOMAIN` and `SINK_CF_ACCESS_AUD` are set.
+  - Leave **Cookie Path** empty in your Access app so the Access cookie is sent to `/api`.
 
 ## Analytics is empty
 
-Check all of these:
-
-1. Analytics Engine is bound as `ANALYTICS`
-2. Dataset name matches (`sink` by default, or the same as `SINK_DATASET`)
-3. `ANALYTICS_SQL` (Analytics SQL binding) is configured in `cloudflare.config.ts` — or, if querying over HTTPS without the binding, both `SINK_CF_ACCOUNT_ID` and `SINK_CF_API_TOKEN` (a Custom Token with **Account → Account Analytics → Read**) are set
-4. Bot filtering or dashboard filters are not hiding the traffic
-
-Full steps: [Analytics](/features/analytics).
-
-<details>
-  <summary><b>Analytics Engine binding screenshot</b></summary>
-  <img alt="Analytics Engine binding settings in Cloudflare" src="/images/faqs-Analytics_engine.png" />
-</details>
+1. Confirm an Analytics Engine dataset exists in the same Cloudflare account (`sink` by default, or matching both `DEPLOY_ANALYTICS_DATASET` and `SINK_DATASET`).
+2. Confirm the Worker was deployed via `pnpm deploy` (which wires `ANALYTICS` and `ANALYTICS_SQL`). If your setup does not use `ANALYTICS_SQL`, configure both `SINK_CF_ACCOUNT_ID` and `SINK_CF_API_TOKEN` with **Account → Account Analytics → Read**.
+3. Check whether dashboard filters or `SINK_DISABLE_BOT_ACCESS_LOG=true` are hiding your test clicks.
 
 ## Realtime events arrive in bursts or feel delayed
 
-Expected. The page refreshes about every 10 seconds and plays events at about one per second. It is not a live WebSocket stream. Also check that the view is not paused and the tab is visible.
+Expected behavior. The realtime view polls analytics roughly every 10 seconds and replays events at about one per second (it is not a WebSocket stream). Make sure the page is not paused and stays in the active tab.
 
-## Custom short codes lose uppercase letters
+## Custom short codes turn lowercase
 
-Set `SINK_CASE_SENSITIVE=true` and redeploy. This only affects **custom** codes; auto-generated codes stay lowercase. Existing codes are not renamed.
+Set `SINK_CASE_SENSITIVE=true` in Worker runtime variables. This applies to newly created **custom** slugs only; auto-generated slugs remain lowercase and existing slugs are not renamed.
 
 ## Cloaked page is blank or refuses to load
 
-The target site likely blocks embedding. Turn off cloaking, or change the target site if you control it. OAuth and payment pages usually refuse embedding.
+The destination site blocks iframe embedding (most OAuth, banking, and payment sites do). Turn off cloaking on that link.
 
-## Safe browsing did not change the unsafe flag
+## Safe browsing did not flag an unsafe link
 
-Auto-check runs only when create/edit leaves `unsafe` unset. An explicit `true` or `false` always wins. If the DNS check fails, Sink allows the link.
+Automatic DoH checks run only when creating or editing a link with `unsafe` left unset — an explicit `true` or `false` always takes priority. Safe browsing also fails open if the DNS lookup itself fails.
 
 ## Import skips or rejects records
 
-- Active short-code conflicts are skipped
-- Invalid records fail validation
-- Expired records are allowed on purpose
-
-Keep each request within half the export page size. Use protected passwords from export — not the masked placeholders in the dashboard UI.
+- Active short-code conflicts are skipped rather than overwritten.
+- Expired records are accepted intentionally to preserve history.
+- Keep each `POST /api/link/import` request within `SINK_IMPORT_REQUEST_LIMIT` (default `100`).
+- Use protected password hashes from a Sink JSON export — masked placeholders copied from the dashboard UI are invalid.
 
 ## Backup was not created
 
-1. Confirm `R2` is bound
-2. Open **Dashboard → Links** once if storage is not ready yet (backup returns 423 until then)
-3. Scheduled backups: check `SINK_DISABLE_AUTO_BACKUP` and Cron triggers in `cloudflare.config.ts`
+1. Confirm `DEPLOY_R2_BUCKET_NAME` is configured in **Build variables** and redeployed.
+2. Open **Dashboard → Links** once if storage is not ready yet (backups return HTTP 423 until then).
+3. For automatic daily backups, verify `SINK_DISABLE_AUTO_BACKUP` is not `true` and the daily cron trigger is active in your Worker settings.
 
-## Redirect still looks old
+## Redirect still serves an old destination
 
-Browser, CDN, or KV cache can delay what you see. Check `SINK_LINK_CACHE_TTL` and `SINK_REDIRECT_NO_STORE` in [configuration](/configuration/), then confirm the link in the dashboard.
+Browser cache, CDN cache, or KV edge cache (`SINK_LINK_CACHE_TTL`, default `60` seconds) can briefly serve previous targets. Confirm the link in the dashboard, wait for the TTL to expire, or enable `SINK_REDIRECT_NO_STORE=true` if you want browsers not to cache redirects.
 
-Unknown short codes (`SINK_NOT_FOUND_REDIRECT`) always use **302**, even when normal redirects use `301`.
+Note that unknown short codes (`SINK_NOT_FOUND_REDIRECT`) always use HTTP **302**, regardless of `SINK_REDIRECT_STATUS_CODE`.

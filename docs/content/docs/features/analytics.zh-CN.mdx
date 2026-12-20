@@ -1,53 +1,43 @@
 ---
 title: 访问分析与近实时视图
-description: 启用访问分析、查看图表和日志、了解近实时视图、排除机器人并导出 CSV。
+description: 查看点击统计、按 UTM 归因筛选、浏览近实时地球视图、过滤机器人流量并导出 CSV 报表。
 ---
 
-# 访问分析与近实时视图
+访问分析为**可选功能**。未启用时，短链跳转和仪表盘管理完全正常，仅图表、日志与近实时页面为空。
 
-访问分析是**可选**功能。不配置时，短链、登录和链接管理仍可用 — 图表、日志和近实时视图会是空的。
+## 启用方式
 
-## 如何启用
+在 Cloudflare Workers 上部署时，只需创建一个名为 `sink` 的 Analytics Engine 数据集即可自动采集与查询（`ANALYTICS` 与 `ANALYTICS_SQL` 已默认配置），无需额外申请 Cloudflare API Token。
 
-默认部署在 `cloudflare.config.ts` 中自动配置了两个绑定：
+- **自定义数据集名称：** 同时将构建变量 `DEPLOY_ANALYTICS_DATASET` 与运行时变量 `SINK_DATASET` 设为同一名称。
+- **HTTPS SQL 回退（仅当无法使用 `ANALYTICS_SQL` 绑定时）：** 在运行时变量中设置 `SINK_CF_ACCOUNT_ID` 和加密密钥 `SINK_CF_API_TOKEN`（自定义令牌，仅授予对应账号的 **Account → Account Analytics → Read** 权限）。
 
-1. **Analytics Engine 绑定（`ANALYTICS`）**：数据集默认 `sink`。如需自定义数据集，在构建时设置 `DEPLOY_ANALYTICS_DATASET`，并在运行时将 `SINK_DATASET` 设为相同名称。
-2. **Analytics SQL 绑定（`ANALYTICS_SQL`）**：直接读取同一 Cloudflare 账户下的统计数据，无需配置额外的 API Token。
+## 查看访问数据
 
-### 可选：HTTPS SQL 回退
+每次有效访问都会汇总到总览指标、趋势图、7×24 活跃热力图、排行榜与地理分布图，并支持按短链、域名、时间范围、国家、浏览器、系统、设备、来源及 UTM 参数筛选。
 
-若未配置 `ANALYTICS_SQL` 绑定，Sink 会通过 HTTPS 调用 Cloudflare SQL API，需设置以下运行时变量：
+- **抽样说明：** 高流量场景下数据可能为近似值（受 Cloudflare Analytics Engine 抽样机制影响）。
+- **排除机器人：** 设置 `SINK_DISABLE_BOT_ACCESS_LOG=true`，即可将识别到的机器人同时排除在访问统计与 [点击 Webhook](/zh-CN/configuration/webhooks) 之外。
 
-1. **账户 ID** — 把 `SINK_CF_ACCOUNT_ID` 设为承载本应用的 Cloudflare 账户 ID（仪表盘侧边栏账户名，或登录后 URL 里可见）
+## UTM 渠道归因
 
-2. **API 令牌** — 把 `SINK_CF_API_TOKEN` 设为加密密钥：
-   - Cloudflare 仪表盘 → 右上角头像 → **My Profile** → **API Tokens** → **Create Token** → **Custom Token**
-   - 权限仅需：**Account → Account Analytics → Read**
-   - 建议限制到同一账户
+直接给同一条短链附加 `utm_source` 和 `utm_campaign`，即可对比不同投放渠道或海报的效果：
 
-## 能看到什么
+```txt
+https://你的域名/event?utm_source=wechat&utm_campaign=spring
+https://你的域名/event?utm_source=xhs&utm_campaign=spring
+```
 
-成功的访问会进入计数器、图表、热力图、最近事件和位置。可按链接、时间、国家/地区、浏览器、系统、设备、来源筛选。
+- 即使未开启查询参数透传，Sink 也会从**短链入站 URL** 记录这两个参数（目标地址本身携带的 UTM 不会计入）。
+- 可在仪表盘按 **UTM Source** 与 **UTM Campaign** 组合筛选并分享筛选后的页面链接；**(None)** 表示未携带参数或早于该功能上线的历史访问。
+- 匹配区分大小写且保留逗号；同类参数取首次出现值、去除首尾空白，最多保留 128 个字符。
 
-数字可能是**近似值**（Cloudflare 会对大流量采样）。低流量时也可能看起来不均匀。
+## 近实时视图
 
-要从统计和[点击 Webhook](/zh-CN/configuration/webhooks) 排除机器人，设置 `SINK_DISABLE_BOT_ACCESS_LOG=true`。
-
-## UTM 归因
-
-可通过 `/event?utm_source=wechat&utm_campaign=spring` 与 `/event?utm_source=xhs&utm_campaign=spring` 对比同一短链在不同渠道或海报上的效果。即使关闭了查询参数透传，Sink 仍会从访问短链的请求中读取这两个参数；目标 URL 上附带的 UTM 参数不会计入，点击 Webhook 负载也保持不变。
-
-在 **UTM 来源** 或 **UTM 活动** 面板中点击任意项即可按该值筛选看板。支持同时组合两个筛选条件、复制分享带筛选参数的看板 URL，或分别清除单个筛选。**(无)** 包含未带标签的访问以及启用 UTM 统计前的历史记录。
-
-Sink 取每个参数的首次出现值，移除控制字符、去除首尾空白，并最多保留 128 个 UTF-16 码元。筛选区分大小写，并将逗号视为标签内容的一部分。
-
-## 近实时页面
-
-<Callout type="info" title="不是真正的实时流">
-这个页面**不用** WebSocket。大约每 10 秒刷新一次，并以大约每秒 1 个事件回放。暂停或标签页隐藏会停止回放。请当作“看起来像实时”的概览，而不是完整事件流。
+<Callout type="info" title="近实时回放机制">
+  近实时页面不使用 WebSocket 推送，而是约每 10 秒轮询一次最新访问记录，并以约每秒 1 条的节奏在地球视图中播放。手动暂停或切换到后台标签页时会暂停播放。
 </Callout>
-## 导出
 
-可在仪表盘或统计导出 API 下载筛选后的 CSV（短链码、URL、访客、访问量、来源等）。
+## 导出 CSV 报表
 
-链接 JSON 导出是另一项功能 — 见[导入/导出](./import-export)。
+可在仪表盘导出当前筛选条件下的访问统计 CSV（含短码、目标链接、访客数、访问量、来源）。如需导入/导出或备份短链数据本身，请查看 [导入、导出与备份](/zh-CN/features/data)。

@@ -1,56 +1,55 @@
 ---
 title: REST API
-description: OpenAPI docs, authentication, CORS, and endpoint index for Sink.
+description: OpenAPI interactive docs, bearer authentication, CORS, and endpoint overview for Sink.
 ---
 
-# REST API
+## Interactive API docs
 
-## Interactive docs
+Every Sink deployment publishes live API documentation directly on your domain:
 
-Every Sink instance publishes API docs at:
-
-- `https://your-domain/_docs/openapi.json` — machine-readable OpenAPI
-- `https://your-domain/_docs/scalar` — friendly UI
+- `https://your-domain/_docs/scalar` — interactive Scalar UI
 - `https://your-domain/_docs/swagger` — classic Swagger UI
+- `https://your-domain/_docs/openapi.json` — OpenAPI JSON specification
 
-Use your own domain. Public demo: [https://sink.cool/_docs/scalar](https://sink.cool/_docs/scalar).
+Public demo reference: [https://sink.cool/_docs/scalar](https://sink.cool/_docs/scalar).
 
 ## Authentication
 
-Send your site password in the `Authorization` header:
+Pass your site token in the `Authorization` header on all `/api/**` requests (except the unauthenticated `GET /api/config`):
 
 ```http
 Authorization: Bearer YOUR_SITE_TOKEN
 ```
 
-(`Bearer` means “here is the token”.) It must match `SINK_SITE_TOKEN` (or legacy `NUXT_SITE_TOKEN`) exactly (at least 8 characters). With [Cloudflare Access](/configuration/cloudflare-access) enabled, browsers can also authenticate with a verified Access login. The [MCP endpoint](/integrations/#mcp-server) at `/api/mcp` uses the same token.
+- Must match `SINK_SITE_TOKEN` exactly (at least 8 characters).
+- When [Cloudflare Access](/configuration/cloudflare-access) is enabled, browser requests can also authenticate via a verified Access session.
+- The built-in [MCP server](/integrations#mcp-server) at `/api/mcp` uses the same token.
 
 ## CORS
 
-Optional. Set `SINK_API_CORS=true` at build time to allow browser apps on other sites to call `/api/**`. Login is still required. See [configuration](/configuration/).
+To call `/api/**` from browser apps hosted on other origins, set `SINK_API_CORS=true` in your **build** variables and redeploy. Authentication is still required.
 
-## Before you call link APIs
+## Key behaviors
 
-<Callout type="warn" title="Storage must be ready">
-Until you open **Dashboard → Links** once after deploy, most `/api/link/**` calls fail with **“storage not ready” (HTTP 423)**. See [storage setup](/storage/kv-to-d1).
+<Callout type="warn" title="Complete storage setup first">
+  After your first deploy, open **Dashboard → Links** once so Sink finishes its one-time storage check. Until then, link writes and backups return **HTTP 423**. See [Upgrading & Migration](/deployment/upgrading#migrating-from-kv-only-installs).
 </Callout>
-- `upsert` creates when free; if the short code exists, returns it with `status: "existing"` (does **not** overwrite)
-- `search` matches short code, URL, comment, and tags (and also supports exact `slug` or destination `url` lookup)
-- `check` probes target URLs from the server
-- `verify` checks how you are authenticated
-- `location` returns approximate coordinates when Cloudflare provides them
-- Image upload: `multipart/form-data` upload requiring both `file` and target link `slug`; requires R2 (JPEG/PNG/WebP/GIF, max 5 MB)
 
-## Endpoint groups
+- **`upsert`:** Creates the link when the slug is free; if it already exists, returns it with `status: "existing"` without overwriting.
+- **`delete`:** Permanently deletes the link; pass `deleteAssets: true` to also remove uploaded R2 images for that slug.
+- **`search`:** Matches slug, URL, comment, and tags, or performs exact `slug` / destination `url` lookup.
+- **`upload/image`:** `multipart/form-data` requiring `file` and `slug` (needs R2; JPEG/PNG/WebP/GIF up to 5 MB; ICO supported for favicons up to 1 MB).
 
-Use the OpenAPI UI for full request/response details.
+## Endpoint overview
 
-| Group         | Routes                                                                                       |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| Links         | `/api/link/create`, `edit`, `upsert`, `delete`, `query`, `search`, `list`, `check`, `tags`   |
-| Import/export | `/api/link/import`, `/api/link/export` — [Import and Export](/features/import-export)        |
-| Storage setup | `/api/link/migration/status`, `/api/link/migration/run` — [storage setup](/storage/kv-to-d1) |
-| AI            | `/api/link/ai`, `/api/link/og-ai` — [Workers AI](/features/ai)                               |
-| Analytics     | `/api/stats/**`, `/api/logs/**` — [Analytics](/features/analytics)                           |
-| Utilities     | `/api/verify`, `/api/location`, `/api/upload/image`, `/api/backup`                           |
-| MCP           | `/api/mcp` — [MCP Server](/integrations/#mcp-server)                                         |
+Open `/_docs/scalar` on your instance for full request/response schemas.
+
+| Group          | Routes                                                                                                                |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Links          | `/api/link/create`, `edit`, `upsert`, `delete`, `query`, `search`, `list`, `count`, `check`, `tags`, `owner`, `owners` |
+| Import/export  | `/api/link/import`, `/api/link/export` — [Import, Export & Backups](/features/data)                                   |
+| Storage setup  | `/api/link/migration/status`, `/api/link/migration/run` — [Upgrading & Migration](/deployment/upgrading)              |
+| AI             | `/api/link/ai`, `/api/link/og-ai` — [Workers AI](/features/ai)                                                        |
+| Analytics      | `/api/stats/**`, `/api/logs/**` — [Analytics & Realtime](/features/analytics)                                         |
+| Utilities      | `/api/config`, `/api/verify`, `/api/location`, `/api/upload/image`, `/api/backup`                                     |
+| MCP            | `/api/mcp` — [Integrations & MCP](/integrations#mcp-server)                                                           |

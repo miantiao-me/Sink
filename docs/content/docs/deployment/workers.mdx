@@ -1,74 +1,84 @@
 ---
-title: Deploy on Cloudflare Workers
-description: Deploy Sink on Cloudflare Workers with Static Assets using cf.
+title: Quick Start & Deploy
+description: Create Cloudflare resources, deploy Sink on Cloudflare Workers, and create your first short link.
 ---
 
-# Deploy on Cloudflare Workers
+Sink runs entirely on **Cloudflare Workers**. Follow these steps to deploy your own instance in a few minutes.
 
-Sink targets **Cloudflare Workers with Static Assets** via the `cf` CLI and `cloudflare.config.ts`.
+## 1. Fork Sink
 
-## 1. Fork Sink and create resources
+Create a [fork of the Sink repository](https://github.com/miantiao-me/Sink/fork) in your GitHub account.
 
-Create a [fork of the Sink repository](https://github.com/miantiao-me/Sink/fork). In the [Cloudflare dashboard](https://dash.cloudflare.com/), create:
+## 2. Create Cloudflare resources
 
-| Binding name | Product                  | Required?   | Description               |
-| ------------ | ------------------------ | ----------- | ------------------------- |
-| `DB`         | D1 database              | Yes         | Authoritative link store  |
-| `KV`         | KV namespace             | Yes         | Edge read cache           |
-| `ANALYTICS`  | Analytics Engine dataset | Recommended | Visit stats               |
-| `R2`         | R2 bucket                | Optional    | Backups and social images |
-| `AI`         | Workers AI               | Optional    | AI suggestions            |
+In the [Cloudflare dashboard](https://dash.cloudflare.com/), create the resources you want Sink to use:
 
-Copy the **D1 database ID** and **KV namespace ID** from each resource's detail page.
+| Binding     | Cloudflare product       | Required?   | Purpose                                    |
+| ----------- | ------------------------ | ----------- | ------------------------------------------ |
+| `DB`        | D1 database              | Yes         | Primary storage for your links             |
+| `KV`        | KV namespace             | Yes         | Fast edge cache for redirects              |
+| `ANALYTICS` | Analytics Engine dataset | Recommended | Visit charts, heatmaps, and access logs    |
+| `R2`        | R2 bucket                | Optional    | Link snapshots and uploaded preview images |
+| `AI`        | Workers AI               | Optional    | AI short-code and OpenGraph suggestions    |
 
-Analytics is optional — short links still work without it. Setup: [Analytics and Realtime](/features/analytics).
+After creating **D1** and **KV**, open each resource's detail page and copy its **ID**. You can skip `ANALYTICS`, `R2`, and `AI` for now and add them later.
 
-## 2. Connect Git (Workers Builds)
+## 3. Connect Git in Cloudflare Workers
 
-In the Cloudflare dashboard, create a Worker with **Git integration** and connect your fork:
+In the Cloudflare dashboard, create a new Worker with **Git integration** and connect your fork:
 
 - **Production branch:** `master`
 - **Build command:** `pnpm build`
 - **Deploy command:** `pnpm deploy`
 
-Add these **build variables** under **Settings → Build → Variables and secrets** (do **not** hardcode production IDs into tracked `cloudflare.config.ts`):
+### Build variables (connect your resources)
 
-<Callout type="warn" title="Build variables vs. runtime variables">
-Set all `DEPLOY_*` variables in **Settings → Build → Variables and secrets** (read by `cloudflare.config.ts` and `pnpm deploy`). Putting them only in Worker runtime **Settings → Variables and Secrets** causes deployment to fail because the build step cannot read runtime secrets.
+Open **Settings → Build → Variables and secrets** and add your deployment variables. Do **not** commit production resource IDs into `cloudflare.config.ts`.
+
+<Callout type="warn" title="Set DEPLOY_* under Build variables">
+  Variables starting with `DEPLOY_*` are read during `pnpm build` and `pnpm deploy`. Putting them only in Worker runtime variables will cause deployment to fail.
 </Callout>
 
-| Variable                         | Value                                                                             |
-| -------------------------------- | --------------------------------------------------------------------------------- |
-| `DEPLOY_D1_DATABASE_ID`          | Your D1 database ID (from the D1 detail page)                                     |
-| `DEPLOY_KV_NAMESPACE_ID`         | Your KV namespace ID (from the KV detail page)                                    |
-| `DEPLOY_KV_PREVIEW_NAMESPACE_ID` | Optional preview KV namespace ID (defaults to `DEPLOY_KV_NAMESPACE_ID`)           |
-| `DEPLOY_R2_BUCKET_NAME`          | Your R2 bucket name (only if you use R2; omit to skip R2)                         |
-| `DEPLOY_R2_PREVIEW_BUCKET_NAME`  | Optional preview R2 bucket name (defaults to `DEPLOY_R2_BUCKET_NAME`)             |
-| `DEPLOY_D1_DATABASE_NAME`        | Optional; default `sink`                                                          |
-| `DEPLOY_ANALYTICS_DATASET`       | Optional; default `sink` (keep in sync with `SINK_DATASET` if you change it)      |
+| Variable                         | Value                                                                      |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| `DEPLOY_D1_DATABASE_ID`          | Your D1 database ID                                                        |
+| `DEPLOY_KV_NAMESPACE_ID`         | Your KV namespace ID                                                       |
+| `DEPLOY_KV_PREVIEW_NAMESPACE_ID` | Optional preview KV namespace ID (defaults to `DEPLOY_KV_NAMESPACE_ID`)    |
+| `DEPLOY_R2_BUCKET_NAME`          | Your R2 bucket name (omit if you do not use R2)                            |
+| `DEPLOY_R2_PREVIEW_BUCKET_NAME`  | Optional preview R2 bucket name (defaults to `DEPLOY_R2_BUCKET_NAME`)      |
+| `DEPLOY_D1_DATABASE_NAME`        | Optional D1 name override (default `sink`)                                 |
+| `DEPLOY_ANALYTICS_DATASET`       | Optional dataset name override (default `sink`; match with `SINK_DATASET`) |
 
-`pnpm build` compiles the Nitro v3 + TanStack Start bundle and emits `.cloudflare/output/v1/`. `pnpm deploy` applies pending D1 migrations via `cf d1 migrations apply` and runs `cf deploy --prebuilt`.
+`pnpm deploy` automatically applies database migrations and deploys your Worker along with its bindings.
 
-## 3. App settings (login password and more)
+## 4. Set your login password
 
-Under **Settings → Variables and Secrets**, add:
+Open **Settings → Variables and Secrets** (runtime variables) and add an **encrypted secret**:
 
-| Variable          | Type             | Purpose                                                                                          |
-| ----------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
-| `SINK_SITE_TOKEN` | Encrypted secret | Dashboard login password and API password (at least 8 characters, no whitespace, keep it stable) |
+| Variable          | Purpose                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `SINK_SITE_TOKEN` | Your dashboard login password and API bearer token (at least 8 characters, no whitespace, keep it stable) |
 
-Existing deployments using `NUXT_SITE_TOKEN` and other `NUXT_*` variables remain fully supported as automatic runtime fallbacks. `ANALYTICS_SQL` is configured automatically in `cloudflare.config.ts` so no separate API token is needed for [analytics](/features/analytics). See [configuration](/configuration) for all settings.
-
-## 4. Deploy and first use
-
-Start a build from `master` and wait until it finishes.
-
-1. Open `/dashboard` and sign in with `SINK_SITE_TOKEN`
-2. Open **Dashboard → Links** once (one-time storage setup)
-3. Create a link
-
-<Callout type="info" title="First open of Links">
-Until storage setup finishes, creating links may fail with "storage not ready" (HTTP 423).
+<Callout type="warn" title="Always set SINK_SITE_TOKEN">
+  If you skip `SINK_SITE_TOKEN`, Sink generates a temporary random password at runtime and you will not be able to log in reliably. Changing the token signs out existing sessions.
 </Callout>
 
-Later upgrades: [Upgrading Sink](/deployment/upgrading).
+Analytics queries work out of the box on Cloudflare Workers without an extra API token. See the [Configuration Reference](/configuration) for custom domains, redirect behavior, webhooks, and Cloudflare Access.
+
+## 5. Deploy and create your first link
+
+Trigger a deploy from `master` and wait for it to finish.
+
+1. Open `https://your-domain/dashboard` and sign in with `SINK_SITE_TOKEN`.
+2. Sink opens **Dashboard → Links** automatically and finishes a one-time storage check.
+3. Create your first short link and open it in a new tab.
+
+<Callout type="info" title="Calling the API right after deploy?">
+  Open **Dashboard → Links** once before calling link or backup APIs. Until that quick storage check completes, link writes and backups return HTTP 423. Upgrading from an older KV-only version? See [Upgrading & Migration](/deployment/upgrading#migrating-from-kv-only-installs).
+</Callout>
+
+## How redirects and storage work
+
+- **D1** is the source of truth for your links; **KV** caches resolved links at the edge for fast redirects and updates automatically whenever you edit or delete a link.
+- When a visitor opens a short link, Sink resolves the link and redirects immediately (or shows a password prompt, unsafe warning, social preview card, or proxied response depending on link settings).
+- If analytics is enabled, visits are recorded asynchronously without slowing down redirects.
