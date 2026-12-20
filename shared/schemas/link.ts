@@ -27,13 +27,31 @@ export const MAX_URL_LENGTH = configuredMaxUrlLength
 
 export const nanoid = (length: number = slugDefaultLength) => customAlphabet('23456789abcdefghjkmnpqrstuvwxyz', length)
 
-const GeoSchema = z.preprocess((value) => {
+const MAX_GEO_ROUTES = 26 * 26
+
+const GeoSchema = z.preprocess((value, ctx) => {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     return value
 
-  return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>).map(([key, url]) => [key.trim().toUpperCase(), url]),
-  )
+  const record = value as Record<string, unknown>
+  // Stop past the two-letter code ceiling in a single pass so oversized objects
+  // fail before allocating full entry arrays or validating every key in `z.record`.
+  const normalized: Record<string, unknown> = {}
+  let count = 0
+  for (const key in record) {
+    if (!Object.hasOwn(record, key))
+      continue
+    if (++count > MAX_GEO_ROUTES) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Geo routing rules must not exceed ${MAX_GEO_ROUTES} entries`,
+      })
+      return z.NEVER
+    }
+    normalized[key.trim().toUpperCase()] = record[key]
+  }
+
+  return normalized
 }, z.record(z.string().trim().regex(/^[A-Z]{2}$/), z.string().trim().url().max(MAX_URL_LENGTH)))
 
 const TagsSchema = z.preprocess((value) => {

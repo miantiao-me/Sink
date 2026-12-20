@@ -83,7 +83,7 @@ export default eventHandler(async (event): Promise<LinkMigrationRunResult> => {
     throw createError({ status: 403, statusText: 'Forbidden' })
 
   const body = await readBody<Record<string, unknown> | null>(event)
-  const input = LinkMigrationRunSchema.parse(Object.assign({}, getQuery(event), body))
+  const input = parseValidated(LinkMigrationRunSchema, Object.assign({}, getQuery(event), body))
   const env = requireCloudflareEnv(event)
   // KV is the source this run copies from. Without the binding the listing below
   // would look complete after scanning nothing, marking the migration done and

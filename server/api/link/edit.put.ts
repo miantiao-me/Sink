@@ -13,7 +13,7 @@ defineRouteMeta({
 
 export default eventHandler(async (event) => {
   assertLinkWritesAllowed(event, 'edit')
-  const link = await readValidatedBody(event, EditLinkSchema.parse)
+  const link = await parseValidatedBody(event, EditLinkSchema)
   const response = await replaceLink(event, link)
 
   setResponseStatus(event, 201)

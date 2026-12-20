@@ -29,7 +29,7 @@ export default eventHandler(async (event) => {
 
   assertLinkWritesAllowed(event, 'reassign link owners')
 
-  const body = await readValidatedBody(event, SetLinkOwnerSchema.parse)
+  const body = await parseValidatedBody(event, SetLinkOwnerSchema)
   const slug = normalizeSlug(event, body.slug)
   const trimmed = body.ownerEmail?.trim() ?? ''
   const ownerEmail = trimmed ? trimmed.toLowerCase() : null

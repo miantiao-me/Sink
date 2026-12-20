@@ -24,6 +24,6 @@ defineRouteMeta({
 
 export default eventHandler(async (event) => {
   assertLinkWritesAllowed(event, 'delete')
-  const { slug, deleteAssets } = await readValidatedBody(event, DeleteLinkSchema.parse)
+  const { slug, deleteAssets } = await parseValidatedBody(event, DeleteLinkSchema)
   await removeLink(event, slug, { deleteAssets })
 })

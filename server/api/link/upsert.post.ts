@@ -12,7 +12,7 @@ defineRouteMeta({
 })
 
 export default eventHandler(async (event) => {
-  const link = await readValidatedBody(event, CreateLinkSchema.parse)
+  const link = await parseValidatedBody(event, CreateLinkSchema)
   const response = await upsertLink(event, link)
 
   if (response.status === 'created')

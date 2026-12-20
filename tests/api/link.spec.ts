@@ -166,6 +166,45 @@ describe('/api/link/create', { concurrent: false }, () => {
     expect(data.data.message).toContain('URL must not exceed 16384 characters')
   })
 
+  it('rejects oversized geo maps before validating every key and keeps the 400 response bounded', async () => {
+    const geo = Object.fromEntries(
+      Array.from({ length: 2_000 }, (_, index) => [`invalid-key-${index}`, 'not-a-url']),
+    )
+    const response = await postJson('/api/link/create', {
+      url: 'https://example.com',
+      slug: `oversized-geo-${crypto.randomUUID()}`,
+      geo,
+    })
+
+    expect(response.status).toBe(400)
+    const text = await response.text()
+    expect(text.length).toBeLessThan(2_048)
+
+    const body = JSON.parse(text) as { message: string, data: { message: string, issues: unknown[] } }
+    expect(body.data.message).toContain('676')
+    expect(body.data.issues).toHaveLength(1)
+  })
+
+  it('bounds validation error responses when a request triggers many zod issues', async () => {
+    // Stays under the 676-key geo limit so z.record validates every entry and emits hundreds of issues.
+    const geo = Object.fromEntries(
+      Array.from({ length: 500 }, (_, index) => [`bad-${index}`, 'not-a-url']),
+    )
+    const response = await postJson('/api/link/create', {
+      url: 'not-a-url',
+      slug: `many-issues-${crypto.randomUUID()}`,
+      geo,
+    })
+
+    expect(response.status).toBe(400)
+    const text = await response.text()
+    expect(text.length).toBeLessThan(2_048)
+
+    const body = JSON.parse(text) as { data: { message: string, issues: unknown[] } }
+    expect(body.data.issues).toHaveLength(5)
+    expect(body.data.message).toContain('more)')
+  })
+
   it('returns 409 when slug already exists', async () => {
     const payload = createLinkPayload()
     await postJson('/api/link/create', payload)

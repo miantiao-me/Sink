@@ -258,4 +258,25 @@ describe('/api/link/import', { concurrent: false }, () => {
     expect(response.status).toBe(400)
     expect(response.statusText).toBe('Too many links. Maximum 100 links per request.')
   })
+
+  it('rejects oversized invalid imports before per-link schema validation in both formats', async () => {
+    const invalidLinks = Array.from({ length: 101 }, () => ({ url: 'not-a-url' }))
+
+    for (const payload of [invalidLinks, { version: '1.0', links: invalidLinks }]) {
+      const response = await postJson('/api/link/import', payload)
+
+      expect(response.status).toBe(400)
+      expect(response.statusText).toBe('Too many links. Maximum 100 links per request.')
+      expect((await response.text()).length).toBeLessThan(2_048)
+    }
+  })
+
+  it('keeps the 400 response bounded when an in-limit import batch fails validation', async () => {
+    const invalidLinks = Array.from({ length: 50 }, () => ({ url: 'not-a-url' }))
+    const response = await postJson('/api/link/import', { version: '1.0', links: invalidLinks })
+
+    expect(response.status).toBe(400)
+    const text = await response.text()
+    expect(text.length).toBeLessThan(2_048)
+  })
 })

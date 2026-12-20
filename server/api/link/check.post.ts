@@ -23,6 +23,6 @@ defineRouteMeta({
 })
 
 export default eventHandler(async (event) => {
-  const request = await readValidatedBody(event, LinkCheckRequestSchema.parse)
+  const request = await parseValidatedBody(event, LinkCheckRequestSchema)
   return checkLinksPage(event, request)
 })
