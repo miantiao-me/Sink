@@ -24,6 +24,8 @@ function createMcpServer(event: H3Event): McpServer {
   const server = new SdkMcpServer(SERVER_INFO, {
     capabilities: { tools: {} },
     instructions: INSTRUCTIONS,
+    // Above the largest real input: a geo target for every two-letter code (26 * 26).
+    maxToolInputElements: 1_000,
   })
   registerMcpTools(server, event)
   return server
