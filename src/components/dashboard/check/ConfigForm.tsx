@@ -6,19 +6,13 @@ import { LinkCheckConfigSchema } from '#shared/schemas/link-check'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { makeZodValidator } from '@/lib/validation'
+import { makeZodValidator, toFieldErrors } from '@/lib/validation'
 import type { LinkCheckConfig } from '@/types'
 
 import { ClearResultsDialog } from './ClearResultsDialog'
 
 const validateTimeout = makeZodValidator(LinkCheckConfigSchema.shape.timeout)
 const validateBatchSize = makeZodValidator(LinkCheckConfigSchema.shape.batchSize)
-
-function toErrors(errors: unknown[]): Array<{ message: string }> {
-  return errors
-    .map((err) => (typeof err === 'string' ? { message: err } : null))
-    .filter((item): item is { message: string } => item !== null)
-}
 
 export interface CheckConfigFormProps {
   checking: boolean
@@ -106,7 +100,10 @@ export function CheckConfigForm({
                     {t('check.config.timeout_description')}
                   </FieldDescription>
                   {invalid ? (
-                    <FieldError id="timeout-error" errors={toErrors(field.state.meta.errors)} />
+                    <FieldError
+                      id="timeout-error"
+                      errors={toFieldErrors(field.state.meta.errors)}
+                    />
                   ) : null}
                 </Field>
               )
@@ -151,7 +148,10 @@ export function CheckConfigForm({
                     {t('check.config.batch_size_description')}
                   </FieldDescription>
                   {invalid ? (
-                    <FieldError id="batchSize-error" errors={toErrors(field.state.meta.errors)} />
+                    <FieldError
+                      id="batchSize-error"
+                      errors={toFieldErrors(field.state.meta.errors)}
+                    />
                   ) : null}
                 </Field>
               )

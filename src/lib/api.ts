@@ -7,6 +7,18 @@ export type ApiRequestOptions = Omit<FetchOptions<'json'>, 'headers'> & {
   skipAuthRedirect?: boolean
 }
 
+function handleUnauthorized(error: unknown, skipAuthRedirect: boolean): void {
+  const status =
+    typeof error === 'object' && error !== null && 'status' in error
+      ? (error as { status?: number }).status
+      : undefined
+  if (status !== 401 || skipAuthRedirect) return
+
+  removeAuthToken()
+  if (typeof window !== 'undefined' && window.location.pathname !== '/dashboard/login')
+    window.location.assign('/dashboard/login')
+}
+
 export async function apiFetch<T = unknown>(
   url: string,
   options: ApiRequestOptions = {},
@@ -24,15 +36,7 @@ export async function apiFetch<T = unknown>(
       },
     })
   } catch (error: unknown) {
-    const status =
-      typeof error === 'object' && error !== null && 'status' in error
-        ? (error as { status?: number }).status
-        : undefined
-    if (status === 401 && !skipAuthRedirect) {
-      removeAuthToken()
-      if (typeof window !== 'undefined' && window.location.pathname !== '/dashboard/login')
-        window.location.assign('/dashboard/login')
-    }
+    handleUnauthorized(error, Boolean(skipAuthRedirect))
     throw error
   }
 }
@@ -58,15 +62,7 @@ export async function apiFetchText(
       },
     })
   } catch (error: unknown) {
-    const status =
-      typeof error === 'object' && error !== null && 'status' in error
-        ? (error as { status?: number }).status
-        : undefined
-    if (status === 401 && !skipAuthRedirect) {
-      removeAuthToken()
-      if (typeof window !== 'undefined' && window.location.pathname !== '/dashboard/login')
-        window.location.assign('/dashboard/login')
-    }
+    handleUnauthorized(error, Boolean(skipAuthRedirect))
     throw error
   }
 }

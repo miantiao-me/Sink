@@ -9,6 +9,26 @@ export interface FieldLike {
   }
 }
 
+export interface FieldError {
+  message: string
+}
+
+export function toFieldErrors(errors: readonly unknown[]): FieldError[] {
+  return errors
+    .map((error) => {
+      if (typeof error === 'string') return { message: error }
+      if (
+        error &&
+        typeof error === 'object' &&
+        'message' in error &&
+        typeof error.message === 'string'
+      )
+        return { message: error.message }
+      return null
+    })
+    .filter((error): error is FieldError => error !== null)
+}
+
 export function isInvalid(field: FieldLike): boolean {
   return field.state.meta.isTouched && !field.state.meta.isValid
 }

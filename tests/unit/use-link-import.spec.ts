@@ -120,4 +120,14 @@ describe('useMigrationStore', () => {
     expect(state.error).toBe('Invalid payload')
     expect(state.failedItems).toHaveLength(1)
   })
+
+  it('moves the status check into the error phase when the request fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('status unavailable')))
+
+    await expect(useMigrationStore.getState().checkStatus()).rejects.toThrow('status unavailable')
+
+    const state = useMigrationStore.getState()
+    expect(state.phase).toBe('error')
+    expect(state.error).toContain('status unavailable')
+  })
 })

@@ -42,7 +42,7 @@ import {
   normalizeLinkFormSubmitPayload,
 } from '@/lib/link-form'
 import { cn } from '@/lib/utils'
-import { makeZodValidator } from '@/lib/validation'
+import { makeZodValidator, toFieldErrors } from '@/lib/validation'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
 import type {
@@ -62,17 +62,6 @@ const ALL_DOMAINS_VALUE = '__sink_all_domains__'
 const commentValidator = z.string().max(500).optional()
 const validateSlug = makeZodValidator(SlugSchema)
 const validateComment = makeZodValidator(commentValidator)
-
-function toFieldErrors(errors: unknown[]): Array<{ message: string }> {
-  return errors
-    .map((err) => {
-      if (typeof err === 'string') return { message: err }
-      if (err && typeof err === 'object' && 'message' in err && typeof err.message === 'string')
-        return { message: err.message }
-      return null
-    })
-    .filter((item): item is { message: string } => item !== null)
-}
 
 function isFieldInvalid(meta: {
   isTouched: boolean

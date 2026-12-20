@@ -2,6 +2,7 @@ import { isError } from 'nitro/h3'
 import { z } from 'zod'
 
 import { parseValidated } from '../../server/utils/validation'
+import { toFieldErrors } from '../../src/lib/validation'
 
 interface ValidationErrorData {
   message: string
@@ -55,6 +56,15 @@ describe('parseValidated', () => {
     expect(JSON.stringify(caught.data).length).toBeLessThan(512)
     expect(caught.data?.issues).toEqual([
       expect.objectContaining({ path: '', message: expect.any(String) }),
+    ])
+  })
+})
+
+describe('toFieldErrors', () => {
+  it('normalizes string and structured form errors', () => {
+    expect(toFieldErrors(['Required', { message: 'Invalid URL' }, { code: 'custom' }])).toEqual([
+      { message: 'Required' },
+      { message: 'Invalid URL' },
     ])
   })
 })

@@ -5,6 +5,7 @@ import type {
   LinkMigrationRunResult,
   LinkMigrationStatus,
 } from '#shared/schemas/link-migration'
+import { toErrorMessage } from '#shared/utils/error'
 import { apiFetch } from '@/lib/api'
 
 export type MigrationPhase = 'idle' | 'checking' | 'running' | 'completed' | 'error'
@@ -46,13 +47,18 @@ export const useMigrationStore = create<MigrationState>((set, get) => ({
 
   async checkStatus() {
     if (get().phase === 'idle') set({ phase: 'checking', error: null })
-    const status = await apiFetch<LinkMigrationStatus>('/api/link/migration/status')
-    set({
-      marker: status.marker,
-      phase: status.completed ? 'completed' : 'idle',
-      error: null,
-    })
-    return status
+    try {
+      const status = await apiFetch<LinkMigrationStatus>('/api/link/migration/status')
+      set({
+        marker: status.marker,
+        phase: status.completed ? 'completed' : 'idle',
+        error: null,
+      })
+      return status
+    } catch (error) {
+      set({ phase: 'error', error: toErrorMessage(error) })
+      throw error
+    }
   },
 
   async runMigration(options = {}) {
@@ -107,8 +113,7 @@ export const useMigrationStore = create<MigrationState>((set, get) => ({
         cursor = result.cursor
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err)
-      set({ phase: 'error', error: message })
+      set({ phase: 'error', error: toErrorMessage(err) })
     }
   },
 
@@ -119,8 +124,7 @@ export const useMigrationStore = create<MigrationState>((set, get) => ({
       const status = await get().checkStatus()
       if (!status.completed) await get().runMigration()
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err)
-      set({ phase: 'error', error: message })
+      set({ phase: 'error', error: toErrorMessage(err) })
     }
   },
 
