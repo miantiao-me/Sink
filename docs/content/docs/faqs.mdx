@@ -16,7 +16,7 @@ If you see **HTTP 423**, step 3 has not finished yet. Upgrading from a legacy KV
 `cf deploy` preserves encrypted **Secrets**, but clears plain-text (**Text**) variables added in the Cloudflare dashboard.
 
 - **Recover previous values:** Open your Worker's **Deployments** tab in Cloudflare, inspect the previous version's variables (or roll back to it), or export them via `pnpm exec cf workers versions list` and `pnpm exec cf workers versions get <version-id>`.
-- **Prevent future wipes:** Keep sensitive tokens (`SINK_SITE_TOKEN`, `SINK_CF_API_TOKEN`, `SINK_WEBHOOK_SECRET`) as **Secret** under **Settings → Variables and Secrets**, and place all non-secret `SINK_*` settings in **Settings → Build → Variables and secrets** so `cloudflare.config.ts` writes them on every deploy.
+- **Prevent future wipes:** Keep sensitive tokens (`SINK_SITE_TOKEN`, `SINK_WEBHOOK_SECRET`) as **Secret** under **Settings → Variables and Secrets**, and place all non-secret `SINK_*` settings in **Settings → Build → Variables and secrets** so `cloudflare.config.ts` writes them on every deploy.
 
 ## Cannot sign in or API returns 401
 
@@ -29,7 +29,7 @@ If you see **HTTP 423**, step 3 has not finished yet. Upgrading from a legacy KV
 ## Analytics is empty
 
 1. Confirm an Analytics Engine dataset exists in the same Cloudflare account (`sink` by default, or matching both `DEPLOY_ANALYTICS_DATASET` and `SINK_DATASET`).
-2. Confirm the Worker was deployed via `pnpm deploy` (which wires `ANALYTICS` and `ANALYTICS_SQL`). If your setup does not use `ANALYTICS_SQL`, configure both `SINK_CF_ACCOUNT_ID` and `SINK_CF_API_TOKEN` with **Account → Account Analytics → Read**.
+2. Confirm the Worker was deployed via `pnpm deploy` (which wires `ANALYTICS` and `ANALYTICS_SQL`).
 3. Check whether dashboard filters or `SINK_DISABLE_BOT_ACCESS_LOG=true` are hiding your test clicks.
 
 ## Realtime events arrive in bursts or feel delayed

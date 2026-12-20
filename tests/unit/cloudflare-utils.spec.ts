@@ -128,42 +128,16 @@ describe('writeAccessLog', () => {
 })
 
 describe('useWAE', () => {
-  it.each([
-    { SINK_CF_ACCOUNT_ID: '', SINK_CF_API_TOKEN: 'token' },
-    { SINK_CF_ACCOUNT_ID: 'account', SINK_CF_API_TOKEN: '' },
-  ])('returns empty data without requesting when credentials are incomplete', async (env) => {
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
-
-    await expect(useWAE(makeEnvEvent(env), query)).resolves.toEqual({ data: [] })
-    expect(fetchMock).not.toHaveBeenCalled()
+  it('returns empty data when no ANALYTICS_SQL binding exists', async () => {
+    await expect(useWAE(makeEnvEvent(), query)).resolves.toEqual({ data: [] })
   })
 
-  it('queries the binding without a token or explicit account scope', async () => {
+  it('queries the ANALYTICS_SQL binding directly', async () => {
     const result = { data: [{ visits: 5 }] }
     const execute = vi.fn().mockResolvedValue(result)
 
     await expect(useWAE(bindingEvent(execute), query)).resolves.toEqual(result)
     expect(execute).toHaveBeenCalledWith(request)
-  })
-
-  it('sends the same query with account scope over HTTP when no binding exists', async () => {
-    const result = { data: [{ visits: 5 }] }
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify(result), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      }),
-    )
-    vi.stubGlobal('fetch', fetchMock)
-
-    const envEvent = makeEnvEvent({ SINK_CF_ACCOUNT_ID: 'account', SINK_CF_API_TOKEN: 'token' })
-    await expect(useWAE(envEvent, query)).resolves.toEqual(result)
-    expect(fetchMock).toHaveBeenCalledOnce()
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe('https://api.cloudflare.com/client/v4/analytics/sql')
-    expect(init.method).toBe('POST')
-    expect(JSON.parse(String(init.body))).toEqual({ ...request, scope: { accountTag: 'account' } })
   })
 
   it('retries transient binding errors once', async () => {
@@ -177,41 +151,27 @@ describe('useWAE', () => {
   })
 
   it.each([false, true])(
-    'never switches accounts after a binding failure (retryable %s)',
+    'sanitizes binding errors in logs and responses (retryable %s)',
     async (retryable) => {
       const execute = vi
         .fn()
-        .mockRejectedValue(Object.assign(new Error('private-slug'), { retryable }))
-      const fetchMock = vi.fn()
+        .mockRejectedValue(
+          Object.assign(new Error('private-slug'), { retryable, status: 500, code: 'QUERY_ERROR' }),
+        )
       const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-      vi.stubGlobal('fetch', fetchMock)
 
-      const envEvent = bindingEvent(execute, {
-        SINK_CF_ACCOUNT_ID: 'account',
-        SINK_CF_API_TOKEN: 'secret-token',
+      await expect(useWAE(bindingEvent(execute), query)).rejects.toMatchObject({
+        status: 502,
+        statusText:
+          'Analytics query failed. Verify the ANALYTICS_SQL binding and dataset configuration.',
       })
-      await expect(useWAE(envEvent, query)).rejects.toMatchObject({ status: 502 })
       expect(execute).toHaveBeenCalledTimes(retryable ? 2 : 1)
-      expect(fetchMock).not.toHaveBeenCalled()
+      expect(log).toHaveBeenCalledWith('[analytics] ANALYTICS_SQL query failed', {
+        status: 500,
+        code: 'QUERY_ERROR',
+        retryable,
+      })
       expect(JSON.stringify(log.mock.calls)).not.toContain('private-slug')
     },
   )
-
-  it('keeps HTTP error bodies and credentials out of logs and responses', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('private-slug', { status: 422 })))
-
-    const envEvent = makeEnvEvent({
-      SINK_CF_ACCOUNT_ID: 'account',
-      SINK_CF_API_TOKEN: 'secret-token',
-    })
-    await expect(useWAE(envEvent, query)).rejects.toMatchObject({
-      status: 502,
-      statusText: 'Analytics query failed',
-    })
-    expect(log).toHaveBeenCalledWith('[analytics] SQL request failed', {
-      transport: 'http',
-      status: 422,
-    })
-  })
 })

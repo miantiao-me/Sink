@@ -60,7 +60,7 @@ Sink 完全运行在 **Cloudflare Workers** 上。按以下步骤几分钟即可
 | `SINK_SITE_TOKEN` | 仪表盘登录密码与 API Bearer Token（至少 8 个字符，不含空白字符，建议保持稳定） |
 
 <Callout type="warn" title="密钥放 Runtime Secret，非敏感配置放构建变量">
-  务必在 **Settings → Variables and Secrets** 中将 `SINK_SITE_TOKEN`（以及可选的 `SINK_CF_API_TOKEN`、`SINK_WEBHOOK_SECRET`）添加为加密 **Secret**。若未设置 `SINK_SITE_TOKEN`，Sink 会在运行时生成临时随机密码导致无法稳定登录，修改密钥也会使已有会话失效。
+  务必在 **Settings → Variables and Secrets** 中将 `SINK_SITE_TOKEN`（以及可选的 `SINK_WEBHOOK_SECRET`）添加为加密 **Secret**。若未设置 `SINK_SITE_TOKEN`，Sink 会在运行时生成临时随机密码导致无法稳定登录，修改密钥也会使已有会话失效。
 
   其他所有**非敏感**的 `DEPLOY_*` 和 `SINK_*` 配置统一放在 **Settings → Build → Variables and secrets**。`cloudflare.config.ts` 会在每次部署时自动将它们写入 Worker 明文 `vars`，既可在控制台明文查看并随版本回滚，也不会被 `cf deploy` 清空。（请勿在 Worker 运行时设置里直接添加明文 **Text** 变量，`cf deploy` 下次部署会清空它们。）
 </Callout>

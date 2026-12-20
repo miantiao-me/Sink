@@ -24,8 +24,6 @@ export interface ServerRuntimeConfig {
   redirectWithQuery: boolean
   redirectNoStore: boolean
   homeURL: string
-  cfAccountId: string
-  cfApiToken: string
   dataset: string
   aiModel: string
   aiPrompt: string
@@ -145,8 +143,6 @@ export function getRuntimeConfigFromEnv(rawEnv?: unknown): ServerRuntimeConfig {
     redirectWithQuery: readBoolean(env, keysFor('REDIRECT_WITH_QUERY'), false),
     redirectNoStore: readBoolean(env, keysFor('REDIRECT_NO_STORE'), false),
     homeURL,
-    cfAccountId: readString(env, keysFor('CF_ACCOUNT_ID')),
-    cfApiToken: readString(env, keysFor('CF_API_TOKEN')),
     dataset: readString(env, keysFor('DATASET'), 'sink'),
     aiModel: readString(env, keysFor('AI_MODEL'), DEFAULT_AI_MODEL),
     aiPrompt: readString(env, keysFor('AI_PROMPT'), DEFAULT_AI_PROMPT),

@@ -10,7 +10,6 @@ Analytics is **optional**. Without it, short links and the dashboard work normal
 On Cloudflare Workers, analytics works automatically once you create an Analytics Engine dataset named `sink` (bound as `ANALYTICS`). The Worker reads click data from the same Cloudflare account using the built-in `ANALYTICS_SQL` binding — no extra API token is needed.
 
 - **Custom dataset name:** Set both `DEPLOY_ANALYTICS_DATASET` (build variable) and `SINK_DATASET` (runtime variable) to the same name.
-- **HTTPS SQL fallback (only if `ANALYTICS_SQL` is unavailable):** Set `SINK_CF_ACCOUNT_ID` and an encrypted `SINK_CF_API_TOKEN` with **Account → Account Analytics → Read** permission scoped to that account.
 
 ## Exploring traffic
 

@@ -9,7 +9,7 @@ const LOCAL_DEFAULT_KV_ID = 'ef93d42dc4b34969bab404d2e80f8dd3'
 
 // Explicit allowlist of non-secret runtime variables forwarded from build/deploy
 // env into Worker plain-text `vars` (so `cf deploy` preserves them across deploys).
-// Secrets (`SINK_SITE_TOKEN`, `SINK_CF_API_TOKEN`, `SINK_WEBHOOK_SECRET`) are
+// Secrets (`SINK_SITE_TOKEN`, `SINK_WEBHOOK_SECRET`) are
 // intentionally excluded and must stay as Worker encrypted Secrets.
 const PUBLIC_RUNTIME_VAR_NAMES = [
   'PREVIEW_MODE',
@@ -23,7 +23,6 @@ const PUBLIC_RUNTIME_VAR_NAMES = [
 
 const SERVER_RUNTIME_VAR_NAMES = [
   'OUTBOUND_TRUSTED_ORIGINS',
-  'CF_ACCOUNT_ID',
   'NOT_FOUND_REDIRECT',
   'CF_ACCESS_TEAM_DOMAIN',
   'CF_ACCESS_AUD',

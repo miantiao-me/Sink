@@ -60,7 +60,7 @@ Open **Settings → Variables and Secrets** (runtime variables) and add an **enc
 | `SINK_SITE_TOKEN` | Your dashboard login password and API bearer token (at least 8 characters, no whitespace, keep it stable) |
 
 <Callout type="warn" title="Where to put Secrets vs. other settings">
-  Always set `SINK_SITE_TOKEN` as an encrypted **Secret** under **Settings → Variables and Secrets** (along with optional `SINK_CF_API_TOKEN` and `SINK_WEBHOOK_SECRET`). Without `SINK_SITE_TOKEN`, Sink generates a temporary random password at runtime, and changing it signs out active sessions.
+  Always set `SINK_SITE_TOKEN` as an encrypted **Secret** under **Settings → Variables and Secrets** (along with optional `SINK_WEBHOOK_SECRET`). Without `SINK_SITE_TOKEN`, Sink generates a temporary random password at runtime, and changing it signs out active sessions.
 
   Put all **non-secret** `DEPLOY_*` and `SINK_*` settings in **Settings → Build → Variables and secrets**. `cloudflare.config.ts` forwards them into Worker plain-text `vars` automatically on every deploy so they remain visible, versioned, and never cleared by `cf deploy`. (Avoid adding plain **Text** variables directly in Worker runtime settings — `cf deploy` clears dashboard plain-text variables.)
 </Callout>

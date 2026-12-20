@@ -9,7 +9,7 @@ All values are strings. Boolean options use `true` / `false`. Sections below mir
 
 | Type                      | Variables                                                          | Where in Cloudflare Workers                              |
 | ------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
-| **Secrets (encrypted)**   | `SINK_SITE_TOKEN`, `SINK_CF_API_TOKEN`, `SINK_WEBHOOK_SECRET`      | **Settings → Variables and Secrets** (**Secret** type)   |
+| **Secrets (encrypted)**   | `SINK_SITE_TOKEN`, `SINK_WEBHOOK_SECRET`                           | **Settings → Variables and Secrets** (**Secret** type)   |
 | **All other settings**    | `DEPLOY_*`, `SINK_API_CORS`, and all non-secret `SINK_*` variables | **Settings → Build → Variables and secrets**             |
 
 `cloudflare.config.ts` automatically forwards every non-secret `SINK_*` variable set in **Settings → Build → Variables and secrets** into the deployed Worker's plain-text `vars` (secrets are intentionally excluded), and public UI settings are served to the dashboard at runtime via `GET /api/config`.
@@ -39,15 +39,6 @@ Read by `cloudflare.config.ts` during `pnpm build` and `pnpm deploy`:
 | `DEPLOY_D1_DATABASE_ID`          | Yes       | D1 database ID (`DB` binding)                                           |
 | `DEPLOY_KV_NAMESPACE_ID`         | Yes       | KV namespace ID (`KV` binding)                                          |
 | `DEPLOY_KV_PREVIEW_NAMESPACE_ID` | Optional  | Preview KV namespace ID (defaults to `DEPLOY_KV_NAMESPACE_ID`)          |
-
-## Analytics SQL fallback
-
-Workers using the default `ANALYTICS_SQL` binding in `cloudflare.config.ts` do **not** need these. Set them only if your environment queries Cloudflare Analytics SQL over HTTPS instead:
-
-| Variable             | Where            | Purpose                                                               |
-| -------------------- | ---------------- | --------------------------------------------------------------------- |
-| `SINK_CF_ACCOUNT_ID` | Runtime          | Cloudflare account ID hosting Sink                                    |
-| `SINK_CF_API_TOKEN`  | Runtime (secret) | Custom token with **Account → Account Analytics → Read** permission   |
 
 ## Public runtime overrides
 

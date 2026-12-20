@@ -40,8 +40,6 @@ declare global {
       SINK_REDIRECT_WITH_QUERY?: string
       SINK_REDIRECT_NO_STORE?: string
       SINK_HOME_URL?: string
-      SINK_CF_ACCOUNT_ID?: string
-      SINK_CF_API_TOKEN?: string
       SINK_DATASET?: string
       SINK_AI_MODEL?: string
       SINK_AI_PROMPT?: string
@@ -75,8 +73,6 @@ declare global {
       NUXT_REDIRECT_WITH_QUERY?: string
       NUXT_REDIRECT_NO_STORE?: string
       NUXT_HOME_URL?: string
-      NUXT_CF_ACCOUNT_ID?: string
-      NUXT_CF_API_TOKEN?: string
       NUXT_DATASET?: string
       NUXT_AI_MODEL?: string
       NUXT_AI_PROMPT?: string

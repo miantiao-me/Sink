@@ -108,7 +108,7 @@ describe('/_docs/openapi.json', () => {
     expect(spec.components?.securitySchemes?.bearerAuth).toEqual({
       type: 'http',
       scheme: 'bearer',
-      description: 'Use NUXT_SITE_TOKEN as the bearer token',
+      description: 'Use SINK_SITE_TOKEN as the bearer token',
     })
     expect(spec.paths?.['/api/link/create']?.post?.security).toEqual([{ bearerAuth: [] }])
   })

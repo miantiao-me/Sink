@@ -10,7 +10,6 @@ description: 查看点击统计、按 UTM 归因筛选、浏览近实时地球�
 在 Cloudflare Workers 上部署时，只需创建一个名为 `sink` 的 Analytics Engine 数据集即可自动采集与查询（`ANALYTICS` 与 `ANALYTICS_SQL` 已默认配置），无需额外申请 Cloudflare API Token。
 
 - **自定义数据集名称：** 同时将构建变量 `DEPLOY_ANALYTICS_DATASET` 与运行时变量 `SINK_DATASET` 设为同一名称。
-- **HTTPS SQL 回退（仅当无法使用 `ANALYTICS_SQL` 绑定时）：** 在运行时变量中设置 `SINK_CF_ACCOUNT_ID` 和加密密钥 `SINK_CF_API_TOKEN`（自定义令牌，仅授予对应账号的 **Account → Account Analytics → Read** 权限）。
 
 ## 查看访问数据
 

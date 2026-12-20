@@ -51,7 +51,6 @@ describe('cloudflare.config resolveRuntimeVars', () => {
       // Secrets and build-only/unknown variables must never be forwarded as plain text.
       SINK_SITE_TOKEN: 'super-secret-token',
       NUXT_SITE_TOKEN: 'legacy-secret-token',
-      SINK_CF_API_TOKEN: 'cf-api-secret',
       SINK_WEBHOOK_SECRET: 'whsec_secret',
       SINK_API_CORS: 'true',
       UNRELATED_VAR: 'ignored',

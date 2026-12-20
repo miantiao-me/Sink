@@ -11,7 +11,7 @@ export async function cleanupExpiredLinks(
   const days = Number(value)
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(days * 86400)) {
     console.warn(
-      '[link-cleanup] NUXT_EXPIRED_LINK_RETENTION_DAYS must be a non-negative integer; skipping cleanup',
+      '[link-cleanup] SINK_EXPIRED_LINK_RETENTION_DAYS must be a non-negative integer; skipping cleanup',
     )
     return 0
   }

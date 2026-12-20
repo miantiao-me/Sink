@@ -16,7 +16,7 @@ description: 快速排查部署、登录、访问分析、重定向、导入与�
 `cf deploy` 每次部署会自动保留 **Secret（加密密钥）**，但会清空在 Cloudflare 控制台手动添加的 **Text（明文）** 变量。
 
 - **找回原有变量**：进入 Worker 的 **Deployments（部署历史）**，打开本次部署前的上一个版本查看变量值（或直接回滚），也可运行 `pnpm exec cf workers versions list` 与 `pnpm exec cf workers versions get <version-id>` 导出。
-- **避免再次被清空**：将 3 个敏感密钥（`SINK_SITE_TOKEN`、`SINK_CF_API_TOKEN`、`SINK_WEBHOOK_SECRET`）保存在 Worker **Settings → Variables and Secrets** 的 **Secret** 类型中；其余所有非敏感 `SINK_*` 配置统一放到 **Settings → Build → Variables and secrets**，由 `cloudflare.config.ts` 在每次部署时自动写入。
+- **避免再次被清空**：将敏感密钥（`SINK_SITE_TOKEN`、`SINK_WEBHOOK_SECRET`）保存在 Worker **Settings → Variables and Secrets** 的 **Secret** 类型中；其余所有非敏感 `SINK_*` 配置统一放到 **Settings → Build → Variables and secrets**，由 `cloudflare.config.ts` 在每次部署时自动写入。
 
 ## 无法登录或 API 返回 401
 
@@ -29,7 +29,7 @@ description: 快速排查部署、登录、访问分析、重定向、导入与�
 ## 访问分析页面为空
 
 1. 确认同账号下存在对应的 Analytics Engine 数据集（默认 `sink`，自定义名称时 `DEPLOY_ANALYTICS_DATASET` 与 `SINK_DATASET` 必须一致）。
-2. 确认通过 `pnpm deploy` 部署（自动配置 `ANALYTICS` 与 `ANALYTICS_SQL`）。若未使用 `ANALYTICS_SQL`，请配置 `SINK_CF_ACCOUNT_ID` 和带 **Account → Account Analytics → Read** 权限的 `SINK_CF_API_TOKEN`。
+2. 确认通过 `pnpm deploy` 部署（自动配置 `ANALYTICS` 与 `ANALYTICS_SQL`）。
 3. 检查仪表盘筛选条件或 `SINK_DISABLE_BOT_ACCESS_LOG=true` 是否过滤掉了测试访问。
 
 ## 近实时事件分批出现或有延迟
