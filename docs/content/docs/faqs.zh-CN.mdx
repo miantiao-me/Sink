@@ -11,6 +11,13 @@ description: 快速排查部署、登录、访问分析、重定向、导入与�
 
 若接口返回 **HTTP 423**，说明第 3 步尚未完成。如从旧版纯 KV 实例升级，请查看 [升级与数据迁移](/zh-CN/deployment/upgrading#从旧版纯-kv-实例迁移)。
 
+## 重新部署后控制台里的环境变量不见了
+
+`cf deploy` 每次部署会自动保留 **Secret（加密密钥）**，但会清空在 Cloudflare 控制台手动添加的 **Text（明文）** 变量。
+
+- **找回原有变量**：进入 Worker 的 **Deployments（部署历史）**，打开本次部署前的上一个版本查看变量值（或直接回滚），也可运行 `pnpm exec cf workers versions list` 与 `pnpm exec cf workers versions get <version-id>` 导出。
+- **避免再次被清空**：将 3 个敏感密钥（`SINK_SITE_TOKEN`、`SINK_CF_API_TOKEN`、`SINK_WEBHOOK_SECRET`）保存在 Worker **Settings → Variables and Secrets** 的 **Secret** 类型中；其余所有非敏感 `SINK_*` 配置统一放到 **Settings → Build → Variables and secrets**，由 `cloudflare.config.ts` 在每次部署时自动写入。
+
 ## 无法登录或 API 返回 401
 
 - 确认已在 Worker **Settings → Variables and Secrets** 设置了 `SINK_SITE_TOKEN`（至少 8 位，不含空格或换行）；刚添加后请重新部署。

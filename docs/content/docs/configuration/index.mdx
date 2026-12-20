@@ -7,12 +7,16 @@ All values are strings. Boolean options use `true` / `false`. Sections below mir
 
 ## Where to configure variables
 
-| Type              | Variable prefixes                  | Where in Cloudflare Workers                  |
-| ----------------- | ---------------------------------- | -------------------------------------------- |
-| **Build / deploy** | `DEPLOY_*`, `SINK_API_CORS`        | **Settings → Build → Variables and secrets** |
-| **Runtime**       | `SINK_*` (except `SINK_API_CORS`)  | **Settings → Variables and Secrets**         |
+| Type                      | Variables                                                          | Where in Cloudflare Workers                              |
+| ------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
+| **Secrets (encrypted)**   | `SINK_SITE_TOKEN`, `SINK_CF_API_TOKEN`, `SINK_WEBHOOK_SECRET`      | **Settings → Variables and Secrets** (**Secret** type)   |
+| **All other settings**    | `DEPLOY_*`, `SINK_API_CORS`, and all non-secret `SINK_*` variables | **Settings → Build → Variables and secrets**             |
 
-Public UI settings are served to the dashboard at runtime via `GET /api/config`, so you only configure them once under Worker runtime variables.
+`cloudflare.config.ts` automatically forwards every non-secret `SINK_*` variable set in **Settings → Build → Variables and secrets** into the deployed Worker's plain-text `vars` (secrets are intentionally excluded), and public UI settings are served to the dashboard at runtime via `GET /api/config`.
+
+<Callout type="warn" title="Do not add plain Text variables directly in Worker runtime settings">
+  `cf deploy` treats `cloudflare.config.ts` as the source of truth for plain-text `vars` and clears plain **Text** variables added manually in **Settings → Variables and Secrets**. Keep secrets as Worker **Secrets**, and put non-secret `SINK_*` settings in **Settings → Build → Variables and secrets** (modifying a build variable takes effect on the next deploy).
+</Callout>
 
 ---
 

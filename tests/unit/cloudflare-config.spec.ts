@@ -1,6 +1,6 @@
 import type { H3Event } from 'nitro/h3'
 
-import { resolveDeployBindings } from '../../cloudflare.config'
+import { resolveDeployBindings, resolveRuntimeVars } from '../../cloudflare.config'
 import { getRuntimeConfig } from '../../server/config/runtime'
 
 describe('cloudflare.config resolveDeployBindings', () => {
@@ -36,6 +36,46 @@ describe('cloudflare.config resolveDeployBindings', () => {
       kvId: 'kv-preview-id',
       analyticsDataset: 'sink_prod',
       r2Bucket: 'r2-preview',
+    })
+  })
+})
+
+describe('cloudflare.config resolveRuntimeVars', () => {
+  it('forwards non-secret SINK_* and legacy fallback variables as SINK_* plain-text vars', () => {
+    const vars = resolveRuntimeVars({
+      SINK_HOME_URL: 'https://sink.example.com',
+      NUXT_PUBLIC_DOMAINS: 'go.example.com,s.example.com',
+      NUXT_CASE_SENSITIVE: 'true',
+      SINK_PREVIEW_MODE: 'false',
+      SINK_NOT_FOUND_REDIRECT: '   ',
+      // Secrets and build-only/unknown variables must never be forwarded as plain text.
+      SINK_SITE_TOKEN: 'super-secret-token',
+      NUXT_SITE_TOKEN: 'legacy-secret-token',
+      SINK_CF_API_TOKEN: 'cf-api-secret',
+      SINK_WEBHOOK_SECRET: 'whsec_secret',
+      SINK_API_CORS: 'true',
+      UNRELATED_VAR: 'ignored',
+    })
+
+    expect(vars).toEqual({
+      SINK_HOME_URL: 'https://sink.example.com',
+      SINK_DOMAINS: 'go.example.com,s.example.com',
+      SINK_CASE_SENSITIVE: 'true',
+      SINK_PREVIEW_MODE: 'false',
+    })
+  })
+
+  it('prefers SINK_* over legacy prefixes when both are present', () => {
+    const vars = resolveRuntimeVars({
+      SINK_HOME_URL: 'https://new.example.com',
+      NUXT_PUBLIC_HOME_URL: 'https://old.example.com',
+      SINK_DATASET: 'sink_v4',
+      NUXT_DATASET: 'sink_v3',
+    })
+
+    expect(vars).toEqual({
+      SINK_HOME_URL: 'https://new.example.com',
+      SINK_DATASET: 'sink_v4',
     })
   })
 })

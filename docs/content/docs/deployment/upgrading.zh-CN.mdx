@@ -19,7 +19,8 @@ description: 更新已部署的 Sink、从旧版 NUXT_* 环境变量平滑过渡
 
 ### 从 v0.3 升级的注意事项
 
-- **仅支持 Cloudflare Workers**：已不再支持 Cloudflare Pages，请按 [快速开始与部署](/zh-CN/deployment/workers) 改用 Workers Builds（`pnpm build` + `pnpm deploy`）。
+- **仅支持 Cloudflare Workers**：已不再支持 Cloudflare Pages，请按 [快速开始与部署](/zh-CN/deployment/workers) 改用 Workers Builds（`pnpm build` + `pnpm deploy`，旧部署命令 `pnpm run deploy:worker` 也已保留为兼容别名）。
+- **控制台明文变量迁移到构建变量**：与旧版 `wrangler` 的 `keep_vars` 不同，`cf deploy` 会保留 **Secret（加密密钥）**（`SINK_SITE_TOKEN`、`SINK_CF_API_TOKEN`、`SINK_WEBHOOK_SECRET`），但会清空在 Worker 运行时设置里手动添加的 **Text（明文）** 变量。请将非敏感 `SINK_*`（或旧 `NUXT_*`）变量移到 **Settings → Build → Variables and secrets**，`cloudflare.config.ts` 会在每次部署时自动写入。若升级后发现原有明文变量被清空，可在 Worker 的 **Deployments（部署历史）** 中查看上一个版本详情或回滚恢复（也可用 `pnpm exec cf workers versions list` / `versions get` 导出）。
 - **旧环境变量自动兼容**：原有的 `NUXT_*` 与 `NUXT_PUBLIC_*` 变量在运行时仍可自动回退生效，可按自己节奏逐步改为 `SINK_*`。
 - **无需重复配置前端变量**：公开界面配置现由 `/api/config` 在运行时统一下发，只需在 Worker 运行时变量中维护一份。
 
