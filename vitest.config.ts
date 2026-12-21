@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin'
 import { loadEnv } from 'vite-plus'
-import { defineConfig } from 'vite-plus/test/config'
+import { configDefaults, defineConfig } from 'vite-plus/test/config'
 
 interface HandledValidationError {
   statusCode?: number
@@ -62,6 +62,7 @@ export default defineConfig(async ({ mode }) => ({
   },
   test: {
     env: loadEnv(mode, process.cwd(), ''),
+    exclude: [...configDefaults.exclude, 'app/**', 'docs/**'],
     globals: true,
     isolate: false,
     maxWorkers: 1,

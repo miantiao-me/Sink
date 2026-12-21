@@ -4,7 +4,7 @@
 
 - Write all documentation and code comments in English.
 - Use Node.js 24 or newer and pnpm 12 (`package.json` is authoritative). Tooling is unified via Vite+ (`vp`, which bundles Vite 8, Rolldown, Oxlint with `oxlint-tsgolint`, Oxfmt, and Vitest 5). Do not add ESLint, Prettier, or standalone Vitest.
-- The root package is the TanStack Start + Nitro v3 Cloudflare Workers app; `docs/` is the `@sink/docs` Fumadocs + TanStack Start static documentation workspace package.
+- The root package is the TanStack Start + Nitro v3 Cloudflare Workers app; `docs/` is the `@sink/docs` Fumadocs + TanStack Start static documentation workspace package; `app/` is the standalone `@sink/app` Expo SDK 58 iOS & Android mobile client with its own `app/pnpm-workspace.yaml` and `app/AGENTS.md` (intentionally excluded from the root pnpm workspace, Oxlint/Oxfmt, and Vitest).
 - Do not hand-edit `src/components/ui/**` (managed by shadcn Base UI) or `src/components/charts/**` / `src/components/shimmering-text.tsx` (vendored Bklit UI chart primitives). They are excluded from Oxlint and Oxfmt.
 - Read `DESIGN.md` before UI work. The authoritative design sources are `src/styles/globals.css`, `src/components/ui/**`, and `src/components/charts/**`; `DESIGN.md` is a derived summary aligned with Bklit UI tokens (`--chart-1..5`, `--chart-scale-01..05`).
 - Do not invent undocumented design tokens.
