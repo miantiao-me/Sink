@@ -1,0 +1,41 @@
+@import '../../../src/styles/globals.css';
+@source '../../../src/components/ui';
+@source '..';
+
+/* Map <meta name="color-scheme"> back to CSS color-scheme so system default works before JS. */
+:root {
+  color-scheme: light dark;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='light']) {
+  color-scheme: light;
+}
+
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+/* Popup window footprint: compact, crisp, zero horizontal overflow. */
+body[data-surface='popup'] {
+  width: 396px;
+  min-height: 320px;
+  max-height: 600px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+body[data-surface='sidepanel'] {
+  min-width: 320px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body[data-surface='options'] {
+  min-height: 100vh;
+}

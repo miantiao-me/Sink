@@ -14,6 +14,8 @@ docs/.tanstack
 docs/.cloudflare
 docs/.source
 docs/src/routeTree.gen.ts
+extension/.wxt
+extension/.output
 
 # Node dependencies
 node_modules

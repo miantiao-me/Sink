@@ -4,7 +4,7 @@
 
 - Write all documentation and code comments in English.
 - Use Node.js 24 or newer and pnpm 12 (`package.json` is authoritative). Tooling is unified via Vite+ (`vp`, which bundles Vite 8, Rolldown, Oxlint with `oxlint-tsgolint`, Oxfmt, and Vitest 5). Do not add ESLint, Prettier, or standalone Vitest.
-- The root package is the TanStack Start + Nitro v3 Cloudflare Workers app; `docs/` is the `@sink/docs` Fumadocs + TanStack Start static documentation workspace package; `app/` is the standalone `@sink/app` Expo SDK 58 iOS & Android mobile client with its own `app/pnpm-workspace.yaml` and `app/AGENTS.md` (intentionally excluded from the root pnpm workspace, Oxlint/Oxfmt, and Vitest).
+- The root package is the TanStack Start + Nitro v3 Cloudflare Workers app; `docs/` is the `@sink/docs` Fumadocs + TanStack Start static documentation workspace package; `extension/` is the `@sink/extension` WXT + React 19 browser extension workspace package (reusing `src/styles/globals.css`, `src/components/ui/**`, `src/lib/utils.ts`, and `#shared/**` without copying files); `app/` is the standalone `@sink/app` Expo SDK 58 iOS & Android mobile client with its own `app/pnpm-workspace.yaml` and `app/AGENTS.md` (intentionally excluded from the root pnpm workspace, Oxlint/Oxfmt, and Vitest).
 - Do not hand-edit `src/components/ui/**` (managed by shadcn Base UI) or `src/components/charts/**` / `src/components/shimmering-text.tsx` (vendored Bklit UI chart primitives). They are excluded from Oxlint and Oxfmt.
 - Read `DESIGN.md` before UI work. The authoritative design sources are `src/styles/globals.css`, `src/components/ui/**`, and `src/components/charts/**`; `DESIGN.md` is a derived summary aligned with Bklit UI tokens (`--chart-1..5`, `--chart-scale-01..05`).
 - Do not invent undocumented design tokens.
@@ -28,6 +28,11 @@ pnpm preview                              # local Worker preview via `cf dev`
 pnpm dev:docs                             # Fumadocs dev server on port 4321
 pnpm build:docs                           # static Fumadocs export to docs/dist/client
 pnpm preview:docs                         # preview the docs build
+pnpm dev:extension                        # WXT Chrome MV3 extension dev server with HMR
+pnpm build:extension                      # WXT Chrome MV3 production build to extension/.output/chrome-mv3
+pnpm zip:extension                        # package extension zip for store upload
+pnpm check:extension                      # extension typecheck, Oxfmt, and Oxlint
+pnpm test:extension                       # extension Vitest unit tests
 pnpm lint                                 # Oxlint (type-aware + type-check + deny warnings)
 pnpm lint:fix                             # auto-fix lint issues
 pnpm fmt                                  # Oxfmt format
@@ -81,4 +86,5 @@ pnpm db:migrate:remote   # mutates the configured remote D1 database
 - `pnpm install` regenerates ignored `public/countries.geojson` via `build:map` and `.cloudflare/types/index.d.ts` via `gen:types`.
 - `pnpm build` regenerates ignored `.output/`, `.cloudflare/output/v1/`, and `src/routeTree.gen.ts`.
 - `pnpm build:docs` regenerates ignored `docs/dist/`, `docs/.source/`, and `docs/src/routeTree.gen.ts`.
+- `pnpm build:extension` regenerates ignored `extension/.wxt/` and `extension/.output/`.
 - `pnpm build:testimonials` updates `src/data/testimonials.json`; it is network-dependent and randomizes order.

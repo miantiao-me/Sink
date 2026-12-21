@@ -1,0 +1,149 @@
+import { createLink, formatSinkError, searchLinksByExactUrl } from '~/lib/client'
+import { copyTextInTab } from '~/lib/clipboard'
+import { resolveLocale, translate } from '~/lib/i18n'
+import { broadcastLinkMutated, openSidePanelForCurrentWindow } from '~/lib/messages'
+import { hasOriginPermission } from '~/lib/permissions'
+import { getActiveInstance, preferencesStorage } from '~/lib/storage'
+import { buildShortUrl, isShortenableTabUrl } from '~/lib/url'
+
+const MENU_SHORTEN_PAGE = 'sink-shorten-page'
+const MENU_SHORTEN_LINK = 'sink-shorten-link'
+const MENU_OPEN_SIDEPANEL = 'sink-open-sidepanel'
+
+async function getTranslator() {
+  const prefs = await preferencesStorage.getValue()
+  const locale = resolveLocale(prefs.locale)
+  return (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
+    translate(locale, key, vars)
+}
+
+async function notify(title: string, message: string): Promise<void> {
+  if (!browser.notifications?.create) return
+  try {
+    await browser.notifications.create({
+      type: 'basic',
+      iconUrl: browser.runtime.getURL('/icon/128.png'),
+      title,
+      message,
+    })
+  } catch {
+    // Notifications may be disabled by OS or browser settings.
+  }
+}
+
+async function registerContextMenus(): Promise<void> {
+  if (!browser.contextMenus) return
+  const t = await getTranslator()
+
+  try {
+    await browser.contextMenus.removeAll()
+  } catch {
+    // Continue creating menu entries even if clear fails.
+  }
+
+  browser.contextMenus.create({
+    id: MENU_SHORTEN_PAGE,
+    title: t('bg.menu.shorten_page'),
+    contexts: ['page'],
+  })
+  browser.contextMenus.create({
+    id: MENU_SHORTEN_LINK,
+    title: t('bg.menu.shorten_link'),
+    contexts: ['link'],
+  })
+  const actionContext =
+    browser.runtime.getManifest().manifest_version === 2 ? 'browser_action' : 'action'
+
+  browser.contextMenus.create({
+    id: MENU_OPEN_SIDEPANEL,
+    title: t('bg.menu.open_sidepanel'),
+    contexts: [actionContext, 'page'],
+  })
+}
+
+async function quickShortenUrl(rawUrl: string | undefined, tabId?: number): Promise<void> {
+  const t = await getTranslator()
+
+  if (!isShortenableTabUrl(rawUrl)) {
+    await notify(t('bg.notify.error_title'), t('bg.notify.unsupported'))
+    return
+  }
+
+  const instance = await getActiveInstance()
+  if (!instance) {
+    await notify(t('bg.notify.error_title'), t('bg.notify.unconfigured'))
+    void browser.runtime.openOptionsPage()
+    return
+  }
+
+  const permitted = await hasOriginPermission(instance.origin)
+  if (!permitted) {
+    await notify(t('bg.notify.error_title'), t('bg.notify.permission', { origin: instance.origin }))
+    void browser.runtime.openOptionsPage()
+    return
+  }
+
+  try {
+    const existing = await searchLinksByExactUrl(instance, rawUrl, 1)
+    let shortUrl: string
+
+    if (existing[0]) {
+      shortUrl = buildShortUrl(instance.origin, existing[0].slug, existing[0].domain)
+    } else {
+      const created = await createLink(instance, {
+        url: rawUrl,
+        domain: instance.defaultDomain,
+      })
+      shortUrl =
+        created.shortLink || buildShortUrl(instance.origin, created.link.slug, created.link.domain)
+      broadcastLinkMutated(instance.origin)
+    }
+
+    const copied = await copyTextInTab(tabId, shortUrl)
+    await notify(copied ? t('bg.notify.copied_title') : t('bg.notify.created_title'), shortUrl)
+  } catch (error) {
+    await notify(t('bg.notify.error_title'), formatSinkError(error, t))
+  }
+}
+
+export default defineBackground(() => {
+  browser.runtime.onInstalled.addListener(() => {
+    void registerContextMenus()
+  })
+
+  browser.runtime.onStartup?.addListener(() => {
+    void registerContextMenus()
+  })
+
+  preferencesStorage.watch((next, prev) => {
+    if (next?.locale !== prev?.locale) {
+      void registerContextMenus()
+    }
+  })
+
+  browser.contextMenus?.onClicked.addListener((info, tab) => {
+    if (info.menuItemId === MENU_OPEN_SIDEPANEL) {
+      void openSidePanelForCurrentWindow()
+      return
+    }
+    if (info.menuItemId === MENU_SHORTEN_LINK) {
+      void quickShortenUrl(info.linkUrl, tab?.id)
+      return
+    }
+    if (info.menuItemId === MENU_SHORTEN_PAGE) {
+      void quickShortenUrl(info.pageUrl ?? tab?.url, tab?.id)
+    }
+  })
+
+  browser.commands?.onCommand.addListener((command) => {
+    if (command === 'open-sidepanel') {
+      void openSidePanelForCurrentWindow()
+      return
+    }
+    if (command === 'quick-shorten') {
+      void browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+        void quickShortenUrl(tab?.url, tab?.id)
+      })
+    }
+  })
+})

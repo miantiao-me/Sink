@@ -62,7 +62,7 @@ export default defineConfig(async ({ mode }) => ({
   },
   test: {
     env: loadEnv(mode, process.cwd(), ''),
-    exclude: [...configDefaults.exclude, 'app/**', 'docs/**'],
+    exclude: [...configDefaults.exclude, 'app/**', 'docs/**', 'extension/**'],
     globals: true,
     isolate: false,
     maxWorkers: 1,
