@@ -99,7 +99,6 @@ export function resolveDeployBindings(
   rawEnv: Record<string, string | undefined>,
   isPreview: boolean,
 ) {
-  const workerName = readOptional(rawEnv, 'DEPLOY_WORKER_NAME') ?? 'sink'
   const d1Id = readOptional(rawEnv, 'DEPLOY_D1_DATABASE_ID') ?? LOCAL_DEFAULT_D1_ID
   const d1Name = readOptional(rawEnv, 'DEPLOY_D1_DATABASE_NAME') ?? 'sink'
   const kvProdId = readOptional(rawEnv, 'DEPLOY_KV_NAMESPACE_ID') ?? LOCAL_DEFAULT_KV_ID
@@ -115,7 +114,6 @@ export function resolveDeployBindings(
     : undefined
 
   return {
-    workerName,
     d1Id,
     d1Name,
     kvId,
@@ -142,21 +140,12 @@ export default defineConfig(({ isPreview, mode }) => {
 
   return {
     worker: {
-      name: mode === 'test' ? 'sink' : resolved.workerName,
+      name: 'ioar',
+      workersDev: false,
+      previewUrls: false,
       entrypoint: '.output/server/worker.mjs',
       compatibilityDate: '2026-07-13',
       compatibilityFlags: ['nodejs_compat'],
-      observability: {
-        logs: {
-          enabled: true,
-          headSamplingRate: 1,
-          invocationLogs: false,
-        },
-        traces: {
-          enabled: true,
-          headSamplingRate: 0.05,
-        },
-      },
       assets: {
         htmlHandling: 'drop-trailing-slash',
         runWorkerFirst: ['/', '/api/*', '/_docs/*', '/_assets/*'],
@@ -164,7 +153,10 @@ export default defineConfig(({ isPreview, mode }) => {
       env: {
         ...runtimeVarBindings,
         ASSETS: bindings.assets(),
-        AI: bindings.ai({ dev: { remote: true } }),
+        AI:
+          mode === 'development' || mode === 'test'
+            ? bindings.ai({ dev: { remote: true } })
+            : undefined,
         ANALYTICS_SQL: bindings.analyticsSql({ dev: { remote: true } }),
         ANALYTICS: bindings.analyticsEngineDataset({ name: resolved.analyticsDataset }),
         KV: bindings.kv({ id: resolved.kvId }),
