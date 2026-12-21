@@ -42,7 +42,7 @@
       "reassign": "Besitzer neu zuweisen",
       "reassign_description": "Weisen Sie diesen Link einem anderen Besitzer zu oder lassen Sie das Feld leer, um die Zuweisung aufzuheben.",
       "email_label": "E-Mail des Besitzers",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "Zuweisung aufheben",
       "reassign_success": "Besitzer aktualisiert",
       "reassign_failed": "Besitzer konnte nicht aktualisiert werden"
@@ -176,7 +176,7 @@
       "delete": {
         "title": "{slug} löschen?",
         "description": "Der Link wird dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.",
-        "delete_assets": "Auch hochgeladene R2-Bilder für diesen Link löschen",
+        "delete_assets": "Auch hochgeladene Bilder für diesen Link löschen",
         "action": "Link löschen"
       }
     },

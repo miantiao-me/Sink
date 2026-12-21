@@ -1,18 +1,14 @@
 import * as Haptics from 'expo-haptics'
 import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router'
-import { Filter, Radio, WifiOff } from 'lucide-react-native'
-import { memo, useCallback, useState } from 'react'
-import {
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { WifiOff } from 'lucide-react-native'
+import { useCallback, useMemo, useState } from 'react'
+import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { ActivityHeatmapCard } from '@/components/analytics/activity-heatmap-card'
+import {
+  AnalyticsAndroidHeaderActions,
+  AnalyticsIosHeader,
+} from '@/components/analytics/analytics-header'
 import { CustomRangeCard } from '@/components/analytics/custom-range-card'
 import { DimensionCard } from '@/components/analytics/dimension-card'
 import { KpiStrip } from '@/components/analytics/kpi-strip'
@@ -20,7 +16,7 @@ import { LinkFilterModal } from '@/components/analytics/link-filter-modal'
 import { LiveTrafficView } from '@/components/analytics/live-traffic-view'
 import { TopLinksCard } from '@/components/analytics/top-links-card'
 import { VisitTrendCard } from '@/components/analytics/visit-trend-card'
-import { AnalyticsSkeleton, EmptyState, ErrorBanner, FilterPill, IconButton } from '@/components/ui'
+import { AnalyticsSkeleton, EmptyState, ErrorBanner, FilterPill } from '@/components/ui'
 import { useAnalytics } from '@/lib/analytics/use-analytics'
 import { useLiveAnalytics } from '@/lib/analytics/use-live-analytics'
 import type { StatsDimension, StatsRangePreset } from '@/lib/api/types'
@@ -28,7 +24,7 @@ import type { AppMessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAdaptiveLayout } from '@/lib/theme/layout'
 import { useAppTheme } from '@/lib/theme/provider'
-import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
+import { BKLIT_SPACING } from '@/lib/theme/tokens'
 
 type AnalyticsMode = 'overview' | 'live'
 
@@ -45,57 +41,6 @@ const RANGE_OPTIONS: readonly {
   { value: 'last90d', labelKey: 'analytics.range.last90d' },
   { value: 'custom', labelKey: 'analytics.range.custom' },
 ]
-
-interface AnalyticsIosHeaderProps {
-  headerTitle: string
-  isLive: boolean
-  hasActiveFilters: boolean
-  positiveColor: string
-  onToggleLive: () => void
-  onOpenFilter: () => void
-}
-
-const AnalyticsIosHeader = memo(function AnalyticsIosHeader({
-  headerTitle,
-  isLive,
-  hasActiveFilters,
-  positiveColor,
-  onToggleLive,
-  onOpenFilter,
-}: AnalyticsIosHeaderProps) {
-  const { t } = useI18n()
-  return (
-    <>
-      <Stack.Title large>{headerTitle}</Stack.Title>
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button
-          accessibilityLabel={
-            isLive ? t('analytics.switch_to_overview') : t('analytics.switch_to_live')
-          }
-          icon="dot.radiowaves.left.and.right"
-          onPress={onToggleLive}
-          selected={isLive}
-          tintColor={isLive ? positiveColor : undefined}
-          variant={isLive ? 'prominent' : 'plain'}
-        >
-          {t('analytics.live')}
-        </Stack.Toolbar.Button>
-        <Stack.Toolbar.Button
-          accessibilityLabel={t('analytics.filter_by_link')}
-          icon={
-            hasActiveFilters
-              ? 'line.3.horizontal.decrease.circle.fill'
-              : 'line.3.horizontal.decrease.circle'
-          }
-          onPress={onOpenFilter}
-          selected={hasActiveFilters}
-        >
-          {t('analytics.filter')}
-        </Stack.Toolbar.Button>
-      </Stack.Toolbar>
-    </>
-  )
-})
 
 export default function AnalyticsScreen() {
   const { slug: routeSlug } = useLocalSearchParams<{ slug?: string }>()
@@ -149,6 +94,87 @@ export default function AnalyticsScreen() {
       ? t('analytics.live')
       : t('analytics.title')
 
+  const androidScreenOptions = useMemo(
+    () => ({
+      headerRight: () => (
+        <AnalyticsAndroidHeaderActions
+          hasActiveFilters={hasActiveFilters}
+          isLive={isLive}
+          onOpenFilter={openFilterModal}
+          onToggleLive={toggleLiveMode}
+        />
+      ),
+    }),
+    [hasActiveFilters, isLive, openFilterModal, toggleLiveMode],
+  )
+
+  const renderOverviewCards = () => {
+    if (analytics.state.phase !== 'ready') return null
+    const { data, sync } = analytics.state
+
+    const kpiStrip = <KpiStrip counters={data.counters} previousCounters={data.previousCounters} />
+    const trendCard = (
+      <VisitTrendCard
+        range={analytics.windowRange}
+        unit={analytics.windowRange.unit}
+        views={data.views}
+      />
+    )
+    const topLinksCard =
+      !analytics.filters.slug && data.topLinks.length > 0 ? (
+        <TopLinksCard
+          onFilterSlug={analytics.setSlugFilter}
+          onOpenLinkDetail={openLinkBySlug}
+          rows={data.topLinks}
+        />
+      ) : null
+    const dimensionCard = (
+      <DimensionCard
+        activeFilterValue={analytics.filters[dimension]}
+        dimension={dimension}
+        dimensionState={analytics.dimensionState}
+        onDimensionChange={setDimension}
+        onRetry={analytics.retryDimension}
+        onToggleFilter={analytics.toggleCrossFilter}
+        totalVisits={data.counters.visits}
+      />
+    )
+    const heatmapCard =
+      data.heatmapRows !== null ? <ActivityHeatmapCard rows={data.heatmapRows} /> : null
+
+    if (layout.isRegularWidth) {
+      return (
+        <View
+          style={[
+            styles.twoColGrid,
+            { gap: layout.foldGap },
+            sync === 'swapping' && styles.swappingDim,
+          ]}
+        >
+          <View style={styles.gridCol}>
+            {kpiStrip}
+            {trendCard}
+            {heatmapCard}
+          </View>
+          <View style={styles.gridCol}>
+            {topLinksCard}
+            {dimensionCard}
+          </View>
+        </View>
+      )
+    }
+
+    return (
+      <View style={[styles.cardsStack, sync === 'swapping' && styles.swappingDim]}>
+        {kpiStrip}
+        {trendCard}
+        {topLinksCard}
+        {dimensionCard}
+        {heatmapCard}
+      </View>
+    )
+  }
+
   return (
     <>
       {Platform.OS === 'ios' ? (
@@ -163,52 +189,7 @@ export default function AnalyticsScreen() {
       ) : (
         <>
           <Stack.Title large>{headerTitle}</Stack.Title>
-          <Stack.Screen
-            options={{
-              headerRight: () => (
-                <View style={styles.androidHeaderRight}>
-                  <Pressable
-                    accessibilityLabel={
-                      isLive ? t('analytics.switch_to_overview') : t('analytics.switch_to_live')
-                    }
-                    onPress={toggleLiveMode}
-                    style={({ pressed }) => [
-                      styles.livePillBtn,
-                      {
-                        backgroundColor: isLive ? colors.positiveBg : colors.surfaceMuted,
-                        borderColor: isLive ? colors.positive : colors.border,
-                        opacity: pressed ? 0.72 : 1,
-                      },
-                    ]}
-                  >
-                    <Radio
-                      color={isLive ? colors.positive : colors.fg}
-                      size={14}
-                      strokeWidth={2.2}
-                    />
-                    <Text
-                      style={[styles.livePillText, { color: isLive ? colors.positive : colors.fg }]}
-                    >
-                      {t('analytics.live')}
-                    </Text>
-                  </Pressable>
-
-                  <IconButton
-                    accessibilityLabel={t('analytics.filter_by_link')}
-                    onPress={openFilterModal}
-                    size={36}
-                    variant={hasActiveFilters ? 'primary' : 'ghost'}
-                  >
-                    <Filter
-                      color={hasActiveFilters ? colors.primaryFg : colors.fg}
-                      size={18}
-                      strokeWidth={2}
-                    />
-                  </IconButton>
-                </View>
-              ),
-            }}
-          />
+          <Stack.Screen options={androidScreenOptions} />
         </>
       )}
 
@@ -314,95 +295,8 @@ export default function AnalyticsScreen() {
                 onAction={() => analytics.reload('auto')}
                 title={t('analytics.load_error_title')}
               />
-            ) : layout.isRegularWidth ? (
-              <View
-                style={[
-                  styles.twoColGrid,
-                  { gap: layout.foldGap },
-                  analytics.state.sync === 'swapping' && styles.swappingDim,
-                ]}
-              >
-                <View style={styles.gridCol}>
-                  <KpiStrip
-                    counters={analytics.state.data.counters}
-                    previousCounters={analytics.state.data.previousCounters}
-                  />
-
-                  <VisitTrendCard
-                    range={analytics.windowRange}
-                    unit={analytics.windowRange.unit}
-                    views={analytics.state.data.views}
-                  />
-
-                  {analytics.state.data.heatmapRows !== null ? (
-                    <ActivityHeatmapCard rows={analytics.state.data.heatmapRows} />
-                  ) : null}
-                </View>
-
-                <View style={styles.gridCol}>
-                  {!analytics.filters.slug && analytics.state.data.topLinks.length > 0 ? (
-                    <TopLinksCard
-                      onFilterSlug={analytics.setSlugFilter}
-                      onOpenLinkDetail={openLinkBySlug}
-                      rows={analytics.state.data.topLinks}
-                    />
-                  ) : null}
-
-                  <DimensionCard
-                    activeFilterValue={analytics.filters[dimension]}
-                    dimension={dimension}
-                    error={analytics.dimensionState.error}
-                    loading={analytics.dimensionState.loading}
-                    onDimensionChange={setDimension}
-                    onRetry={analytics.retryDimension}
-                    onToggleFilter={analytics.toggleCrossFilter}
-                    rows={analytics.dimensionState.rows}
-                    totalVisits={analytics.state.data.counters.visits}
-                  />
-                </View>
-              </View>
             ) : (
-              <View
-                style={[
-                  styles.cardsStack,
-                  analytics.state.sync === 'swapping' && styles.swappingDim,
-                ]}
-              >
-                <KpiStrip
-                  counters={analytics.state.data.counters}
-                  previousCounters={analytics.state.data.previousCounters}
-                />
-
-                <VisitTrendCard
-                  range={analytics.windowRange}
-                  unit={analytics.windowRange.unit}
-                  views={analytics.state.data.views}
-                />
-
-                {!analytics.filters.slug && analytics.state.data.topLinks.length > 0 ? (
-                  <TopLinksCard
-                    onFilterSlug={analytics.setSlugFilter}
-                    onOpenLinkDetail={openLinkBySlug}
-                    rows={analytics.state.data.topLinks}
-                  />
-                ) : null}
-
-                <DimensionCard
-                  activeFilterValue={analytics.filters[dimension]}
-                  dimension={dimension}
-                  error={analytics.dimensionState.error}
-                  loading={analytics.dimensionState.loading}
-                  onDimensionChange={setDimension}
-                  onRetry={analytics.retryDimension}
-                  onToggleFilter={analytics.toggleCrossFilter}
-                  rows={analytics.dimensionState.rows}
-                  totalVisits={analytics.state.data.counters.visits}
-                />
-
-                {analytics.state.data.heatmapRows !== null ? (
-                  <ActivityHeatmapCard rows={analytics.state.data.heatmapRows} />
-                ) : null}
-              </View>
+              renderOverviewCards()
             )}
           </>
         )}
@@ -452,23 +346,5 @@ const styles = StyleSheet.create({
   },
   swappingDim: {
     opacity: 0.6,
-  },
-  androidHeaderRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  livePillBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    minHeight: 32,
-    paddingHorizontal: 10,
-    borderRadius: BKLIT_RADIUS.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  livePillText: {
-    fontSize: 12,
-    fontWeight: '600',
   },
 })

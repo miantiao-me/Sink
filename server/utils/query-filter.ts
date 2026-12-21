@@ -1,5 +1,4 @@
 import { and, sql as d1Sql, eq, inArray } from 'drizzle-orm'
-import { drizzle } from 'drizzle-orm/d1'
 import type { RawBuilder } from 'kysely'
 import { sql } from 'kysely'
 import type { H3Event } from 'nitro/h3'
@@ -9,13 +8,16 @@ import type { FilterQuery } from '#shared/schemas/query'
 
 import { links } from '../database/schema'
 import { blobsMap, logsMap } from './analytics-fields'
-import { requireCloudflareEnv, requireD1Database } from './bindings'
+import { getRequestDrizzle } from './bindings'
 import { getOwnerScope } from './ownership'
 
 function queryValues(value: string): string[] {
   // oxlint-disable-next-line no-control-regex
   if (/[\x00-\x1F\x7F]/.test(value))
-    throw new Error('Analytics filters must not contain control characters')
+    throw createError({
+      status: 400,
+      statusText: 'Analytics filters must not contain control characters',
+    })
   return value.split(',')
 }
 
@@ -24,7 +26,7 @@ async function ownerFilter(
   email: string,
   ids: string[],
 ): Promise<RawBuilder<boolean>> {
-  const db = drizzle(requireD1Database(requireCloudflareEnv(event)))
+  const db = getRequestDrizzle(event)
   // Pass a single JSON parameter so large ID lists stay within D1's parameter limit.
   const requested = ids.length
     ? inArray(links.id, d1Sql`(select value from json_each(${JSON.stringify(ids)}))`)

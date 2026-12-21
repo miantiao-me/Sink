@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 
 import type { Link } from '#shared/schemas/link'
 import type { LinkSearchItem } from '#shared/types/link'
@@ -58,8 +59,15 @@ export function usePopupSession(
 ) {
   const [runNonce, setRunNonce] = useState(0)
   const activeRunKey =
-    ready && activeInstance ? `${activeInstance.id}:${activeInstance.origin}:${runNonce}` : null
+    ready && activeInstance
+      ? `${activeInstance.id}:${activeInstance.origin}:${activeInstance.siteToken}:${runNonce}`
+      : null
   const [resolved, setResolved] = useState<{ key: string; state: PopupViewState } | null>(null)
+  const latestRef = useRef({ activeInstance, t })
+
+  useEffect(() => {
+    latestRef.current = { activeInstance, t }
+  })
 
   const updateCurrentView = useCallback(
     (updater: PopupViewState | ((prev: PopupViewState) => PopupViewState)) => {
@@ -74,9 +82,10 @@ export function usePopupSession(
   )
 
   useEffect(() => {
-    if (!activeInstance || !activeRunKey) return
+    const instance = latestRef.current.activeInstance
+    if (!instance || !activeRunKey) return
     const controller = new AbortController()
-    void loadPopupView(activeInstance, controller.signal)
+    void loadPopupView(instance, controller.signal)
       .then((state) => {
         if (!controller.signal.aborted) setResolved({ key: activeRunKey, state })
       })
@@ -86,13 +95,13 @@ export function usePopupSession(
           key: activeRunKey,
           state: {
             kind: 'error',
-            message: formatSinkError(error, t),
+            message: formatSinkError(error, latestRef.current.t),
             isAuthError: error instanceof SinkApiError && error.code === 'unauthorized',
           },
         })
       })
     return () => controller.abort()
-  }, [activeInstance, activeRunKey, t])
+  }, [activeRunKey])
 
   const view: PopupViewState = (() => {
     if (!ready) return { kind: 'loading' }
@@ -105,6 +114,7 @@ export function usePopupSession(
   const grantPermission = useCallback(async (origin: string) => {
     const granted = await requestOriginPermission(origin)
     if (granted) setRunNonce((n) => n + 1)
+    else toast.error(latestRef.current.t('options.form.permission_denied', { origin }))
   }, [])
 
   const selectExistingSlug = useCallback(
@@ -120,9 +130,10 @@ export function usePopupSession(
 
   const pendingSlug = view.kind === 'existing' && !view.activeLink ? view.selectedSlug : null
   useEffect(() => {
-    if (!activeInstance || !pendingSlug) return
+    const instance = latestRef.current.activeInstance
+    if (!instance || !pendingSlug) return
     const controller = new AbortController()
-    void queryLinkBySlug(activeInstance, pendingSlug, controller.signal)
+    void queryLinkBySlug(instance, pendingSlug, controller.signal)
       .then((link) => {
         if (controller.signal.aborted) return
         updateCurrentView((prev) =>
@@ -135,7 +146,7 @@ export function usePopupSession(
         // Search results still support copying and editing without the analytics ID.
       })
     return () => controller.abort()
-  }, [activeInstance, pendingSlug, updateCurrentView])
+  }, [activeRunKey, pendingSlug, updateCurrentView])
 
   const setCreatingAnother = useCallback(
     (creatingAnother: boolean) => {
@@ -158,12 +169,13 @@ export function usePopupSession(
   const updateLink = useCallback(
     (updated: Link) => {
       updateCurrentView((prev) => {
+        const instance = latestRef.current.activeInstance
         if (prev.kind === 'created' && prev.link.slug === updated.slug) {
           return {
             ...prev,
             link: updated,
-            shortUrl: activeInstance
-              ? buildShortUrl(activeInstance.origin, updated.slug, updated.domain)
+            shortUrl: instance
+              ? buildShortUrl(instance.origin, updated.slug, updated.domain)
               : prev.shortUrl,
           }
         }
@@ -187,7 +199,7 @@ export function usePopupSession(
         return prev
       })
     },
-    [activeInstance, updateCurrentView],
+    [updateCurrentView],
   )
 
   return {

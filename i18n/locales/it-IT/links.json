@@ -42,7 +42,7 @@
       "reassign": "Riassegna proprietario",
       "reassign_description": "Assegna questo link a un altro proprietario, oppure lascia vuoto per renderlo non assegnato.",
       "email_label": "Email del proprietario",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "Rimuovi assegnazione",
       "reassign_success": "Proprietario aggiornato",
       "reassign_failed": "Impossibile aggiornare il proprietario"
@@ -176,7 +176,7 @@
       "delete": {
         "title": "Eliminare {slug}?",
         "description": "Il link verrà eliminato definitivamente. L’azione non può essere annullata.",
-        "delete_assets": "Elimina anche le immagini R2 caricate per questo link",
+        "delete_assets": "Elimina anche le immagini caricate per questo link",
         "action": "Elimina link"
       }
     },

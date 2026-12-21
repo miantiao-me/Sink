@@ -5,16 +5,6 @@ import { Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-nativ
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_SPACING } from '@/lib/theme/tokens'
 
-export function FieldRow({ label, children }: { label: string; children: ReactNode }) {
-  const { colors } = useAppTheme()
-  return (
-    <View style={styles.row}>
-      <Text style={[styles.label, { color: colors.fg }]}>{label}</Text>
-      <View style={styles.fieldRight}>{children}</View>
-    </View>
-  )
-}
-
 export function ValueRow({
   label,
   value,
@@ -201,12 +191,6 @@ const styles = StyleSheet.create({
   caption: {
     fontSize: 12,
     lineHeight: 16,
-  },
-  fieldRight: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
   },
   valueRight: {
     flex: 1,

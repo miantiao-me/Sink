@@ -1,11 +1,13 @@
 import { addDays } from 'date-fns'
 
-import { DEFAULT_MAX_URL_LENGTH } from '#shared/config/app'
+import { APP_CONFIG, DEFAULT_MAX_URL_LENGTH } from '#shared/config/app'
 import { type EditLink, type Link, LinkFieldsSchema } from '#shared/schemas/link'
+import { MAX_SLUG_LENGTH } from '#shared/utils/link-search'
 
 import type { MessageKey, Translator } from './i18n'
 import { isShortenableTabUrl } from './url'
 
+const RESERVED_SLUGS = new Set<string>(APP_CONFIG.reserveSlug.map((slug) => slug.toLowerCase()))
 const EXPIRATION_DAYS = { '1d': 1, '7d': 7, '30d': 30 }
 export type ExpirationPreset = keyof typeof EXPIRATION_DAYS | 'never' | 'keep'
 
@@ -27,10 +29,35 @@ export interface LinkFormValues {
   expiration: ExpirationPreset
 }
 
+export function shouldShowFieldError(
+  meta: { isTouched: boolean; errors: readonly unknown[] },
+  submissionAttempts: number,
+): boolean {
+  return (meta.isTouched || submissionAttempts > 0) && meta.errors.length > 0
+}
+
+export function hasFutureExpiration(
+  expiration?: number,
+  nowSec = Math.floor(Date.now() / 1000),
+): boolean {
+  return typeof expiration === 'number' && expiration > nowSec
+}
+
 export function validateUrl(raw: string, t: Translator, max = DEFAULT_MAX_URL_LENGTH) {
   const url = raw.trim()
   if (!isShortenableTabUrl(url)) return t('popup.validation.url_required')
   if (url.length > max) return t('popup.validation.url_too_long', { max })
+}
+
+export function validateSlug(raw: string, t: Translator): string | undefined {
+  const trimmed = raw.trim()
+  if (!trimmed) return undefined
+  if (trimmed.length > MAX_SLUG_LENGTH) {
+    return t('popup.validation.slug_too_long', { max: MAX_SLUG_LENGTH })
+  }
+  if (!APP_CONFIG.slugRegex.test(trimmed)) return t('popup.validation.slug_invalid')
+  if (RESERVED_SLUGS.has(trimmed.toLowerCase())) return t('popup.validation.slug_reserved')
+  return undefined
 }
 
 function splitTags(raw: string) {

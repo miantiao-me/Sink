@@ -53,7 +53,12 @@ function readProcessEnv(keys: readonly string[]): string | undefined {
 export function resolveConfiguredMaxUrlLength(raw?: string): number {
   const rawValue =
     raw ??
-    readProcessEnv(['SINK_MAX_URL_LENGTH', 'NITRO_MAX_URL_LENGTH', 'NUXT_PUBLIC_MAX_URL_LENGTH'])
+    readProcessEnv([
+      'SINK_MAX_URL_LENGTH',
+      'NITRO_MAX_URL_LENGTH',
+      'NUXT_PUBLIC_MAX_URL_LENGTH',
+      'NUXT_MAX_URL_LENGTH',
+    ])
   const parsed = rawValue === undefined ? DEFAULT_MAX_URL_LENGTH : Number(rawValue)
   if (
     !Number.isSafeInteger(parsed) ||
@@ -74,6 +79,7 @@ export function resolveConfiguredSlugLength(raw?: string): number {
       'SINK_SLUG_DEFAULT_LENGTH',
       'NITRO_SLUG_DEFAULT_LENGTH',
       'NUXT_PUBLIC_SLUG_DEFAULT_LENGTH',
+      'NUXT_SLUG_DEFAULT_LENGTH',
     ])
   const parsed = rawValue === undefined ? DEFAULT_SLUG_LENGTH : Number(rawValue)
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : DEFAULT_SLUG_LENGTH

@@ -6,7 +6,7 @@ export const siteContainerClassName = 'mx-auto w-full max-w-5xl px-4 sm:px-6'
 const rivetBefore =
   'before:hidden sm:before:block before:absolute before:left-[12px] before:z-1 before:-ml-[4px] before:size-2 before:rounded-[2px] before:border before:border-border before:bg-popover before:bg-clip-padding before:shadow-xs/5 dark:before:bg-clip-border'
 const rivetAfter =
-  'after:hidden sm:after:block after:absolute after:right-[12px] after:z-1 after:-mr-[4px] after:size-2 after:rounded-[2px] after:border after:border-border after:bg-popover before:bg-clip-padding after:shadow-xs/5 dark:after:bg-clip-border'
+  'after:hidden sm:after:block after:absolute after:right-[12px] after:z-1 after:-mr-[4px] after:size-2 after:rounded-[2px] after:border after:border-border after:bg-popover after:bg-clip-padding after:shadow-xs/5 dark:after:bg-clip-border'
 
 const siteRailsClassName =
   'before:pointer-events-none before:hidden sm:before:block before:absolute before:inset-y-0 before:left-3 before:w-px before:bg-border/75 after:pointer-events-none after:hidden sm:after:block after:absolute after:inset-y-0 after:right-3 after:w-px after:bg-border/75'

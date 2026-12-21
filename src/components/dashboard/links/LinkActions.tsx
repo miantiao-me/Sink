@@ -1,5 +1,5 @@
 import { Copy, CopyCheck, Ellipsis, Eraser, Link2, QrCode, SquarePen, UserCog } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -14,6 +14,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { useCopyFeedback } from '@/lib/clipboard'
 import type { DashboardLink } from '@/types/dashboard-links'
 
 import { DeleteLinkDialog } from './DeleteLinkDialog'
@@ -34,40 +35,14 @@ export interface LinkActionsProps {
 export function LinkActions({ link, shortLink, icon, showOwnerControls }: LinkActionsProps) {
   const { t } = useTranslation()
   const isDesktop = useMediaQuery('(min-width: 640px)', true)
-  const [copied, setCopied] = useState(false)
+  const { copied, copy } = useCopyFeedback(1400)
   const [activeDialog, setActiveDialog] = useState<LinkDialogType>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
-    }
-  }, [])
 
   const handleCopy = async () => {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shortLink)
-      } else {
-        const textarea = document.createElement('textarea')
-        textarea.value = shortLink
-        textarea.setAttribute('readonly', '')
-        textarea.style.position = 'fixed'
-        textarea.style.opacity = '0'
-        document.body.appendChild(textarea)
-        textarea.select()
-        const ok = document.execCommand('copy')
-        document.body.removeChild(textarea)
-        if (!ok) throw new Error('Copy failed')
-      }
-      setCopied(true)
-      toast.success(t('links.copy_success'))
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
-      copyTimerRef.current = setTimeout(() => setCopied(false), 1400)
-    } catch {
-      toast.error(t('links.copy_failed'))
-    }
+    const ok = await copy(shortLink)
+    if (ok) toast.success(t('links.copy_success'))
+    else toast.error(t('links.copy_failed'))
   }
 
   const openDialog = (dialog: Exclude<LinkDialogType, null>) => {
@@ -93,7 +68,7 @@ export function LinkActions({ link, shortLink, icon, showOwnerControls }: LinkAc
                 }}
               >
                 {copied ? (
-                  <CopyCheck aria-hidden="true" className="size-4 text-emerald-500" />
+                  <CopyCheck aria-hidden="true" className="size-4 text-success" />
                 ) : (
                   <Copy aria-hidden="true" className="size-4" />
                 )}

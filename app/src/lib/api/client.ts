@@ -3,12 +3,16 @@ import { t } from '../i18n'
 import {
   extractDataRows,
   extractErrorDetail,
+  extractSearchRows,
+  isEndpointUnavailableError,
   isRecord,
   parseLink,
   parseLogEvent,
+  parsePublicConfig,
   parseRetryAfterSeconds,
   parseSearchLinkItem,
   parseTagSummary,
+  parseVerifyResponse,
   toSafeInt,
   unwrapLinkEnvelope,
 } from './parsers'
@@ -33,8 +37,6 @@ import {
   type VerifyResponse,
   type ViewDataPoint,
 } from './types'
-
-export { parseRetryAfterSeconds, toSafeInt }
 
 type FetchLike = typeof fetch
 type SleepLike = (ms: number, signal?: AbortSignal) => Promise<void>
@@ -135,6 +137,39 @@ export class SinkAPI {
     return this.performJSON(method, url, options?.body, options?.signal)
   }
 
+  private async rawFetch(url: string, init: RequestInit): Promise<Response> {
+    try {
+      return await this.fetchImpl(url, init)
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') throw err
+      throw new APIError('transport')
+    }
+  }
+
+  private async parseJsonResponse(
+    response: Response,
+    method?: 'GET' | 'POST' | 'PUT',
+  ): Promise<unknown> {
+    if (!response.ok) {
+      const detail = extractErrorDetail(await response.json().catch(() => null))
+      throw statusToAPIError(response.status, detail, method)
+    }
+
+    const contentType = (response.headers.get('Content-Type') ?? '').toLowerCase()
+    const text = await response.text()
+    if (!text.trim()) return {}
+    if (contentType.includes('text/html') || /^\s*<(?:!doctype|html)\b/i.test(text)) {
+      throw new APIError('decoding', {
+        detail: t('errors.html_response'),
+      })
+    }
+    try {
+      return JSON.parse(text)
+    } catch {
+      throw new APIError('decoding')
+    }
+  }
+
   private async performJSON(
     method: 'GET' | 'POST' | 'PUT',
     url: string,
@@ -149,34 +184,12 @@ export class SinkAPI {
 
     let retried = false
     while (true) {
-      let response: Response
-      try {
-        response = await this.fetchImpl(url, {
-          method,
-          headers,
-          body: serializedBody,
-          signal,
-        })
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') throw err
-        throw new APIError('transport')
-      }
-
-      if (response.ok) {
-        const contentType = (response.headers.get('Content-Type') ?? '').toLowerCase()
-        const text = await response.text()
-        if (!text.trim()) return {}
-        if (contentType.includes('text/html') || /^\s*<(?:!doctype|html)\b/i.test(text)) {
-          throw new APIError('decoding', {
-            detail: t('errors.html_response'),
-          })
-        }
-        try {
-          return JSON.parse(text)
-        } catch {
-          throw new APIError('decoding')
-        }
-      }
+      const response = await this.rawFetch(url, {
+        method,
+        headers,
+        body: serializedBody,
+        signal,
+      })
 
       if (response.status === 429 && !retried) {
         retried = true
@@ -185,26 +198,12 @@ export class SinkAPI {
         continue
       }
 
-      const detail = extractErrorDetail(await response.json().catch(() => null))
-      throw statusToAPIError(response.status, detail, method)
+      return this.parseJsonResponse(response, method)
     }
   }
 
   async verify(signal?: AbortSignal): Promise<VerifyResponse> {
-    const data = await this.requestJSON('GET', 'api/verify', { signal })
-    if (!isRecord(data)) throw new APIError('decoding')
-    return {
-      name: typeof data.name === 'string' ? data.name : undefined,
-      url: typeof data.url === 'string' ? data.url : undefined,
-      authMethod: typeof data.authMethod === 'string' ? data.authMethod : undefined,
-      userID: typeof data.userID === 'string' ? data.userID : undefined,
-      userEmail: typeof data.userEmail === 'string' ? data.userEmail : undefined,
-      accessEnabled: typeof data.accessEnabled === 'boolean' ? data.accessEnabled : undefined,
-      isAdmin: typeof data.isAdmin === 'boolean' ? data.isAdmin : undefined,
-      disableOg: typeof data.disableOg === 'boolean' ? data.disableOg : undefined,
-      redirectWithQuery:
-        typeof data.redirectWithQuery === 'boolean' ? data.redirectWithQuery : undefined,
-    }
+    return parseVerifyResponse(await this.requestJSON('GET', 'api/verify', { signal }))
   }
 
   async listLinks(params?: {
@@ -259,13 +258,7 @@ export class SinkAPI {
       },
       signal: params.signal,
     })
-    const rawList = Array.isArray(data)
-      ? data
-      : isRecord(data) && Array.isArray(data.links)
-        ? data.links
-        : isRecord(data) && Array.isArray(data.data)
-          ? data.data
-          : null
+    const rawList = extractSearchRows(data)
     if (!rawList) throw new APIError('decoding')
     return rawList.map(parseSearchLinkItem).filter((item): item is SinkLink => item !== null)
   }
@@ -277,48 +270,10 @@ export class SinkAPI {
    */
   async publicConfig(signal?: AbortSignal): Promise<PublicInstanceConfig | null> {
     try {
-      const data = await this.requestJSON('GET', 'api/config', { signal })
-      if (!isRecord(data)) return null
-      const rawDomains =
-        typeof data.domains === 'string'
-          ? data.domains
-              .split(',')
-              .map((d) =>
-                d
-                  .trim()
-                  .toLowerCase()
-                  .replace(/^https?:\/\//, '')
-                  .replace(/\/+$/, ''),
-              )
-              .filter(Boolean)
-          : Array.isArray(data.domains)
-            ? data.domains
-                .filter((d): d is string => typeof d === 'string')
-                .map((d) =>
-                  d
-                    .trim()
-                    .toLowerCase()
-                    .replace(/^https?:\/\//, '')
-                    .replace(/\/+$/, ''),
-                )
-                .filter(Boolean)
-            : []
-      const slugLen = toSafeInt(data.slugDefaultLength)
-      const maxUrlLen = toSafeInt(data.maxUrlLength)
-      return {
-        previewMode: Boolean(data.previewMode),
-        slugDefaultLength: slugLen > 0 ? slugLen : 6,
-        maxUrlLength: maxUrlLen >= 256 ? maxUrlLen : 16_384,
-        domains: Array.from(new Set(rawDomains)).sort(),
-        linkProxyEnabled: Boolean(data.linkProxyEnabled),
-      }
+      return parsePublicConfig(await this.requestJSON('GET', 'api/config', { signal }))
     } catch (err) {
       if (
-        err instanceof APIError &&
-        (err.code === 'notFound' ||
-          err.code === 'decoding' ||
-          err.statusCode === 405 ||
-          err.statusCode === 501)
+        isEndpointUnavailableError(err, { includeDecoding: true, includeMethodNotAllowed: true })
       ) {
         return null
       }
@@ -332,19 +287,10 @@ export class SinkAPI {
         body: { url, limit: 10 },
         signal,
       })
-      const rawList = Array.isArray(data)
-        ? data
-        : isRecord(data) && Array.isArray(data.links)
-          ? data.links
-          : isRecord(data) && Array.isArray(data.data)
-            ? data.data
-            : []
+      const rawList = extractSearchRows(data) ?? []
       return rawList.map(parseSearchLinkItem).filter((item): item is SinkLink => item !== null)
     } catch (err) {
-      if (
-        err instanceof APIError &&
-        (err.code === 'notFound' || err.statusCode === 405 || err.statusCode === 501)
-      ) {
+      if (isEndpointUnavailableError(err, { includeMethodNotAllowed: true })) {
         return []
       }
       throw err
@@ -372,7 +318,7 @@ export class SinkAPI {
         .filter((item): item is TagSummary => item !== null)
         .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     } catch (err) {
-      if (err instanceof APIError && (err.code === 'notFound' || err.statusCode === 501)) {
+      if (isEndpointUnavailableError(err)) {
         return []
       }
       throw err
@@ -430,26 +376,14 @@ export class SinkAPI {
       form.append('kind', params.kind)
     }
 
-    const url = this.buildURL('api/upload/image')
-    let response: Response
-    try {
-      response = await this.fetchImpl(url, {
-        method: 'POST',
-        headers: this.buildAuthHeaders(),
-        body: form,
-        signal: params.signal,
-      })
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') throw err
-      throw new APIError('transport')
-    }
+    const response = await this.rawFetch(this.buildURL('api/upload/image'), {
+      method: 'POST',
+      headers: this.buildAuthHeaders(),
+      body: form,
+      signal: params.signal,
+    })
 
-    if (!response.ok) {
-      const detail = extractErrorDetail(await response.json().catch(() => null))
-      throw statusToAPIError(response.status, detail)
-    }
-
-    const data = await response.json().catch(() => null)
+    const data = await this.parseJsonResponse(response)
     if (!isRecord(data) || typeof data.url !== 'string' || typeof data.key !== 'string') {
       throw new APIError('decoding')
     }
@@ -563,7 +497,7 @@ export class SinkAPI {
         visitors: toSafeInt(r.visitors),
       }))
     } catch (err) {
-      if (err instanceof APIError && (err.code === 'notFound' || err.statusCode === 501)) {
+      if (isEndpointUnavailableError(err)) {
         return null
       }
       throw err
@@ -596,7 +530,7 @@ export class SinkAPI {
         .filter((item): item is LogEvent => item !== null)
         .sort((a, b) => b.timestamp - a.timestamp)
     } catch (err) {
-      if (err instanceof APIError && (err.code === 'notFound' || err.statusCode === 501)) {
+      if (isEndpointUnavailableError(err)) {
         return null
       }
       throw err

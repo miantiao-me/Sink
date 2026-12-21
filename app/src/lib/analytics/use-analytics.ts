@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   APIError,
+  getUserErrorMessage,
   isAbortError,
+  optionalDataFailure,
+  ZERO_COUNTERS,
   type HeatmapRow,
   type LinkCounters,
   type MetricRow,
@@ -36,13 +39,15 @@ export type AnalyticsLoadState =
       error: string | null
     }
 
-export type DimensionLoadState = {
-  loading: boolean
-  error: string | null
-  rows: MetricRow[]
-}
+export type DimensionLoadState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; rows: MetricRow[] }
 
-const ZERO_COUNTERS: LinkCounters = { visits: 0, visitors: 0, referers: 0 }
+function createDefaultCustomRange(): { start: Date; end: Date } {
+  const end = new Date()
+  return { start: new Date(end.getTime() - 7 * 86_400_000), end }
+}
 
 /** Sink & Slite only filter empty strings on UTM columns (untagged visits). */
 export function canFilterDimensionValue(dim: StatsDimension, rawName: string): boolean {
@@ -59,12 +64,9 @@ export function useAnalytics(
   const { locale } = useI18n()
 
   const [preset, setPresetState] = useState<StatsRangePreset>('last7d')
-  const [customStart, setCustomStart] = useState(() => new Date(Date.now() - 7 * 86_400_000))
-  const [customEnd, setCustomEnd] = useState(() => new Date())
-  const [appliedCustom, setAppliedCustom] = useState(() => ({
-    start: new Date(Date.now() - 7 * 86_400_000),
-    end: new Date(),
-  }))
+  const [appliedCustom, setAppliedCustom] = useState(createDefaultCustomRange)
+  const [customStart, setCustomStart] = useState(() => appliedCustom.start)
+  const [customEnd, setCustomEnd] = useState(() => appliedCustom.end)
   const [clockMs, setClockMs] = useState(() => Date.now())
 
   const [filters, setFilters] = useState<StatsFilters>(() => (routeSlug ? { slug: routeSlug } : {}))
@@ -72,8 +74,7 @@ export function useAnalytics(
 
   // On-demand cache for the selected breakdown dimension keyed by scope+dim.
   const [dimCache, setDimCache] = useState<Record<string, MetricRow[]>>({})
-  const [dimLoading, setDimLoading] = useState(false)
-  const [dimError, setDimError] = useState<string | null>(null)
+  const [dimError, setDimError] = useState<{ key: string; message: string } | null>(null)
   const [dimRetryNonce, setDimRetryNonce] = useState(0)
 
   const mainAbortRef = useRef<AbortController | null>(null)
@@ -151,12 +152,15 @@ export function useAnalytics(
                 filters,
                 signal,
               })
-              .catch(() => null),
+              .catch(optionalDataFailure),
             api.views({ unit, startAt: start, endAt: end, filters, signal }),
             api
               .heatmap({ startAt: start, endAt: end, filters, signal })
               .then((rows) => ({ ok: true as const, rows }))
-              .catch(() => ({ ok: false as const, rows: null })),
+              .catch((err) => {
+                optionalDataFailure(err)
+                return { ok: false as const, rows: null }
+              }),
             filters.slug
               ? Promise.resolve<MetricRow[]>([])
               : api
@@ -168,7 +172,10 @@ export function useAnalytics(
                     filters,
                     signal,
                   })
-                  .catch(() => []),
+                  .catch((err) => {
+                    optionalDataFailure(err)
+                    return []
+                  }),
           ])
 
         if (genRef.current !== gen || signal.aborted) return
@@ -223,12 +230,7 @@ export function useAnalytics(
           handleAuthFailure()
           return
         }
-        const message =
-          err instanceof APIError
-            ? err.inAppMessage
-            : err instanceof Error
-              ? err.message
-              : translate('analytics.load_error_fallback')
+        const message = getUserErrorMessage(err, translate('analytics.load_error_fallback'))
 
         setState((prev) =>
           prev.phase === 'ready'
@@ -263,7 +265,6 @@ export function useAnalytics(
       return
     }
     if (cachedDimRows !== undefined) {
-      setDimLoading(false)
       setDimError(null)
       return
     }
@@ -271,8 +272,7 @@ export function useAnalytics(
     dimAbortRef.current?.abort()
     const controller = new AbortController()
     dimAbortRef.current = controller
-    setDimLoading(true)
-    setDimError(null)
+    setDimError((prev) => (prev?.key === dimCacheKey ? null : prev))
 
     const timer = setTimeout(async () => {
       try {
@@ -292,11 +292,10 @@ export function useAnalytics(
           handleAuthFailure()
           return
         }
-        setDimError(
-          err instanceof APIError ? err.inAppMessage : translate('analytics.breakdown_error'),
-        )
-      } finally {
-        if (!controller.signal.aborted) setDimLoading(false)
+        setDimError({
+          key: dimCacheKey,
+          message: getUserErrorMessage(err, translate('analytics.breakdown_error')),
+        })
       }
     }, 120)
 
@@ -379,11 +378,13 @@ export function useAnalytics(
     [filters, locale],
   )
 
-  const dimensionState: DimensionLoadState = {
-    loading: dimLoading && cachedDimRows === undefined,
-    error: cachedDimRows === undefined ? dimError : null,
-    rows: cachedDimRows ?? [],
-  }
+  const activeDimError = dimError?.key === dimCacheKey ? dimError.message : null
+  const dimensionState: DimensionLoadState =
+    cachedDimRows !== undefined
+      ? { status: 'ready', rows: cachedDimRows }
+      : activeDimError
+        ? { status: 'error', message: activeDimError }
+        : { status: 'loading' }
 
   return {
     preset,

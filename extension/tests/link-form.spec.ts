@@ -1,10 +1,13 @@
 import { expect, it } from 'vite-plus/test'
 
 import type { Link } from '#shared/schemas/link'
+import { MAX_SLUG_LENGTH } from '#shared/utils/link-search'
 import {
   editPayload,
+  hasFutureExpiration,
   linkFields,
   type LinkFormValues,
+  validateSlug,
   validateTags,
   validateUrl,
 } from '~/lib/link-form'
@@ -63,4 +66,18 @@ it('uses the same normalized limits for validation and submission', () => {
   )
   expect(validateUrl(value.url, t, 10)).toBe('popup.validation.url_too_long')
   expect(validateUrl('file:///tmp', t)).toBe('popup.validation.url_required')
+})
+
+it('validates custom slugs and detects future expirations accurately', () => {
+  const t = (key: string) => key
+  expect(validateSlug('', t)).toBeUndefined()
+  expect(validateSlug('docs-v2', t)).toBeUndefined()
+  expect(validateSlug('a'.repeat(MAX_SLUG_LENGTH + 1), t)).toBe('popup.validation.slug_too_long')
+  expect(validateSlug('bad slug!', t)).toBe('popup.validation.slug_invalid')
+  expect(validateSlug('Dashboard', t)).toBe('popup.validation.slug_reserved')
+
+  expect(hasFutureExpiration(undefined, 1000)).toBe(false)
+  expect(hasFutureExpiration(999, 1000)).toBe(false)
+  expect(hasFutureExpiration(1000, 1000)).toBe(false)
+  expect(hasFutureExpiration(1001, 1000)).toBe(true)
 })

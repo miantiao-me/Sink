@@ -10,14 +10,16 @@ import type {
   SearchLinksQuerySchema,
 } from '#shared/schemas/link'
 import type { FilterQuery } from '#shared/schemas/query'
+import type { VerifyResponse } from '#shared/types/auth'
 import type { LinkListResponse, LinkSearchItem } from '#shared/types/link'
 import type { CounterData, ViewDataPoint } from '#shared/types/metrics'
-import { LINK_PASSWORD_MASK_PREFIX } from '#shared/utils/link-password'
+import { isMaskedLinkPassword } from '#shared/utils/link-password'
 
 import type { Translator } from './i18n'
 import type { InstanceProfile } from './storage'
+import { buildShortUrl, stripTrailingSlashes } from './url'
 
-export type SinkApiErrorCode =
+type SinkApiErrorCode =
   | 'unauthorized'
   | 'forbidden'
   | 'not_found'
@@ -39,47 +41,35 @@ export class SinkApiError extends Error {
   }
 }
 
-export interface VerifyResponse {
-  name: string
-  url: string
-  authMethod: 'site-token' | 'access-user' | 'access-service'
-  userID: string
-  userEmail: string
-  accessEnabled: boolean
-  isAdmin: boolean
-  disableOg: boolean
-  redirectWithQuery: boolean
-}
-
-export type InstanceAuth = Pick<
+type InstanceAuth = Pick<
   InstanceProfile,
   'origin' | 'siteToken' | 'cfAccessClientId' | 'cfAccessClientSecret'
 >
-export type CreateLinkPayload = Pick<Link, 'url'> &
+type CreateLinkPayload = Pick<Link, 'url'> &
   Partial<Pick<Link, 'slug' | 'domain' | 'comment' | 'expiration' | 'tags' | 'password'>>
-export type ListLinksParams = Partial<
+type ListLinksParams = Partial<
   Pick<
     z.infer<typeof ListLinksQuerySchema>,
     'limit' | 'cursor' | 'sort' | 'tag' | 'domain' | 'status'
   >
 >
-export type SearchLinksParams = Partial<
+type SearchLinksParams = Partial<
   Pick<z.infer<typeof SearchLinksQuerySchema>, 'q' | 'slug' | 'tag' | 'domain' | 'status' | 'limit'>
 >
-export type CountersQueryParams = Pick<FilterQuery, 'id' | 'slug' | 'domain' | 'startAt' | 'endAt'>
-export interface ViewsQueryParams extends CountersQueryParams {
+type CountersQueryParams = Pick<FilterQuery, 'id' | 'slug' | 'domain' | 'startAt' | 'endAt'>
+interface ViewsQueryParams extends CountersQueryParams {
   unit: 'minute' | 'hour' | 'day'
   clientTimezone: string
   startAt: number
   endAt: number
 }
 
-export interface CreateLinkResponse {
+interface CreateLinkResponse {
   link: Link
   shortLink: string
 }
 
-export interface CounterRow extends CounterData {
+interface CounterRow extends CounterData {
   id?: string
 }
 
@@ -137,6 +127,7 @@ async function requestJson<T>(
     query?: Record<string, string | number | undefined>
     body?: Record<string, unknown>
     signal?: AbortSignal
+    timeoutMs?: number
   } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {
@@ -149,21 +140,28 @@ async function requestJson<T>(
     headers['CF-Access-Client-Secret'] = auth.cfAccessClientSecret
   }
 
+  // ofetch ignores `timeout` whenever a caller supplies `signal`, and wraps AbortError in FetchError.
+  // Combine both signals explicitly so caller cancellations rethrow while timeouts map to 'network'.
+  const timeoutSignal = AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS)
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal
+
   try {
     return await ofetch<T>(path, {
-      baseURL: auth.origin.replace(/\/+$/, ''),
+      baseURL: stripTrailingSlashes(auth.origin),
       method: options.method ?? 'GET',
       headers,
       query: compactQuery(options.query),
       body: options.body,
       credentials: 'omit',
-      timeout: REQUEST_TIMEOUT_MS,
       retry: 0,
-      signal: options.signal,
+      signal,
     })
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError' && options.signal?.aborted) {
-      throw error
+    if (options.signal?.aborted) {
+      throw options.signal.reason ?? error
+    }
+    if (timeoutSignal.aborted) {
+      throw new SinkApiError('network', 'Request timed out')
     }
     if (error instanceof FetchError && error.response) {
       throw new SinkApiError(
@@ -183,8 +181,10 @@ export function formatSinkError(error: unknown, t: Translator): string {
   if (error instanceof SinkApiError) {
     if (error.code === 'unauthorized') return t('error.unauthorized')
     if (error.code === 'forbidden') return t('error.forbidden')
+    if (error.code === 'not_found') return t('error.not_found')
     if (error.code === 'conflict') return t('error.conflict')
     if (error.code === 'network') return t('error.network')
+    if (error.code === 'server') return t('error.server')
     if (error.message) return error.message
   }
   if (error instanceof Error && error.message) return error.message
@@ -269,11 +269,16 @@ export async function createLink(
   payload: CreateLinkPayload,
   signal?: AbortSignal,
 ): Promise<CreateLinkResponse> {
-  return requestJson<CreateLinkResponse>(profile, '/api/link/create', {
+  const response = await requestJson<CreateLinkResponse>(profile, '/api/link/create', {
     method: 'POST',
     body: payload,
     signal,
   })
+  return {
+    ...response,
+    shortLink:
+      response.shortLink || buildShortUrl(profile.origin, response.link.slug, response.link.domain),
+  }
 }
 
 /**
@@ -287,7 +292,7 @@ export async function editLink(
   signal?: AbortSignal,
 ): Promise<CreateLinkResponse> {
   const body: Record<string, unknown> = { ...payload }
-  if (typeof body.password === 'string' && body.password.startsWith(LINK_PASSWORD_MASK_PREFIX)) {
+  if (typeof body.password === 'string' && isMaskedLinkPassword(body.password)) {
     delete body.password
   }
   return requestJson<CreateLinkResponse>(profile, '/api/link/edit', {

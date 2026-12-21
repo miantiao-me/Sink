@@ -1,6 +1,4 @@
-export type ExtensionMessage =
-  | { type: 'LINK_MUTATED'; origin: string }
-  | { type: 'OPEN_SIDEPANEL'; windowId?: number }
+export type ExtensionMessage = { type: 'LINK_MUTATED'; origin: string }
 
 export function broadcastLinkMutated(origin: string): void {
   void browser.runtime

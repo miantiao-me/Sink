@@ -46,7 +46,7 @@ const SERVER_RUNTIME_VAR_NAMES = [
   'AI_OG_PROMPT',
 ] as const
 
-function loadDeployEnv(): Record<string, string | undefined> {
+export function loadDeployEnv(): Record<string, string | undefined> {
   let fileEnv: Record<string, string | undefined> = {}
   try {
     fileEnv = parseEnv(readFileSync(new URL('.env', import.meta.url), 'utf8'))

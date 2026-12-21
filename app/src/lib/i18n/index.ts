@@ -107,10 +107,6 @@ export function getAppLocaleMeta(code: AppLocale): AppLocaleMeta {
   return APP_LOCALES.find((item) => item.code === code) ?? APP_LOCALES[0]
 }
 
-export function getAppLocaleName(code: AppLocale): string {
-  return getAppLocaleMeta(code).name
-}
-
 export function getAppLocaleLabelWithFlag(code: AppLocale): string {
   const meta = getAppLocaleMeta(code)
   return `${meta.emoji} ${meta.name}`

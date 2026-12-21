@@ -13,6 +13,12 @@ const MAX_PENDING_LOGS = 100
 const MAX_KNOWN_LOGS = 1000
 const REPLAY_INTERVAL_MS = 1000
 
+export type RealtimeLogsViewState =
+  | { phase: 'loading' }
+  | { phase: 'error' }
+  | { phase: 'empty' }
+  | { phase: 'ready'; logs: LogEvent[]; refreshError: boolean }
+
 export interface RealtimeLogRequest {
   signal: AbortSignal
   query: DashboardSlugFilters & {
@@ -35,30 +41,31 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
   const recordPulse = useRealtimeStore((state) => state.recordPulse)
   const visibility = useDocumentVisibility()
 
-  const [logs, setLogs] = useState<LogEvent[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(false)
-  const [hasSnapshot, setHasSnapshot] = useState(false)
+  const [view, setView] = useState<RealtimeLogsViewState>({ phase: 'loading' })
   const [retryCount, setRetryCount] = useState(0)
 
   const pendingLogsRef = useRef<LogEvent[]>([])
+  // JS Set preserves insertion order, enabling O(1) FIFO eviction at MAX_KNOWN_LOGS.
   const knownIdsRef = useRef<Set<string>>(new Set())
-  const knownQueueRef = useRef<string[]>([])
   const hasSnapshotRef = useRef(false)
   const visibleCountRef = useRef(0)
   const fetchControllerRef = useRef<AbortController | null>(null)
   const fetchVersionRef = useRef(0)
   const replayTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const isPausedRef = useRef(isPaused)
-  const visibilityRef = useRef(visibility)
-  const loadEventsRef = useRef(options.loadEvents)
-  const onReplayEventRef = useRef(options.onReplayEvent)
+  const latestRef = useRef({
+    isPaused,
+    visibility,
+    loadEvents: options.loadEvents,
+    onReplayEvent: options.onReplayEvent,
+  })
 
   useEffect(() => {
-    isPausedRef.current = isPaused
-    visibilityRef.current = visibility
-    loadEventsRef.current = options.loadEvents
-    onReplayEventRef.current = options.onReplayEvent
+    latestRef.current = {
+      isPaused,
+      visibility,
+      loadEvents: options.loadEvents,
+      onReplayEvent: options.onReplayEvent,
+    }
   }, [isPaused, visibility, options.loadEvents, options.onReplayEvent])
 
   const stopReplayTimer = useCallback(() => {
@@ -70,8 +77,8 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
 
   const emitReplayedEvent = useCallback(
     (event: LogEvent) => {
-      if (onReplayEventRef.current) {
-        onReplayEventRef.current(event)
+      if (latestRef.current.onReplayEvent) {
+        latestRef.current.onReplayEvent(event)
         return
       }
       const lon = Number(event.longitude ?? 0)
@@ -83,7 +90,7 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
   )
 
   const playNext = useCallback(() => {
-    if (visibilityRef.current !== 'visible' || isPausedRef.current) {
+    if (latestRef.current.visibility !== 'visible' || latestRef.current.isPaused) {
       stopReplayTimer()
       return
     }
@@ -94,13 +101,15 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
       return
     }
 
-    setLogs((prev) => {
-      const next = [event, ...prev.filter((item) => item.id !== event.id)].slice(
+    setView((prev) => {
+      const prevLogs = prev.phase === 'ready' ? prev.logs : []
+      const refreshError = prev.phase === 'ready' ? prev.refreshError : false
+      const next = [event, ...prevLogs.filter((item) => item.id !== event.id)].slice(
         0,
         MAX_VISIBLE_LOGS,
       )
       visibleCountRef.current = next.length
-      return next
+      return { phase: 'ready', logs: next, refreshError }
     })
     emitReplayedEvent(event)
 
@@ -110,8 +119,8 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
   const startReplayTimer = useCallback(() => {
     if (
       replayTimerRef.current !== null ||
-      visibilityRef.current !== 'visible' ||
-      isPausedRef.current
+      latestRef.current.visibility !== 'visible' ||
+      latestRef.current.isPaused
     )
       return
     if (!pendingLogsRef.current.length) return
@@ -128,7 +137,6 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
     stopReplayTimer()
     pendingLogsRef.current = []
     knownIdsRef.current.clear()
-    knownQueueRef.current = []
     hasSnapshotRef.current = false
     visibleCountRef.current = 0
     fetchVersionRef.current++
@@ -158,16 +166,11 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
     fetchControllerRef.current = controller
 
     const run = async () => {
-      setLoading(true)
-      setError(false)
-      if (!hasSnapshotRef.current) {
-        setLogs([])
-        setHasSnapshot(false)
-      }
+      if (!hasSnapshotRef.current) setView({ phase: 'loading' })
 
       try {
         const loader =
-          loadEventsRef.current ??
+          latestRef.current.loadEvents ??
           ((request) =>
             apiFetch<LogEvent[]>('/api/logs/events', {
               signal: request.signal,
@@ -195,37 +198,46 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
           INITIAL_REPLAY_LIMIT,
         )
 
+        const knownIds = knownIdsRef.current
         for (const event of nextLogs) {
-          if (knownIdsRef.current.has(event.id)) continue
-          knownIdsRef.current.add(event.id)
-          knownQueueRef.current.push(event.id)
-        }
-        while (knownQueueRef.current.length > MAX_KNOWN_LOGS) {
-          const evicted = knownQueueRef.current.shift()
-          if (evicted) knownIdsRef.current.delete(evicted)
+          if (knownIds.has(event.id)) continue
+          knownIds.add(event.id)
+          if (knownIds.size > MAX_KNOWN_LOGS) {
+            const oldest = knownIds.values().next().value
+            if (oldest !== undefined) knownIds.delete(oldest)
+          }
         }
 
         hasSnapshotRef.current = true
-        setHasSnapshot(true)
-
         pendingLogsRef.current = appendPendingEvents(
           pendingLogsRef.current,
           replayEvents,
           MAX_PENDING_LOGS,
         )
+
+        setView((prev) => {
+          if (prev.phase === 'ready')
+            return prev.refreshError ? { ...prev, refreshError: false } : prev
+          if (!pendingLogsRef.current.length) return { phase: 'empty' }
+          return prev
+        })
+
         if (
           pendingLogsRef.current.length &&
-          visibilityRef.current === 'visible' &&
-          !isPausedRef.current
+          latestRef.current.visibility === 'visible' &&
+          !latestRef.current.isPaused
         ) {
           if (visibleCountRef.current === 0) playNext()
           startReplayTimer()
         }
       } catch {
-        if (!controller.signal.aborted && version === fetchVersionRef.current) setError(true)
+        if (!controller.signal.aborted && version === fetchVersionRef.current) {
+          setView((prev) =>
+            prev.phase === 'ready' ? { ...prev, refreshError: true } : { phase: 'error' },
+          )
+        }
       } finally {
         if (fetchControllerRef.current === controller) fetchControllerRef.current = null
-        if (version === fetchVersionRef.current) setLoading(false)
       }
     }
 
@@ -257,10 +269,7 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
   }, [])
 
   return {
-    logs,
-    loading,
-    error,
-    hasSnapshot,
+    view,
     isPaused,
     retry,
   }

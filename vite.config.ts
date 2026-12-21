@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs'
 import { cp, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { parseEnv } from 'node:util'
 
 import {
   cleanBuildOutputDir,
@@ -19,7 +17,7 @@ import viteReact from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite-plus'
 
-import { resolveDeployBindings } from './cloudflare.config'
+import { loadDeployEnv, resolveDeployBindings } from './cloudflare.config'
 
 const WORKER_WRAPPER_SOURCE = `import handler, { $DurableObject } from './index.mjs'
 
@@ -56,17 +54,7 @@ export default {
 
 const apiCorsEnabled = process.env.SINK_API_CORS === 'true' || process.env.NUXT_API_CORS === 'true'
 
-function loadLocalEnv(): Record<string, string | undefined> {
-  let fileEnv: Record<string, string | undefined> = {}
-  try {
-    fileEnv = parseEnv(readFileSync(new URL('.env', import.meta.url), 'utf8'))
-  } catch {
-    // Optional local .env
-  }
-  return { ...fileEnv, ...process.env }
-}
-
-const devBindings = resolveDeployBindings(loadLocalEnv(), false)
+const devBindings = resolveDeployBindings(loadDeployEnv(), false)
 
 const SHARED_IGNORE_PATTERNS = [
   'drizzle/**',

@@ -1,4 +1,9 @@
-import { CHART_PALETTES, type ChartPaletteId, getChartPalette } from '#shared/config/chart-palettes'
+import {
+  CHART_PALETTES,
+  type ChartPaletteDefinition,
+  type ChartPaletteId,
+  getChartPalette,
+} from '#shared/config/chart-palettes'
 import { getLocaleLabelWithFlag, SUPPORTED_LOCALES } from '#shared/config/locales'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Kbd } from '@/components/ui/kbd'
@@ -41,8 +46,32 @@ function getLocaleLabel(locale: LocalePreference, t: Translator): string {
   return getLocaleLabelWithFlag(locale)
 }
 
+function PaletteOption({
+  palette,
+  isDark,
+  truncate = false,
+}: {
+  palette: ChartPaletteDefinition
+  isDark: boolean
+  truncate?: boolean
+}) {
+  const swatches = isDark ? palette.dark : palette.light
+  return (
+    <span className={truncate ? 'flex items-center gap-2 truncate' : 'flex items-center gap-2'}>
+      <span className="flex shrink-0 items-center gap-0.5" aria-hidden="true">
+        <span className="size-2.5 rounded-full" style={{ backgroundColor: swatches.chart1 }} />
+        <span className="size-2.5 rounded-full" style={{ backgroundColor: swatches.chart2 }} />
+      </span>
+      <span className={truncate ? 'truncate' : undefined}>{palette.name}</span>
+    </span>
+  )
+}
+
 export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCardProps) {
   const systemTheme = useSystemColorScheme()
+  const isDarkTheme =
+    preferences.theme === 'dark' || (preferences.theme === 'system' && systemTheme === 'dark')
+  const activePalette = getChartPalette(preferences.chartPalette)
   const systemThemeLabel =
     systemTheme === 'dark' ? t('options.prefs.theme_dark') : t('options.prefs.theme_light')
 
@@ -90,55 +119,15 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
             >
               <SelectTrigger size="sm" className="min-w-[200px]">
                 <SelectValue>
-                  {(() => {
-                    const active = getChartPalette(preferences.chartPalette)
-                    const swatches =
-                      preferences.theme === 'dark' ||
-                      (preferences.theme === 'system' && systemTheme === 'dark')
-                        ? active.dark
-                        : active.light
-                    return (
-                      <span className="flex items-center gap-2 truncate">
-                        <span className="flex shrink-0 items-center gap-0.5" aria-hidden="true">
-                          <span
-                            className="size-2.5 rounded-full"
-                            style={{ backgroundColor: swatches.chart1 }}
-                          />
-                          <span
-                            className="size-2.5 rounded-full"
-                            style={{ backgroundColor: swatches.chart2 }}
-                          />
-                        </span>
-                        <span className="truncate">{active.name}</span>
-                      </span>
-                    )
-                  })()}
+                  <PaletteOption palette={activePalette} isDark={isDarkTheme} truncate />
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                {CHART_PALETTES.map((palette) => {
-                  const isDark =
-                    preferences.theme === 'dark' ||
-                    (preferences.theme === 'system' && systemTheme === 'dark')
-                  const swatches = isDark ? palette.dark : palette.light
-                  return (
-                    <SelectItem key={palette.id} value={palette.id}>
-                      <span className="flex items-center gap-2">
-                        <span className="flex shrink-0 items-center gap-0.5" aria-hidden="true">
-                          <span
-                            className="size-2.5 rounded-full"
-                            style={{ backgroundColor: swatches.chart1 }}
-                          />
-                          <span
-                            className="size-2.5 rounded-full"
-                            style={{ backgroundColor: swatches.chart2 }}
-                          />
-                        </span>
-                        <span>{palette.name}</span>
-                      </span>
-                    </SelectItem>
-                  )
-                })}
+                {CHART_PALETTES.map((palette) => (
+                  <SelectItem key={palette.id} value={palette.id}>
+                    <PaletteOption palette={palette} isDark={isDarkTheme} />
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

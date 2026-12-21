@@ -13,13 +13,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select'
+import { CompactSelectTrigger } from '~/components/ExtensionControls'
 import { formatSinkError, verifyInstance } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
 import { removeOriginPermission, requestOriginPermission } from '~/lib/permissions'
@@ -73,9 +68,14 @@ export function OptionsInstancesCard({
 
   async function handleDeleteInstance(): Promise<void> {
     if (!deleteTarget) return
-    const result = await deleteInstanceProfile(deleteTarget.id)
-    if (result.removedOrigin && !result.remainingUseOrigin) {
-      await removeOriginPermission(result.removedOrigin)
+    try {
+      const result = await deleteInstanceProfile(deleteTarget.id)
+      if (result.removedOrigin && !result.remainingUseOrigin) {
+        await removeOriginPermission(result.removedOrigin)
+      }
+    } catch (error) {
+      toast.error(formatSinkError(error, t))
+      throw error
     }
   }
 
@@ -170,7 +170,10 @@ export function OptionsInstancesCard({
                       }}
                     >
                       {testingId === profile.id ? (
-                        <LoaderCircle className="size-3 animate-spin" aria-hidden="true" />
+                        <LoaderCircle
+                          className="size-3 motion-safe:animate-spin"
+                          aria-hidden="true"
+                        />
                       ) : (
                         <RefreshCw className="size-3" aria-hidden="true" />
                       )}
@@ -222,13 +225,13 @@ export function OptionsInstancesCard({
                         })
                       }}
                     >
-                      <SelectTrigger size="sm" className="h-7 min-w-[160px] font-mono text-xs">
+                      <CompactSelectTrigger className="min-w-[160px] font-mono">
                         <SelectValue>
                           <span className="truncate">
                             {profile.defaultDomain || t('common.none')}
                           </span>
                         </SelectValue>
-                      </SelectTrigger>
+                      </CompactSelectTrigger>
                       <SelectContent>
                         <SelectItem value="__default__">{t('common.none')}</SelectItem>
                         {domains.map((domain) => (

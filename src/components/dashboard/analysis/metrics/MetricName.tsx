@@ -2,10 +2,9 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { ExternalLink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { getFlag } from '#shared/utils/flag'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
-import { getLanguageName, getRegionName } from '@/lib/intl'
+import { formatMetricLabel, getFaviconUrl } from '@/lib/geo-chart'
 import {
   ANALYSIS_DIMENSION_FILTER_KEYS,
   type AnalysisDimensionFilterKey,
@@ -67,7 +66,7 @@ export function MetricName({ name, type }: { name: string; type: string }) {
         >
           <Avatar className="size-5 shrink-0 p-0.5">
             <AvatarImage
-              src={`https://favicon.domain.pizza/${name}?large=true`}
+              src={getFaviconUrl(name)}
               alt={name}
               loading="lazy"
               width={20}
@@ -92,13 +91,7 @@ export function MetricName({ name, type }: { name: string; type: string }) {
     )
   }
 
-  const label = !name
-    ? t('dashboard.none')
-    : type === 'country'
-      ? `${getFlag(name)} ${getRegionName(name, i18n.language)}`
-      : type === 'language'
-        ? getLanguageName(name, i18n.language)
-        : name
+  const label = formatMetricLabel(name, type, i18n.language, t('dashboard.none'))
 
   const content =
     name && ICON_METRIC_TYPES.has(type) ? (

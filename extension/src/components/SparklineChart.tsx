@@ -16,7 +16,14 @@ export interface SparklineChartProps {
 
 const VIEWBOX_WIDTH = 320
 
-function buildSmoothPath(coords: Array<{ x: number; y: number }>): string {
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+function buildSmoothPath(
+  coords: Array<{ x: number; y: number }>,
+  bounds: { minY: number; maxY: number },
+): string {
   if (coords.length === 0) return ''
   if (coords.length === 1) return `M ${coords[0]!.x.toFixed(1)} ${coords[0]!.y.toFixed(1)}`
 
@@ -26,11 +33,11 @@ function buildSmoothPath(coords: Array<{ x: number; y: number }>): string {
     const p1 = coords[i]!
     const p2 = coords[i + 1]!
     const p3 = coords[i + 2] ?? p2
-    // Catmull-Rom to cubic Bezier with gentle 1/6 tension, clamped to keep monotonic dips clean.
+    // Catmull-Rom to cubic Bezier with gentle 1/6 tension, clamped so spikes never overshoot the baseline.
     const cp1x = p1.x + (p2.x - p0.x) / 6
-    const cp1y = p1.y + (p2.y - p0.y) / 6
+    const cp1y = clamp(p1.y + (p2.y - p0.y) / 6, bounds.minY, bounds.maxY)
     const cp2x = p2.x - (p3.x - p1.x) / 6
-    const cp2y = p2.y - (p3.y - p1.y) / 6
+    const cp2y = clamp(p2.y - (p3.y - p1.y) / 6, bounds.minY, bounds.maxY)
     d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`
   }
   return d
@@ -68,12 +75,18 @@ export function SparklineChart({
       return { x, y: visitsY, visitorsY, point }
     })
 
-    const linePath = buildSmoothPath(coords.map((c) => ({ x: c.x, y: c.y })))
-    const visitorsPath = hasVisitors
-      ? buildSmoothPath(coords.map((c) => ({ x: c.x, y: c.visitorsY })))
-      : ''
-
     const baselineY = padTop + usableH
+    const yBounds = { minY: padTop, maxY: baselineY }
+    const linePath = buildSmoothPath(
+      coords.map((c) => ({ x: c.x, y: c.y })),
+      yBounds,
+    )
+    const visitorsPath = hasVisitors
+      ? buildSmoothPath(
+          coords.map((c) => ({ x: c.x, y: c.visitorsY })),
+          yBounds,
+        )
+      : ''
     const firstX = coords[0]?.x.toFixed(1) ?? String(padX)
     const lastX = coords.at(-1)?.x.toFixed(1) ?? String(VIEWBOX_WIDTH - padX)
     const areaPath = coords.length

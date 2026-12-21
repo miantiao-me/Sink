@@ -1,22 +1,17 @@
 import { AlertCircle, CheckSquare, Inbox, LoaderCircle, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { UNASSIGNED_OWNER } from '#shared/types/link'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { LinkCountersContext, useLinkCounters } from '@/hooks/use-link-counters'
-import { apiFetch } from '@/lib/api'
+import { LinkCountersContext } from '@/hooks/use-link-counters'
 import { useLinksStore } from '@/stores/useLinksStore'
-import type { DashboardLink, DashboardLinkListResponse } from '@/types/dashboard-links'
 
 import { DeleteLinkDialog } from './DeleteLinkDialog'
 import { LinkCard } from './LinkCard'
 import { LinkSkeleton } from './LinkSkeleton'
-
-const PAGE_LIMIT = 24
-type LinkListStatus = 'loading' | 'ready' | 'complete' | 'error'
+import { type LinkFeedFilters, useLinksFeed } from './use-links-feed'
 
 export function LinksList() {
   const status = useLinksStore((state) => state.status)
@@ -24,23 +19,17 @@ export function LinksList() {
   const tag = useLinksStore((state) => state.tag)
   const domain = useLinksStore((state) => state.domain)
   const owner = useLinksStore((state) => state.owner)
-  const filters = { status, sort, tag, domain, owner }
-  return <FilteredLinks key={JSON.stringify(filters)} {...filters} />
+  const filters: LinkFeedFilters = { status, sort, tag, domain, owner }
+  const filterKey = `${status}|${sort}|${tag}|${domain}|${owner}`
+  return <FilteredLinks key={filterKey} filters={filters} />
 }
 
-type LinkFilters = Pick<
-  ReturnType<typeof useLinksStore.getState>,
-  'status' | 'sort' | 'tag' | 'domain' | 'owner'
->
-
-function FilteredLinks({ status, sort, tag, domain, owner }: LinkFilters) {
+function FilteredLinks({ filters }: { filters: LinkFeedFilters }) {
   const { t } = useTranslation()
-  const setSort = useLinksStore((state) => state.setSort)
   const notifyLinkUpdate = useLinksStore((state) => state.notifyLinkUpdate)
-  const subscribeLinkUpdate = useLinksStore((state) => state.subscribeLinkUpdate)
+  const { links, listStatus, sentinelRef, countersContextValue, loadNextPage } =
+    useLinksFeed(filters)
 
-  const [links, setLinks] = useState<DashboardLink[]>([])
-  const [listStatus, setListStatus] = useState<LinkListStatus>('loading')
   const [selectedSlugs, setSelectedSlugs] = useState<Set<string> | null>(null)
   const selectionMode = selectedSlugs !== null
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false)
@@ -54,136 +43,11 @@ function FilteredLinks({ status, sort, tag, domain, owner }: LinkFilters) {
     })
   }, [])
 
-  const cursorRef = useRef<string | null>('')
-  const request = useRef<AbortController | null>(null)
-  const sentinelRef = useRef<HTMLDivElement | null>(null)
-
-  const { countersMap, counterErrorIds, fetchCounters, retryCounter } = useLinkCounters()
-
-  const countersContextValue = useMemo(
-    () => ({ countersMap, counterErrorIds, retryCounter }),
-    [countersMap, counterErrorIds, retryCounter],
-  )
-
-  const loadPage = useCallback(async () => {
-    if (request.current || cursorRef.current === null) return
-    const controller = new AbortController()
-    request.current = controller
-    try {
-      const data = await apiFetch<DashboardLinkListResponse>('/api/link/list', {
-        signal: controller.signal,
-        query: {
-          limit: PAGE_LIMIT,
-          cursor: cursorRef.current,
-          sort,
-          status,
-          ...(tag ? { tag } : {}),
-          ...(domain ? { domain } : {}),
-          ...(owner ? { owner } : {}),
-        },
-      })
-
-      if (controller.signal.aborted) return
-
-      const nextLinks = data.links.filter(Boolean)
-      setLinks((prev) => {
-        const existingSlugs = new Set(prev.map((item) => item.slug))
-        return prev.concat(nextLinks.filter((item) => !existingSlugs.has(item.slug)))
-      })
-      cursorRef.current = data.list_complete ? null : data.cursor
-      setListStatus(data.list_complete ? 'complete' : 'ready')
-
-      const ids = nextLinks.map((item) => item.id).filter(Boolean)
-      if (ids.length) void fetchCounters(ids)
-    } catch (error) {
-      if (controller.signal.aborted) return
-      console.error(error)
-      setListStatus('error')
-    } finally {
-      if (request.current === controller) request.current = null
-    }
-  }, [sort, status, tag, domain, owner, fetchCounters])
-
-  useEffect(() => {
-    void loadPage()
-    return () => {
-      request.current?.abort()
-      request.current = null
-    }
-  }, [loadPage])
-
-  const loadNextPage = useCallback(() => {
-    if (request.current || cursorRef.current === null) return
-    setListStatus('loading')
-    void loadPage()
-  }, [loadPage])
-
   const selectedLinks = useMemo(
     () => (selectedSlugs?.size ? links.filter((item) => selectedSlugs.has(item.slug)) : []),
     [links, selectedSlugs],
   )
   const allSelected = links.length > 0 && selectedLinks.length === links.length
-
-  useEffect(() => {
-    const sentinel = sentinelRef.current
-    if (!sentinel || listStatus !== 'ready') return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) loadNextPage()
-      },
-      { rootMargin: '240px' },
-    )
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [loadNextPage, listStatus, links.length])
-
-  useEffect(() => {
-    const matchesCurrentFilters = (link: DashboardLink) => {
-      const isExpired = Boolean(link.expiration && link.expiration <= Math.floor(Date.now() / 1000))
-      const matchesOwner =
-        !owner || (owner === UNASSIGNED_OWNER ? !link.ownerEmail : link.ownerEmail === owner)
-      return (
-        (status === 'expired') === isExpired &&
-        (!tag || link.tags?.includes(tag)) &&
-        (!domain || link.domain === domain) &&
-        matchesOwner
-      )
-    }
-
-    return subscribeLinkUpdate(({ link, type }) => {
-      if (type === 'delete') {
-        setLinks((prev) => prev.filter((item) => item.slug !== link.slug))
-        return
-      }
-
-      if (type === 'edit') {
-        setLinks((prev) => {
-          const index = prev.findIndex((item) => item.slug === link.slug)
-          if (index === -1) return prev
-          const existing = prev[index]!
-          const merged: DashboardLink =
-            link.ownerEmail === undefined && existing.ownerEmail !== undefined
-              ? { ...link, ownerEmail: existing.ownerEmail }
-              : link
-          if (matchesCurrentFilters(merged))
-            return prev.map((item, idx) => (idx === index ? merged : item))
-          return prev.filter((_, idx) => idx !== index)
-        })
-        return
-      }
-
-      if (!matchesCurrentFilters(link)) return
-
-      if (sort !== 'newest') {
-        setSort('newest')
-        return
-      }
-
-      setLinks((prev) => [link, ...prev.filter((item) => item.slug !== link.slug)])
-      void fetchCounters([link.id])
-    })
-  }, [status, sort, tag, domain, owner, setSort, subscribeLinkUpdate, fetchCounters])
 
   return (
     <LinkCountersContext.Provider value={countersContextValue}>
@@ -286,9 +150,7 @@ function FilteredLinks({ status, sort, tag, domain, owner }: LinkFilters) {
               variant="link"
               size="sm"
               className="text-destructive"
-              onClick={() => {
-                loadNextPage()
-              }}
+              onClick={loadNextPage}
             >
               {t('common.try_again')}
             </Button>

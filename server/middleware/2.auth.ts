@@ -1,7 +1,5 @@
-import { timingSafeEqual } from 'node:crypto'
-
 import { defineMiddleware } from 'nitro'
-import { createError, getHeader, getRequestURL, setResponseHeader } from 'nitro/h3'
+import { createError, getHeader, getRequestURL } from 'nitro/h3'
 
 import { getRuntimeConfig } from '../config/runtime'
 import {
@@ -9,6 +7,7 @@ import {
   mapCloudflareAccessIdentity,
   verifyCloudflareAccess,
 } from '../utils/cloudflare-access'
+import { timingSafeStringEqual } from '../utils/link-password'
 import { isAdmin } from '../utils/ownership'
 
 const ADMIN_ONLY_ROUTES = /^\/api\/(?:backup|link\/migration\/run|link\/owner|link\/owners)\/?$/
@@ -22,7 +21,8 @@ export default defineMiddleware(async (event) => {
     return
 
   const token = getHeader(event, 'Authorization')?.replace(/^Bearer\s+/, '')
-  if (await verifySiteToken(token, getRuntimeConfig(event).siteToken)) {
+  const expectedToken = getRuntimeConfig(event).siteToken
+  if (token && expectedToken && (await timingSafeStringEqual(token, expectedToken))) {
     event.context.authMethod = 'site-token'
     event.context.userID = 'root'
     event.context.userEmail = `root@${getRequestURL(event).hostname}`
@@ -51,30 +51,9 @@ export default defineMiddleware(async (event) => {
     })
   }
 
-  setResponseHeader(event, 'WWW-Authenticate', 'Bearer')
-
-  if (token && token.length < 8) {
-    throw createError({
-      status: 401,
-      statusText: 'Token is too short',
-      headers: { 'WWW-Authenticate': 'Bearer' },
-    })
-  }
-
   throw createError({
     status: 401,
-    statusText: 'Unauthorized',
+    statusText: token && token.length < 8 ? 'Token is too short' : 'Unauthorized',
     headers: { 'WWW-Authenticate': 'Bearer' },
   })
 })
-
-async function verifySiteToken(provided: string | undefined, expected: string): Promise<boolean> {
-  if (!provided || !expected) return false
-
-  const encoder = new TextEncoder()
-  const [providedHash, expectedHash] = await Promise.all([
-    crypto.subtle.digest('SHA-256', encoder.encode(provided || '')),
-    crypto.subtle.digest('SHA-256', encoder.encode(expected)),
-  ])
-  return timingSafeEqual(new Uint8Array(providedHash), new Uint8Array(expectedHash))
-}

@@ -1,13 +1,13 @@
 import * as Haptics from 'expo-haptics'
-import { Check, Search } from 'lucide-react-native'
+import { Check } from 'lucide-react-native'
 import { useMemo, useState } from 'react'
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { BottomSheet, Hairline, MONO_FONT } from '@/components/ui'
+import { BottomSheet, Hairline, MONO_FONT, SearchInput } from '@/components/ui'
 import { countryFlag, formatDimensionName } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
-import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
+import { BKLIT_SPACING } from '@/lib/theme/tokens'
 
 const ISO_COUNTRY_CODES = [
   'US',
@@ -124,26 +124,11 @@ export function CountryPickerModal({
       visible={visible}
     >
       <View style={styles.searchWrap}>
-        <View
-          style={[
-            styles.searchBox,
-            {
-              backgroundColor: colors.surfaceMuted,
-              borderColor: colors.border,
-            },
-          ]}
-        >
-          <Search color={colors.muted} size={15} strokeWidth={2} />
-          <TextInput
-            autoCapitalize="none"
-            autoCorrect={false}
-            onChangeText={setQuery}
-            placeholder={t('editor.country_picker_placeholder')}
-            placeholderTextColor={colors.subtle}
-            style={[styles.searchInput, { color: colors.fg }]}
-            value={query}
-          />
-        </View>
+        <SearchInput
+          onChangeText={setQuery}
+          placeholder={t('editor.country_picker_placeholder')}
+          value={query}
+        />
       </View>
 
       {showCustomOption ? (
@@ -212,19 +197,6 @@ const styles = StyleSheet.create({
   searchWrap: {
     paddingHorizontal: BKLIT_SPACING.cardPad,
     paddingVertical: 10,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    height: 40,
-    borderRadius: BKLIT_RADIUS.control,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
   },
   row: {
     flexDirection: 'row',

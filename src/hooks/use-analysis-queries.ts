@@ -12,6 +12,11 @@ export const EMPTY_COUNTERS: CounterData = {
   referers: 0,
 }
 
+export interface RawMetricRow {
+  name: string
+  count: number
+}
+
 const ONE_HOUR = 60 * 60
 const ONE_DAY = 24 * 60 * 60
 
@@ -56,26 +61,81 @@ export function useAnalysisViews(
   return { query, unit }
 }
 
-export function useAnalysisCounters(
+async function fetchCounterRows(
   { startAt, endAt }: UnixRange,
   filters: AnalysisFilters,
+  signal: AbortSignal,
   linkId?: string,
+): Promise<CounterData[]> {
+  const result = await apiFetch<{ data: CounterData[] }>('/api/stats/counters', {
+    signal,
+    query: {
+      ...filters,
+      ...(linkId ? { id: linkId } : {}),
+      startAt,
+      endAt,
+    },
+  })
+  return result.data ?? []
+}
+
+export function useAnalysisCounters(
+  range: UnixRange,
+  filters: AnalysisFilters,
+  linkId?: string,
+  options: { enabled?: boolean } = {},
 ) {
+  const { startAt, endAt } = range
   return useQuery({
     queryKey: ['stats-counters', linkId ?? null, startAt, endAt, filters],
-    enabled: Boolean(startAt && endAt),
+    enabled: (options.enabled ?? true) && Boolean(startAt && endAt),
     placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => {
-      const result = await apiFetch<{ data: CounterData[] }>('/api/stats/counters', {
+      const rows = await fetchCounterRows(range, filters, signal, linkId)
+      return rows[0] ?? EMPTY_COUNTERS
+    },
+  })
+}
+
+export function useRealtimeCounters(range: UnixRange, filters: AnalysisFilters, isPaused: boolean) {
+  const { startAt, endAt } = range
+  return useQuery({
+    queryKey: ['realtime-counters', startAt, endAt, filters],
+    enabled: !isPaused && startAt > 0,
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) => {
+      const rows = await fetchCounterRows(range, filters, signal)
+      return {
+        hasData: rows.length > 0,
+        stats: rows[0] ?? EMPTY_COUNTERS,
+      }
+    },
+  })
+}
+
+export function useAnalysisMetrics(
+  type: string,
+  { startAt, endAt }: UnixRange,
+  filters: AnalysisFilters,
+  options: { linkId?: string; enabled?: boolean; queryKeyPrefix?: string } = {},
+) {
+  const { linkId, enabled = true, queryKeyPrefix = 'stats-metrics' } = options
+  return useQuery({
+    queryKey: [queryKeyPrefix, type, linkId ?? null, startAt, endAt, filters],
+    enabled: enabled && Boolean(startAt && endAt),
+    placeholderData: keepPreviousData,
+    queryFn: async ({ signal }) => {
+      const result = await apiFetch<{ data: RawMetricRow[] }>('/api/stats/metrics', {
         signal,
         query: {
           ...filters,
+          type,
           ...(linkId ? { id: linkId } : {}),
           startAt,
           endAt,
         },
       })
-      return result.data?.[0] ?? EMPTY_COUNTERS
+      return Array.isArray(result.data) ? result.data : []
     },
   })
 }

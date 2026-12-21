@@ -1,7 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { ChevronDown, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { useId, useState } from 'react'
-import { z } from 'zod'
 
 import { parseConfiguredDomains } from '#shared/utils/domain'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -12,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { ExtensionInput } from '~/components/ExtensionInput'
 import { formatSinkError, verifyInstance } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
+import { shouldShowFieldError } from '~/lib/link-form'
 import { requestOriginPermission } from '~/lib/permissions'
 import { type InstanceProfile, upsertInstanceProfile } from '~/lib/storage'
 import { normalizeInstanceOrigin } from '~/lib/url'
@@ -20,20 +20,9 @@ export interface InstanceFormProps {
   initialValue?: InstanceProfile
   compact?: boolean
   t: Translator
-  onSaved: (profile: InstanceProfile) => void
+  onSaved?: (profile: InstanceProfile) => void
   onCancel?: () => void
 }
-
-const InstanceSchema = z.object({
-  origin: z
-    .string()
-    .trim()
-    .refine((value) => Boolean(normalizeInstanceOrigin(value))),
-  siteToken: z.string().trim().min(8),
-  cfAccessClientId: z.string().trim(),
-  cfAccessClientSecret: z.string().trim(),
-  defaultDomain: z.string().trim(),
-})
 
 export function InstanceForm({
   initialValue,
@@ -58,27 +47,23 @@ export function InstanceForm({
     },
     onSubmit: async ({ value }) => {
       setSubmitError(null)
-      const parsed = InstanceSchema.safeParse(value)
-      if (!parsed.success) return
+      const origin = normalizeInstanceOrigin(value.origin)
+      const siteToken = value.siteToken.trim()
+      if (!origin || siteToken.length < 8) return
 
-      const origin = normalizeInstanceOrigin(parsed.data.origin)
-      if (!origin) {
-        setSubmitError(t('options.form.origin_invalid'))
-        return
-      }
-
-      const hasAccessId = Boolean(parsed.data.cfAccessClientId)
-      const hasAccessSecret = Boolean(parsed.data.cfAccessClientSecret)
-      if (hasAccessId !== hasAccessSecret) {
+      const cfAccessClientId = value.cfAccessClientId.trim()
+      const cfAccessClientSecret = value.cfAccessClientSecret.trim()
+      if (Boolean(cfAccessClientId) !== Boolean(cfAccessClientSecret)) {
         setSubmitError(t('options.form.cf_access_pair_required'))
         return
       }
 
+      const defaultDomain = value.defaultDomain.trim()
       const auth = {
         origin,
-        siteToken: parsed.data.siteToken,
-        cfAccessClientId: parsed.data.cfAccessClientId || undefined,
-        cfAccessClientSecret: parsed.data.cfAccessClientSecret || undefined,
+        siteToken,
+        cfAccessClientId: cfAccessClientId || undefined,
+        cfAccessClientSecret: cfAccessClientSecret || undefined,
       }
       try {
         const granted = await requestOriginPermission(origin)
@@ -89,9 +74,7 @@ export function InstanceForm({
         const { config } = await verifyInstance(auth)
         const configuredDomains = parseConfiguredDomains(config.domains)
         const selectedDomain =
-          parsed.data.defaultDomain && configuredDomains.includes(parsed.data.defaultDomain)
-            ? parsed.data.defaultDomain
-            : undefined
+          defaultDomain && configuredDomains.includes(defaultDomain) ? defaultDomain : undefined
 
         const saved = await upsertInstanceProfile({
           id: initialValue?.id,
@@ -100,7 +83,7 @@ export function InstanceForm({
           cachedConfig: config,
           lastVerifiedAt: Date.now(),
         })
-        onSaved(saved)
+        onSaved?.(saved)
       } catch (error) {
         setSubmitError(formatSinkError(error, t))
       }
@@ -128,9 +111,7 @@ export function InstanceForm({
           }}
         >
           {(field) => {
-            const showError =
-              (field.state.meta.isTouched || form.state.submissionAttempts > 0) &&
-              field.state.meta.errors.length > 0
+            const showError = shouldShowFieldError(field.state.meta, form.state.submissionAttempts)
             const errorId = `${formId}-origin-error`
             const hintId = `${formId}-origin-hint`
             return (
@@ -177,9 +158,7 @@ export function InstanceForm({
           }}
         >
           {(field) => {
-            const showError =
-              (field.state.meta.isTouched || form.state.submissionAttempts > 0) &&
-              field.state.meta.errors.length > 0
+            const showError = shouldShowFieldError(field.state.meta, form.state.submissionAttempts)
             const errorId = `${formId}-token-error`
             const hintId = `${formId}-token-hint`
             return (
@@ -291,7 +270,7 @@ export function InstanceForm({
               disabled={isSubmitting}
             >
               {isSubmitting ? (
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
               ) : (
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
               )}

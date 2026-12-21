@@ -1,30 +1,18 @@
 import { create } from 'zustand'
 
-import type {
-  AnalysisDatePreset,
-  AnalysisView,
-  DashboardSlugFilters,
-  HeatmapMetric,
+import {
+  ANALYSIS_DIMENSION_KEYS,
+  type AnalysisDatePreset,
+  type AnalysisDimensionKey,
+  type AnalysisView,
+  type DashboardSlugFilters,
+  type HeatmapMetric,
 } from '@/lib/dashboard-query'
 import { computeDateRange } from '@/lib/time'
 
-export const ANALYSIS_DIMENSION_FILTER_KEYS = [
-  'country',
-  'region',
-  'city',
-  'referer',
-  'utm_source',
-  'utm_campaign',
-  'language',
-  'timezone',
-  'device',
-  'deviceType',
-  'os',
-  'browser',
-  'browserType',
-] as const
+export const ANALYSIS_DIMENSION_FILTER_KEYS = ANALYSIS_DIMENSION_KEYS
 
-export type AnalysisDimensionFilterKey = (typeof ANALYSIS_DIMENSION_FILTER_KEYS)[number]
+export type AnalysisDimensionFilterKey = AnalysisDimensionKey
 
 export interface AnalysisFilters
   extends DashboardSlugFilters, Partial<Record<AnalysisDimensionFilterKey, string>> {}

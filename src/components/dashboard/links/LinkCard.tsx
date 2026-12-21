@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
 import { useLinkCountersContext } from '@/hooks/use-link-counters'
+import { getFaviconUrl } from '@/lib/geo-chart'
 import { longDate, shortDate } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/useAuthStore'
@@ -88,9 +89,7 @@ export function LinkCard({
   const shortLink = `${protocol}//${displayHost}/${link.slug}`
 
   const targetHost = parseURL(link.url).host
-  const linkIcon =
-    link.favicon ||
-    (targetHost ? `https://favicon.domain.pizza/${targetHost}?large=true` : '/icon.png')
+  const linkIcon = link.favicon || getFaviconUrl(targetHost)
   const isExpired = Boolean(link.expiration && link.expiration <= nowUnix)
   const hasRouting = Boolean(
     (link.geo && Object.keys(link.geo).length > 0) || link.apple || link.google,
@@ -144,7 +143,7 @@ export function LinkCard({
             <div className="min-w-0 flex-1 overflow-hidden">
               <div className="flex min-w-0 items-center">
                 <Link
-                  className="min-w-0 truncate rounded-md leading-5 font-bold outline-none group-hover:underline group-hover:underline-offset-4 after:absolute after:inset-0 after:z-10 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                  className="min-w-0 truncate rounded-md leading-5 font-bold outline-none group-hover:underline group-hover:underline-offset-4 after:absolute after:inset-0 after:z-10 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
                   to="/dashboard/link"
                   search={getDashboardLinkDetailSearch(link.slug)}
                 >
@@ -247,7 +246,7 @@ export function LinkCard({
                 </Badge>
               ))}
               {hiddenTagCount > 0 ? (
-                <Badge variant="outline" className="shrink-0 text-muted-foreground">
+                <Badge variant="outline" className="shrink-0 text-muted-foreground tabular-nums">
                   +{hiddenTagCount}
                 </Badge>
               ) : null}

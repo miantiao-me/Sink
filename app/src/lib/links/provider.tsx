@@ -12,6 +12,7 @@ import {
 import { isSyntheticSearchId } from '../api/parsers'
 import {
   APIError,
+  getUserErrorMessage,
   isAbortError,
   type LinkCounters,
   type LinkSortOrder,
@@ -23,43 +24,23 @@ import { copyAppText } from '../clipboard'
 import { buildShortURL, extractHost } from '../formatters'
 import { t } from '../i18n'
 import { useSession } from '../session/provider'
+import {
+  createEmptyPages,
+  findCachedLinkById,
+  findCachedLinkBySlug,
+  mergeDiscoveredDomains,
+  removeLinkFromPages,
+  upsertLinkInPages,
+  type FilterPages,
+  type LinksQueryScope,
+} from './store-reducers'
 
-export type FilterLoadPhase = 'idle' | 'loading' | 'ready' | 'storageNotReady'
-
-export type FilterActivity = 'idle' | 'refreshing' | 'loadingMore'
-
-export interface FilterPageState {
-  phase: FilterLoadPhase
-  activity: FilterActivity
-  links: SinkLink[]
-  cursor?: string
-  listComplete: boolean
-  error: string | null
-}
-
-const EMPTY_PAGE: FilterPageState = {
-  phase: 'idle',
-  activity: 'idle',
-  links: [],
-  listComplete: false,
-  error: null,
-}
-
-const ALL_FILTERS: readonly LinkStatusFilter[] = ['active', 'expired', 'all']
-
-function createEmptyPages(): Record<LinkStatusFilter, FilterPageState> {
-  return {
-    active: { ...EMPTY_PAGE },
-    expired: { ...EMPTY_PAGE },
-    all: { ...EMPTY_PAGE },
-  }
-}
-
-export interface LinksQueryScope {
-  sort: LinkSortOrder
-  tag?: string
-  domain?: string
-}
+export type {
+  FilterActivity,
+  FilterLoadPhase,
+  FilterPageState,
+  LinksQueryScope,
+} from './store-reducers'
 
 export interface DeleteLinkResult {
   ok: boolean
@@ -68,8 +49,7 @@ export interface DeleteLinkResult {
 }
 
 interface LinksStoreValue {
-  pages: Record<LinkStatusFilter, FilterPageState>
-  counters: Record<string, LinkCounters>
+  pages: FilterPages
   tags: TagSummary[]
   /** Accumulated custom domains from instance config + discovered links. */
   knownDomains: string[]
@@ -97,10 +77,11 @@ interface LinksStoreValue {
 }
 
 const LinksStoreContext = createContext<LinksStoreValue | null>(null)
+const LinkCountersContext = createContext<Record<string, LinkCounters> | null>(null)
 
 export function LinksStoreProvider({ children }: { children: ReactNode }) {
   const { api, serverURL, instanceConfig, handleAuthFailure } = useSession()
-  const [pages, setPages] = useState(createEmptyPages)
+  const [pages, setPages] = useState<FilterPages>(createEmptyPages)
   const [counters, setCounters] = useState<Record<string, LinkCounters>>({})
   const [tags, setTags] = useState<TagSummary[]>([])
   const [discoveredDomains, setDiscoveredDomains] = useState<string[]>([])
@@ -127,24 +108,23 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
   })
 
   const recordDomainsFromLinks = useCallback((links: readonly SinkLink[]) => {
-    const incoming: string[] = []
-    for (const link of links) {
-      const d = link.domain?.trim().toLowerCase()
-      if (d) incoming.push(d)
-    }
-    if (incoming.length === 0) return
-    setDiscoveredDomains((prev) => {
-      const set = new Set(prev)
-      let changed = false
-      for (const d of incoming) {
-        if (!set.has(d)) {
-          set.add(d)
-          changed = true
-        }
-      }
-      return changed ? Array.from(set).sort() : prev
-    })
+    setDiscoveredDomains((prev) => mergeDiscoveredDomains(prev, links))
   }, [])
+
+  const handleEpochAuthError = useCallback(
+    (epoch: number, err: unknown): boolean => {
+      if (
+        instanceEpochRef.current === epoch &&
+        err instanceof APIError &&
+        err.code === 'unauthorized'
+      ) {
+        handleAuthFailure()
+        return true
+      }
+      return false
+    },
+    [handleAuthFailure],
+  )
 
   useEffect(() => {
     instanceEpochRef.current += 1
@@ -185,16 +165,10 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
           return next
         })
       } catch (err) {
-        if (
-          instanceEpochRef.current === epoch &&
-          err instanceof APIError &&
-          err.code === 'unauthorized'
-        ) {
-          handleAuthFailure()
-        }
+        handleEpochAuthError(epoch, err)
       }
     },
-    [api, handleAuthFailure],
+    [api, handleEpochAuthError],
   )
 
   const mapError = useCallback(
@@ -205,20 +179,13 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
       storageNotReady: boolean
       unauthorized: boolean
     } => {
-      if (err instanceof APIError) {
-        if (err.code === 'unauthorized') {
-          handleAuthFailure()
-          return { message: null, storageNotReady: false, unauthorized: true }
-        }
-        return {
-          message: err.inAppMessage,
-          storageNotReady: err.code === 'storageNotReady',
-          unauthorized: false,
-        }
+      if (err instanceof APIError && err.code === 'unauthorized') {
+        handleAuthFailure()
+        return { message: null, storageNotReady: false, unauthorized: true }
       }
       return {
-        message: err instanceof Error ? err.message : t('common.something_wrong'),
-        storageNotReady: false,
+        message: getUserErrorMessage(err, t('common.something_wrong')),
+        storageNotReady: err instanceof APIError && err.code === 'storageNotReady',
         unauthorized: false,
       }
     },
@@ -233,15 +200,9 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
       if (instanceEpochRef.current !== epoch) return
       setTags(result)
     } catch (err) {
-      if (
-        instanceEpochRef.current === epoch &&
-        err instanceof APIError &&
-        err.code === 'unauthorized'
-      ) {
-        handleAuthFailure()
-      }
+      handleEpochAuthError(epoch, err)
     }
-  }, [api, handleAuthFailure])
+  }, [api, handleEpochAuthError])
 
   useEffect(() => {
     if (api) void refreshTags()
@@ -474,16 +435,9 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
 
       // Hydrate search items from local pages / detail cache whenever available so rows
       // keep their real `id`, timestamps, password/expiration badges, and counters.
-      const hydrated = results.map((item) => {
-        const cleanSlug = item.slug.trim().toLowerCase()
-        const detailCached = detailCacheRef.current[cleanSlug]
-        if (detailCached) return detailCached
-        for (const f of ALL_FILTERS) {
-          const cached = pagesRef.current[f].links.find((l) => l.slug.toLowerCase() === cleanSlug)
-          if (cached) return cached
-        }
-        return item
-      })
+      const hydrated = results.map(
+        (item) => findCachedLinkBySlug(pagesRef.current, detailCacheRef.current, item.slug) ?? item,
+      )
 
       const realIds = hydrated.map((l) => l.id).filter((id) => !isSyntheticSearchId(id))
       if (realIds.length > 0) {
@@ -503,20 +457,7 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
         await api.deleteLink(link.slug, options)
         if (instanceEpochRef.current !== epoch) return { ok: true }
 
-        // Match by both id and slug so synthetic search items (`slug:...`) also evict
-        // any cached full link with the same slug.
-        setPages((prev) => {
-          const next = { ...prev }
-          for (const f of ALL_FILTERS) {
-            next[f] = {
-              ...prev[f],
-              links: prev[f].links.filter(
-                (item) => item.id !== link.id && item.slug.trim().toLowerCase() !== slugKey,
-              ),
-            }
-          }
-          return next
-        })
+        setPages((prev) => removeLinkFromPages(prev, link))
         setDetailCache((prev) => {
           if (!(slugKey in prev)) return prev
           const next = { ...prev }
@@ -551,45 +492,8 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
       recordDomainsFromLinks([link])
 
       setDetailCache((prev) => ({ ...prev, [slugKey]: link }))
+      setPages((prev) => upsertLinkInPages(prev, link, scopeRef.current, insertIntoList))
 
-      const nowSec = Math.floor(Date.now() / 1000)
-      const isExpired = Boolean(link.expiration && link.expiration > 0 && link.expiration <= nowSec)
-      const activeScope = scopeRef.current
-      const matchesScope =
-        (!activeScope.tag || (link.tags?.includes(activeScope.tag) ?? false)) &&
-        (!activeScope.domain || link.domain === activeScope.domain)
-
-      setPages((prev) => {
-        const next = { ...prev }
-        for (const f of ALL_FILTERS) {
-          const page = prev[f]
-          if (page.phase !== 'ready') continue
-          const idx = page.links.findIndex(
-            (item) => item.id === link.id || item.slug.trim().toLowerCase() === slugKey,
-          )
-          const belongs =
-            matchesScope && (f === 'all' || (f === 'expired' ? isExpired : !isExpired))
-
-          if (idx >= 0 && belongs) {
-            const updated = [...page.links]
-            updated[idx] = link
-            next[f] = { ...page, links: updated }
-          } else if (idx >= 0 && !belongs) {
-            next[f] = {
-              ...page,
-              links: page.links.filter(
-                (item) => item.id !== link.id && item.slug.trim().toLowerCase() !== slugKey,
-              ),
-            }
-          } else if (idx < 0 && belongs && insertIntoList) {
-            // Respect current sort order for newly created links when possible.
-            const nextList =
-              activeScope.sort === 'oldest' ? [...page.links, link] : [link, ...page.links]
-            next[f] = { ...page, links: nextList }
-          }
-        }
-        return next
-      })
       if (insertIntoList) {
         setMutationVersion((v) => v + 1)
         refreshTags().catch(() => {})
@@ -609,25 +513,17 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
     [api, serverURL, upsertLocal],
   )
 
-  const findLinkById = useCallback((id: string): SinkLink | undefined => {
-    for (const f of ALL_FILTERS) {
-      const found = pagesRef.current[f].links.find((l) => l.id === id)
-      if (found) return found
-    }
-    for (const cached of Object.values(detailCacheRef.current)) {
-      if (cached.id === id) return cached
-    }
-    return undefined
-  }, [])
+  const findLinkById = useCallback(
+    (id: string): SinkLink | undefined =>
+      findCachedLinkById(pagesRef.current, detailCacheRef.current, id),
+    [],
+  )
 
-  const findLinkBySlug = useCallback((slug: string): SinkLink | undefined => {
-    const clean = slug.trim().toLowerCase()
-    for (const f of ALL_FILTERS) {
-      const found = pagesRef.current[f].links.find((l) => l.slug.toLowerCase() === clean)
-      if (found) return found
-    }
-    return detailCacheRef.current[clean]
-  }, [])
+  const findLinkBySlug = useCallback(
+    (slug: string): SinkLink | undefined =>
+      findCachedLinkBySlug(pagesRef.current, detailCacheRef.current, slug),
+    [],
+  )
 
   const fetchLinkBySlug = useCallback(
     async (slug: string, signal?: AbortSignal): Promise<SinkLink | null> => {
@@ -644,17 +540,11 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
         return fetched
       } catch (err) {
         if (isAbortError(err)) return null
-        if (
-          instanceEpochRef.current === epoch &&
-          err instanceof APIError &&
-          err.code === 'unauthorized'
-        ) {
-          handleAuthFailure()
-        }
+        handleEpochAuthError(epoch, err)
         return null
       }
     },
-    [api, fetchCounters, findLinkBySlug, handleAuthFailure, upsertLocal],
+    [api, fetchCounters, findLinkBySlug, handleEpochAuthError, upsertLocal],
   )
 
   const prevKnownDomainsRef = useRef<string[]>([])
@@ -681,7 +571,6 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<LinksStoreValue>(
     () => ({
       pages,
-      counters,
       tags,
       knownDomains,
       mutationVersion,
@@ -703,7 +592,6 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
     }),
     [
       pages,
-      counters,
       tags,
       knownDomains,
       mutationVersion,
@@ -725,7 +613,11 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
     ],
   )
 
-  return <LinksStoreContext.Provider value={value}>{children}</LinksStoreContext.Provider>
+  return (
+    <LinksStoreContext.Provider value={value}>
+      <LinkCountersContext.Provider value={counters}>{children}</LinkCountersContext.Provider>
+    </LinksStoreContext.Provider>
+  )
 }
 
 export function useLinksStore(): LinksStoreValue {
@@ -734,4 +626,17 @@ export function useLinksStore(): LinksStoreValue {
     throw new Error('useLinksStore must be used inside <LinksStoreProvider>')
   }
   return ctx
+}
+
+export function useLinkCounters(): Record<string, LinkCounters> {
+  const ctx = useContext(LinkCountersContext)
+  if (!ctx) {
+    throw new Error('useLinkCounters must be used inside <LinksStoreProvider>')
+  }
+  return ctx
+}
+
+export function useLinkCounter(id?: string): LinkCounters | undefined {
+  const counters = useLinkCounters()
+  return id ? counters[id] : undefined
 }

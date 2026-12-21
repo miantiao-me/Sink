@@ -88,8 +88,9 @@ export function DimensionCharts({
               return (
                 <FilterPill
                   active={selected}
+                  count={formatCompactNumber(item.count)}
                   key={`${item.rawName}-${idx}`}
-                  label={`${item.fullName} · ${formatCompactNumber(item.count)}`}
+                  label={item.fullName}
                   onPress={() => {
                     Haptics.selectionAsync().catch(() => {})
                     onToggleFilter(dimension, item.rawName)

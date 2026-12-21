@@ -1,6 +1,6 @@
 import { LoaderCircle } from 'lucide-react'
 import type { ReactElement } from 'react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ResponsiveModal } from '@/components/ResponsiveModal'
@@ -9,7 +9,6 @@ import { useLinksStore } from '@/stores/useLinksStore'
 import type { DashboardLink } from '@/types/dashboard-links'
 
 import { DiscardChangesDialog } from './DiscardChangesDialog'
-import type { LinkEditorFormHandle } from './LinkEditorForm'
 import { LinkEditorForm } from './LinkEditorForm'
 
 export interface LinkEditorModalProps {
@@ -38,7 +37,6 @@ export function LinkEditorModal({
 
   const isEdit = Boolean(link.id)
   const formId = `link-editor-${useId()}`
-  const formRef = useRef<LinkEditorFormHandle | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false)
@@ -53,14 +51,6 @@ export function LinkEditorModal({
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [open, isDirty])
-
-  useEffect(() => {
-    if (open && !isEdit) {
-      requestAnimationFrame(() => {
-        formRef.current?.initializeRandomSlug()
-      })
-    }
-  }, [open, isEdit, sessionKey])
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen && isSubmitting) return
@@ -118,7 +108,6 @@ export function LinkEditorModal({
         {open ? (
           <LinkEditorForm
             key={`${link.id ?? 'new'}-${sessionKey}`}
-            ref={formRef}
             link={link}
             isEdit={isEdit}
             formId={formId}

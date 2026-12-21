@@ -42,7 +42,7 @@
       "reassign": "重新指派擁有者",
       "reassign_description": "將此連結指派給其他擁有者，或留空以取消指派。",
       "email_label": "擁有者電子郵件",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "取消指派",
       "reassign_success": "擁有者已更新",
       "reassign_failed": "更新擁有者失敗"
@@ -176,7 +176,7 @@
       "delete": {
         "title": "刪除 {slug}？",
         "description": "此操作將永久刪除連結，且無法復原。",
-        "delete_assets": "同時刪除此連結在 R2 中上傳的圖片",
+        "delete_assets": "同時刪除此連結上傳的圖片",
         "action": "刪除連結"
       }
     },

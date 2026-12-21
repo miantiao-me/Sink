@@ -1,5 +1,4 @@
 import NumberFlow from '@number-flow/react'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { MousePointerClick } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,12 +6,9 @@ import { AnalysisChartBody } from '@/components/dashboard/analysis/ChartBody'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { apiFetch } from '@/lib/api'
+import { useRealtimeCounters } from '@/hooks/use-analysis-queries'
 import { cn } from '@/lib/utils'
 import { useRealtimeStore } from '@/stores/useRealtimeStore'
-import type { CounterData } from '@/types'
-
-const EMPTY_COUNTERS: CounterData = { visits: 0, visitors: 0, referers: 0 }
 
 export function RealtimeChart({ className }: { className?: string }) {
   const { t } = useTranslation()
@@ -20,26 +16,7 @@ export function RealtimeChart({ className }: { className?: string }) {
   const filters = useRealtimeStore((state) => state.filters)
   const isPaused = useRealtimeStore((state) => state.isPaused)
 
-  const query = useQuery({
-    queryKey: ['realtime-counters', timeRange.startAt, timeRange.endAt, filters],
-    enabled: !isPaused && timeRange.startAt > 0,
-    placeholderData: keepPreviousData,
-    queryFn: async ({ signal }) => {
-      const result = await apiFetch<{ data: CounterData[] }>('/api/stats/counters', {
-        signal,
-        query: {
-          ...filters,
-          startAt: timeRange.startAt,
-          endAt: timeRange.endAt,
-        },
-      })
-      return {
-        hasData: Boolean(result.data?.length),
-        stats: result.data?.[0] ?? EMPTY_COUNTERS,
-      }
-    },
-  })
-
+  const query = useRealtimeCounters(timeRange, filters, isPaused)
   const showSkeleton = query.isPending && !query.isPlaceholderData
   const hasData = query.data?.hasData ?? false
   const visits = query.data?.stats.visits ?? 0

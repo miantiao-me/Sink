@@ -10,6 +10,8 @@ export interface LinkUpdateEvent {
 
 type LinkUpdateListener = (event: LinkUpdateEvent) => void
 
+const linkUpdateListeners = new Set<LinkUpdateListener>()
+
 interface LinksState {
   status: DashboardLinkStatus
   sort: LinkSortBy
@@ -17,7 +19,6 @@ interface LinksState {
   domain: string
   owner: string
   revision: number
-  listeners: Set<LinkUpdateListener>
   setStatus: (status: DashboardLinkStatus) => void
   setSort: (sort: LinkSortBy) => void
   setTag: (tag: string) => void
@@ -35,14 +36,13 @@ interface LinksState {
   subscribeLinkUpdate: (listener: LinkUpdateListener) => () => void
 }
 
-export const useLinksStore = create<LinksState>((set, get) => ({
+export const useLinksStore = create<LinksState>((set) => ({
   status: 'active',
   sort: 'newest',
   tag: '',
   domain: '',
   owner: '',
   revision: 0,
-  listeners: new Set(),
 
   setStatus: (status) => set({ status }),
   setSort: (sort) => set({ sort }),
@@ -63,14 +63,13 @@ export const useLinksStore = create<LinksState>((set, get) => ({
 
   notifyLinkUpdate(link, type) {
     set((state) => ({ revision: state.revision + 1 }))
-    for (const listener of get().listeners) listener({ link, type })
+    for (const listener of linkUpdateListeners) listener({ link, type })
   },
 
   subscribeLinkUpdate(listener) {
-    const listeners = get().listeners
-    listeners.add(listener)
+    linkUpdateListeners.add(listener)
     return () => {
-      listeners.delete(listener)
+      linkUpdateListeners.delete(listener)
     }
   },
 }))

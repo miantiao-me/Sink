@@ -1,10 +1,17 @@
 import * as Haptics from 'expo-haptics'
 import { BarChart2, CircleDot, List, RotateCw } from 'lucide-react-native'
-import { memo, type ReactNode, useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
-import { BklitCard, FilterPill, Hairline, SkeletonBox } from '@/components/ui'
-import { canFilterDimensionValue } from '@/lib/analytics/use-analytics'
+import {
+  BklitCard,
+  CompactSegmented,
+  FilterPill,
+  Hairline,
+  SkeletonBox,
+  type CompactSegmentOption,
+} from '@/components/ui'
+import { canFilterDimensionValue, type DimensionLoadState } from '@/lib/analytics/use-analytics'
 import type { MetricRow, StatsDimension } from '@/lib/api/types'
 import { countryFlag, formatCompactNumber, formatDimensionName } from '@/lib/formatters'
 import type { AppMessageKey } from '@/lib/i18n'
@@ -17,6 +24,8 @@ import { DimensionCharts } from './dimension-charts'
 
 type ViewMode = 'list' | 'bar' | 'ring'
 
+const EMPTY_ROWS: MetricRow[] = []
+
 const MODE_NOTE_KEYS: Record<ViewMode, AppMessageKey> = {
   list: 'analytics.dimension.note_list',
   bar: 'analytics.dimension.note_bar',
@@ -26,10 +35,8 @@ const MODE_NOTE_KEYS: Record<ViewMode, AppMessageKey> = {
 interface DimensionCardProps {
   dimension: StatsDimension
   onDimensionChange: (dim: StatsDimension) => void
-  rows: MetricRow[]
+  dimensionState: DimensionLoadState
   totalVisits?: number
-  loading: boolean
-  error?: string | null
   onRetry?: () => void
   activeFilterValue?: string
   onToggleFilter: (dimension: StatsDimension, rawName: string) => void
@@ -38,10 +45,8 @@ interface DimensionCardProps {
 export const DimensionCard = memo(function DimensionCard({
   dimension,
   onDimensionChange,
-  rows,
+  dimensionState,
   totalVisits,
-  loading,
-  error,
   onRetry,
   activeFilterValue,
   onToggleFilter,
@@ -50,10 +55,38 @@ export const DimensionCard = memo(function DimensionCard({
   const { t } = useI18n()
   const [mode, setMode] = useState<ViewMode>('list')
 
+  const rows = dimensionState.status === 'ready' ? dimensionState.rows : EMPTY_ROWS
   const rowsSum = useMemo(() => rows.reduce((sum, r) => sum + r.count, 0), [rows])
   const totalCount = totalVisits !== undefined && totalVisits > rowsSum ? totalVisits : rowsSum
   const maxRowCount = rows[0]?.count ?? 1
   const title = getDimensionLabel(dimension) || t('analytics.dimension.fallback')
+
+  const modeOptions = useMemo<readonly CompactSegmentOption<ViewMode>[]>(
+    () => [
+      {
+        value: 'list',
+        accessibilityLabel: t('analytics.dimension.view_list'),
+        icon: (active) => (
+          <List color={active ? colors.fg : colors.muted} size={15} strokeWidth={2.2} />
+        ),
+      },
+      {
+        value: 'bar',
+        accessibilityLabel: t('analytics.dimension.view_bar'),
+        icon: (active) => (
+          <BarChart2 color={active ? colors.fg : colors.muted} size={15} strokeWidth={2.2} />
+        ),
+      },
+      {
+        value: 'ring',
+        accessibilityLabel: t('analytics.dimension.view_ring'),
+        icon: (active) => (
+          <CircleDot color={active ? colors.fg : colors.muted} size={15} strokeWidth={2.2} />
+        ),
+      },
+    ],
+    [colors.fg, colors.muted, t],
+  )
 
   return (
     <View style={styles.section}>
@@ -74,50 +107,11 @@ export const DimensionCard = memo(function DimensionCard({
 
       <BklitCard
         note={t(MODE_NOTE_KEYS[mode])}
-        right={
-          <View style={[styles.modeGroup, { backgroundColor: colors.segmentTrack }]}>
-            <ModeButton
-              active={mode === 'list'}
-              icon={
-                <List
-                  color={mode === 'list' ? colors.fg : colors.muted}
-                  size={15}
-                  strokeWidth={2.2}
-                />
-              }
-              label={t('analytics.dimension.view_list')}
-              onPress={() => setMode('list')}
-            />
-            <ModeButton
-              active={mode === 'bar'}
-              icon={
-                <BarChart2
-                  color={mode === 'bar' ? colors.fg : colors.muted}
-                  size={15}
-                  strokeWidth={2.2}
-                />
-              }
-              label={t('analytics.dimension.view_bar')}
-              onPress={() => setMode('bar')}
-            />
-            <ModeButton
-              active={mode === 'ring'}
-              icon={
-                <CircleDot
-                  color={mode === 'ring' ? colors.fg : colors.muted}
-                  size={15}
-                  strokeWidth={2.2}
-                />
-              }
-              label={t('analytics.dimension.view_ring')}
-              onPress={() => setMode('ring')}
-            />
-          </View>
-        }
+        right={<CompactSegmented onChange={setMode} options={modeOptions} size="sm" value={mode} />}
         title={title}
         variant={mode === 'list' ? 'default' : 'chart'}
       >
-        {loading && rows.length === 0 ? (
+        {dimensionState.status === 'loading' ? (
           <View style={styles.skeletonList}>
             {[0, 1, 2, 3].map((i) => (
               <View key={i} style={styles.skeletonRow}>
@@ -129,11 +123,11 @@ export const DimensionCard = memo(function DimensionCard({
               </View>
             ))}
           </View>
-        ) : error && rows.length === 0 ? (
+        ) : dimensionState.status === 'error' ? (
           <Pressable onPress={onRetry} style={styles.errorState}>
             <RotateCw color={colors.muted} size={15} strokeWidth={2} />
             <Text style={[styles.emptyText, { color: colors.muted }]}>
-              {t('detail.tap_to_retry', { message: error })}
+              {t('detail.tap_to_retry', { message: dimensionState.message })}
             </Text>
           </Pressable>
         ) : rows.length === 0 ? (
@@ -229,61 +223,12 @@ export const DimensionCard = memo(function DimensionCard({
   )
 })
 
-function ModeButton({
-  active,
-  icon,
-  label,
-  onPress,
-}: {
-  active: boolean
-  icon: ReactNode
-  label: string
-  onPress: () => void
-}) {
-  const { colors } = useAppTheme()
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      hitSlop={8}
-      onPress={() => {
-        Haptics.selectionAsync().catch(() => {})
-        onPress()
-      }}
-      style={[
-        styles.modeBtn,
-        active && {
-          backgroundColor: colors.segmentThumb,
-          borderColor: colors.border,
-          borderWidth: StyleSheet.hairlineWidth,
-        },
-      ]}
-    >
-      {icon}
-    </Pressable>
-  )
-}
-
 const styles = StyleSheet.create({
   section: { gap: 10 },
   dimStrip: {
     flexDirection: 'row',
     gap: 8,
     paddingVertical: 2,
-  },
-  modeGroup: {
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: 10,
-    gap: 2,
-  },
-  modeBtn: {
-    width: 34,
-    height: 30,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   skeletonList: {
     paddingHorizontal: BKLIT_SPACING.cardPad,

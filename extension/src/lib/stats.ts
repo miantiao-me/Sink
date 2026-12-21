@@ -4,7 +4,7 @@ import type { ViewDataPoint } from '#shared/types/metrics'
 
 export type StatsWindow = '24h' | '7d' | '30d'
 
-export interface StatsRange {
+interface StatsRange {
   startAt: number
   endAt: number
   unit: 'hour' | 'day'
@@ -83,7 +83,7 @@ export function formatNumberCount(value: number, locale = 'en'): string {
   return new Intl.NumberFormat(locale).format(value)
 }
 
-export function formatRelativeDate(unixSeconds: number, locale = 'en'): string {
+export function formatShortDate(unixSeconds: number, locale = 'en'): string {
   const date = new Date(unixSeconds * 1000)
   return new Intl.DateTimeFormat(locale, {
     month: 'short',

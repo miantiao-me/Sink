@@ -28,6 +28,81 @@ import {
 } from '@/components/ui/sheet'
 import { useGithubStats } from '@/hooks/use-github-stats'
 
+function HeaderResourceLinks({
+  mobile = false,
+  onNavigate,
+}: {
+  mobile?: boolean
+  onNavigate?: () => void
+}) {
+  const { t } = useTranslation()
+  const buttonSize = mobile ? 'default' : 'sm'
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size={buttonSize}
+        className={mobile ? 'justify-between' : undefined}
+        nativeButton={false}
+        render={
+          <a
+            href={APP_CONFIG.documentation}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t('layouts.links.documentation_aria_label')}
+            onClick={onNavigate}
+          />
+        }
+      >
+        {t('layouts.links.documentation')}
+        <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
+      </Button>
+      <Button
+        variant="ghost"
+        size={buttonSize}
+        className={mobile ? 'justify-start' : undefined}
+        nativeButton={false}
+        render={
+          <a
+            href="/_docs/scalar"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t('layouts.links.api_reference')}
+            onClick={onNavigate}
+          />
+        }
+      >
+        {t('layouts.links.api_reference')}
+      </Button>
+    </>
+  )
+}
+
+function GithubStarsButton({ stars, mobile = false }: { stars: number; mobile?: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <Button
+      variant="outline"
+      size={mobile ? 'default' : 'sm'}
+      nativeButton={false}
+      render={
+        <a
+          href={APP_CONFIG.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={t('layouts.footer.social.github')}
+          aria-label={t('layouts.links.github_aria_label')}
+        />
+      }
+    >
+      <SiGithub className={mobile ? 'size-4' : 'size-3.5'} aria-hidden="true" />
+      <Star className="size-3 fill-warning text-warning" aria-hidden="true" />
+      <NumberFlow className="font-mono text-xs tabular-nums" value={stars} />
+    </Button>
+  )
+}
+
 export function HomeLayout({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -67,60 +142,9 @@ export function HomeLayout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="hidden items-center gap-1.5 md:flex">
-            <Button
-              variant="ghost"
-              size="sm"
-              nativeButton={false}
-              render={
-                <a
-                  href={APP_CONFIG.documentation}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={t('layouts.links.documentation_aria_label')}
-                />
-              }
-            >
-              {t('layouts.links.documentation')}
-              <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              nativeButton={false}
-              render={
-                <a
-                  href="/_docs/scalar"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={t('layouts.links.api_reference')}
-                />
-              }
-            >
-              {t('layouts.links.api_reference')}
-            </Button>
-
+            <HeaderResourceLinks />
             <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-center" />
-
-            <Button
-              variant="outline"
-              size="sm"
-              nativeButton={false}
-              render={
-                <a
-                  href={APP_CONFIG.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={t('layouts.footer.social.github')}
-                  aria-label={t('layouts.links.github_aria_label')}
-                />
-              }
-            >
-              <SiGithub className="size-3.5" aria-hidden="true" />
-              <Star className="size-3 fill-warning text-warning" aria-hidden="true" />
-              <NumberFlow className="font-mono text-xs tabular-nums" value={rawStats.stars} />
-            </Button>
-
+            <GithubStarsButton stars={rawStats.stars} />
             <SwitchLanguage />
             <SwitchTheme />
           </div>
@@ -150,59 +174,11 @@ export function HomeLayout({ children }: { children: ReactNode }) {
 
               <div className="flex h-full flex-col gap-6 overflow-y-auto overscroll-contain px-4 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
                 <nav className="flex flex-col gap-1">
-                  <Button
-                    variant="ghost"
-                    className="justify-between"
-                    nativeButton={false}
-                    render={
-                      <a
-                        href={APP_CONFIG.documentation}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={t('layouts.links.documentation_aria_label')}
-                        onClick={() => setMobileMenuOpen(false)}
-                      />
-                    }
-                  >
-                    {t('layouts.links.documentation')}
-                    <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="justify-start"
-                    nativeButton={false}
-                    render={
-                      <a
-                        href="/_docs/scalar"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={t('layouts.links.api_reference')}
-                        onClick={() => setMobileMenuOpen(false)}
-                      />
-                    }
-                  >
-                    {t('layouts.links.api_reference')}
-                  </Button>
+                  <HeaderResourceLinks mobile onNavigate={() => setMobileMenuOpen(false)} />
                 </nav>
 
                 <div className="mt-auto flex flex-col items-stretch gap-3">
-                  <Button
-                    variant="outline"
-                    nativeButton={false}
-                    render={
-                      <a
-                        href={APP_CONFIG.github}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title={t('layouts.footer.social.github')}
-                        aria-label={t('layouts.links.github_aria_label')}
-                      />
-                    }
-                  >
-                    <SiGithub className="size-4" aria-hidden="true" />
-                    <Star className="size-3 fill-warning text-warning" aria-hidden="true" />
-                    <NumberFlow className="font-mono text-xs tabular-nums" value={rawStats.stars} />
-                  </Button>
+                  <GithubStarsButton stars={rawStats.stars} mobile />
                   <div className="flex items-center justify-center gap-2">
                     <SwitchLanguage />
                     <SwitchTheme />

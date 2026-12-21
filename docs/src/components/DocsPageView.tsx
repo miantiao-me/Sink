@@ -10,6 +10,7 @@ import defaultMdxComponents from 'fumadocs-ui/mdx'
 import { Blocks, Link2, Rocket, SlidersHorizontal } from 'lucide-react'
 
 import { baseOptions } from '@/lib/layout.shared'
+import { GITHUB_REPO_URL } from '@/lib/seo'
 import { source } from '@/lib/source'
 
 const mdxComponents = {
@@ -25,24 +26,31 @@ export interface DocsPageViewProps {
   slugs: string[]
 }
 
+export function DocsNotFoundView({ locale }: { locale: string }) {
+  const tree = source.getPageTree(locale)
+  const isChinese = locale === 'zh-CN'
+
+  return (
+    <DocsLayout tree={tree} {...baseOptions(locale)}>
+      <DocsPage>
+        <DocsTitle>{isChinese ? '页面未找到' : 'Page Not Found'}</DocsTitle>
+        <DocsDescription>
+          {isChinese
+            ? '请检查链接地址或从左侧导航栏选择文档。'
+            : 'Check the URL or choose a page from the sidebar.'}
+        </DocsDescription>
+      </DocsPage>
+    </DocsLayout>
+  )
+}
+
 export function DocsPageView({ locale, slugs }: DocsPageViewProps) {
   const page = source.getPage(slugs, locale)
   const tree = source.getPageTree(locale)
   const isHome = slugs.length === 0
 
   if (!page) {
-    return (
-      <DocsLayout tree={tree} {...baseOptions(locale)}>
-        <DocsPage>
-          <DocsTitle>{locale === 'zh-CN' ? '页面未找到' : 'Page Not Found'}</DocsTitle>
-          <DocsDescription>
-            {locale === 'zh-CN'
-              ? '请检查链接地址或从左侧导航栏选择文档。'
-              : 'Check the URL or choose a page from the sidebar.'}
-          </DocsDescription>
-        </DocsPage>
-      </DocsLayout>
-    )
+    return <DocsNotFoundView locale={locale} />
   }
 
   const MDXContent = page.data.body
@@ -58,9 +66,7 @@ export function DocsPageView({ locale, slugs }: DocsPageViewProps) {
         </DocsBody>
         {!isHome ? (
           <div className="pt-4">
-            <EditOnGitHub
-              href={`https://github.com/miantiao-me/Sink/edit/master/docs/content/docs/${filePath}`}
-            />
+            <EditOnGitHub href={`${GITHUB_REPO_URL}/edit/master/docs/content/docs/${filePath}`} />
           </div>
         ) : null}
       </DocsPage>

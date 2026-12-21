@@ -8,9 +8,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { LINK_SORTS } from '@/lib/dashboard-query'
 import { useLinksStore } from '@/stores/useLinksStore'
-
-const SORT_OPTIONS = ['newest', 'oldest', 'az', 'za'] as const
 
 export function LinksSort() {
   const { t } = useTranslation()
@@ -28,7 +27,7 @@ export function LinksSort() {
         }
       />
       <DropdownMenuContent>
-        {SORT_OPTIONS.map((option) => (
+        {LINK_SORTS.map((option) => (
           <DropdownMenuItem key={option} onClick={() => setSort(option)}>
             <span>{t(`links.sort.${option}`)}</span>
             {sort === option ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}

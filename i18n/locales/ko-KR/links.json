@@ -42,7 +42,7 @@
       "reassign": "소유자 재지정",
       "reassign_description": "이 링크를 다른 소유자에게 할당하거나, 비워두면 할당이 해제됩니다.",
       "email_label": "소유자 이메일",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "할당 해제",
       "reassign_success": "소유자가 업데이트되었습니다",
       "reassign_failed": "소유자 업데이트에 실패했습니다"
@@ -176,7 +176,7 @@
       "delete": {
         "title": "{slug} 링크를 삭제할까요?",
         "description": "링크가 영구 삭제되며 되돌릴 수 없습니다.",
-        "delete_assets": "이 링크에 업로드된 R2 이미지도 함께 삭제",
+        "delete_assets": "이 링크에 업로드된 이미지도 함께 삭제",
         "action": "링크 삭제"
       }
     },

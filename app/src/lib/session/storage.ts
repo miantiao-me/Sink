@@ -1,7 +1,8 @@
 import * as SecureStore from 'expo-secure-store'
 
-import type { SavedInstance } from '../api/types'
+import { APIError, type SavedInstance } from '../api/types'
 import { extractInstanceDisplay, normalizeServerURL } from '../formatters'
+import { t } from '../i18n'
 
 // Legacy single-instance keys (migrated automatically on first launch).
 const LEGACY_SERVER_URL_KEY = 'sink.auth.serverURL'
@@ -11,6 +12,8 @@ const INSTANCES_META_KEY = 'sink.instances.v1'
 const ACTIVE_INSTANCE_KEY = 'sink.instances.activeId'
 
 type StoredInstanceMeta = Omit<SavedInstance, 'token' | 'cfAccessClientSecret'>
+
+let lastPersistedMetaJson: string | null = null
 
 function credentialKey(id: string, kind: 'tok' | 'cfsec'): string {
   return `sink.instance.${kind}.${id.replace(/[^a-zA-Z0-9._-]/g, '_')}`
@@ -74,7 +77,10 @@ export async function persistMetaList(list: SavedInstance[]): Promise<void> {
     disableOg: inst.disableOg,
     redirectWithQuery: inst.redirectWithQuery,
   }))
-  await SecureStore.setItemAsync(INSTANCES_META_KEY, JSON.stringify(meta))
+  const serialized = JSON.stringify(meta)
+  if (serialized === lastPersistedMetaJson) return
+  await SecureStore.setItemAsync(INSTANCES_META_KEY, serialized)
+  lastPersistedMetaJson = serialized
 }
 
 export function resolveInstanceId(
@@ -84,7 +90,9 @@ export function resolveInstanceId(
 ): string {
   if (editingId) {
     if (!instances.some((item) => item.id === editingId)) {
-      throw new Error('This instance was removed. Add it again to connect.')
+      throw new APIError('notFound', {
+        detail: t('errors.instance_removed'),
+      })
     }
     return editingId
   }
@@ -106,6 +114,7 @@ export async function loadInstances() {
     SecureStore.getItemAsync(ACTIVE_INSTANCE_KEY),
   ])
 
+  lastPersistedMetaJson = rawMeta
   let hydrated: SavedInstance[] = []
 
   if (rawMeta) {

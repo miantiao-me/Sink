@@ -9,7 +9,6 @@ export function useOriginPermission(origin: string | null): {
   grant: () => Promise<boolean>
 } {
   const [checked, setChecked] = useState<{ origin: string; granted: boolean } | null>(null)
-  const [nonce, setNonce] = useState(0)
 
   useEffect(() => {
     if (!origin) return
@@ -20,15 +19,12 @@ export function useOriginPermission(origin: string | null): {
     return () => {
       active = false
     }
-  }, [origin, nonce])
+  }, [origin])
 
   const grant = useCallback(async (): Promise<boolean> => {
     if (!origin) return false
     const granted = await requestOriginPermission(origin)
-    if (granted) {
-      setChecked({ origin, granted: true })
-      setNonce((n) => n + 1)
-    }
+    if (granted) setChecked({ origin, granted: true })
     return granted
   }, [origin])
 

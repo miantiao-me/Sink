@@ -4,8 +4,9 @@ import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
+import { CompactTabsList } from '~/components/ExtensionControls'
 import { getLinkCounters, getLinkViews } from '~/lib/client'
 import type { MessageKey, Translator } from '~/lib/i18n'
 import {
@@ -111,7 +112,7 @@ export function LinkStatsCard({
     { key: 'referers', label: t('stats.referers'), value: counters.referers, icon: Flame },
   ]
 
-  const isError = countersQuery.isError && viewsQuery.isError
+  const isError = countersQuery.isError || viewsQuery.isError
 
   return (
     <div
@@ -130,13 +131,13 @@ export function LinkStatsCard({
             if (next === '24h' || next === '7d' || next === '30d') setWindowKey(next)
           }}
         >
-          <TabsList className="h-6 p-0.5" aria-label={t(WINDOW_TITLE_KEYS[windowKey])}>
+          <CompactTabsList size="xs" aria-label={t(WINDOW_TITLE_KEYS[windowKey])}>
             {WINDOWS.map((option) => (
               <TabsTrigger key={option} value={option} className="h-5 px-1.5 text-[11px]">
                 {t(WINDOW_SHORT_KEYS[option])}
               </TabsTrigger>
             ))}
-          </TabsList>
+          </CompactTabsList>
         </Tabs>
       </div>
 

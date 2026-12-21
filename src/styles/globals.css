@@ -265,14 +265,6 @@
   --chart-scale-05: var(--chart-1);
 }
 
-:root,
-.dark {
-  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix));
-  --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix));
-  --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
-  --chart-scale-05: var(--chart-1);
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;

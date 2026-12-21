@@ -41,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "Near-real-time Analytics",
-        "description": "3D globe and event logs updated by periodic polling and client-side replay"
+        "description": "3D globe and live activity feed updated continuously"
       },
       "qr_code": {
         "title": "QR Code",
@@ -53,7 +53,7 @@
       },
       "multi_language": {
         "title": "Multi-language",
-        "description": "Full i18n support for dashboard and redirect pages"
+        "description": "Localized interface for both the dashboard and redirect pages"
       }
     },
     "cta": {

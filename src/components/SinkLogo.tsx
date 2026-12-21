@@ -1,7 +1,5 @@
 import { useId } from 'react'
 
-import { cn } from '@/lib/utils'
-
 // Point-symmetric faceted Sink lightning mark (1024x1024 viewBox, explicit absolute M/L/Q/Z paths).
 const FULL_SILHOUETTE =
   'M 563 203 Q 577 186 574 209 L 528 484 L 705 484 Q 728 484 714 502 L 461 821 Q 447 838 450 815 L 496 540 L 319 540 Q 296 540 310 522 Z'
@@ -19,6 +17,7 @@ export interface SinkLogoProps {
 
 export function SinkLogo({ variant = 'badge', size = 28, className, title }: SinkLogoProps) {
   const uid = useId().replace(/:/g, '')
+  const svgClassName = className ? `shrink-0 ${className}` : 'shrink-0'
 
   if (variant === 'mark') {
     return (
@@ -29,7 +28,7 @@ export function SinkLogo({ variant = 'badge', size = 28, className, title }: Sin
         fill="none"
         aria-hidden={title ? undefined : true}
         role={title ? 'img' : undefined}
-        className={cn('shrink-0', className)}
+        className={svgClassName}
       >
         {title ? <title>{title}</title> : null}
         <defs>
@@ -78,7 +77,7 @@ export function SinkLogo({ variant = 'badge', size = 28, className, title }: Sin
       fill="none"
       aria-hidden={title ? undefined : true}
       role={title ? 'img' : undefined}
-      className={cn('shrink-0', className)}
+      className={svgClassName}
     >
       {title ? <title>{title}</title> : null}
       <defs>

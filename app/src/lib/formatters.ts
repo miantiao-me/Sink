@@ -1,4 +1,10 @@
-import type { SinkLink, StatsBucket, StatsDimension, ViewDataPoint } from './api/types'
+import type {
+  SavedInstance,
+  SinkLink,
+  StatsBucket,
+  StatsDimension,
+  ViewDataPoint,
+} from './api/types'
 import { getActiveIntlLocale, t } from './i18n'
 
 const SLUG_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz'
@@ -99,6 +105,12 @@ export function extractInstanceDisplay(url: string): string {
   } catch {
     return extractHost(url)
   }
+}
+
+export function getInstanceTitle(
+  instance: Pick<SavedInstance, 'label' | 'name' | 'serverDisplay'>,
+): string {
+  return instance.label?.trim() || instance.name?.trim() || instance.serverDisplay
 }
 
 export function extractHost(url: string): string {
@@ -372,6 +384,22 @@ export function formatCapsuleDate(date: Date, sameYear: boolean): string {
       ? { month: 'short', day: 'numeric' }
       : { month: 'short', day: 'numeric', year: 'numeric' },
   )
+}
+
+export function formatChartTooltipDate(date: Date, unit: StatsBucket): string {
+  return unit === 'hour' || unit === 'minute'
+    ? date.toLocaleString(getActiveIntlLocale(), {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      })
+    : date.toLocaleDateString(getActiveIntlLocale(), {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })
 }
 
 /**

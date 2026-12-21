@@ -16,7 +16,7 @@
       "skipped": "Ignorés",
       "expired": "Expirés",
       "failed_count": "Échecs",
-      "no_marker": "Aucun marqueur de fin trouvé."
+      "no_marker": "Migration pas encore terminée."
     },
     "access_export": {
       "title": "Exporter les données d’accès",

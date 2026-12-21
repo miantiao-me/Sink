@@ -1,21 +1,5 @@
 import { z } from 'zod'
 
-import { MAX_URL_LENGTH } from './link'
-
-function isHttpUrl(value: string): boolean {
-  try {
-    const { protocol } = new URL(value)
-    return protocol === 'http:' || protocol === 'https:'
-  } catch {
-    return false
-  }
-}
-
-export const LinkCheckTargetSchema = z.object({
-  slug: z.string().trim().min(1).max(2048),
-  url: z.string().trim().url().max(MAX_URL_LENGTH).refine(isHttpUrl, 'URL must use HTTP or HTTPS'),
-})
-
 export const LinkCheckRequestSchema = z
   .object({
     cursor: z
@@ -46,7 +30,6 @@ export const LinkCheckConfigSchema = z.object({
   batchSize: z.coerce.number().int().min(1).max(10).default(6),
 })
 
-export type LinkCheckTarget = z.infer<typeof LinkCheckTargetSchema>
 export type LinkCheckRequest = z.infer<typeof LinkCheckRequestSchema>
 export type LinkCheckConfig = z.infer<typeof LinkCheckConfigSchema>
 export type LinkCheckConfigInput = z.input<typeof LinkCheckConfigSchema>

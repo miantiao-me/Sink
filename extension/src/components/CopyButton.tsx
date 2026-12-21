@@ -88,10 +88,7 @@ export function CopyButton({
         aria-label={resolvedAriaLabel}
         data-copied={state === 'copied' ? '' : undefined}
         data-failed={state === 'failed' ? '' : undefined}
-        className={cn(
-          'transition-[transform,background-color,color,border-color] active:scale-[0.96]',
-          className,
-        )}
+        className={cn(className)}
         onClick={() => {
           void handleCopy()
         }}
@@ -111,7 +108,7 @@ export function CopyButton({
           />
           <Check
             className={cn(
-              'absolute size-3.5 text-success transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]',
+              'absolute size-3.5 text-success-foreground transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]',
               state === 'copied'
                 ? 'scale-100 opacity-100 blur-none'
                 : 'scale-25 opacity-0 blur-[4px]',

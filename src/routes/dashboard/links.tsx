@@ -14,7 +14,6 @@ import { useDashboardLinksRouteState } from '@/hooks/use-dashboard-route-state'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useLinksStore } from '@/stores/useLinksStore'
 import { useMigrationStore } from '@/stores/useMigrationStore'
-import type { DashboardLinkStatus } from '@/types/dashboard-links'
 
 export const Route = createFileRoute('/dashboard/links')({
   ssr: false,
@@ -53,7 +52,6 @@ function LinksPage() {
             <div className="flex flex-wrap justify-center gap-2">
               <Button
                 type="button"
-                disabled={migrationPhase === 'running'}
                 onClick={() => {
                   void autoMigrate()
                 }}
@@ -94,8 +92,7 @@ function LinksPage() {
     <Tabs
       value={status}
       onValueChange={(nextStatus) => {
-        if (nextStatus === 'active' || nextStatus === 'expired')
-          setStatus(nextStatus as DashboardLinkStatus)
+        if (nextStatus === 'active' || nextStatus === 'expired') setStatus(nextStatus)
       }}
     >
       <div className="space-y-6">
@@ -106,10 +103,7 @@ function LinksPage() {
         </DashboardHeaderActions>
 
         <LinksFilters />
-        <TabsContent value="active">
-          <LinksList />
-        </TabsContent>
-        <TabsContent value="expired">
+        <TabsContent value={status}>
           <LinksList />
         </TabsContent>
       </div>

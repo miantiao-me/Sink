@@ -1,5 +1,6 @@
 import { Download, QrCode } from 'lucide-react'
 import type QRCodeStyling from 'qr-code-styling'
+import type { Options as QRCodeOptions } from 'qr-code-styling'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -13,10 +14,24 @@ interface QrCodePopoverProps {
   size?: 'icon-sm' | 'icon-xs' | 'sm'
 }
 
+function buildQrOptions(url: string): QRCodeOptions {
+  return {
+    width: 184,
+    height: 184,
+    data: url,
+    type: 'svg',
+    margin: 8,
+    qrOptions: { typeNumber: 0, mode: 'Byte', errorCorrectionLevel: 'Q' },
+    dotsOptions: { type: 'dots', color: '#000000' },
+    backgroundOptions: { color: '#ffffff' },
+    cornersSquareOptions: { type: 'extra-rounded', color: '#000000' },
+    cornersDotOptions: { type: 'dot', color: '#000000' },
+  }
+}
+
 export function QrCodePopover({ url, slug, t, size = 'icon-sm' }: QrCodePopoverProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const qrRef = useRef<QRCodeStyling | null>(null)
   const qrCtorRef = useRef<typeof QRCodeStyling | null>(null)
 
   useEffect(() => {
@@ -32,36 +47,21 @@ export function QrCodePopover({ url, slug, t, size = 'icon-sm' }: QrCodePopoverP
 
         qrCtorRef.current = QRCodeStylingCtor
         container.innerHTML = ''
-        const qr = new QRCodeStylingCtor({
-          width: 184,
-          height: 184,
-          data: url,
-          type: 'svg',
-          margin: 8,
-          qrOptions: { typeNumber: 0, mode: 'Byte', errorCorrectionLevel: 'Q' },
-          dotsOptions: { type: 'dots', color: '#000000' },
-          backgroundOptions: { color: '#ffffff' },
-          cornersSquareOptions: { type: 'extra-rounded', color: '#000000' },
-          cornersDotOptions: { type: 'dot', color: '#000000' },
-        })
-        qrRef.current = qr
-        qr.append(container)
+        new QRCodeStylingCtor(buildQrOptions(url)).append(container)
       })()
     })
 
     return () => {
       cancelled = true
       cancelAnimationFrame(frame)
-      qrRef.current = null
     }
   }, [open, url])
 
   const handleDownload = () => {
-    const qr = qrRef.current
     const QRCodeStylingCtor = qrCtorRef.current
-    if (!qr || !QRCodeStylingCtor) return
+    if (!QRCodeStylingCtor) return
     // Instantiate fresh for download because qr-code-styling 1.9.2 reuses canvas across exports.
-    void new QRCodeStylingCtor(qr._options).download({
+    void new QRCodeStylingCtor(buildQrOptions(url)).download({
       extension: 'png',
       name: `qr_${slug || 'sink'}`,
     })

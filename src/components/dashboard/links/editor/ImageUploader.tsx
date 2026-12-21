@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import type { ImageUploadKind } from '#shared/utils/image'
 import { IMAGE_UPLOAD_KINDS, isIconType } from '#shared/utils/image'
 import { Button } from '@/components/ui/button'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, getApiErrorMessage } from '@/lib/api'
 import { resizeFavicon } from '@/lib/favicon'
 import { cn } from '@/lib/utils'
 
@@ -91,7 +91,7 @@ export function ImageUploader({
     } catch (error) {
       console.error(error)
       toast.error(t('links.form.image_upload_failed'), {
-        description: error instanceof Error ? error.message : String(error),
+        description: getApiErrorMessage(error),
       })
     } finally {
       setUploading(false)

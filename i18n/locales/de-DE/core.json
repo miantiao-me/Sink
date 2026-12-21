@@ -17,6 +17,7 @@
     "toggle": "Theme wechseln",
     "light": "Hell",
     "dark": "Dunkel",
-    "system": "System"
+    "system": "System",
+    "chart_palette": "Diagrammpalette"
   }
 }

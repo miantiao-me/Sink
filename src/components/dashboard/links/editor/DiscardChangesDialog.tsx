@@ -20,12 +20,8 @@ export interface DiscardChangesDialogProps {
 export function DiscardChangesDialog({ open, onOpenChange, onConfirm }: DiscardChangesDialogProps) {
   const { t } = useTranslation()
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    onOpenChange(nextOpen)
-  }
-
   return (
-    <AlertDialog open={open} onOpenChange={handleOpenChange}>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent className="z-60">
         <AlertDialogHeader>
           <AlertDialogTitle>{t('links.dialogs.discard.title')}</AlertDialogTitle>

@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { getDashboardLinkDetailUrl, getLinkCheckResultLabelKey } from '@/lib/link-check'
 import type { LinkCheckResult } from '@/types'
 
 export interface CheckResultsTableProps {
@@ -21,11 +22,6 @@ export interface CheckResultsTableProps {
   selectionDisabled?: boolean
   onToggleSlug?: (slug: string) => void
   onToggleAll?: (slugs: string[], checked: boolean) => void
-}
-
-function getResultLabel(result: LinkCheckResult): string {
-  if (result.status === 0) return 'check.result.network_error'
-  return result.ok ? 'check.result.normal' : 'check.result.broken'
 }
 
 function getResultVariant(result: LinkCheckResult): 'secondary' | 'destructive' {
@@ -86,7 +82,7 @@ export function CheckResultsTable({
           ) : (
             results.map((result, index) => {
               const variant = getResultVariant(result)
-              const detailHref = `/dashboard/link?slug=${encodeURIComponent(result.slug)}`
+              const detailHref = getDashboardLinkDetailUrl(result.slug)
               const isSelected = Boolean(selectedSlugs?.has(result.slug))
               return (
                 <TableRow
@@ -103,7 +99,7 @@ export function CheckResultsTable({
                       />
                     </TableCell>
                   ) : null}
-                  <TableCell className="font-medium">
+                  <TableCell className="font-mono font-medium">
                     <div className="truncate" title={result.slug}>
                       {result.slug}
                     </div>
@@ -113,7 +109,7 @@ export function CheckResultsTable({
                       {result.url}
                     </div>
                   </TableCell>
-                  <TableCell className="tabular-nums">
+                  <TableCell className="font-mono tabular-nums">
                     <Badge variant={variant}>{result.status}</Badge>
                   </TableCell>
                   <TableCell>
@@ -125,7 +121,7 @@ export function CheckResultsTable({
                       ) : (
                         <CircleX aria-hidden="true" className="size-3.5" />
                       )}
-                      {t(getResultLabel(result))}
+                      {t(getLinkCheckResultLabelKey(result))}
                     </Badge>
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">

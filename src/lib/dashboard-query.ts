@@ -87,29 +87,6 @@ export interface DashboardSlugFilters {
   domain?: string
 }
 
-export function toSlugFilters(value: string | string[]): DashboardSlugFilters {
-  const values = Array.isArray(value) ? value : [value]
-  const slugs = [
-    ...new Set(
-      values
-        .flatMap((item) => item.split(','))
-        .map((slug) => slug.trim())
-        .filter(Boolean),
-    ),
-  ]
-  return slugs.length ? { slug: slugs.join(',') } : {}
-}
-
-export function toDashboardFilters(
-  slugValue: string | string[] | undefined,
-  domainValue?: string,
-): DashboardSlugFilters {
-  const filters: DashboardSlugFilters = slugValue ? toSlugFilters(slugValue) : {}
-  const domain = domainValue ? normalizeDomain(domainValue) : undefined
-  if (domain) filters.domain = domain
-  return filters
-}
-
 const DEFAULT_ANALYSIS_PRESET: AnalysisDatePreset = 'last-7d'
 const DEFAULT_REALTIME_WINDOW: RealtimeWindow = 'last-1h'
 const DEFAULT_LINK_STATUS: DashboardLinkStatusQuery = 'active'

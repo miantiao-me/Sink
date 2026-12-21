@@ -1,10 +1,9 @@
 import { ChevronDown, LoaderCircle, Shuffle, Sparkles } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
-import { APP_CONFIG, DEFAULT_SLUG_LENGTH } from '#shared/config/app'
+import { DEFAULT_SLUG_LENGTH } from '#shared/config/app'
 import { type Link, nanoid } from '#shared/schemas/link'
-import { MAX_SLUG_LENGTH } from '#shared/utils/link-search'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -16,14 +15,11 @@ import { useLinkForm } from '~/hooks/useLinkForm'
 import { createLink, formatSinkError, generateAiSlug, SinkApiError } from '~/lib/client'
 import { copyTextToClipboard } from '~/lib/clipboard'
 import type { Translator } from '~/lib/i18n'
-import { linkFields, validateUrl } from '~/lib/link-form'
+import { linkFields, shouldShowFieldError, validateSlug, validateUrl } from '~/lib/link-form'
 import { broadcastLinkMutated } from '~/lib/messages'
 import type { InstanceProfile } from '~/lib/storage'
-import { buildShortUrl } from '~/lib/url'
 
 import { LinkUrlField, LinkOptionsFields } from './LinkFormFields'
-
-const RESERVED_SLUGS = new Set<string>(APP_CONFIG.reserveSlug.map((slug) => slug.toLowerCase()))
 
 type AiSlugState = 'idle' | 'loading' | 'unavailable'
 
@@ -47,18 +43,14 @@ export function QuickShortenForm({
   const formId = useId()
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [aiState, setAiState] = useState<AiSlugState>('idle')
+  const aiAbortRef = useRef<AbortController | null>(null)
   const slugLength = instance.cachedConfig?.slugDefaultLength ?? DEFAULT_SLUG_LENGTH
 
-  function validateSlug(raw: string): string | undefined {
-    const trimmed = raw.trim()
-    if (!trimmed) return undefined
-    if (trimmed.length > MAX_SLUG_LENGTH) {
-      return t('popup.validation.slug_too_long', { max: MAX_SLUG_LENGTH })
+  useEffect(() => {
+    return () => {
+      aiAbortRef.current?.abort()
     }
-    if (!APP_CONFIG.slugRegex.test(trimmed)) return t('popup.validation.slug_invalid')
-    if (RESERVED_SLUGS.has(trimmed.toLowerCase())) return t('popup.validation.slug_reserved')
-    return undefined
-  }
+  }, [])
 
   const { form, submitError } = useLinkForm(
     {
@@ -79,12 +71,9 @@ export function QuickShortenForm({
         tags: fields.tags.length ? fields.tags : undefined,
       })
 
-      const shortUrl =
-        response.shortLink ||
-        buildShortUrl(instance.origin, response.link.slug, response.link.domain)
-      const copied = autoCopy ? await copyTextToClipboard(shortUrl) : false
+      const copied = autoCopy ? await copyTextToClipboard(response.shortLink) : false
       broadcastLinkMutated(instance.origin)
-      onCreated({ link: response.link, shortUrl, copied })
+      onCreated({ link: response.link, shortUrl: response.shortLink, copied })
     },
   )
 
@@ -96,18 +85,25 @@ export function QuickShortenForm({
       return
     }
 
+    aiAbortRef.current?.abort()
+    const controller = new AbortController()
+    aiAbortRef.current = controller
+
     const initialSlug = form.getFieldValue('slug')
     setAiState('loading')
     try {
-      const result = await generateAiSlug(instance, currentUrl)
+      const result = await generateAiSlug(instance, currentUrl, controller.signal)
+      if (controller.signal.aborted) return
       if (
         result.slug &&
         form.getFieldValue('url').trim() === currentUrl &&
         form.getFieldValue('slug') === initialSlug
-      )
+      ) {
         form.setFieldValue('slug', result.slug)
+      }
       setAiState('idle')
     } catch (error) {
+      if (controller.signal.aborted) return
       if (error instanceof SinkApiError && error.code === 'not_implemented') {
         setAiState('unavailable')
         toast.info(t('popup.form.ai_unavailable'))
@@ -133,14 +129,12 @@ export function QuickShortenForm({
         <form.Field
           name="slug"
           validators={{
-            onBlur: ({ value }) => validateSlug(value),
-            onSubmit: ({ value }) => validateSlug(value),
+            onBlur: ({ value }) => validateSlug(value, t),
+            onSubmit: ({ value }) => validateSlug(value, t),
           }}
         >
           {(field) => {
-            const showError =
-              (field.state.meta.isTouched || form.state.submissionAttempts > 0) &&
-              field.state.meta.errors.length > 0
+            const showError = shouldShowFieldError(field.state.meta, form.state.submissionAttempts)
             const errorId = `${formId}-slug-error`
             return (
               <Field className="gap-1.5" data-invalid={showError || undefined}>
@@ -191,7 +185,10 @@ export function QuickShortenForm({
                         }
                       >
                         {aiState === 'loading' ? (
-                          <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                          <LoaderCircle
+                            className="size-3.5 motion-safe:animate-spin"
+                            aria-hidden="true"
+                          />
                         ) : (
                           <Sparkles className="size-3.5" aria-hidden="true" />
                         )}
@@ -244,13 +241,9 @@ export function QuickShortenForm({
 
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => (
-          <Button
-            type="submit"
-            className="w-full transition-[transform,background-color] active:scale-[0.96]"
-            disabled={isSubmitting}
-          >
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? (
-              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden="true" />
             ) : null}
             {isSubmitting ? t('popup.form.submitting') : t('popup.form.submit')}
           </Button>

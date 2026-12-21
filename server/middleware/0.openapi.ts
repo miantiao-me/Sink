@@ -1,3 +1,4 @@
+import { isPlainObject } from 'es-toolkit/predicate'
 import { defineMiddleware } from 'nitro'
 import { z } from 'zod'
 
@@ -32,14 +33,10 @@ const ROUTE_BODY_COMPONENTS: Record<string, Record<string, keyof typeof SCHEMA_C
   '/api/link/search': { post: 'ExactUrlSearch' },
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function applyOpenAPISchemas(spec: Record<string, unknown>) {
-  const paths = isRecord(spec.paths) ? spec.paths : {}
-  const components = isRecord(spec.components) ? spec.components : {}
-  const schemas = isRecord(components.schemas) ? components.schemas : {}
+  const paths = isPlainObject(spec.paths) ? spec.paths : {}
+  const components = isPlainObject(spec.components) ? spec.components : {}
+  const schemas = isPlainObject(components.schemas) ? components.schemas : {}
   spec.components = components
   components.schemas = schemas
 
@@ -49,13 +46,13 @@ function applyOpenAPISchemas(spec: Record<string, unknown>) {
 
   for (const [route, methods] of Object.entries(ROUTE_BODY_COMPONENTS)) {
     const pathItem = paths[route]
-    if (!isRecord(pathItem)) continue
+    if (!isPlainObject(pathItem)) continue
     for (const [method, component] of Object.entries(methods)) {
       const operation = pathItem[method]
-      if (!isRecord(operation)) continue
-      const requestBody = isRecord(operation.requestBody) ? operation.requestBody : {}
-      const content = isRecord(requestBody.content) ? requestBody.content : {}
-      const json = isRecord(content['application/json']) ? content['application/json'] : {}
+      if (!isPlainObject(operation)) continue
+      const requestBody = isPlainObject(operation.requestBody) ? operation.requestBody : {}
+      const content = isPlainObject(requestBody.content) ? requestBody.content : {}
+      const json = isPlainObject(content['application/json']) ? content['application/json'] : {}
       operation.requestBody = requestBody
       requestBody.content = content
       content['application/json'] = json
@@ -73,7 +70,7 @@ export default defineMiddleware(async (event, next) => {
       .clone()
       .json()
       .catch(() => null)
-    if (isRecord(spec) && spec.openapi === '3.1.0' && isRecord(spec.paths)) {
+    if (isPlainObject(spec) && spec.openapi === '3.1.0' && isPlainObject(spec.paths)) {
       applyOpenAPISchemas(spec)
       const headers = new Headers(result.headers)
       headers.set('content-type', 'application/json; charset=utf-8')
@@ -87,7 +84,7 @@ export default defineMiddleware(async (event, next) => {
     return result
   }
 
-  if (isRecord(result) && result.openapi === '3.1.0' && isRecord(result.paths)) {
+  if (isPlainObject(result) && result.openapi === '3.1.0' && isPlainObject(result.paths)) {
     applyOpenAPISchemas(result)
   }
 

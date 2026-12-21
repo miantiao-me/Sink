@@ -31,34 +31,41 @@ async function notify(title: string, message: string): Promise<void> {
   }
 }
 
-async function registerContextMenus(): Promise<void> {
-  if (!browser.contextMenus) return
-  const t = await getTranslator()
+let menuSyncQueue: Promise<void> = Promise.resolve()
 
-  try {
-    await browser.contextMenus.removeAll()
-  } catch {
-    // Continue creating menu entries even if clear fails.
-  }
+function registerContextMenus(): Promise<void> {
+  menuSyncQueue = menuSyncQueue
+    .catch(() => {})
+    .then(async () => {
+      if (!browser.contextMenus) return
+      const t = await getTranslator()
 
-  browser.contextMenus.create({
-    id: MENU_SHORTEN_PAGE,
-    title: t('bg.menu.shorten_page'),
-    contexts: ['page'],
-  })
-  browser.contextMenus.create({
-    id: MENU_SHORTEN_LINK,
-    title: t('bg.menu.shorten_link'),
-    contexts: ['link'],
-  })
-  const actionContext =
-    browser.runtime.getManifest().manifest_version === 2 ? 'browser_action' : 'action'
+      try {
+        await browser.contextMenus.removeAll()
+      } catch {
+        // Continue creating menu entries even if clear fails.
+      }
 
-  browser.contextMenus.create({
-    id: MENU_OPEN_SIDEPANEL,
-    title: t('bg.menu.open_sidepanel'),
-    contexts: [actionContext, 'page'],
-  })
+      browser.contextMenus.create({
+        id: MENU_SHORTEN_PAGE,
+        title: t('bg.menu.shorten_page'),
+        contexts: ['page'],
+      })
+      browser.contextMenus.create({
+        id: MENU_SHORTEN_LINK,
+        title: t('bg.menu.shorten_link'),
+        contexts: ['link'],
+      })
+      const actionContext =
+        browser.runtime.getManifest().manifest_version === 2 ? 'browser_action' : 'action'
+
+      browser.contextMenus.create({
+        id: MENU_OPEN_SIDEPANEL,
+        title: t('bg.menu.open_sidepanel'),
+        contexts: [actionContext, 'page'],
+      })
+    })
+  return menuSyncQueue
 }
 
 async function quickShortenUrl(rawUrl: string | undefined, tabId?: number): Promise<void> {
@@ -94,8 +101,7 @@ async function quickShortenUrl(rawUrl: string | undefined, tabId?: number): Prom
         url: rawUrl,
         domain: instance.defaultDomain,
       })
-      shortUrl =
-        created.shortLink || buildShortUrl(instance.origin, created.link.slug, created.link.domain)
+      shortUrl = created.shortLink
       broadcastLinkMutated(instance.origin)
     }
 

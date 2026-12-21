@@ -36,6 +36,22 @@ function toChromeLocaleDir(code) {
   return CHROME_LOCALE_DIR_MAP[code] ?? code.replaceAll('-', '_')
 }
 
+function lexCompare(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
+function diffSets(expected, actual, onMissing, onUnexpected) {
+  const expectedSet = new Set(expected)
+  const actualSet = new Set(actual)
+
+  for (const item of expected) {
+    if (!actualSet.has(item)) onMissing(item)
+  }
+  for (const item of actual) {
+    if (!expectedSet.has(item)) onUnexpected(item)
+  }
+}
+
 function valueType(value) {
   if (value === null) return 'null'
   if (Array.isArray(value)) return 'array'
@@ -65,10 +81,9 @@ function getLeafValues(value, filePath, prefix = '', leaves = new Map()) {
 }
 
 function getPlaceholders(value) {
-  return [...value.matchAll(placeholderPattern)]
-    .map((match) => match[1])
-    .filter((name, index, names) => names.indexOf(name) === index)
-    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  return [...new Set([...value.matchAll(placeholderPattern)].map((match) => match[1]))].sort(
+    lexCompare,
+  )
 }
 
 function formatSet(values) {
@@ -84,30 +99,26 @@ function findDuplicates(values) {
     seen.add(value)
   }
 
-  return [...duplicates].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  return [...duplicates].sort(lexCompare)
 }
 
 function compareLeafMaps(referenceLeaves, leaves, filePath) {
+  diffSets(
+    [...referenceLeaves.keys()],
+    [...leaves.keys()],
+    (key) => errors.push(`${filePath}:${key}: key is missing`),
+    (key) => errors.push(`${filePath}:${key}: unexpected key`),
+  )
+
   for (const key of referenceLeaves.keys()) {
-    const keyPath = `${filePath}:${key}`
-
-    if (!leaves.has(key)) {
-      errors.push(`${keyPath}: key is missing`)
-      continue
-    }
-
+    if (!leaves.has(key)) continue
     const expected = getPlaceholders(referenceLeaves.get(key))
     const actual = getPlaceholders(leaves.get(key))
-
     if (expected.join('\0') !== actual.join('\0')) {
       errors.push(
-        `${keyPath}: placeholders differ; expected ${formatSet(expected)}, got ${formatSet(actual)}`,
+        `${filePath}:${key}: placeholders differ; expected ${formatSet(expected)}, got ${formatSet(actual)}`,
       )
     }
-  }
-
-  for (const key of leaves.keys()) {
-    if (!referenceLeaves.has(key)) errors.push(`${filePath}:${key}: unexpected key`)
   }
 }
 
@@ -117,18 +128,14 @@ async function checkFlatJsonLocaleDir(dirUrl, label, configuredLocales) {
     .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
     .map((entry) => entry.name)
     .sort()
-  const fileNameSet = new Set(fileNames)
   const expectedFiles = configuredLocales.map((code) => `${code}.json`)
-  const expectedFileSet = new Set(expectedFiles)
 
-  for (const expected of expectedFiles) {
-    if (!fileNameSet.has(expected))
-      errors.push(`${label}/${expected}: configured locale file is missing`)
-  }
-
-  for (const fileName of fileNames) {
-    if (!expectedFileSet.has(fileName)) errors.push(`${label}/${fileName}: unexpected locale file`)
-  }
+  diffSets(
+    expectedFiles,
+    fileNames,
+    (file) => errors.push(`${label}/${file}: configured locale file is missing`),
+    (file) => errors.push(`${label}/${file}: unexpected locale file`),
+  )
 
   const parsed = new Map()
   for (const fileName of fileNames) {
@@ -158,19 +165,14 @@ async function checkExtensionManifestLocales(configuredLocales) {
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort()
-  const dirNameSet = new Set(dirNames)
   const expectedDirs = configuredLocales.map(toChromeLocaleDir)
-  const expectedDirSet = new Set(expectedDirs)
 
-  for (const dir of expectedDirs) {
-    if (!dirNameSet.has(dir))
-      errors.push(`extension/public/_locales/${dir}: manifest locale directory is missing`)
-  }
-
-  for (const dir of dirNames) {
-    if (!expectedDirSet.has(dir))
-      errors.push(`extension/public/_locales/${dir}: unexpected manifest locale directory`)
-  }
+  diffSets(
+    expectedDirs,
+    dirNames,
+    (dir) => errors.push(`extension/public/_locales/${dir}: manifest locale directory is missing`),
+    (dir) => errors.push(`extension/public/_locales/${dir}: unexpected manifest locale directory`),
+  )
 
   const parsed = new Map()
   for (const dir of dirNames) {
@@ -205,14 +207,14 @@ async function checkExtensionManifestLocales(configuredLocales) {
   if (refKeys) {
     for (const [dir, keySet] of parsed) {
       if (dir === referenceChromeLocale) continue
-      for (const key of refKeys) {
-        if (!keySet.has(key))
-          errors.push(`extension/public/_locales/${dir}/messages.json:${key}: key is missing`)
-      }
-      for (const key of keySet) {
-        if (!refKeys.has(key))
-          errors.push(`extension/public/_locales/${dir}/messages.json:${key}: unexpected key`)
-      }
+      diffSets(
+        [...refKeys],
+        [...keySet],
+        (key) =>
+          errors.push(`extension/public/_locales/${dir}/messages.json:${key}: key is missing`),
+        (key) =>
+          errors.push(`extension/public/_locales/${dir}/messages.json:${key}: unexpected key`),
+      )
     }
   }
 }
@@ -300,21 +302,15 @@ const localeNames = localeEntries
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
   .sort()
-const localeNameSet = new Set(localeNames)
-const configuredLocaleSet = new Set(configuredLocales)
 
-for (const locale of configuredLocales) {
-  if (!localeNameSet.has(locale))
-    errors.push(`i18n/locales/${locale}: configured locale directory is missing`)
-}
-
-for (const locale of localeNames) {
-  if (!configuredLocaleSet.has(locale))
-    errors.push(`i18n/locales/${locale}: unexpected locale directory`)
-}
+diffSets(
+  configuredLocales,
+  localeNames,
+  (locale) => errors.push(`i18n/locales/${locale}: configured locale directory is missing`),
+  (locale) => errors.push(`i18n/locales/${locale}: unexpected locale directory`),
+)
 
 const expectedModuleNames = configuredModules.map((module) => `${module}.json`)
-const expectedModuleNameSet = new Set(expectedModuleNames)
 const locales = new Map()
 
 for (const locale of localeNames) {
@@ -323,18 +319,15 @@ for (const locale of localeNames) {
     .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
     .map((entry) => entry.name)
     .sort()
-  const moduleNameSet = new Set(moduleNames)
   const modules = new Map()
 
-  for (const moduleName of expectedModuleNames) {
-    if (!moduleNameSet.has(moduleName))
-      errors.push(`i18n/locales/${locale}/${moduleName}: configured module file is missing`)
-  }
-
-  for (const moduleName of moduleNames) {
-    if (!expectedModuleNameSet.has(moduleName))
-      errors.push(`i18n/locales/${locale}/${moduleName}: unexpected module file`)
-  }
+  diffSets(
+    expectedModuleNames,
+    moduleNames,
+    (moduleName) =>
+      errors.push(`i18n/locales/${locale}/${moduleName}: configured module file is missing`),
+    (moduleName) => errors.push(`i18n/locales/${locale}/${moduleName}: unexpected module file`),
+  )
 
   for (const moduleName of moduleNames) {
     const filePath = `i18n/locales/${locale}/${moduleName}`

@@ -34,17 +34,12 @@ export function useAdaptiveLayout() {
         ? Math.max(BKLIT_SPACING.screen, insets.right + 8)
         : BKLIT_SPACING.screen
 
-  // On iPhone Duo outer display / inner landscape, vertical side controls expand left or right
-  // safe-area insets while the bottom tab bar moves to the side strip.
-  const hasVerticalSideBar = Platform.OS === 'ios' && (insets.right >= 44 || insets.left >= 44)
-
   return {
     width,
     height,
     insets,
     isRegularWidth,
     isCompactHeight,
-    hasVerticalSideBar,
     paddingLeft,
     paddingRight,
     /** Center gutter in 2-column regular layouts to keep interactive elements clear of the fold. */

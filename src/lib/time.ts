@@ -10,29 +10,38 @@ import {
 
 import type { AnalysisDatePreset, RealtimeWindow } from './dashboard-query'
 
+const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>()
+
+function getCachedFormatter(
+  key: string,
+  locale: string | undefined,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const cacheKey = `${key}:${locale ?? ''}`
+  let formatter = dateTimeFormatCache.get(cacheKey)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options)
+    dateTimeFormatCache.set(cacheKey, formatter)
+  }
+  return formatter
+}
+
 export function getTimeZone(): string {
   if (typeof Intl === 'undefined') return 'Etc/UTC'
 
   return new Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
-export function getLocale(): string {
-  if (typeof Intl === 'undefined')
-    return typeof navigator === 'undefined' ? 'en-US' : navigator.language
-
-  return new Intl.DateTimeFormat().resolvedOptions().locale
-}
-
 export function shortDate(unix = 0, locale?: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'short' }).format(unix * 1000)
+  return getCachedFormatter('date-short', locale, { dateStyle: 'short' }).format(unix * 1000)
 }
 
 export function longDate(unix = 0, locale?: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(unix * 1000)
+  return getCachedFormatter('date-long', locale, { dateStyle: 'long' }).format(unix * 1000)
 }
 
 export function shortTime(unix = 0, locale?: string): string {
-  return new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(unix * 1000)
+  return getCachedFormatter('time-short', locale, { timeStyle: 'short' }).format(unix * 1000)
 }
 
 export function date2unix(dateValue: Date, type?: 'start' | 'end'): number {
@@ -49,7 +58,7 @@ export function getWeekdayNames(
   style: 'long' | 'short' | 'narrow' = 'short',
   locale?: string,
 ): string[] {
-  const formatter = new Intl.DateTimeFormat(locale, { weekday: style })
+  const formatter = getCachedFormatter(`weekday-${style}`, locale, { weekday: style })
   // 2024-01-01 is Monday
   return Array.from({ length: 7 }, (_, i) => formatter.format(new Date(2024, 0, 1 + i)))
 }
@@ -68,7 +77,7 @@ export function computeDateRange(name: AnalysisDatePreset): [number, number] {
     'last-90d': () => [date2unix(subDays(current, 90)), endAt],
   }
 
-  return presets[name as AnalysisDatePreset]?.() ?? presets['last-7d']()
+  return presets[name]?.() ?? presets['last-7d']()
 }
 
 export function computeRealtimeRange(name: RealtimeWindow): [number, number] {

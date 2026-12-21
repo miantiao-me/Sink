@@ -13,7 +13,7 @@ import {
   searchLinks,
 } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
-import type { ExtensionMessage } from '~/lib/messages'
+import { broadcastLinkMutated, type ExtensionMessage } from '~/lib/messages'
 import type { InstanceProfile } from '~/lib/storage'
 
 const QUERY_ROOTS = [
@@ -24,6 +24,8 @@ const QUERY_ROOTS = [
   'stats-counters',
   'stats-views',
 ] as const
+
+const COUNTERS_BATCH_SIZE = 50
 
 function useDebouncedValue<T>(value: T, delayMs: number): T {
   const [debounced, setDebounced] = useState(value)
@@ -98,18 +100,23 @@ export function useSidePanelLinks(instance: InstanceProfile, t: Translator) {
   }, [isSearching, searchQuery.data, listQuery.data])
 
   const linkIds = useMemo(
-    () =>
-      items
-        .map((item) => item.id)
-        .filter((id): id is string => Boolean(id))
-        .slice(0, 60),
+    () => items.map((item) => item.id).filter((id): id is string => Boolean(id)),
     [items],
   )
 
   const batchCountersQuery = useQuery({
     queryKey: ['sp-link-counters', instance.id, linkIds.join(',')],
     enabled: linkIds.length > 0,
-    queryFn: ({ signal }) => getLinkCounters(instance, { id: linkIds.join(',') }, signal),
+    queryFn: async ({ signal }) => {
+      const batches: string[][] = []
+      for (let offset = 0; offset < linkIds.length; offset += COUNTERS_BATCH_SIZE) {
+        batches.push(linkIds.slice(offset, offset + COUNTERS_BATCH_SIZE))
+      }
+      const results = await Promise.all(
+        batches.map((ids) => getLinkCounters(instance, { id: ids.join(',') }, signal)),
+      )
+      return results.flat()
+    },
     staleTime: 30_000,
   })
 
@@ -125,6 +132,7 @@ export function useSidePanelLinks(instance: InstanceProfile, t: Translator) {
     async (slug: string) => {
       try {
         await deleteLink(instance, slug)
+        broadcastLinkMutated(instance.origin)
         toast.success(t('sidepanel.deleted', { slug }))
         invalidateAll()
       } catch (error) {
@@ -134,6 +142,8 @@ export function useSidePanelLinks(instance: InstanceProfile, t: Translator) {
     },
     [instance, t, invalidateAll],
   )
+
+  const dataUpdatedAt = isSearching ? searchQuery.dataUpdatedAt : listQuery.dataUpdatedAt
 
   return {
     searchText,
@@ -148,6 +158,7 @@ export function useSidePanelLinks(instance: InstanceProfile, t: Translator) {
     items,
     visitsById,
     availableTags: tagsQuery.data ?? [],
+    dataUpdatedAt,
     isLoading: isSearching ? searchQuery.isPending : listQuery.isPending,
     error: isSearching ? searchQuery.error : listQuery.error,
     hasNextPage: !isSearching && Boolean(listQuery.hasNextPage),

@@ -1,6 +1,5 @@
 import { defineHandler, defineRouteMeta } from 'nitro'
 import { createError } from 'nitro/h3'
-import { z } from 'zod'
 
 import { SetLinkOwnerSchema } from '#shared/schemas/link'
 
@@ -40,13 +39,8 @@ export default defineHandler(async (event) => {
 
   assertLinkWritesAllowed(event, 'reassign link owners')
 
-  const body = await parseValidatedBody(event, SetLinkOwnerSchema)
-  const slug = normalizeSlug(event, body.slug)
-  const trimmed = body.ownerEmail?.trim() ?? ''
-  const ownerEmail = trimmed ? trimmed.toLowerCase() : null
-
-  if (ownerEmail && !z.string().email().safeParse(ownerEmail).success)
-    throw createError({ status: 400, statusText: 'Invalid owner email' })
+  const { slug: rawSlug, ownerEmail } = await parseValidatedBody(event, SetLinkOwnerSchema)
+  const slug = normalizeSlug(event, rawSlug)
 
   if (!(await setLinkOwner(event, slug, ownerEmail)))
     throw createError({ status: 404, statusText: 'Link not found' })

@@ -2,6 +2,7 @@ import type { H3Event } from 'nitro/h3'
 
 import type { Link } from '#shared/schemas/link'
 import { parseLegacyKvLink } from '#shared/schemas/link'
+import { toErrorMessage } from '#shared/utils/error'
 
 import { getKvNamespace, requireCloudflareEnv } from '../../utils/bindings'
 import { getExpiration } from '../../utils/time'
@@ -11,7 +12,7 @@ export interface LegacyKvLinkResult {
   metadata: Record<string, unknown> | null
 }
 
-function isActiveExpiration(expiration: number | null | undefined): boolean {
+export function isActiveLinkExpiration(expiration: number | null | undefined): boolean {
   return (
     expiration === null || expiration === undefined || expiration > Math.floor(Date.now() / 1000)
   )
@@ -22,7 +23,7 @@ function logCacheError(operation: string, slug: string, error: unknown): void {
     event: 'link_cache.operation.failed',
     operation,
     slug,
-    error: error instanceof Error ? error.message : String(error),
+    error: toErrorMessage(error),
   })
 }
 
@@ -66,7 +67,7 @@ export async function readLegacyKvLink(
   if (!parsed.success) return { link: null, metadata }
 
   const effectiveExpiration = metadataExpiration ?? parsed.data.expiration
-  if (!isActiveExpiration(effectiveExpiration)) return { link: null, metadata }
+  if (!isActiveLinkExpiration(effectiveExpiration)) return { link: null, metadata }
 
   return { link: parsed.data, metadata }
 }
@@ -101,8 +102,4 @@ export async function deleteLinkCache(event: H3Event, slug: string): Promise<voi
   } catch (error) {
     logCacheError('delete', slug, error)
   }
-}
-
-export function isActiveLinkExpiration(expiration: number | null | undefined): boolean {
-  return isActiveExpiration(expiration)
 }

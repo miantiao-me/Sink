@@ -2,10 +2,14 @@ import type {
   LinkCheckConfig,
   LinkCheckConfigInput,
   LinkCheckRequest,
-  LinkCheckTarget,
 } from '#shared/schemas/link-check'
 
-export type { LinkCheckConfig, LinkCheckConfigInput, LinkCheckRequest, LinkCheckTarget }
+export type { LinkCheckConfig, LinkCheckConfigInput, LinkCheckRequest }
+
+export interface LinkCheckTarget {
+  slug: string
+  url: string
+}
 
 export interface LinkCheckResult extends LinkCheckTarget {
   status: number

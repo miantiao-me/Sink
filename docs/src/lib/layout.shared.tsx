@@ -1,6 +1,8 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared'
 
-import { SinkLogo } from '@/components/SinkLogo'
+import { GITHUB_REPO_URL } from '@/lib/seo'
+
+import { SinkLogo } from '../../../src/components/SinkLogo'
 
 export function baseOptions(locale: string): BaseLayoutProps {
   const isChinese = locale === 'zh-CN'
@@ -16,7 +18,7 @@ export function baseOptions(locale: string): BaseLayoutProps {
       ),
       url: prefix || '/',
     },
-    githubUrl: 'https://github.com/miantiao-me/Sink',
+    githubUrl: GITHUB_REPO_URL,
     links: [
       {
         text: isChinese ? '官网' : 'Website',

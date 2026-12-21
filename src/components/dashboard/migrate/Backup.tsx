@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, getApiErrorMessage } from '@/lib/api'
 
 export function MigrateBackup() {
   const { t } = useTranslation()
@@ -18,7 +18,7 @@ export function MigrateBackup() {
       toast.success(t('migrate.backup.success'))
     } catch (error) {
       toast.error(t('migrate.backup.failed'), {
-        description: error instanceof Error ? error.message : String(error),
+        description: getApiErrorMessage(error),
       })
     } finally {
       setIsBackingUp(false)

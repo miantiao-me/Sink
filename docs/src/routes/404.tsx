@@ -1,13 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { DocsPageView } from '@/components/DocsPageView'
+import { DocsNotFoundView } from '@/components/DocsPageView'
+import { buildNotFoundHead } from '@/lib/seo'
 
 export const Route = createFileRoute('/404')({
-  head: () => ({
-    meta: [
-      { title: 'Page Not Found | Sink Documentation' },
-      { name: 'robots', content: 'noindex, nofollow' },
-    ],
-  }),
-  component: () => <DocsPageView locale="en" slugs={['__not_found__']} />,
+  head: () => buildNotFoundHead('en'),
+  component: () => <DocsNotFoundView locale="en" />,
 })

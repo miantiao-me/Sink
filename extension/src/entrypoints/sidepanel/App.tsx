@@ -1,5 +1,6 @@
 import { ChevronDown, ExternalLink, LoaderCircle, RefreshCw, Settings } from 'lucide-react'
 import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -34,6 +35,8 @@ function SidePanelWorkspace({
   t: Translator
 }) {
   const data = useSidePanelLinks(instance, t)
+  const [initialNow] = useState(() => Date.now())
+  const nowMs = data.dataUpdatedAt || initialNow
   const [overviewOpen, setOverviewOpen] = useState(true)
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null)
   const [dialog, setDialog] = useState<{ kind: 'edit' | 'delete'; slug: string } | null>(null)
@@ -77,6 +80,7 @@ function SidePanelWorkspace({
             instance={instance}
             item={item}
             visits={item.id ? data.visitsById.get(item.id) : undefined}
+            nowMs={nowMs}
             expanded={expandedSlug === item.slug}
             onToggleExpand={() =>
               setExpandedSlug((prev) => (prev === item.slug ? null : item.slug))
@@ -100,7 +104,7 @@ function SidePanelWorkspace({
             }}
           >
             {data.isFetchingNextPage ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
             ) : null}
             {t('common.load_more')}
           </Button>
@@ -226,7 +230,7 @@ export function SidePanelApp() {
               <CardDescription className="text-xs">{t('popup.unconfigured.desc')}</CardDescription>
             </CardHeader>
             <CardContent>
-              <InstanceForm compact t={t} onSaved={() => {}} />
+              <InstanceForm compact t={t} />
             </CardContent>
           </Card>
         </div>
@@ -240,7 +244,13 @@ export function SidePanelApp() {
             origin={activeInstance.origin}
             t={t}
             onGrant={() => {
-              void permission.grant()
+              void permission.grant().then((granted) => {
+                if (!granted) {
+                  toast.error(
+                    t('options.form.permission_denied', { origin: activeInstance.origin }),
+                  )
+                }
+              })
             }}
           />
         </div>

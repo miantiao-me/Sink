@@ -42,7 +42,7 @@
       "reassign": "Reassign Owner",
       "reassign_description": "Assign this link to a different owner, or leave it empty to unassign it.",
       "email_label": "Owner email",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "Unassign",
       "reassign_success": "Owner updated",
       "reassign_failed": "Failed to update owner"
@@ -176,7 +176,7 @@
       "delete": {
         "title": "Delete {slug}?",
         "description": "This permanently deletes the link and cannot be undone.",
-        "delete_assets": "Also delete uploaded R2 images for this link",
+        "delete_assets": "Also delete uploaded images for this link",
         "action": "Delete link"
       }
     },

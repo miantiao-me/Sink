@@ -1,5 +1,14 @@
 const DOMAIN_MAX_LENGTH = 255
 
+export function isHttpUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 /**
  * Normalizes a host or origin string (e.g. `https://Go.Example.com/` or `go.example.com:8787`)
  * into a lowercase host without protocol, path, query, or hash.

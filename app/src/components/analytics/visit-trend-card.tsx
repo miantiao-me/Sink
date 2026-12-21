@@ -14,8 +14,7 @@ import {
 } from '@/components/charts'
 import { BklitCard, useChartHaptics } from '@/components/ui'
 import type { StatsBucket, ViewDataPoint } from '@/lib/api/types'
-import { buildChartPoints, formatCompactNumber } from '@/lib/formatters'
-import { getActiveIntlLocale } from '@/lib/i18n'
+import { buildChartPoints, formatChartTooltipDate, formatCompactNumber } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
 
@@ -37,20 +36,7 @@ export const VisitTrendCard = memo(function VisitTrendCard({
   const data = useMemo(() => buildChartPoints(views, range, unit), [range, unit, views])
 
   const formatTooltipDate = useMemo(
-    () => (date: Date) =>
-      unit === 'hour'
-        ? date.toLocaleString(getActiveIntlLocale(), {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-          })
-        : date.toLocaleDateString(getActiveIntlLocale(), {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          }),
+    () => (date: Date) => formatChartTooltipDate(date, unit),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [locale, unit],
   )

@@ -54,7 +54,7 @@ export function AnalysisCounters({ linkId }: { linkId?: string }) {
   if (query.isError) {
     return (
       <Alert variant="destructive">
-        <AlertTitle>{t('dashboard.realtime.stats_error')}</AlertTitle>
+        <AlertTitle>{t('dashboard.stats_error')}</AlertTitle>
         <AlertDescription>
           <Button
             type="button"

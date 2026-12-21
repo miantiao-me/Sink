@@ -1,4 +1,11 @@
-import { APIError, type LogEvent, type SinkLink, type TagSummary } from './types'
+import {
+  APIError,
+  type LogEvent,
+  type PublicInstanceConfig,
+  type SinkLink,
+  type TagSummary,
+  type VerifyResponse,
+} from './types'
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object')
@@ -159,6 +166,69 @@ export function parseTagSummary(raw: unknown): TagSummary | null {
   const name = raw.name.trim()
   if (!name) return null
   return { name, count: toSafeInt(raw.count) }
+}
+
+export function extractSearchRows(data: unknown): unknown[] | null {
+  if (Array.isArray(data)) return data
+  if (isRecord(data) && Array.isArray(data.links)) return data.links
+  if (isRecord(data) && Array.isArray(data.data)) return data.data
+  return null
+}
+
+export function isEndpointUnavailableError(
+  error: unknown,
+  options?: { includeDecoding?: boolean; includeMethodNotAllowed?: boolean },
+): boolean {
+  if (!(error instanceof APIError)) return false
+  if (error.code === 'notFound' || error.statusCode === 501) return true
+  if (options?.includeMethodNotAllowed && error.statusCode === 405) return true
+  if (options?.includeDecoding && error.code === 'decoding') return true
+  return false
+}
+
+export function parseVerifyResponse(data: unknown): VerifyResponse {
+  if (!isRecord(data)) throw new APIError('decoding')
+  return {
+    name: optionalString(data.name),
+    url: optionalString(data.url),
+    authMethod: optionalString(data.authMethod),
+    userID: optionalString(data.userID),
+    userEmail: optionalString(data.userEmail),
+    accessEnabled: optionalBool(data.accessEnabled),
+    isAdmin: optionalBool(data.isAdmin),
+    disableOg: optionalBool(data.disableOg),
+    redirectWithQuery: optionalBool(data.redirectWithQuery),
+  }
+}
+
+function normalizeConfigDomain(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/+$/, '')
+}
+
+export function parsePublicConfig(data: unknown): PublicInstanceConfig | null {
+  if (!isRecord(data)) return null
+  const rawDomains =
+    typeof data.domains === 'string'
+      ? data.domains.split(',').map(normalizeConfigDomain).filter(Boolean)
+      : Array.isArray(data.domains)
+        ? data.domains
+            .filter((d): d is string => typeof d === 'string')
+            .map(normalizeConfigDomain)
+            .filter(Boolean)
+        : []
+  const slugLen = toSafeInt(data.slugDefaultLength)
+  const maxUrlLen = toSafeInt(data.maxUrlLength)
+  return {
+    previewMode: Boolean(data.previewMode),
+    slugDefaultLength: slugLen > 0 ? slugLen : 6,
+    maxUrlLength: maxUrlLen >= 256 ? maxUrlLen : 16_384,
+    domains: Array.from(new Set(rawDomains)).sort(),
+    linkProxyEnabled: Boolean(data.linkProxyEnabled),
+  }
 }
 
 export function parseLogEvent(raw: unknown, fallbackIndex: number): LogEvent | null {

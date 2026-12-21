@@ -97,6 +97,12 @@ export interface LinkCounters {
   referers: number
 }
 
+export const ZERO_COUNTERS: LinkCounters = {
+  visits: 0,
+  visitors: 0,
+  referers: 0,
+}
+
 export interface CounterRow extends LinkCounters {
   id?: string
 }
@@ -262,4 +268,25 @@ function formatAPIErrorMessage(
 
 export function isAbortError(error: unknown): boolean {
   return error instanceof Error && (error.name === 'AbortError' || error.message === 'Aborted')
+}
+
+export function getUserErrorMessage(
+  error: unknown,
+  fallback: string,
+  mode: 'inApp' | 'auth' = 'inApp',
+): string {
+  if (error instanceof APIError) {
+    return mode === 'auth' ? error.message : error.inAppMessage
+  }
+  return fallback
+}
+
+/**
+ * Catch handler for optional parallel queries (e.g. previous-period KPIs, heatmap, live logs).
+ * Rethrows AbortError and 401 unauthorized so session expiry and cancellation are never swallowed.
+ */
+export function optionalDataFailure(error: unknown): undefined {
+  if (isAbortError(error)) throw error
+  if (error instanceof APIError && error.code === 'unauthorized') throw error
+  return undefined
 }

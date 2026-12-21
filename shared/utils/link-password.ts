@@ -4,6 +4,8 @@ export const LINK_PASSWORD_MIN_TAIL_LENGTH = 6
 export const LINK_PASSWORD_NO_TAIL_MARKER = '-'
 export const LINK_PASSWORD_MASK_FALLBACK = '••••••••'
 
+const textDecoder = new TextDecoder()
+
 export function isMaskedLinkPassword(password: string): boolean {
   return password.startsWith(LINK_PASSWORD_MASK_PREFIX)
 }
@@ -17,7 +19,7 @@ function decodeBase64Url(value: string): string | undefined {
     const base64 = value.replaceAll('-', '+').replaceAll('_', '/')
     const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
     const bytes = Uint8Array.from(atob(padded), (char) => char.charCodeAt(0))
-    return new TextDecoder().decode(bytes)
+    return textDecoder.decode(bytes)
   } catch {
     return undefined
   }

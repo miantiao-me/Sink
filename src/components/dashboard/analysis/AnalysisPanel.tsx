@@ -1,7 +1,6 @@
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { getFlag } from '#shared/utils/flag'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -13,31 +12,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import type { AnalysisView, HeatmapMetric } from '@/lib/dashboard-query'
-import { getLanguageName, getRegionName } from '@/lib/intl'
-import {
-  ANALYSIS_DIMENSION_FILTER_KEYS,
-  type AnalysisDimensionFilterKey,
-  useAnalysisStore,
-} from '@/stores/useAnalysisStore'
+import { formatMetricLabel } from '@/lib/geo-chart'
+import { ANALYSIS_DIMENSION_FILTER_KEYS, useAnalysisStore } from '@/stores/useAnalysisStore'
 import type { Link } from '@/types'
 
 import { AnalysisChartBody } from './ChartBody'
 import { AnalysisCounters } from './Counters'
 import { AnalysisHeatmap } from './Heatmap'
 import { AnalysisMetricsSection } from './metrics/MetricsSection'
-
-function formatFilterValue(
-  key: AnalysisDimensionFilterKey,
-  value: string,
-  locale: string,
-  emptyLabel: string,
-): string {
-  if (!value) return emptyLabel
-  if (key === 'country') return `${getFlag(value)} ${getRegionName(value, locale)}`.trim()
-  if (key === 'language') return getLanguageName(value, locale)
-  return value
-}
 
 export function AnalysisPanel({ link = null }: { link?: Link | null }) {
   const { t, i18n } = useTranslation()
@@ -63,9 +45,9 @@ export function AnalysisPanel({ link = null }: { link?: Link | null }) {
       {activeDimensions.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           {activeDimensions.map((field) => {
-            const displayValue = formatFilterValue(
-              field,
+            const displayValue = formatMetricLabel(
               filters[field] ?? '',
+              field,
               i18n.language,
               t('dashboard.none'),
             )
@@ -89,9 +71,9 @@ export function AnalysisPanel({ link = null }: { link?: Link | null }) {
             <Button
               type="button"
               variant="ghost"
-              size="sm"
+              size="xs"
               onClick={clearAllDimensionFilters}
-              className="h-7 px-2 text-xs text-muted-foreground"
+              className="text-muted-foreground"
             >
               {t('dashboard.clear_selection')}
             </Button>
@@ -104,7 +86,7 @@ export function AnalysisPanel({ link = null }: { link?: Link | null }) {
       <Tabs
         value={viewMode}
         onValueChange={(next) => {
-          if (next === 'trend' || next === 'heatmap') setViewMode(next as AnalysisView)
+          if (next === 'trend' || next === 'heatmap') setViewMode(next)
         }}
       >
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -117,8 +99,7 @@ export function AnalysisPanel({ link = null }: { link?: Link | null }) {
             <Select
               value={heatmapMetric}
               onValueChange={(next) => {
-                if (next === 'visits' || next === 'visitors')
-                  setHeatmapMetric(next as HeatmapMetric)
+                if (next === 'visits' || next === 'visitors') setHeatmapMetric(next)
               }}
             >
               <SelectTrigger

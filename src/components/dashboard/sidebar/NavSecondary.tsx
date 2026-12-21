@@ -157,7 +157,7 @@ export function NavSecondary({ className }: { className?: string }) {
                 <DropdownMenuSeparator />
                 <div className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-muted-foreground">
                   <Palette aria-hidden="true" className="size-3" />
-                  <span>Bklit Palette</span>
+                  <span>{t('theme.chart_palette')}</span>
                 </div>
                 {CHART_PALETTES.map((palette) => {
                   const swatches = resolved === 'dark' ? palette.dark : palette.light

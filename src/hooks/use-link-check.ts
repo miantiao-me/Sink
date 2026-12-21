@@ -5,36 +5,42 @@ import type { LinkCheckConfig, LinkCheckResponse, LinkCheckResult } from '@/type
 
 export type LinkCheckRunResult = 'completed' | 'empty' | 'stopped'
 
-type CheckPhase = 'idle' | 'loading' | 'checking' | 'stopped'
+export type LinkCheckPhase = 'idle' | 'loading' | 'load-error' | 'checking' | 'stopped'
 
 export function useLinkCheck() {
   const [results, setResults] = useState<LinkCheckResult[]>([])
   const [totalCount, setTotalCount] = useState(0)
-  const [phase, setPhase] = useState<CheckPhase>('loading')
+  const [phase, setPhase] = useState<LinkCheckPhase>('loading')
   const stopRequestedRef = useRef(false)
-  const busy = useRef(false)
+  const phaseRef = useRef<LinkCheckPhase>('loading')
+
+  const updatePhase = useCallback((next: LinkCheckPhase) => {
+    phaseRef.current = next
+    setPhase(next)
+  }, [])
 
   const loadLinks = useCallback(async () => {
-    if (busy.current) return
-    busy.current = true
+    if (phaseRef.current === 'checking') return
+    updatePhase('loading')
     try {
       const { count } = await apiFetch<{ count: number }>('/api/link/count', {
         query: { status: 'all' },
       })
       setTotalCount(count)
       setResults([])
-    } finally {
-      busy.current = false
-      setPhase('idle')
+      updatePhase('idle')
+    } catch (error) {
+      updatePhase('load-error')
+      throw error
     }
-  }, [])
+  }, [updatePhase])
 
   const startCheck = useCallback(
     async (config: LinkCheckConfig): Promise<LinkCheckRunResult> => {
-      if (busy.current || !totalCount) return 'empty'
-      busy.current = true
+      if (phaseRef.current === 'loading' || phaseRef.current === 'checking' || !totalCount)
+        return 'empty'
       stopRequestedRef.current = false
-      setPhase('checking')
+      updatePhase('checking')
       setResults([])
 
       let cursor: string | undefined
@@ -70,11 +76,10 @@ export function useLinkCheck() {
 
         return stopRequestedRef.current ? 'stopped' : 'completed'
       } finally {
-        busy.current = false
-        setPhase(stopRequestedRef.current ? 'stopped' : 'idle')
+        updatePhase(stopRequestedRef.current ? 'stopped' : 'idle')
       }
     },
-    [totalCount],
+    [totalCount, updatePhase],
   )
 
   const stopCheck = useCallback(() => {
@@ -83,8 +88,8 @@ export function useLinkCheck() {
 
   const clearResults = useCallback(() => {
     setResults([])
-    setPhase((current) => (current === 'stopped' ? 'idle' : current))
-  }, [])
+    if (phaseRef.current === 'stopped') updatePhase('idle')
+  }, [updatePhase])
 
   const removeResultsBySlugs = useCallback((slugs: string[]) => {
     if (slugs.length === 0) return
@@ -99,10 +104,7 @@ export function useLinkCheck() {
     results,
     phase,
     loadLinks,
-    reloadLinks: () => {
-      setPhase('loading')
-      return loadLinks()
-    },
+    reloadLinks: loadLinks,
     startCheck,
     stopCheck,
     clearResults,

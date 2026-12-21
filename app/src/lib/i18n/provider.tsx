@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { AppState } from 'react-native'
@@ -40,6 +41,7 @@ function parseSavedPreference(raw: string | null): LocalePreference {
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<LocalePreference>('auto')
   const [systemLocale, setSystemLocale] = useState<AppLocale>(() => getSystemAppLocale())
+  const preferenceRef = useRef<LocalePreference>(preference)
 
   useEffect(() => {
     let active = true
@@ -47,6 +49,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       .then((saved) => {
         if (!active) return
         const parsed = parseSavedPreference(saved)
+        preferenceRef.current = parsed
         setActiveAppLocaleOverride(parsed === 'auto' ? null : parsed)
         setPreferenceState(parsed)
       })
@@ -69,6 +72,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setPreference = useCallback((next: LocalePreference) => {
+    if (preferenceRef.current === next) return
+    preferenceRef.current = next
     setActiveAppLocaleOverride(next === 'auto' ? null : next)
     setPreferenceState(next)
     SecureStore.setItemAsync(LOCALE_PREF_KEY, next).catch(() => {})

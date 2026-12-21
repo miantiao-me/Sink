@@ -169,7 +169,7 @@ export function AnalysisChartBody({
           className={cn('flex items-center justify-center text-sm text-destructive', aspectClass)}
           role="alert"
         >
-          {t('dashboard.realtime.stats_error')}
+          {t('dashboard.stats_error')}
           <Button
             type="button"
             variant="link"
@@ -226,7 +226,7 @@ export function AnalysisChartBody({
             status={showInitialSkeleton ? 'loading' : 'ready'}
             loadingLabel={mode === 'full' ? t('dashboard.loading') : ''}
             aspectRatio={aspectRatio}
-            animationDuration={650}
+            animationDuration={600}
             margin={
               mode === 'simple'
                 ? { top: 8, right: 8, bottom: 8, left: 8 }

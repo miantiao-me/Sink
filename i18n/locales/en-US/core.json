@@ -17,6 +17,7 @@
     "toggle": "Toggle theme",
     "light": "Light",
     "dark": "Dark",
-    "system": "System"
+    "system": "System",
+    "chart_palette": "Chart palette"
   }
 }

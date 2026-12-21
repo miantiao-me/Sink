@@ -40,7 +40,7 @@ export function parseValidated<S extends z.ZodType>(schema: S, input: unknown): 
   const data = formatValidationError(result.error)
   throw createError({
     status: 400,
-    statusMessage: 'Validation Error',
+    statusText: 'Validation Error',
     message: data.message,
     data,
   })

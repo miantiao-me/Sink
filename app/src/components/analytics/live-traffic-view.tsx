@@ -11,7 +11,14 @@ import {
   LiveYAxis,
   NumberFlowView,
 } from '@/components/charts'
-import { BklitCard, EmptyState, Hairline, MONO_FONT, SkeletonBox } from '@/components/ui'
+import {
+  BklitCard,
+  CompactSegmented,
+  EmptyState,
+  Hairline,
+  MONO_FONT,
+  SkeletonBox,
+} from '@/components/ui'
 import { type useLiveAnalytics, type LiveWindowPreset } from '@/lib/analytics/use-live-analytics'
 import type { LogEvent } from '@/lib/api/types'
 import {
@@ -27,7 +34,11 @@ import { useAdaptiveLayout } from '@/lib/theme/layout'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
 
-const WINDOW_OPTIONS: readonly LiveWindowPreset[] = ['15m', '30m', '1h']
+const WINDOW_OPTIONS: readonly { value: LiveWindowPreset; label: string }[] = [
+  { value: '15m', label: '15m' },
+  { value: '30m', label: '30m' },
+  { value: '1h', label: '1h' },
+]
 
 const formatMinuteClock = (ms: number) =>
   new Date(ms).toLocaleTimeString(getActiveIntlLocale(), {
@@ -207,35 +218,12 @@ export function LiveTrafficView({ live, onOpenLink }: LiveTrafficViewProps) {
         </View>
 
         <View style={styles.controlRight}>
-          <View style={[styles.windowTrack, { backgroundColor: colors.segmentTrack }]}>
-            {WINDOW_OPTIONS.map((opt) => {
-              const active = opt === live.windowPreset
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  hitSlop={8}
-                  key={opt}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {})
-                    live.setWindowPreset(opt)
-                  }}
-                  style={[
-                    styles.windowPill,
-                    active && {
-                      backgroundColor: colors.segmentThumb,
-                      borderColor: colors.border,
-                      borderWidth: StyleSheet.hairlineWidth,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.windowText, { color: active ? colors.fg : colors.muted }]}>
-                    {opt}
-                  </Text>
-                </Pressable>
-              )
-            })}
-          </View>
+          <CompactSegmented
+            onChange={live.setWindowPreset}
+            options={WINDOW_OPTIONS}
+            size="sm"
+            value={live.windowPreset}
+          />
 
           <Pressable
             accessibilityLabel={
@@ -359,24 +347,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  windowTrack: {
-    flexDirection: 'row',
-    padding: 3,
-    borderRadius: 10,
-    gap: 2,
-  },
-  windowPill: {
-    minWidth: 38,
-    minHeight: 30,
-    paddingHorizontal: 8,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  windowText: {
-    fontSize: 12,
-    fontWeight: '600',
   },
   pauseBtn: {
     width: 36,

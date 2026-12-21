@@ -2,33 +2,17 @@ import type { H3Event } from 'nitro/h3'
 import { getRequestHost, getRequestProtocol } from 'nitro/h3'
 
 import type { Link } from '#shared/schemas/link'
-import type { LinkOwner, LinkSearchItem } from '#shared/types/link'
+import { toErrorMessage } from '#shared/utils/error'
 
 import { getRuntimeConfig } from '../config/runtime'
-import type {
-  ExpectedLinkVersion,
-  LinkFilterOptions,
-  ListLinksOptions,
-  ListLinksResult,
-  SearchLinksOptions,
-} from '../services/link-store/d1'
+import type { ExpectedLinkVersion } from '../services/link-store/d1'
 import {
-  d1CountLinks,
   d1CreateLink,
   d1CreateLinks,
   d1DeleteLink,
   d1GetActiveLink,
   d1GetActiveLinkVersions,
-  d1GetAnyLink,
-  d1GetLinkOwner,
-  d1GetLinkWithMetadata,
   d1HasActiveLinkVersion,
-  d1IterateAllLinks,
-  d1ListLinks,
-  d1ListOwners,
-  d1ListTags,
-  d1SearchLinks,
-  d1SetLinkOwner,
   d1UpdateLink,
 } from '../services/link-store/d1'
 import {
@@ -37,11 +21,22 @@ import {
   putLinkCache,
   readLegacyKvLink,
 } from '../services/link-store/kv'
-import {
-  insertMigratedKvLink,
-  readCompletedLinkMigrationMarker,
-} from '../services/link-store/migration'
+import { readCompletedLinkMigrationMarker } from '../services/link-store/migration'
 import { requireCloudflareEnv } from './bindings'
+
+export {
+  d1CountLinks as countLinks,
+  d1GetAnyLink as getAnyAuthoritativeLink,
+  d1GetLinkOwner as getLinkOwner,
+  d1GetLinkWithMetadata as getLinkWithMetadata,
+  d1IterateAllLinks as iterateAllAuthoritativeLinks,
+  d1ListLinks as listLinks,
+  d1ListOwners as listOwners,
+  d1ListTags as listTags,
+  d1SearchLinks as searchLinks,
+  d1SetLinkOwner as setLinkOwner,
+} from '../services/link-store/d1'
+export { insertMigratedKvLink as migrateKvLink } from '../services/link-store/migration'
 
 export function normalizeSlug(event: H3Event, slug: string): string {
   const { caseSensitive } = getRuntimeConfig(event)
@@ -87,24 +82,6 @@ export async function getAuthoritativeLink(
 ): Promise<{ link: Link; ownerEmail: string | null } | null> {
   const result = await d1GetActiveLink(event, slug)
   return result ? { link: result.link, ownerEmail: result.ownerEmail } : null
-}
-
-export async function getAnyAuthoritativeLink(event: H3Event, slug: string): Promise<Link | null> {
-  return d1GetAnyLink(event, slug)
-}
-
-export async function getLinkOwner(
-  event: H3Event,
-  slug: string,
-): Promise<{ exists: boolean; ownerEmail: string | null }> {
-  return d1GetLinkOwner(event, slug)
-}
-
-export async function getLinkWithMetadata(
-  event: H3Event,
-  slug: string,
-): Promise<{ link: Link | null; metadata: Record<string, unknown> | null }> {
-  return d1GetLinkWithMetadata(event, slug)
 }
 
 export async function createLink(event: H3Event, link: Link): Promise<boolean> {
@@ -165,19 +142,11 @@ export async function createLinks(event: H3Event, links: Link[]): Promise<Create
       event: 'link_cache.operation.failed',
       operation: 'bulk-write-through',
       slugs: successful.map((item) => item.link.slug),
-      error: error instanceof Error ? error.message : String(error),
+      error: toErrorMessage(error),
     })
     await Promise.all(successful.map((item) => deleteLinkCache(event, item.link.slug)))
   }
   return results.map((result) => ({ created: result.created }))
-}
-
-export async function migrateKvLink(
-  event: H3Event,
-  link: Link,
-  effectiveExpiresAt?: number,
-): Promise<boolean> {
-  return insertMigratedKvLink(event, link, effectiveExpiresAt)
 }
 
 export async function updateLink(
@@ -191,46 +160,8 @@ export async function updateLink(
   return true
 }
 
-export async function setLinkOwner(
-  event: H3Event,
-  slug: string,
-  ownerEmail: string | null,
-): Promise<boolean> {
-  return d1SetLinkOwner(event, slug, ownerEmail)
-}
-
 export async function deleteLink(event: H3Event, slug: string): Promise<boolean> {
   if (!(await d1DeleteLink(event, slug))) return false
   await deleteLinkCache(event, slug)
   return true
-}
-
-export async function listLinks(
-  event: H3Event,
-  options: ListLinksOptions,
-): Promise<ListLinksResult> {
-  return d1ListLinks(event, options)
-}
-
-export function iterateAllAuthoritativeLinks(env: Cloudflare.Env): AsyncIterable<Link> {
-  return d1IterateAllLinks(env)
-}
-
-export async function searchLinks(
-  event: H3Event,
-  options: SearchLinksOptions,
-): Promise<LinkSearchItem[]> {
-  return d1SearchLinks(event, options)
-}
-
-export async function countLinks(event: H3Event, options: LinkFilterOptions): Promise<number> {
-  return d1CountLinks(event, options)
-}
-
-export async function listTags(event: H3Event): Promise<{ name: string; count: number }[]> {
-  return d1ListTags(event)
-}
-
-export async function listOwners(event: H3Event): Promise<LinkOwner[]> {
-  return d1ListOwners(event)
 }

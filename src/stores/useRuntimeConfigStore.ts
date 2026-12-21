@@ -7,7 +7,6 @@ interface RuntimeConfigState {
   config: PublicRuntimeConfig
   loaded: boolean
   loadConfig: () => Promise<PublicRuntimeConfig>
-  setConfig: (config: Partial<PublicRuntimeConfig>) => void
 }
 
 let inflight: Promise<PublicRuntimeConfig> | null = null
@@ -15,13 +14,6 @@ let inflight: Promise<PublicRuntimeConfig> | null = null
 export const useRuntimeConfigStore = create<RuntimeConfigState>((set, get) => ({
   config: { ...DEFAULT_PUBLIC_RUNTIME_CONFIG },
   loaded: false,
-
-  setConfig(partial) {
-    set((state) => ({
-      config: { ...state.config, ...partial },
-      loaded: true,
-    }))
-  },
 
   async loadConfig() {
     if (get().loaded) return get().config

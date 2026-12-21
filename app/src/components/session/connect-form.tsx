@@ -1,13 +1,6 @@
 import * as Clipboard from 'expo-clipboard'
 import { Image } from 'expo-image'
-import {
-  ChevronDown,
-  ChevronRight,
-  ClipboardPaste,
-  Eye,
-  EyeOff,
-  ScanLine,
-} from 'lucide-react-native'
+import { ClipboardPaste, Eye, EyeOff, ScanLine } from 'lucide-react-native'
 import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import {
   KeyboardAvoidingView,
@@ -21,6 +14,7 @@ import {
 } from 'react-native'
 
 import { BklitButton, BklitCard, Hairline, MONO_FONT, useToast } from '@/components/ui'
+import { getUserErrorMessage } from '@/lib/api/types'
 import { normalizeServerURL, parseConnectQRPayload } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useSession } from '@/lib/session/provider'
@@ -28,6 +22,7 @@ import { useAdaptiveLayout } from '@/lib/theme/layout'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
 
+import { CfAccessFields } from './cf-access-fields'
 import { QRScannerModal } from './qr-scanner-modal'
 
 type ConnectState = { status: 'idle'; error: string | null } | { status: 'verifying' }
@@ -78,9 +73,17 @@ export function ConnectForm({
   useEffect(() => {
     setServerText(initialServer)
     setTokenText(initialToken)
+    setLabelText(initialLabel)
     setCfIdText(initialCfAccessClientId)
     setCfSecretText(initialCfAccessClientSecret)
-  }, [initialServer, initialToken, initialCfAccessClientId, initialCfAccessClientSecret])
+    setAccessOpen(Boolean(initialCfAccessClientId || initialCfAccessClientSecret))
+  }, [
+    initialServer,
+    initialToken,
+    initialLabel,
+    initialCfAccessClientId,
+    initialCfAccessClientSecret,
+  ])
 
   const tokenRef = useRef<ComponentRef<typeof TextInput>>(null)
 
@@ -130,7 +133,7 @@ export function ConnectForm({
     } catch (err) {
       setState({
         status: 'idle',
-        error: err instanceof Error ? err.message : t('connect.verify_failed'),
+        error: getUserErrorMessage(err, t('connect.verify_failed'), 'auth'),
       })
     }
   }
@@ -138,7 +141,7 @@ export function ConnectForm({
   const handlePasteConfig = async () => {
     const raw = (await Clipboard.getStringAsync()).trim()
     if (!raw) {
-      toast.show(t('connect.clipboard_empty'), 'error')
+      toast.show(t('common.clipboard_empty'), 'error')
       return
     }
     const parsed = parseConnectQRPayload(raw)
@@ -291,63 +294,21 @@ export function ConnectForm({
 
         <Hairline insetLeft={BKLIT_SPACING.cardPad} />
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: accessOpen }}
-          onPress={() => setAccessOpen((v) => !v)}
-          style={styles.accessHeader}
-        >
-          <Text style={[styles.fieldLabel, { color: colors.muted }]}>
-            {t('connect.cf_access_title')}
-          </Text>
-          {accessOpen ? (
-            <ChevronDown color={colors.muted} size={16} strokeWidth={2} />
-          ) : (
-            <ChevronRight color={colors.muted} size={16} strokeWidth={2} />
-          )}
-        </Pressable>
-
-        {accessOpen ? (
-          <>
-            <View style={styles.stackedField}>
-              <Text style={[styles.helperText, { color: colors.muted }]}>
-                {t('connect.cf_access_hint')}
-              </Text>
-              <Text style={[styles.fieldLabel, { color: colors.muted }]}>CF-Access-Client-Id</Text>
-              <TextInput
-                autoCapitalize="none"
-                autoCorrect={false}
-                onChangeText={(val) => {
-                  setCfIdText(val)
-                  clearError()
-                }}
-                placeholder="xxxxxxxx.access"
-                placeholderTextColor={colors.subtle}
-                style={[styles.input, { color: colors.fg }]}
-                value={cfIdText}
-              />
-            </View>
-            <Hairline insetLeft={BKLIT_SPACING.cardPad} />
-            <View style={styles.stackedField}>
-              <Text style={[styles.fieldLabel, { color: colors.muted }]}>
-                CF-Access-Client-Secret
-              </Text>
-              <TextInput
-                autoCapitalize="none"
-                autoCorrect={false}
-                onChangeText={(val) => {
-                  setCfSecretText(val)
-                  clearError()
-                }}
-                placeholder={t('connect.cf_access_client_secret_placeholder')}
-                placeholderTextColor={colors.subtle}
-                secureTextEntry={!showToken}
-                style={[styles.input, { color: colors.fg }]}
-                value={cfSecretText}
-              />
-            </View>
-          </>
-        ) : null}
+        <CfAccessFields
+          clientId={cfIdText}
+          clientSecret={cfSecretText}
+          onChangeClientId={(val) => {
+            setCfIdText(val)
+            clearError()
+          }}
+          onChangeClientSecret={(val) => {
+            setCfSecretText(val)
+            clearError()
+          }}
+          onToggleOpen={() => setAccessOpen((v) => !v)}
+          open={accessOpen}
+          showSecret={showToken}
+        />
       </BklitCard>
 
       <View style={styles.footerNotes}>
@@ -545,14 +506,6 @@ const styles = StyleSheet.create({
   plainInput: {
     fontSize: 15,
     paddingVertical: 4,
-  },
-  accessHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: BKLIT_SPACING.cardPad,
-    paddingVertical: 13,
-    minHeight: 46,
   },
   tokenWrap: {
     flexDirection: 'row',

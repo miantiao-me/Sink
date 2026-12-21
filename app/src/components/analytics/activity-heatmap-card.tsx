@@ -1,6 +1,5 @@
-import { selectionAsync } from 'expo-haptics'
-import { memo, useCallback, useMemo, useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { memo, useMemo, useState } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
 
 import {
   HeatmapCells,
@@ -9,7 +8,7 @@ import {
   HeatmapTooltip,
   HeatmapYAxis,
 } from '@/components/charts'
-import { BklitCard } from '@/components/ui'
+import { BklitCard, CompactSegmented, useChartHaptics } from '@/components/ui'
 import type { HeatmapRow } from '@/lib/api/types'
 import { formatCompactNumber, formatVisitCount } from '@/lib/formatters'
 import { getActiveIntlLocale } from '@/lib/i18n'
@@ -39,53 +38,22 @@ export const ActivityHeatmapCard = memo(function ActivityHeatmapCard({
 
   const { columns, maxCount } = useMemo(() => buildHeatmapGrid(rows, metric), [rows, metric])
   const levelFor = useMemo(() => createHeatmapLevelMapper(maxCount), [maxCount])
+  const { onActiveIndexChange } = useChartHaptics()
 
-  const onActiveIndexChange = useCallback((index: number | null) => {
-    if (index !== null) {
-      selectionAsync().catch(() => {})
-    }
-  }, [])
+  const metricOptions = useMemo(
+    () => [
+      { value: 'visits' as const, label: t('analytics.visits') },
+      { value: 'visitors' as const, label: t('analytics.visitors') },
+    ],
+    [t],
+  )
 
   const metricColor = metric === 'visitors' ? chartTheme.lineSecondary : chartTheme.linePrimary
 
   return (
     <BklitCard
       note={t('analytics.heatmap.note')}
-      right={
-        <View style={[styles.metricGroup, { backgroundColor: colors.segmentTrack }]}>
-          {(['visits', 'visitors'] as const).map((opt) => {
-            const active = metric === opt
-            return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                hitSlop={8}
-                key={opt}
-                onPress={() => {
-                  if (active) return
-                  selectionAsync().catch(() => {})
-                  setMetric(opt)
-                }}
-                style={[
-                  styles.metricBtn,
-                  active && {
-                    backgroundColor: colors.segmentThumb,
-                    borderColor: colors.border,
-                    borderWidth: StyleSheet.hairlineWidth,
-                  },
-                ]}
-              >
-                <Text
-                  maxFontSizeMultiplier={1.25}
-                  style={[styles.metricBtnText, { color: active ? colors.fg : colors.muted }]}
-                >
-                  {opt === 'visits' ? t('analytics.visits') : t('analytics.visitors')}
-                </Text>
-              </Pressable>
-            )
-          })}
-        </View>
-      }
+      right={<CompactSegmented onChange={setMetric} options={metricOptions} value={metric} />}
       title={t('analytics.heatmap.title')}
       variant="chart"
     >
@@ -129,23 +97,6 @@ export const ActivityHeatmapCard = memo(function ActivityHeatmapCard({
 })
 
 const styles = StyleSheet.create({
-  metricGroup: {
-    flexDirection: 'row',
-    padding: 2,
-    borderRadius: 9,
-    gap: 2,
-  },
-  metricBtn: {
-    minHeight: 28,
-    paddingHorizontal: 9,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  metricBtnText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
   hourTicks: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -15,6 +15,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { apiFetch } from '@/lib/api'
+import { CHART_SCALE_COLORS } from '@/lib/geo-chart'
 import { formatNumber } from '@/lib/number'
 import { getTimeZone, getWeekdayNames } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -30,13 +31,7 @@ function buildSyntheticSlotDate(weekdayIdx: number, hour: number): Date {
   return new Date(2024, 0, weekdayIdx, hour, 0, 0)
 }
 
-const VISITS_LEVEL_COLORS: HeatmapLevelColors = [
-  'var(--chart-scale-01)',
-  'var(--chart-scale-02)',
-  'var(--chart-scale-03)',
-  'var(--chart-scale-04)',
-  'var(--chart-scale-05)',
-]
+const VISITS_LEVEL_COLORS: HeatmapLevelColors = [...CHART_SCALE_COLORS]
 
 const VISITORS_LEVEL_COLORS: HeatmapLevelColors = [
   'var(--chart-scale-01)',
@@ -145,7 +140,7 @@ export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapPr
             role="alert"
             className="flex aspect-16/10 items-center justify-center gap-2 text-sm text-destructive sm:aspect-2/1 lg:aspect-4/1"
           >
-            {t('dashboard.realtime.stats_error')}
+            {t('dashboard.stats_error')}
             <Button
               type="button"
               variant="link"

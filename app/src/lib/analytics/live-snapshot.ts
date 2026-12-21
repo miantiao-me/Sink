@@ -1,5 +1,5 @@
 import type { SinkAPI } from '../api/client'
-import { APIError, isAbortError, type LogEvent } from '../api/types'
+import { optionalDataFailure, type LogEvent } from '../api/types'
 
 type LiveClient = Pick<SinkAPI, 'views' | 'counters' | 'logEvents'>
 type LiveRange = Pick<
@@ -7,12 +7,6 @@ type LiveRange = Pick<
   'startAt' | 'endAt' | 'filters' | 'signal'
 >
 type Activity = { status: 'unavailable' } | { status: 'ready' | 'error'; events: LogEvent[] }
-
-function optionalDataFailure(error: unknown): undefined {
-  if (isAbortError(error)) throw error
-  if (error instanceof APIError && error.code === 'unauthorized') throw error
-  return undefined
-}
 
 export async function loadLiveSnapshot(api: LiveClient, range: LiveRange) {
   const [views, counters, events] = await Promise.all([

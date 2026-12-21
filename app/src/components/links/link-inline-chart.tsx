@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { ArrowUpRight, RotateCw } from 'lucide-react-native'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
@@ -11,28 +10,29 @@ import {
   NumberFlowView,
   XAxis,
 } from '@/components/charts'
-import { BklitCard, SkeletonBox, useChartHaptics } from '@/components/ui'
+import { BklitCard, CompactSegmented, SkeletonBox, useChartHaptics } from '@/components/ui'
 import { isSyntheticSearchId } from '@/lib/api/parsers'
 import {
   APIError,
   isAbortError,
+  ZERO_COUNTERS,
   type LinkCounters,
-  type StatsBucket,
+  type StatsRangePreset,
   type ViewDataPoint,
 } from '@/lib/api/types'
-import { buildChartPoints, formatCompactNumber } from '@/lib/formatters'
-import { getActiveIntlLocale } from '@/lib/i18n'
+import { buildChartPoints, formatChartTooltipDate, formatCompactNumber } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useSession } from '@/lib/session/provider'
+import { computeRangeWindow } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS } from '@/lib/theme/tokens'
 
-type InlineWindow = '24h' | '7d' | '30d'
+type InlineWindow = Extract<StatsRangePreset, 'last24h' | 'last7d' | 'last30d'>
 
 const INLINE_WINDOWS: readonly { value: InlineWindow; label: string }[] = [
-  { value: '24h', label: '24H' },
-  { value: '7d', label: '7D' },
-  { value: '30d', label: '30D' },
+  { value: 'last24h', label: '24H' },
+  { value: 'last7d', label: '7D' },
+  { value: 'last30d', label: '30D' },
 ]
 
 type InlineChartState =
@@ -54,26 +54,6 @@ interface LinkInlineChartProps {
 }
 
 const INLINE_CHART_HEIGHT = 184
-const ZERO_COUNTERS: LinkCounters = { visits: 0, visitors: 0, referers: 0 }
-
-function computeInlineRange(window: InlineWindow): {
-  start: number
-  end: number
-  unit: StatsBucket
-} {
-  const nowSec = Math.floor(Date.now() / 1000)
-  if (window === '24h') {
-    return { start: nowSec - 86_400, end: nowSec, unit: 'hour' }
-  }
-  const start = new Date()
-  start.setHours(0, 0, 0, 0)
-  start.setDate(start.getDate() - (window === '7d' ? 6 : 29))
-  return {
-    start: Math.floor(start.getTime() / 1000),
-    end: nowSec,
-    unit: 'day',
-  }
-}
 
 /**
  * Surfaces the link's live pulse inline with 24H / 7D / 30D switching
@@ -91,16 +71,25 @@ export const LinkInlineChart = memo(function LinkInlineChart({
   const { colors, chartTheme } = useAppTheme()
   const { locale, t } = useI18n()
   const haptics = useChartHaptics()
-  const [windowKey, setWindowKey] = useState<InlineWindow>('7d')
+  const [windowKey, setWindowKey] = useState<InlineWindow>('last7d')
+  const [clockMs, setClockMs] = useState(() => Date.now())
   const [state, setState] = useState<InlineChartState>({ status: 'loading' })
 
   const stableId = linkId && !isSyntheticSearchId(linkId) ? linkId : undefined
 
-  const range = useMemo(
-    () => computeInlineRange(windowKey),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [windowKey, refreshKey],
-  )
+  useEffect(() => {
+    if (refreshKey > 0) setClockMs(Date.now())
+  }, [refreshKey])
+
+  const handleWindowChange = useCallback((next: InlineWindow) => {
+    setWindowKey(next)
+    setClockMs(Date.now())
+  }, [])
+
+  const range = useMemo(() => {
+    const now = new Date(clockMs)
+    return computeRangeWindow(windowKey, now, now, now)
+  }, [clockMs, windowKey])
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -167,20 +156,7 @@ export const LinkInlineChart = memo(function LinkInlineChart({
   )
 
   const formatTooltipDate = useMemo(
-    () => (date: Date) =>
-      range.unit === 'hour'
-        ? date.toLocaleString(getActiveIntlLocale(), {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-          })
-        : date.toLocaleDateString(getActiveIntlLocale(), {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-          }),
+    () => (date: Date) => formatChartTooltipDate(date, range.unit),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [locale, range.unit],
   )
@@ -224,36 +200,11 @@ export const LinkInlineChart = memo(function LinkInlineChart({
           ) : null}
         </View>
 
-        <View style={[styles.windowGroup, { backgroundColor: colors.segmentTrack }]}>
-          {INLINE_WINDOWS.map((opt) => {
-            const active = opt.value === windowKey
-            return (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                hitSlop={8}
-                key={opt.value}
-                onPress={() => {
-                  if (active) return
-                  Haptics.selectionAsync().catch(() => {})
-                  setWindowKey(opt.value)
-                }}
-                style={[
-                  styles.windowBtn,
-                  active && {
-                    backgroundColor: colors.segmentThumb,
-                    borderColor: colors.border,
-                    borderWidth: StyleSheet.hairlineWidth,
-                  },
-                ]}
-              >
-                <Text style={[styles.windowLabel, { color: active ? colors.fg : colors.muted }]}>
-                  {opt.label}
-                </Text>
-              </Pressable>
-            )
-          })}
-        </View>
+        <CompactSegmented
+          onChange={handleWindowChange}
+          options={INLINE_WINDOWS}
+          value={windowKey}
+        />
       </View>
 
       {state.status === 'loading' ? (
@@ -362,24 +313,6 @@ const styles = StyleSheet.create({
   kpiLabel: {
     fontSize: 11,
     fontWeight: '500',
-  },
-  windowGroup: {
-    flexDirection: 'row',
-    padding: 2,
-    borderRadius: 9,
-    gap: 2,
-  },
-  windowBtn: {
-    minWidth: 34,
-    minHeight: 28,
-    paddingHorizontal: 7,
-    borderRadius: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  windowLabel: {
-    fontSize: 11,
-    fontWeight: '600',
   },
   chartSlot: {
     height: INLINE_CHART_HEIGHT,

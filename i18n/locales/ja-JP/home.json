@@ -41,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "準リアルタイム分析",
-        "description": "定期ポーリングとクライアント再生による 3D 地球儀とアクセスログ"
+        "description": "継続的に更新される 3D 地球儀とアクセスログ"
       },
       "qr_code": {
         "title": "QR コード",
@@ -53,7 +53,7 @@
       },
       "multi_language": {
         "title": "多言語対応",
-        "description": "管理画面とリダイレクト関連ページを完全に多言語サポート"
+        "description": "管理画面とリダイレクトページを完全な多言語表示に対応"
       }
     },
     "cta": {

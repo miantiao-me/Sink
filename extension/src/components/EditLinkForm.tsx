@@ -9,7 +9,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { useLinkForm } from '~/hooks/useLinkForm'
 import { editLink } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
-import { editPayload } from '~/lib/link-form'
+import { editPayload, hasFutureExpiration } from '~/lib/link-form'
 import { broadcastLinkMutated } from '~/lib/messages'
 import type { InstanceProfile } from '~/lib/storage'
 
@@ -31,7 +31,7 @@ export function EditLinkForm({ instance, link, t, onCancel, onSaved }: EditLinkF
       domain: link.domain ?? '',
       tags: (link.tags ?? []).join(', '),
       comment: link.comment ?? '',
-      expiration: link.expiration ? 'keep' : 'never',
+      expiration: hasFutureExpiration(link.expiration) ? 'keep' : 'never',
       password: '',
     },
     t,
@@ -72,7 +72,7 @@ export function EditLinkForm({ instance, link, t, onCancel, onSaved }: EditLinkF
           {(isSubmitting) => (
             <Button type="submit" size="sm" disabled={isSubmitting}>
               {isSubmitting ? (
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
               ) : null}
               {isSubmitting ? t('edit.saving') : t('common.save')}
             </Button>

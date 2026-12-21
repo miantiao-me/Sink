@@ -31,10 +31,7 @@ function readStoredPalette(): ChartPaletteId {
   return stored && isChartPaletteId(stored) ? stored : DEFAULT_CHART_PALETTE_ID
 }
 
-export function applyChartPaletteToDocument(
-  paletteId: ChartPaletteId,
-  resolved: ResolvedTheme,
-): void {
+function applyChartPaletteToDocument(paletteId: ChartPaletteId, resolved: ResolvedTheme): void {
   if (typeof document === 'undefined') return
   const root = document.documentElement
   const palette = getChartPalette(paletteId)
@@ -49,7 +46,7 @@ export function applyChartPaletteToDocument(
   root.style.setProperty('--chart-negative', colors.negative)
 }
 
-export function applyThemeToDocument(preference: ThemePreference): ResolvedTheme {
+function applyThemeToDocument(preference: ThemePreference): ResolvedTheme {
   const resolved: ResolvedTheme = preference === 'system' ? getSystemTheme() : preference
   if (typeof document !== 'undefined') {
     document.documentElement.classList.toggle('dark', resolved === 'dark')
@@ -66,7 +63,6 @@ interface ThemeState {
   initTheme: () => () => void
   setTheme: (preference: ThemePreference) => void
   setChartPalette: (palette: ChartPaletteId) => void
-  toggleTheme: () => void
 }
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
@@ -106,10 +102,5 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     if (typeof window !== 'undefined') localStorage.setItem(PALETTE_STORAGE_KEY, chartPalette)
     applyChartPaletteToDocument(chartPalette, get().resolved)
     set({ chartPalette })
-  },
-
-  toggleTheme() {
-    const next: ThemePreference = get().resolved === 'dark' ? 'light' : 'dark'
-    get().setTheme(next)
   },
 }))

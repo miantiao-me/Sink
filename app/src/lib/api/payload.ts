@@ -1,4 +1,4 @@
-import { isValidDestinationURL, normalizeTags } from '../formatters'
+import { isValidDestinationURL, normalizeTags, validateNewTag } from '../formatters'
 import { getActiveIntlLocale, t } from '../i18n'
 import type { LinkPayload, SinkLink } from './types'
 
@@ -102,6 +102,32 @@ export function createInitialEditorFields(
 function nilIfEmpty(value: string): string | undefined {
   const trimmed = value.trim()
   return trimmed.length > 0 ? trimmed : undefined
+}
+
+export function appendTagsFromInput(
+  existingTags: readonly string[],
+  rawInput: string,
+): { ok: true; tags: string[] } | { ok: false; error: string; tags: string[] } {
+  const tokens = rawInput
+    .split(/[,\s]+/)
+    .map((token) => token.trim())
+    .filter(Boolean)
+
+  if (tokens.length === 0) {
+    return { ok: true, tags: [...existingTags] }
+  }
+
+  let nextTags = [...existingTags]
+  for (const token of tokens) {
+    const res = validateNewTag(token, nextTags)
+    if (!res.ok) {
+      return { ok: false, error: res.error, tags: nextTags }
+    }
+    if (res.tag) {
+      nextTags = [...nextTags, res.tag]
+    }
+  }
+  return { ok: true, tags: nextTags }
 }
 
 export function isValidSlugFormat(slug: string): boolean {

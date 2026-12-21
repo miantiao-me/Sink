@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  appendTagsFromInput,
   buildLinkPayload,
   createInitialEditorFields,
   isEditorDirty,
@@ -189,5 +190,15 @@ describe('LinkEditor payload assembly', () => {
 
     const clean = createInitialEditorFields(existing)
     expect(isEditorDirty(clean, clean, true, 'draft')).toBe(true)
+  })
+
+  it('parses and validates batched tag drafts consistently', () => {
+    expect(appendTagsFromInput(['docs'], ' Launch, docs  mobile ')).toEqual({
+      ok: true,
+      tags: ['docs', 'launch', 'mobile'],
+    })
+    const tooLong = appendTagsFromInput([], `ok, ${'x'.repeat(33)}`)
+    expect(tooLong.ok).toBe(false)
+    expect(tooLong.tags).toEqual(['ok'])
   })
 })

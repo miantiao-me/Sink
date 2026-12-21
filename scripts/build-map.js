@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
@@ -208,5 +208,6 @@ const geojson = {
   }),
 }
 
+mkdirSync(publicDir, { recursive: true })
 writeFileSync(join(publicDir, 'countries.geojson'), JSON.stringify(geojson), 'utf8')
 console.log(`Generated public/countries.geojson (${geojson.features.length} features)`)

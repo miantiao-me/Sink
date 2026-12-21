@@ -229,7 +229,10 @@ export function LinksSearchDialog({ headless = false }: LinksSearchDialogProps) 
                             </Badge>
                           ))}
                           {hiddenCount > 0 ? (
-                            <Badge variant="outline" className="shrink-0 text-muted-foreground">
+                            <Badge
+                              variant="outline"
+                              className="shrink-0 text-muted-foreground tabular-nums"
+                            >
                               +{hiddenCount}
                             </Badge>
                           ) : null}

@@ -1,6 +1,10 @@
-import { normalizeDomain } from '#shared/utils/domain'
+import { isHttpUrl, normalizeDomain } from '#shared/utils/domain'
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1'])
+
+export function stripTrailingSlashes(value: string): string {
+  return value.replace(/\/+$/, '')
+}
 
 /**
  * Normalizes a user-supplied Sink instance URL into a canonical origin
@@ -8,7 +12,7 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1'])
  * remote origins, credentials, paths, queries, and hashes.
  */
 export function normalizeInstanceOrigin(raw: string): string | undefined {
-  const trimmed = raw.trim().replace(/\/+$/, '')
+  const trimmed = stripTrailingSlashes(raw.trim())
   if (!trimmed || /\s/.test(trimmed)) return undefined
 
   const hasScheme = trimmed.includes('://')
@@ -31,21 +35,15 @@ export function normalizeInstanceOrigin(raw: string): string | undefined {
 }
 
 export function toHostPermissionPattern(origin: string): string {
-  return `${origin.replace(/\/+$/, '')}/*`
+  return `${stripTrailingSlashes(origin)}/*`
 }
 
 export function isShortenableTabUrl(url: string | undefined): url is string {
-  if (!url) return false
-  try {
-    const parsed = new URL(url)
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
-  } catch {
-    return false
-  }
+  return Boolean(url && isHttpUrl(url))
 }
 
 export function buildShortUrl(instanceOrigin: string, slug: string, domain?: string): string {
-  const normalizedOrigin = instanceOrigin.replace(/\/+$/, '')
+  const normalizedOrigin = stripTrailingSlashes(instanceOrigin)
   const cleanSlug = slug.replace(/^\/+/, '')
   const normalizedDomain = domain ? normalizeDomain(domain) : undefined
   if (normalizedDomain) {
@@ -56,11 +54,11 @@ export function buildShortUrl(instanceOrigin: string, slug: string, domain?: str
 }
 
 export function buildDashboardLinkUrl(instanceOrigin: string, slug: string): string {
-  return `${instanceOrigin.replace(/\/+$/, '')}/dashboard/link?slug=${encodeURIComponent(slug)}`
+  return `${stripTrailingSlashes(instanceOrigin)}/dashboard/link?slug=${encodeURIComponent(slug)}`
 }
 
 export function buildDashboardHomeUrl(instanceOrigin: string): string {
-  return `${instanceOrigin.replace(/\/+$/, '')}/dashboard/links`
+  return `${stripTrailingSlashes(instanceOrigin)}/dashboard/links`
 }
 
 export function getDisplayHost(url: string): string {

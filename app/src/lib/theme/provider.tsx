@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { Appearance, useColorScheme } from 'react-native'
@@ -49,6 +50,8 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme()
   const [appearance, setAppearanceState] = useState<AppearanceMode>('system')
   const [paletteId, setPaletteState] = useState<ChartPaletteId>('primary')
+  const appearanceRef = useRef<AppearanceMode>(appearance)
+  const paletteRef = useRef<ChartPaletteId>(paletteId)
 
   useEffect(() => {
     let active = true
@@ -60,10 +63,12 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
         ])
         if (!active) return
         if (isAppearanceMode(savedAppearance)) {
+          appearanceRef.current = savedAppearance
           setAppearanceState(savedAppearance)
           Appearance.setColorScheme(savedAppearance === 'system' ? 'unspecified' : savedAppearance)
         }
         if (isPaletteId(savedPalette)) {
+          paletteRef.current = savedPalette
           setPaletteState(savedPalette)
         }
       } catch {
@@ -76,6 +81,8 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setAppearance = useCallback((mode: AppearanceMode) => {
+    if (appearanceRef.current === mode) return
+    appearanceRef.current = mode
     setAppearanceState(mode)
     // Sync RN Appearance so Bklit Skia charts reading useColorScheme() stay aligned.
     Appearance.setColorScheme(mode === 'system' ? 'unspecified' : mode)
@@ -83,6 +90,8 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setPaletteId = useCallback((id: ChartPaletteId) => {
+    if (paletteRef.current === id) return
+    paletteRef.current = id
     setPaletteState(id)
     SecureStore.setItemAsync(PALETTE_KEY, id).catch(() => {})
   }, [])

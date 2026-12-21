@@ -1,31 +1,22 @@
+import { delay } from 'es-toolkit/promise'
 import { Download, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import type { ExportData } from '#shared/schemas/link'
 import { createExportFilename } from '#shared/utils/export-file'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, getApiErrorMessage } from '@/lib/api'
 import { saveAsJson } from '@/lib/file'
 import type { Link } from '@/types'
-
-interface ExportResponse {
-  version: string
-  exportedAt: string
-  count: number
-  links: Link[]
-  cursor?: string
-  list_complete: boolean
-}
 
 const EXPORT_OPTIONS = [
   { status: 'all', labelKey: 'migrate.export.button', variant: 'default' },
   { status: 'active', labelKey: 'migrate.export.button_active', variant: 'secondary' },
   { status: 'expired', labelKey: 'migrate.export.button_expired', variant: 'secondary' },
 ] as const
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export function MigrateExport() {
   const { t } = useTranslation()
@@ -42,16 +33,16 @@ export function MigrateExport() {
       let listComplete = false
 
       while (!listComplete) {
-        const params = new URLSearchParams({ status })
-        if (cursor) params.set('cursor', cursor)
-        const data = await apiFetch<ExportResponse>(`/api/link/export?${params.toString()}`)
+        const data = await apiFetch<ExportData>('/api/link/export', {
+          query: { status, ...(cursor ? { cursor } : {}) },
+        })
 
         allLinks.push(...data.links)
         setExportedCount(allLinks.length)
         listComplete = data.list_complete
         cursor = data.cursor
 
-        if (!listComplete) await sleep(1000)
+        if (!listComplete) await delay(1000)
       }
 
       saveAsJson(
@@ -67,7 +58,7 @@ export function MigrateExport() {
       toast.success(t('migrate.export.success'))
     } catch (error) {
       toast.error(t('migrate.export.failed'), {
-        description: error instanceof Error ? error.message : String(error),
+        description: getApiErrorMessage(error),
       })
     } finally {
       setExportingStatus(null)

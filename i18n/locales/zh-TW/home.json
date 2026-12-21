@@ -41,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "近即時分析",
-        "description": "透過定時輪詢與用戶端回放顯示 3D 地球和事件日誌"
+        "description": "持續更新的 3D 地球與即時存取動態"
       },
       "qr_code": {
         "title": "QR Code",
@@ -53,7 +53,7 @@
       },
       "multi_language": {
         "title": "多語言",
-        "description": "儀表板和跳轉頁面完整的國際化支援"
+        "description": "儀表板與跳轉頁面均提供完整的多語言介面"
       }
     },
     "cta": {

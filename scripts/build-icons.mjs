@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -14,8 +15,8 @@ const CHROME_CANDIDATES = [
   'chromium',
 ].filter(Boolean)
 
-function findChrome() {
-  for (const candidate of CHROME_CANDIDATES) {
+function resolveBinary(candidates, errorMessage) {
+  for (const candidate of candidates) {
     if (candidate.startsWith('/') && fs.existsSync(candidate)) return candidate
     try {
       const resolved = execFileSync('which', [candidate], { encoding: 'utf8' }).trim()
@@ -24,7 +25,7 @@ function findChrome() {
       // keep searching
     }
   }
-  throw new Error('Google Chrome / Chromium is required to rasterize brand SVGs. Set CHROME_PATH.')
+  throw new Error(errorMessage)
 }
 
 // Sculpted faceted Sink lightning mark (1024x1024 viewBox, explicit absolute M/L/Q/Z paths only).
@@ -65,7 +66,7 @@ const LOWER_FACET = [
 
 const CENTER_BRIDGE = 'M 304 540 L 528 484 L 720 484 L 496 540 Z'
 
-function buildBoltMarkup(uid, { mode = 'dark', monochrome = false } = {}) {
+function buildBoltMarkup(uid, { monochrome = false } = {}) {
   if (monochrome) {
     return {
       defs: '',
@@ -73,47 +74,32 @@ function buildBoltMarkup(uid, { mode = 'dark', monochrome = false } = {}) {
     }
   }
 
-  const isDark = mode === 'dark'
-  const upperFrom = isDark ? '#FFFFFF' : '#111114'
-  const upperMid = isDark ? '#E6E6EA' : '#27272B'
-  const upperTo = isDark ? '#A3A3AD' : '#52525B'
-
-  const lowerFrom = isDark ? '#D6D6DC' : '#3B3B42'
-  const lowerMid = isDark ? '#9E9EA8' : '#575761'
-  const lowerTo = isDark ? '#686873' : '#787883'
-
-  const coreFrom = isDark ? '#FFFFFF' : '#09090B'
-  const coreTo = isDark ? '#E4E4E7' : '#27272A'
-
-  const ridgeStroke = isDark ? 'rgba(255,255,255,0.62)' : 'rgba(255,255,255,0.22)'
-  const rimStroke = isDark ? 'rgba(255,255,255,0.34)' : 'rgba(0,0,0,0.16)'
-
   return {
     defs: `
     <clipPath id="clip_${uid}">
       <path d="${FULL_SILHOUETTE}" />
     </clipPath>
     <linearGradient id="up_${uid}" x1="340" y1="210" x2="560" y2="555" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${upperFrom}" />
-      <stop offset="58%" stop-color="${upperMid}" />
-      <stop offset="100%" stop-color="${upperTo}" />
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="58%" stop-color="#E6E6EA" />
+      <stop offset="100%" stop-color="#A3A3AD" />
     </linearGradient>
     <linearGradient id="lo_${uid}" x1="470" y1="484" x2="640" y2="824" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${lowerFrom}" />
-      <stop offset="48%" stop-color="${lowerMid}" />
-      <stop offset="100%" stop-color="${lowerTo}" />
+      <stop offset="0%" stop-color="#D6D6DC" />
+      <stop offset="48%" stop-color="#9E9EA8" />
+      <stop offset="100%" stop-color="#686873" />
     </linearGradient>
     <linearGradient id="core_${uid}" x1="310" y1="538" x2="714" y2="486" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${coreFrom}" stop-opacity="0.12" />
-      <stop offset="32%" stop-color="${coreFrom}" stop-opacity="0.92" />
-      <stop offset="50%" stop-color="${coreFrom}" stop-opacity="1" />
-      <stop offset="68%" stop-color="${coreTo}" stop-opacity="0.88" />
-      <stop offset="100%" stop-color="${coreTo}" stop-opacity="0.08" />
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12" />
+      <stop offset="32%" stop-color="#FFFFFF" stop-opacity="0.92" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="1" />
+      <stop offset="68%" stop-color="#E4E4E7" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#E4E4E7" stop-opacity="0.08" />
     </linearGradient>
     <linearGradient id="sheen_${uid}" x1="480" y1="198" x2="540" y2="826" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="${isDark ? '0.45' : '0.16'}" />
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45" />
       <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0" />
-      <stop offset="100%" stop-color="#000000" stop-opacity="${isDark ? '0.26' : '0.12'}" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.26" />
     </linearGradient>`,
     body: `
     <g clip-path="url(#clip_${uid})">
@@ -121,9 +107,9 @@ function buildBoltMarkup(uid, { mode = 'dark', monochrome = false } = {}) {
       <path d="${UPPER_FACET}" fill="url(#up_${uid})" />
       <path d="${CENTER_BRIDGE}" fill="url(#core_${uid})" />
       <path d="${FULL_SILHOUETTE}" fill="url(#sheen_${uid})" />
-      <path d="M 528 484 L 496 540" stroke="${ridgeStroke}" stroke-width="2.5" stroke-linecap="round" />
+      <path d="M 528 484 L 496 540" stroke="rgba(255,255,255,0.62)" stroke-width="2.5" stroke-linecap="round" />
     </g>
-    <path d="${FULL_SILHOUETTE}" fill="none" stroke="${rimStroke}" stroke-width="2" />`,
+    <path d="${FULL_SILHOUETTE}" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="2" />`,
   }
 }
 
@@ -166,7 +152,7 @@ function buildBackgroundSvg(uid, { rounded = false } = {}) {
 
 function makeComposedIconSvg({ uid, rounded = false, scale = 1.04, withShadow = true }) {
   const bg = buildBackgroundSvg(uid, { rounded })
-  const bolt = buildBoltMarkup(uid, { mode: 'dark' })
+  const bolt = buildBoltMarkup(uid)
   const transform =
     scale !== 1 ? `transform="translate(512 512) scale(${scale}) translate(-512 -512)"` : ''
   const shadowDef = withShadow
@@ -198,7 +184,7 @@ function makeBackgroundOnlySvg(uid = 'android_bg') {
 }
 
 function makeForegroundOnlySvg({ uid, scale = 0.86, monochrome = false, withShadow = false }) {
-  const bolt = buildBoltMarkup(uid, { mode: 'dark', monochrome })
+  const bolt = buildBoltMarkup(uid, { monochrome })
   const transform =
     scale !== 1 ? `transform="translate(512 512) scale(${scale}) translate(-512 -512)"` : ''
   const shadowDef = withShadow
@@ -220,7 +206,7 @@ function makeForegroundOnlySvg({ uid, scale = 0.86, monochrome = false, withShad
 function rasterize(chromePath, svgContent, outputPath, size, { transparent = false } = {}) {
   fs.mkdirSync(path.dirname(outputPath), { recursive: true })
   const tmpHtml = path.join(
-    '/tmp',
+    os.tmpdir(),
     `sink-icon-${process.pid}-${size}-${path.basename(outputPath)}.html`,
   )
   const sizedSvg = svgContent.replace(
@@ -243,7 +229,10 @@ function rasterize(chromePath, svgContent, outputPath, size, { transparent = fal
   args.push(`file://${tmpHtml}`)
 
   try {
-    execFileSync(chromePath, args, { stdio: 'ignore' })
+    execFileSync(chromePath, args, { stdio: ['ignore', 'ignore', 'pipe'] })
+  } catch (error) {
+    const stderr = error?.stderr ? String(error.stderr).trim() : ''
+    throw new Error(`Failed to rasterize ${outputPath}${stderr ? `: ${stderr}` : ''}`)
   } finally {
     if (fs.existsSync(tmpHtml)) fs.unlinkSync(tmpHtml)
   }
@@ -255,8 +244,21 @@ function writeFile(relPath, content) {
   fs.writeFileSync(fullPath, content)
 }
 
+function copyAsset(srcRel, destRel) {
+  const destPath = path.join(ROOT, destRel)
+  fs.mkdirSync(path.dirname(destPath), { recursive: true })
+  fs.copyFileSync(path.join(ROOT, srcRel), destPath)
+}
+
 function main() {
-  const chromePath = findChrome()
+  const chromePath = resolveBinary(
+    CHROME_CANDIDATES,
+    'Google Chrome / Chromium is required to rasterize brand SVGs. Set CHROME_PATH.',
+  )
+  const magickPath = resolveBinary(
+    ['magick'],
+    'ImageMagick (`magick`) is required to build favicon.ico and strip iOS icon alpha channels.',
+  )
 
   // Master SVG variants
   const iosFullBleedSvg = makeComposedIconSvg({ uid: 'ios', rounded: false, scale: 1.04 })
@@ -300,15 +302,16 @@ function main() {
   writeFile('public/favicon.svg', faviconSvg)
   writeFile('docs/public/favicon.svg', faviconSvg)
 
-  // 2. Web raster icons
-  rasterize(chromePath, iosFullBleedSvg, path.join(ROOT, 'public/apple-touch-icon.png'), 180)
-  rasterize(chromePath, iosFullBleedSvg, path.join(ROOT, 'docs/public/apple-touch-icon.png'), 180)
+  // 2. Web raster icons (copy identical 180px / 192px assets instead of relaunching Chrome)
+  const appleTouchPath = path.join(ROOT, 'public/apple-touch-icon.png')
+  rasterize(chromePath, iosFullBleedSvg, appleTouchPath, 180)
+  execFileSync(magickPath, [appleTouchPath, '-alpha', 'off', appleTouchPath])
+  copyAsset('public/apple-touch-icon.png', 'docs/public/apple-touch-icon.png')
+
   rasterize(chromePath, badgeStandardSvg, path.join(ROOT, 'public/icon-192.png'), 192, {
     transparent: true,
   })
-  rasterize(chromePath, badgeStandardSvg, path.join(ROOT, 'public/icon.png'), 192, {
-    transparent: true,
-  })
+  copyAsset('public/icon-192.png', 'public/icon.png')
   rasterize(chromePath, badgeStandardSvg, path.join(ROOT, 'public/icon-512.png'), 512, {
     transparent: true,
   })
@@ -339,11 +342,15 @@ function main() {
     path.join(ROOT, 'extension/public/icon/32.png'),
     path.join(ROOT, 'extension/public/icon/48.png'),
   ]
-  execFileSync('magick', [...icoInputs, path.join(ROOT, 'public/favicon.ico')])
-  fs.copyFileSync(path.join(ROOT, 'public/favicon.ico'), path.join(ROOT, 'docs/public/favicon.ico'))
+  execFileSync(magickPath, [...icoInputs, path.join(ROOT, 'public/favicon.ico')])
+  copyAsset('public/favicon.ico', 'docs/public/favicon.ico')
 
   // 5. Mobile App icons (iOS full-bleed 1024, Android Adaptive FG/BG/Monochrome, Splash)
-  rasterize(chromePath, iosFullBleedSvg, path.join(ROOT, 'app/assets/images/sink-icon.png'), 1024)
+  const iosIconPath = path.join(ROOT, 'app/assets/images/sink-icon.png')
+  rasterize(chromePath, iosFullBleedSvg, iosIconPath, 1024)
+  // Ensure iOS App Icon has zero alpha channel (Apple App Store requirement)
+  execFileSync(magickPath, [iosIconPath, '-alpha', 'off', iosIconPath])
+
   rasterize(
     chromePath,
     androidFgSvg,
@@ -367,26 +374,6 @@ function main() {
   rasterize(chromePath, splashSvg, path.join(ROOT, 'app/assets/images/splash-icon.png'), 1024, {
     transparent: true,
   })
-
-  // Ensure iOS App Icon has zero alpha channel (Apple App Store requirement)
-  execFileSync('magick', [
-    path.join(ROOT, 'app/assets/images/sink-icon.png'),
-    '-alpha',
-    'off',
-    path.join(ROOT, 'app/assets/images/sink-icon.png'),
-  ])
-  execFileSync('magick', [
-    path.join(ROOT, 'public/apple-touch-icon.png'),
-    '-alpha',
-    'off',
-    path.join(ROOT, 'public/apple-touch-icon.png'),
-  ])
-  execFileSync('magick', [
-    path.join(ROOT, 'docs/public/apple-touch-icon.png'),
-    '-alpha',
-    'off',
-    path.join(ROOT, 'docs/public/apple-touch-icon.png'),
-  ])
 
   console.log('Generated all Sink platform icon assets successfully.')
 }

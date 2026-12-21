@@ -20,6 +20,8 @@ import type { Translator } from '~/lib/i18n'
 import {
   EXPIRATION_LABEL_KEYS,
   type ExpirationPreset,
+  hasFutureExpiration,
+  shouldShowFieldError,
   validateTags,
   validateUrl,
 } from '~/lib/link-form'
@@ -44,9 +46,7 @@ export function LinkUrlField({ form, instance, t }: LinkFieldsProps) {
       }}
     >
       {(field) => {
-        const showError =
-          (field.state.meta.isTouched || form.state.submissionAttempts > 0) &&
-          field.state.meta.errors.length > 0
+        const showError = shouldShowFieldError(field.state.meta, form.state.submissionAttempts)
         const errorId = `${formId}-url-error`
         const cleanResult = cleanTrackingParams(field.state.value.trim())
         return (
@@ -105,10 +105,15 @@ export function LinkOptionsFields({
   const formId = useId()
   const [showPassword, setShowPassword] = useState(false)
   const configuredDomains = parseConfiguredDomains(instance.cachedConfig?.domains)
+  const domainOptions =
+    link?.domain && !configuredDomains.includes(link.domain)
+      ? [link.domain, ...configuredDomains]
+      : configuredDomains
+  const canKeepExpiration = hasFutureExpiration(link?.expiration)
   const validate = ({ value }: { value: string }) => validateTags(value, t)
   return (
     <>
-      {configuredDomains.length > 0 ? (
+      {domainOptions.length > 0 ? (
         <form.Field name="domain">
           {(field) => (
             <Field className="gap-1">
@@ -128,7 +133,7 @@ export function LinkOptionsFields({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__default__">{t('common.none')}</SelectItem>
-                  {configuredDomains.map((domain) => (
+                  {domainOptions.map((domain) => (
                     <SelectItem key={domain} value={domain}>
                       {domain}
                     </SelectItem>
@@ -149,9 +154,7 @@ export function LinkOptionsFields({
           }}
         >
           {(field) => {
-            const showError =
-              (field.state.meta.isTouched || form.state.submissionAttempts > 0) &&
-              field.state.meta.errors.length > 0
+            const showError = shouldShowFieldError(field.state.meta, form.state.submissionAttempts)
             const errorId = `${formId}-tags-error`
             return (
               <Field className="gap-1" data-invalid={showError || undefined}>
@@ -194,7 +197,7 @@ export function LinkOptionsFields({
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {link?.expiration ? (
+                  {canKeepExpiration ? (
                     <SelectItem value="keep">{t('popup.form.exp_keep')}</SelectItem>
                   ) : null}
                   <SelectItem value="never">{t('popup.form.exp_never')}</SelectItem>

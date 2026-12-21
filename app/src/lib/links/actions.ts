@@ -1,9 +1,52 @@
-import { Alert, type AlertButton } from 'react-native'
+import { router } from 'expo-router'
+import * as WebBrowser from 'expo-web-browser'
+import { Alert, Share, type AlertButton } from 'react-native'
 
 import { isSyntheticSearchId } from '../api/parsers'
 import type { SinkLink } from '../api/types'
 import { t } from '../i18n'
 import type { DeleteLinkResult } from './provider'
+
+export function openExternalUrl(url: string): Promise<void> {
+  return WebBrowser.openBrowserAsync(url)
+    .then(() => undefined)
+    .catch(() => undefined)
+}
+
+export async function shareShortUrl(shortURL: string): Promise<void> {
+  try {
+    await Share.share({ message: shortURL, url: shortURL })
+  } catch {
+    // User dismissed native share sheet.
+  }
+}
+
+export function openLinkEditor(params?: {
+  id?: string
+  slug?: string
+  prefillUrl?: string
+  source?: string
+}): void {
+  if (!params) {
+    router.push('/link-editor')
+    return
+  }
+  router.push({ pathname: '/link-editor', params })
+}
+
+export function navigateToLinkDetailFromModal(link: Pick<SinkLink, 'id' | 'slug'>): void {
+  // Dismiss the root modal first so the detail screen pushes onto the
+  // Links tab stack instead of nesting inside the modal sheet.
+  if (router.canDismiss()) {
+    router.dismiss()
+  }
+  requestAnimationFrame(() => {
+    router.navigate({
+      pathname: '/(tabs)/links/[id]',
+      params: { id: link.id, slug: link.slug },
+    })
+  })
+}
 
 export function hasUploadedAssets(link: SinkLink): boolean {
   return Boolean(link.image?.startsWith('/_assets/') || link.favicon?.startsWith('/_assets/'))

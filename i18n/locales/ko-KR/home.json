@@ -41,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "준실시간 분석",
-        "description": "주기적 폴링과 클라이언트 재생으로 표시되는 3D 지구본 및 이벤트 로그"
+        "description": "지속적으로 업데이트되는 3D 지구본과 실시간 방문 기록"
       },
       "qr_code": {
         "title": "QR 코드",
@@ -53,7 +53,7 @@
       },
       "multi_language": {
         "title": "다국어",
-        "description": "대시보드와 리디렉션 페이지에 대한 완전한 i18n 지원"
+        "description": "대시보드와 리디렉션 페이지 모두 완전한 다국어 인터페이스 지원"
       }
     },
     "cta": {

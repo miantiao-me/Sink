@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 
-import { APIError, isAbortError, type StatsFilters } from '../api/types'
+import { APIError, getUserErrorMessage, isAbortError, type StatsFilters } from '../api/types'
 import { t } from '../i18n'
 import { useSession } from '../session/provider'
 import { buildLiveSeries } from '../stats'
@@ -39,6 +39,7 @@ export function useLiveAnalytics({
   const [state, setState] = useState<LiveLoadState>({ phase: 'loading' })
 
   const abortRef = useRef<AbortController | null>(null)
+  const refreshingRef = useRef(false)
   const windowSec = LIVE_WINDOW_SECONDS[windowPreset]
 
   useEffect(() => {
@@ -97,24 +98,26 @@ export function useLiveAnalytics({
         handleAuthFailure()
         return
       }
-      const message =
-        err instanceof APIError
-          ? err.inAppMessage
-          : err instanceof Error
-            ? err.message
-            : t('analytics.live_stream_error')
+      const message = getUserErrorMessage(err, t('analytics.live_stream_error'))
       setState((prev) => (prev.phase === 'ready' ? prev : { phase: 'error', message }))
     }
   }, [api, filters, handleAuthFailure, windowSec])
 
   const pullRefresh = useCallback(async () => {
+    if (refreshingRef.current) return
+    refreshingRef.current = true
     setRefreshing(true)
     try {
       await poll()
     } finally {
+      refreshingRef.current = false
       setRefreshing(false)
     }
   }, [poll])
+
+  const togglePaused = useCallback(() => {
+    setPaused((p) => !p)
+  }, [])
 
   const active = enabled && isFocused && appActive
   const needsSnapshot = paused && state.phase === 'loading'
@@ -147,7 +150,7 @@ export function useLiveAnalytics({
     paused,
     refreshing,
     active,
-    togglePaused: () => setPaused((p) => !p),
+    togglePaused,
     state,
     series,
     windowVisitors,

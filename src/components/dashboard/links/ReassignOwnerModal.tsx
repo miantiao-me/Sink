@@ -19,32 +19,39 @@ export interface ReassignOwnerModalProps {
   link: DashboardLink
 }
 
-export function ReassignOwnerModal({ open, onOpenChange, link }: ReassignOwnerModalProps) {
+interface ReassignOwnerFormProps {
+  formId: string
+  link: DashboardLink
+  saving: boolean
+  onSavingChange: (saving: boolean) => void
+  onSaved: () => void
+}
+
+function ReassignOwnerForm({
+  formId,
+  link,
+  saving,
+  onSavingChange,
+  onSaved,
+}: ReassignOwnerFormProps) {
   const { t } = useTranslation()
+  const revision = useLinksStore((state) => state.revision)
   const notifyLinkUpdate = useLinksStore((state) => state.notifyLinkUpdate)
-  const [saving, setSaving] = useState(false)
   const [emailInput, setEmailInput] = useState(link.ownerEmail ?? '')
   const inputRef = useRef<HTMLInputElement | null>(null)
   const inputId = `reassign-owner-email-${useId()}`
   const datalistId = `reassign-owner-suggestions-${useId()}`
 
   const { data: owners = [] } = useQuery({
-    queryKey: ['link-owners'],
-    enabled: open,
+    queryKey: ['link-owners', revision],
     queryFn: () => apiFetch<LinkOwner[]>('/api/link/owners'),
   })
 
   const knownOwnerEmails = owners.flatMap((owner) => (owner.email ? [owner.email] : []))
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen && saving) return
-    if (nextOpen) setEmailInput(link.ownerEmail ?? '')
-    onOpenChange(nextOpen)
-  }
-
-  const handleSave = async () => {
+  const handleSubmit = async () => {
     if (saving) return
-    setSaving(true)
+    onSavingChange(true)
     try {
       const response = await apiFetch<{ slug: string; ownerEmail: string | null }>(
         '/api/link/owner',
@@ -56,51 +63,24 @@ export function ReassignOwnerModal({ open, onOpenChange, link }: ReassignOwnerMo
           },
         },
       )
-      onOpenChange(false)
+      onSaved()
       toast(t('links.owner.reassign_success'))
       notifyLinkUpdate({ ...link, ownerEmail: response.ownerEmail }, 'edit')
     } catch (error) {
       console.error(error)
       toast.error(t('links.owner.reassign_failed'))
     } finally {
-      setSaving(false)
+      onSavingChange(false)
     }
   }
 
   return (
-    <ResponsiveModal
-      open={open}
-      onOpenChange={handleOpenChange}
-      title={t('links.owner.reassign')}
-      description={t('links.owner.reassign_description')}
-      preventClose={saving}
-      footer={
-        <>
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full sm:w-auto"
-            disabled={saving}
-            onClick={() => handleOpenChange(false)}
-          >
-            {t('common.cancel')}
-          </Button>
-          <Button
-            type="button"
-            className="w-full sm:w-auto"
-            disabled={saving}
-            aria-busy={saving}
-            onClick={() => {
-              void handleSave()
-            }}
-          >
-            {saving ? (
-              <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />
-            ) : null}
-            {t('common.save')}
-          </Button>
-        </>
-      }
+    <form
+      id={formId}
+      onSubmit={(event) => {
+        event.preventDefault()
+        void handleSubmit()
+      }}
     >
       <Field>
         <div className="flex min-h-6 items-center justify-between gap-2">
@@ -129,12 +109,6 @@ export function ReassignOwnerModal({ open, onOpenChange, link }: ReassignOwnerMo
           list={datalistId}
           placeholder={t('links.owner.email_placeholder')}
           disabled={saving}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              void handleSave()
-            }
-          }}
         />
         <datalist id={datalistId}>
           {knownOwnerEmails.map((email) => (
@@ -144,6 +118,63 @@ export function ReassignOwnerModal({ open, onOpenChange, link }: ReassignOwnerMo
           ))}
         </datalist>
       </Field>
+    </form>
+  )
+}
+
+export function ReassignOwnerModal({ open, onOpenChange, link }: ReassignOwnerModalProps) {
+  const { t } = useTranslation()
+  const [saving, setSaving] = useState(false)
+  const formId = `reassign-owner-form-${useId()}`
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && saving) return
+    onOpenChange(nextOpen)
+  }
+
+  return (
+    <ResponsiveModal
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={t('links.owner.reassign')}
+      description={t('links.owner.reassign_description')}
+      preventClose={saving}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full sm:w-auto"
+            disabled={saving}
+            onClick={() => handleOpenChange(false)}
+          >
+            {t('common.cancel')}
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            className="w-full sm:w-auto"
+            disabled={saving}
+            aria-busy={saving}
+          >
+            {saving ? (
+              <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />
+            ) : null}
+            {t('common.save')}
+          </Button>
+        </>
+      }
+    >
+      {open ? (
+        <ReassignOwnerForm
+          key={`${link.slug}-${link.ownerEmail ?? ''}`}
+          formId={formId}
+          link={link}
+          saving={saving}
+          onSavingChange={setSaving}
+          onSaved={() => onOpenChange(false)}
+        />
+      ) : null}
     </ResponsiveModal>
   )
 }

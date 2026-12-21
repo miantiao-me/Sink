@@ -39,6 +39,8 @@ export function ConfirmDeleteDialog({
     try {
       await onConfirm()
       onOpenChange(false)
+    } catch {
+      // Caller surfaces error feedback; keep the dialog open so the user can retry or cancel.
     } finally {
       setSubmitting(false)
     }
@@ -61,7 +63,7 @@ export function ConfirmDeleteDialog({
             }}
           >
             {submitting ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
             ) : null}
             {confirmLabel}
           </AlertDialogAction>

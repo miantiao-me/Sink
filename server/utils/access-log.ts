@@ -44,9 +44,33 @@ export interface AccessLogResult {
   click: WebhookClickContext
 }
 
+const REGION_NAMES = new Intl.DisplayNames(['en'], { type: 'region' })
+
+function getExtList(ext: unknown, key: 'browser' | 'device') {
+  return ((ext as Record<string, unknown[]> | undefined)?.[key] ?? []) as never[]
+}
+
+const UA_EXTENSIONS = {
+  browser: [
+    ...getExtList(Crawlers, 'browser'),
+    ...getExtList(CLIs, 'browser'),
+    ...getExtList(Emails, 'browser'),
+    ...getExtList(Fetchers, 'browser'),
+    ...getExtList(InApps, 'browser'),
+    ...getExtList(MediaPlayers, 'browser'),
+    ...getExtList(Vehicles, 'browser'),
+  ],
+  device: [...getExtList(ExtraDevices, 'device')],
+}
+
+export function getNormalizedRequestHost(event: H3Event): string {
+  const rawHost = getRequestHost(event)
+  return normalizeDomain(`${getRequestProtocol(event)}://${rawHost}`) ?? rawHost.toLowerCase()
+}
+
 function getCountryName(country?: string): string {
   try {
-    return new Intl.DisplayNames(['en'], { type: 'region' }).of(country || 'WD') || 'Worldwide'
+    return REGION_NAMES.of(country || 'WD') || 'Worldwide'
   } catch {
     return 'Worldwide'
   }
@@ -75,20 +99,7 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
   const language = (parseAcceptLanguage(acceptLanguage) || [])[0]
 
   const userAgent = getHeader(event, 'user-agent') || ''
-  const getExtList = (ext: unknown, key: 'browser' | 'device') =>
-    ((ext as Record<string, unknown[]> | undefined)?.[key] ?? []) as never[]
-  const uaInfo = new UAParser(userAgent, {
-    browser: [
-      ...getExtList(Crawlers, 'browser'),
-      ...getExtList(CLIs, 'browser'),
-      ...getExtList(Emails, 'browser'),
-      ...getExtList(Fetchers, 'browser'),
-      ...getExtList(InApps, 'browser'),
-      ...getExtList(MediaPlayers, 'browser'),
-      ...getExtList(Vehicles, 'browser'),
-    ],
-    device: [...getExtList(ExtraDevices, 'device')],
-  }).getResult()
+  const uaInfo = new UAParser(userAgent, UA_EXTENSIONS).getResult()
 
   const cloudflare = getCloudflareContext(event)
   const cf = cloudflare?.cf
@@ -107,9 +118,7 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
 
   const country = typeof cf?.country === 'string' ? cf.country : undefined
   const countryName = getCountryName(country)
-  const rawHost = getRequestHost(event)
-  const domain =
-    normalizeDomain(`${getRequestProtocol(event)}://${rawHost}`) ?? rawHost.toLowerCase()
+  const domain = getNormalizedRequestHost(event)
   const requestUrl = getRequestURL(event)
   const params = requestUrl.search ? requestUrl.searchParams : undefined
   const logs = {

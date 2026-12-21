@@ -1,11 +1,6 @@
 import { useMemo } from 'react'
 
-import {
-  DEFAULT_LOCALE,
-  type LocaleCode,
-  matchSupportedLocale,
-  SUPPORTED_LOCALES,
-} from '#shared/config/locales'
+import { DEFAULT_LOCALE, type LocaleCode, matchSupportedLocale } from '#shared/config/locales'
 
 import deDeMessages from './locales/de-DE.json'
 import enUsMessages from './locales/en-US.json'
@@ -22,10 +17,8 @@ import zhTwMessages from './locales/zh-TW.json'
 import type { LocalePreference } from './storage'
 
 export type MessageKey = keyof typeof enUsMessages
-export type SupportedLocale = LocaleCode
+type SupportedLocale = LocaleCode
 export type Translator = (key: MessageKey, vars?: Record<string, string | number>) => string
-
-export { SUPPORTED_LOCALES }
 
 const MESSAGES: Record<SupportedLocale, Record<MessageKey, string>> = {
   'de-DE': deDeMessages,

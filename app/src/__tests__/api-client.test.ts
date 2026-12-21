@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { parseRetryAfterSeconds, SinkAPI, toSafeInt } from '@/lib/api/client'
+import { SinkAPI } from '@/lib/api/client'
+import { parseRetryAfterSeconds, toSafeInt } from '@/lib/api/parsers'
 import { APIError } from '@/lib/api/types'
 
 function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -152,6 +153,17 @@ describe('SinkAPI client', () => {
     expect(counterUrl.searchParams.has('referer')).toBe(false)
 
     await expect(api.verify()).rejects.toMatchObject({
+      code: 'decoding',
+      message: expect.stringContaining('HTML instead of JSON'),
+    })
+    await expect(
+      api.uploadImage({
+        uri: 'file:///tmp/cover.png',
+        fileName: 'cover.png',
+        mimeType: 'image/png',
+        slug: 'docs',
+      }),
+    ).rejects.toMatchObject({
       code: 'decoding',
       message: expect.stringContaining('HTML instead of JSON'),
     })

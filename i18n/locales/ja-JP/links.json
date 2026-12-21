@@ -42,7 +42,7 @@
       "reassign": "所有者を変更",
       "reassign_description": "このリンクの所有者を変更します。空欄にすると割り当てを解除します。",
       "email_label": "所有者のメールアドレス",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "割り当て解除",
       "reassign_success": "所有者を更新しました",
       "reassign_failed": "所有者の更新に失敗しました"
@@ -176,7 +176,7 @@
       "delete": {
         "title": "{slug} を削除しますか？",
         "description": "このリンクは完全に削除され、元に戻せません。",
-        "delete_assets": "このリンク用にアップロードされた R2 画像も削除する",
+        "delete_assets": "このリンク用にアップロードされた画像も削除する",
         "action": "リンクを削除"
       }
     },

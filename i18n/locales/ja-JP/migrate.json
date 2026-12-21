@@ -16,7 +16,7 @@
       "skipped": "スキップ",
       "expired": "期限切れ",
       "failed_count": "失敗",
-      "no_marker": "完了マーカーが見つかりません。"
+      "no_marker": "まだ移行が完了していません。"
     },
     "access_export": {
       "title": "アクセスデータのエクスポート",

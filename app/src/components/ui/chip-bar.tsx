@@ -12,7 +12,7 @@ interface FilterPillProps {
   label: string
   active?: boolean
   mono?: boolean
-  count?: number
+  count?: number | string
   icon?: ReactNode
   removable?: boolean
   onPress: () => void

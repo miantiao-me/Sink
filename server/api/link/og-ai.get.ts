@@ -1,12 +1,10 @@
 import { defineHandler, defineRouteMeta } from 'nitro'
 import type { H3Event } from 'nitro/h3'
-import { createError, getValidatedQuery } from 'nitro/h3'
+import { getValidatedQuery } from 'nitro/h3'
 import { z } from 'zod'
 
 import { getRuntimeConfig } from '../../config/runtime'
-import type { AiChatResponse } from '../../utils/ai'
-import { parseAiResponse } from '../../utils/ai'
-import { requireCloudflareEnv } from '../../utils/bindings'
+import { type AiChatMessage, runAiJsonCompletion } from '../../utils/ai'
 import { resolveRedirectLocale } from '../../utils/redirect-i18n'
 
 defineRouteMeta({
@@ -70,63 +68,37 @@ export default defineHandler(async (event) => {
     }),
   )
   const { url } = query
-  const { AI } = requireCloudflareEnv(event)
-
-  if (!AI) {
-    throw createError({ status: 501, statusText: 'AI not enabled' })
-  }
-
-  const { aiOgPrompt, aiModel } = getRuntimeConfig(event)
+  const { aiOgPrompt } = getRuntimeConfig(event)
   const locale = resolveMetadataLocale(event, query.locale)
 
-  const messages = [
+  const messages: AiChatMessage[] = [
     {
       role: 'system',
       content: `${aiOgPrompt}\nGenerate the title and description in the language matching this locale: ${locale}.`,
     },
-
     { role: 'user', content: 'https://www.cloudflare.com/' },
     {
       role: 'assistant',
       content:
         '{"title": "Cloudflare", "description": "Cloudflare is a global network designed to make everything you connect to the Internet secure, private, fast, and reliable."}',
     },
-
     { role: 'user', content: 'https://github.com/nuxt/' },
     {
       role: 'assistant',
       content:
         '{"title": "Nuxt", "description": "Nuxt is an intuitive and extensible Vue framework for creating modern web applications."}',
     },
-
     { role: 'user', content: url },
   ]
 
-  let response: AiChatResponse
-  try {
-    // @ts-expect-error Workers AI supports model-specific chat template options at runtime.
-    response = (await AI.run(aiModel as keyof AiModels, {
-      messages,
-      chat_template_kwargs: {
-        enable_thinking: false,
-        thinking: false,
-      },
-    })) as AiChatResponse
-  } catch (error) {
-    console.warn('Workers AI metadata generation failed; using fallback.', error)
-    return fallbackMetadata(url)
-  }
-
   const fallback = fallbackMetadata(url)
-  const result = parseAiResponse(response)
-
-  const title = (typeof result.title === 'string' ? result.title.trim() : '') || fallback.title
-  const description =
-    (typeof result.description === 'string' ? result.description.trim() : '') ||
-    fallback.description
+  const result = await runAiJsonCompletion(event, messages, 'metadata generation')
+  if (!result) return fallback
 
   return {
-    title,
-    description,
+    title: (typeof result.title === 'string' ? result.title.trim() : '') || fallback.title,
+    description:
+      (typeof result.description === 'string' ? result.description.trim() : '') ||
+      fallback.description,
   }
 })

@@ -1,5 +1,5 @@
-import { defineHandler } from 'nitro'
-import { createError, getRouterParam, getValidatedQuery, setResponseHeader } from 'nitro/h3'
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { getValidatedQuery, setResponseHeader } from 'nitro/h3'
 
 import { generateCsv } from '#shared/utils/csv'
 import { createExportFilename } from '#shared/utils/export-file'
@@ -9,11 +9,14 @@ import { useWAE } from '../../utils/cloudflare'
 
 const CsvColumns = ['slug', 'url', 'viewer', 'views', 'referer'] as const
 
-export default defineHandler(async (event) => {
-  if (getRouterParam(event, 'action') !== 'export') {
-    throw createError({ status: 404, statusText: 'Not Found' })
-  }
+defineRouteMeta({
+  openAPI: {
+    description: 'Export access statistics as CSV',
+    security: [{ bearerAuth: [] }],
+  },
+})
 
+export default defineHandler(async (event) => {
   const query = await getValidatedQuery(event, StatsExportQuerySchema)
   const { data } = await useWAE(event, await buildAccessExportQuery(query, event))
   const csv = generateCsv(

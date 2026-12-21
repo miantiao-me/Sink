@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { Check, Copy, Plus, QrCode, Share2 } from 'lucide-react-native'
-import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 
 import { BklitButton, BklitCard, MONO_FONT, ModalSheetHeader, useToast } from '@/components/ui'
@@ -8,6 +8,7 @@ import type { SinkLink } from '@/lib/api/types'
 import { copyAppText } from '@/lib/clipboard'
 import { displayShortURL } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
+import { navigateToLinkDetailFromModal, shareShortUrl } from '@/lib/links/actions'
 import { useAdaptiveLayout } from '@/lib/theme/layout'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS } from '@/lib/theme/tokens'
@@ -31,12 +32,8 @@ export function LinkEditorSuccess({ link, shortURL, onCreateAnother }: LinkEdito
     toast.show(t('links.copied'))
   }
 
-  const handleShare = async () => {
-    try {
-      await Share.share({ message: shortURL, url: shortURL })
-    } catch {
-      // User cancelled share sheet.
-    }
+  const handleShare = () => {
+    void shareShortUrl(shortURL)
   }
 
   const qrColumn = (
@@ -121,19 +118,7 @@ export function LinkEditorSuccess({ link, shortURL, onCreateAnother }: LinkEdito
       <BklitButton
         fullWidth
         label={t('editor.success_view_details')}
-        onPress={() => {
-          // Dismiss the root modal first so the detail screen pushes onto the
-          // Links tab stack instead of nesting inside the modal sheet.
-          if (router.canDismiss()) {
-            router.dismiss()
-          }
-          requestAnimationFrame(() => {
-            router.navigate({
-              pathname: '/(tabs)/links/[id]',
-              params: { id: link.id, slug: link.slug },
-            })
-          })
-        }}
+        onPress={() => navigateToLinkDetailFromModal(link)}
         variant="ghost"
       />
     </View>

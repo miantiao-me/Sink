@@ -46,7 +46,7 @@ export async function uploadBackupParts(
     }
 
     if (buffered > 0)
-      parts.push(await upload.uploadPart(parts.length + 1, buffer.slice(0, buffered)))
+      parts.push(await upload.uploadPart(parts.length + 1, buffer.subarray(0, buffered)))
     return parts
   } catch (error) {
     try {

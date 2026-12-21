@@ -9,8 +9,6 @@ import { getLinkOwner, normalizeSlug } from '../../utils/link-store'
 import { canAccessLink, isAdmin } from '../../utils/ownership'
 import { requireR2Bucket } from '../../utils/r2'
 
-const slugValidator = SlugSchema
-
 defineRouteMeta({
   openAPI: {
     description: 'Upload an image to R2 storage',
@@ -37,19 +35,19 @@ export default defineHandler(async (event) => {
   const R2 = requireR2Bucket(requireCloudflareEnv(event))
 
   const formData = await readFormData(event)
-  const file = formData.get('file') as File | null
-  const slug = formData.get('slug') as string | null
+  const file = formData.get('file')
+  const slug = formData.get('slug')
   const kind = formData.get('kind') ?? 'image'
 
-  if (!file) {
+  if (!(file instanceof File)) {
     throw createError({ status: 400, statusText: 'File is required' })
   }
 
-  if (!slug) {
+  if (typeof slug !== 'string' || !slug) {
     throw createError({ status: 400, statusText: 'Slug is required' })
   }
 
-  const slugResult = slugValidator.safeParse(slug)
+  const slugResult = SlugSchema.safeParse(slug)
   if (!slugResult.success) {
     throw createError({ status: 400, statusText: 'Invalid slug format' })
   }

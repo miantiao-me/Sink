@@ -7,7 +7,6 @@ import {
   Pencil,
   Trash2,
 } from 'lucide-react'
-import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,7 +20,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import type { Translator } from '~/lib/i18n'
-import { formatNumberCount, formatRelativeDate } from '~/lib/stats'
+import { formatNumberCount, formatShortDate } from '~/lib/stats'
 import type { InstanceProfile } from '~/lib/storage'
 import { buildDashboardLinkUrl, buildShortUrl } from '~/lib/url'
 
@@ -45,6 +44,7 @@ interface SidePanelLinkItemProps {
   instance: InstanceProfile
   item: SidePanelLinkRecord
   visits?: number
+  nowMs: number
   expanded: boolean
   onToggleExpand: () => void
   onRequestEdit: (slug: string) => void
@@ -57,6 +57,7 @@ export function SidePanelLinkItem({
   instance,
   item,
   visits,
+  nowMs,
   expanded,
   onToggleExpand,
   onRequestEdit,
@@ -64,10 +65,9 @@ export function SidePanelLinkItem({
   locale,
   t,
 }: SidePanelLinkItemProps) {
-  const [renderedAt] = useState(() => Date.now())
   const shortUrl = buildShortUrl(instance.origin, item.slug, item.domain)
   const dashboardUrl = buildDashboardLinkUrl(instance.origin, item.slug)
-  const isExpired = Boolean(item.expiration && item.expiration * 1000 <= renderedAt)
+  const isExpired = Boolean(item.expiration && item.expiration * 1000 <= nowMs)
 
   return (
     <Card size="sm" className="transition-colors hover:border-foreground/15">
@@ -201,7 +201,7 @@ export function SidePanelLinkItem({
               </button>
             ) : null}
             {item.createdAt ? (
-              <span className="tabular-nums">{formatRelativeDate(item.createdAt, locale)}</span>
+              <span className="tabular-nums">{formatShortDate(item.createdAt, locale)}</span>
             ) : null}
           </div>
         </div>

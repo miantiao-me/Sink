@@ -41,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "Analytics quase em tempo real",
-        "description": "Globo 3D e logs de eventos atualizados por consultas periódicas e reprodução no cliente"
+        "description": "Globo 3D e feed de atividade atualizados continuamente"
       },
       "qr_code": {
         "title": "QR Code",
@@ -53,7 +53,7 @@
       },
       "multi_language": {
         "title": "Multi-idioma",
-        "description": "Suporte i18n completo para painel e páginas de redirecionamento"
+        "description": "Interface multilíngue completa para o painel e as páginas de redirecionamento"
       }
     },
     "cta": {

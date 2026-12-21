@@ -9,8 +9,7 @@ export function getExpiration(event: H3Event, expiration: number | undefined) {
   if (previewMode) {
     const { previewTTL } = APP_CONFIG
     const previewExpiration = Math.floor(Date.now() / 1000) + previewTTL
-    if (!expiration || expiration > previewExpiration)
-      expiration = Math.floor(Date.now() / 1000) + previewTTL
+    if (!expiration || expiration > previewExpiration) expiration = previewExpiration
   }
 
   return expiration

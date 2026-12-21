@@ -42,7 +42,7 @@
       "reassign": "Tetapkan Ulang Pemilik",
       "reassign_description": "Tetapkan tautan ini ke pemilik lain, atau biarkan kosong untuk membatalkan penetapannya.",
       "email_label": "Email pemilik",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "Batalkan penetapan",
       "reassign_success": "Pemilik berhasil diperbarui",
       "reassign_failed": "Gagal memperbarui pemilik"
@@ -176,7 +176,7 @@
       "delete": {
         "title": "Hapus {slug}?",
         "description": "Tautan akan dihapus permanen dan tidak dapat dipulihkan.",
-        "delete_assets": "Hapus juga gambar R2 yang diunggah untuk tautan ini",
+        "delete_assets": "Hapus juga gambar yang diunggah untuk tautan ini",
         "action": "Hapus tautan"
       }
     },

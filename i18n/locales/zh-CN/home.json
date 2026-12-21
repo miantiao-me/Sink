@@ -41,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "近实时分析",
-        "description": "通过定时轮询和客户端回放展示 3D 地球与事件日志"
+        "description": "持续更新的 3D 地球与实时访问动态"
       },
       "qr_code": {
         "title": "二维码",
@@ -53,7 +53,7 @@
       },
       "multi_language": {
         "title": "多语言",
-        "description": "仪表盘和跳转页面完整的国际化支持"
+        "description": "仪表盘与跳转页面均提供完整的多语言界面"
       }
     },
     "cta": {

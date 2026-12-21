@@ -3,6 +3,7 @@ import { Check, Plus, Server } from 'lucide-react-native'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { ActionRow, BottomSheet, Hairline, MONO_FONT } from '@/components/ui'
+import { getInstanceTitle } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useSession } from '@/lib/session/provider'
 import { useAppTheme } from '@/lib/theme/provider'
@@ -32,6 +33,12 @@ export function InstanceSwitcherSheet({
     >
       {instances.map((inst) => {
         const isActive = inst.id === activeInstance?.id
+        const title = getInstanceTitle(inst)
+        const metaParts = [
+          title !== inst.serverDisplay ? inst.serverDisplay : null,
+          inst.name && inst.name.trim() !== title ? inst.name : null,
+          inst.verifiedUser,
+        ].filter(Boolean)
         return (
           <View key={inst.id}>
             <Pressable
@@ -57,11 +64,11 @@ export function InstanceSwitcherSheet({
                   numberOfLines={1}
                   style={[styles.host, { color: colors.fg, fontWeight: isActive ? '700' : '500' }]}
                 >
-                  {inst.serverDisplay}
+                  {title}
                 </Text>
-                {inst.name || inst.verifiedUser ? (
+                {metaParts.length > 0 ? (
                   <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
-                    {[inst.name, inst.verifiedUser].filter(Boolean).join(' · ')}
+                    {metaParts.join(' · ')}
                   </Text>
                 ) : null}
               </View>

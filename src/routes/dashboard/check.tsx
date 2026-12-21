@@ -4,9 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import { generateCsv } from '#shared/utils/csv'
-import { toErrorMessage } from '#shared/utils/error'
-import { createExportFilename } from '#shared/utils/export-file'
 import { CheckConfigForm } from '@/components/dashboard/check/ConfigForm'
 import { CheckResultsTable } from '@/components/dashboard/check/ResultsTable'
 import { CheckStatusTabs } from '@/components/dashboard/check/StatusTabs'
@@ -15,9 +12,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { useLinkCheck } from '@/hooks/use-link-check'
-import { saveAsCsv } from '@/lib/file'
-import { getDashboardLinkDetailUrl } from '@/lib/link-check'
-import type { LinkCheckConfig, LinkCheckResult } from '@/types'
+import { getApiErrorMessage } from '@/lib/api'
+import { exportAbnormalCheckResultsCsv } from '@/lib/link-check'
+import type { LinkCheckConfig } from '@/types'
 
 export const Route = createFileRoute('/dashboard/check')({
   ssr: false,
@@ -94,7 +91,7 @@ function CheckPage() {
 
   const reportLoadFailure = useCallback(
     (error: unknown) => {
-      toast.error(t('check.messages.load_failed'), { description: toErrorMessage(error) })
+      toast.error(t('check.messages.load_failed'), { description: getApiErrorMessage(error) })
     },
     [t],
   )
@@ -116,36 +113,7 @@ function CheckPage() {
   }
 
   const handleExport = () => {
-    const rows = results.filter((result) => !result.ok)
-    if (!rows.length) return
-
-    const resultText = (result: LinkCheckResult) => {
-      if (result.status === 0) return t('check.result.network_error')
-      return result.ok ? t('check.result.normal') : t('check.result.broken')
-    }
-
-    const header = [
-      'slug',
-      'url',
-      'status',
-      'result',
-      'error',
-      'duration',
-      'checkedAt',
-      'detailUrl',
-    ]
-    const body = rows.map((result) => [
-      result.slug,
-      result.url,
-      result.status,
-      resultText(result),
-      result.error ?? '',
-      result.duration,
-      result.checkedAt,
-      `${window.location.origin}${getDashboardLinkDetailUrl(result.slug)}`,
-    ])
-
-    saveAsCsv(generateCsv(header, body), createExportFilename('sink-link-check', 'csv'))
+    exportAbnormalCheckResultsCsv(results, (key) => t(key), window.location.origin)
   }
 
   const statCards = [
@@ -174,8 +142,7 @@ function CheckPage() {
         </CardHeader>
         <CardContent>
           <CheckConfigForm
-            checking={checking}
-            loadingLinks={phase === 'loading'}
+            phase={phase}
             hasLinks={hasLinks}
             hasResults={hasResults}
             exportDisabled={checking || abnormalCount === 0}

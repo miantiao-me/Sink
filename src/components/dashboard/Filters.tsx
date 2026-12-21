@@ -157,7 +157,7 @@ export function DashboardFilters({
       {selectedLinks.length > 0 ? (
         <div className="flex min-w-0 shrink-0 items-center gap-2 border-b px-3 py-1.5">
           <p className="flex min-w-0 flex-1 items-center gap-1 text-xs text-muted-foreground">
-            <span className="shrink-0">
+            <span className="shrink-0 tabular-nums">
               {t('dashboard.selected_count', { count: selectedLinks.length })}
             </span>
             <span aria-hidden="true">·</span>

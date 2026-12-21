@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getAuthToken } from '@/lib/auth-token'
+import { useCopyFeedback } from '@/lib/clipboard'
 
 export interface PairClientDialogProps {
   open: boolean
@@ -17,7 +18,7 @@ export interface PairClientDialogProps {
 export function PairClientDialog({ open, onOpenChange }: PairClientDialogProps) {
   const { t } = useTranslation()
   const [ready, setReady] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const { copied, copy } = useCopyFeedback(1400)
   const containerRef = useRef<HTMLDivElement | null>(null)
 
   const connectUri = useMemo(() => {
@@ -65,14 +66,9 @@ export function PairClientDialog({ open, onOpenChange }: PairClientDialogProps) 
 
   const handleCopyUri = async () => {
     if (!connectUri) return
-    try {
-      await navigator.clipboard.writeText(connectUri)
-      setCopied(true)
-      toast.success(t('sidebar.pair.copied'))
-      window.setTimeout(() => setCopied(false), 1400)
-    } catch {
-      toast.error(t('links.copy_failed'))
-    }
+    const ok = await copy(connectUri)
+    if (ok) toast.success(t('sidebar.pair.copied'))
+    else toast.error(t('links.copy_failed'))
   }
 
   return (
@@ -118,7 +114,7 @@ export function PairClientDialog({ open, onOpenChange }: PairClientDialogProps) 
           }}
         >
           {copied ? (
-            <Check aria-hidden="true" className="size-4 text-emerald-500" />
+            <Check aria-hidden="true" className="size-4 text-success" />
           ) : (
             <Copy aria-hidden="true" className="size-4" />
           )}
