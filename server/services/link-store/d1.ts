@@ -186,7 +186,7 @@ async function addTagsToLinksFromDatabase<T extends { slug: string; tags: string
 
 async function rowsToLinks(event: H3Event, rows: LinkRow[]): Promise<Link[]> {
   const result = rows.map(rowToLink)
-  return await addTagsToLinksFromDatabase(
+  return addTagsToLinksFromDatabase(
     getDatabase(event),
     result,
     result.map((link) => link.slug),
@@ -629,7 +629,7 @@ export async function d1SearchLinks(
     ...(row.domain === null ? {} : { domain: row.domain }),
     ...(row.comment === null ? {} : { comment: row.comment }),
   }))
-  return await addTagsToLinksFromDatabase(
+  return addTagsToLinksFromDatabase(
     db,
     result,
     result.map((link) => link.slug),
@@ -646,7 +646,7 @@ export async function d1CountLinks(event: H3Event, options: LinkFilterOptions): 
 }
 
 export async function d1ListTags(event: H3Event): Promise<{ name: string; count: number }[]> {
-  return await getDatabase(event)
+  return getDatabase(event)
     .select({ name: tags.name, count: count(linkTags.linkSlug) })
     .from(tags)
     .innerJoin(linkTags, eq(linkTags.tagName, tags.name))
@@ -658,7 +658,7 @@ export async function d1ListTags(event: H3Event): Promise<{ name: string; count:
 
 /** Distinct owners with link counts, including an unassigned (null-owner) bucket. Admin-only; callers must gate access. */
 export async function d1ListOwners(event: H3Event): Promise<LinkOwner[]> {
-  return await getDatabase(event)
+  return getDatabase(event)
     .select({ email: links.ownerEmail, count: count() })
     .from(links)
     .groupBy(links.ownerEmail)

@@ -14,5 +14,5 @@ defineRouteMeta({
 export default defineHandler(async (event) => {
   if (!isAdmin(event)) throw createError({ status: 403, statusText: 'Forbidden' })
 
-  return await listOwners(event)
+  return listOwners(event)
 })

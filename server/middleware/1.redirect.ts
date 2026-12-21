@@ -285,7 +285,7 @@ export default defineMiddleware(async (event) => {
       }
 
       if (isProxyLink) {
-        return await proxyLinkRequest(event, finalTargetUrl, {
+        return proxyLinkRequest(event, finalTargetUrl, {
           method: formConfirmed ? 'GET' : event.req.method,
           privateCache: !!(link.password || link.unsafe),
         })

@@ -42,7 +42,7 @@ function toAccessEvents(events: AnalyticsRow[]) {
 }
 
 export default defineHandler(async (event) => {
-  const query = await getValidatedQuery(event, QuerySchema.parse)
+  const query = await getValidatedQuery(event, QuerySchema)
 
   const { data } = await useWAE(event, await buildEventsQuery(query, event))
   return toAccessEvents(data)

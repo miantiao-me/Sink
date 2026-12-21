@@ -24,7 +24,8 @@ description: 自定义短码、多域名、过期与密码保护、安全检测�
 - 如需定期清理已过期链接，可配置 `SINK_EXPIRED_LINK_RETENTION_DAYS`，系统会在每日定时任务中自动清理。
 
 <Callout type="warn" title="演示模式（Preview Mode）">
-  `SINK_PREVIEW_MODE=true` 是全站演示开关：新建短链仅保留 5 分钟且无法编辑或删除，仅适用于公开演示站。
+  `SINK_PREVIEW_MODE=true` 是全站演示开关：新建短链仅保留 5
+  分钟且无法编辑或删除，仅适用于公开演示站。
 </Callout>
 
 ## 访问密码与不安全提示
@@ -48,7 +49,9 @@ description: 自定义短码、多域名、过期与密码保护、安全检测�
 - **关闭社交预览：** 可通过 `SINK_DISABLE_OG=true` 全局关闭，或按单条链接覆盖 **社交预览（OpenGraph）**（API 字段 `disableOg: true` / `false`）。关闭后，社交平台抓取器只会收到无元数据的最小 `noindex` 页面，普通浏览器仍正常跳转。
 
 <Callout type="warn" title="页面伪装不等于隐藏来源">
-  页面伪装会用 iframe 加载目标网站以保持地址栏显示短链，但浏览器和开发者工具仍能看到真实地址；禁止被嵌入的网站（及大多数 OAuth、支付页）将无法正常加载。
+  页面伪装会用 iframe
+  加载目标网站以保持地址栏显示短链，但浏览器和开发者工具仍能看到真实地址；禁止被嵌入的网站（及大多数
+  OAuth、支付页）将无法正常加载。
 </Callout>
 
 ## 反向代理模式

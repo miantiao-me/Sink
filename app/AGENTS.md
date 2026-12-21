@@ -4,14 +4,14 @@ Expo SDK 58 React Native client (`@sink/app`) for [Sink](https://sink.cool) / Sl
 
 ## Stack & Commands
 
-- **Package manager & tooling**: `pnpm` 12 with an isolated `app/pnpm-workspace.yaml` (`nodeLinker: hoisted` for Metro/autolinking compatibility; excluded from the root workspace). Unlike the root repo, `app/` intentionally uses standalone `oxlint`, `vitest`, and `typescript` 7 (excluded from `expo install` in `package.json`) rather than Vite+ (`vp`).
-- Run all commands from `app/`:
+- **Package manager & tooling**: `pnpm` 12 with an isolated `app/pnpm-workspace.yaml` (`nodeLinker: hoisted` for Metro/autolinking compatibility; excluded from the root workspace). `app/` uses standalone `vitest` and `typescript` 7 (excluded from `expo install` in `package.json`), while formatting, linting, and type-aware checks are unified through the root Vite+ config (`vite.config.ts`, invoked via `vp -C .. check app` or root `pnpm check` / `pnpm check:app`).
+- Run commands from `app/` (or run `pnpm check:app` from the repo root):
 
 ```bash
 cd app
 pnpm install
-pnpm check-types
-pnpm lint
+pnpm check                                # runs root `vp -C .. check app` (Oxfmt + Oxlint + typecheck)
+pnpm check-types                          # standalone TS 7 `tsc --noEmit`
 pnpm test                                 # single file: pnpm test src/__tests__/formatters.test.ts (no `--` before path)
 ```
 
@@ -28,20 +28,20 @@ pnpm ios               # or: pnpm android
 
 `app.config.ts` never hardcodes a personal Apple Developer Team ID. Expo CLI loads gitignored `app/.env.local` automatically before `prebuild` / `ios` / `android`; shell or CI env vars take precedence. Copy `.env.example` to `.env.local` for local overrides:
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `APPLE_TEAM_ID` | _(unset)_ | Apple Developer Team ID for Xcode |
-| `IOS_BUNDLE_IDENTIFIER` | `cool.sink` | iOS main app bundle identifier |
+| Variable                                | Default                          | Purpose                               |
+| --------------------------------------- | -------------------------------- | ------------------------------------- |
+| `APPLE_TEAM_ID`                         | _(unset)_                        | Apple Developer Team ID for Xcode     |
+| `IOS_BUNDLE_IDENTIFIER`                 | `cool.sink`                      | iOS main app bundle identifier        |
 | `IOS_SHARE_EXTENSION_BUNDLE_IDENTIFIER` | `${IOS_BUNDLE_IDENTIFIER}.share` | iOS Share Extension bundle identifier |
-| `IOS_APP_GROUP_IDENTIFIER` | `group.${IOS_BUNDLE_IDENTIFIER}` | Shared App Group for Share Extension |
-| `ANDROID_PACKAGE` | `cool.sink` | Android application ID |
+| `IOS_APP_GROUP_IDENTIFIER`              | `group.${IOS_BUNDLE_IDENTIFIER}` | Shared App Group for Share Extension  |
+| `ANDROID_PACKAGE`                       | `cool.sink`                      | Android application ID                |
 
 After changing signing variables, run `pnpm prebuild:clean` before `pnpm ios` / `pnpm android`.
 
 ## Architecture
 
 - `src/app/`: Expo Router routes only (`(auth)`, `(tabs)`, modals, `+native-intent.ts`). Keep business logic and UI primitives outside `src/app/`.
-- `src/components/charts/`: Vendored Bklit UI native charts (Skia + Reanimated + Gesture Handler), excluded from Oxlint—do not hand-edit.
+- `src/components/charts/`: Vendored Bklit UI native charts (Skia + Reanimated + Gesture Handler), excluded from root Oxlint and Oxfmt—do not hand-edit.
 - `src/components/ui/`: Bklit-styled cross-platform UI primitives.
 - `src/lib/api/`: Pure TypeScript Sink REST client (`SinkAPI`) with GET coalescing, single 429 `Retry-After` retry, explicit error types, and payload assembly.
 - `src/lib/theme/`: Bklit light/dark surface tokens and 6 chart palettes (`Sink Default`, `Ocean`, `Sunset`, `Grove`, `Vivid`, `Monochrome`) synced with root `DESIGN.md` and `shared/config/chart-palettes.ts`.

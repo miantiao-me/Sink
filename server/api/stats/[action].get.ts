@@ -14,7 +14,7 @@ export default defineHandler(async (event) => {
     throw createError({ status: 404, statusText: 'Not Found' })
   }
 
-  const query = await getValidatedQuery(event, StatsExportQuerySchema.parse)
+  const query = await getValidatedQuery(event, StatsExportQuerySchema)
   const { data } = await useWAE(event, await buildAccessExportQuery(query, event))
   const csv = generateCsv(
     [...CsvColumns],

@@ -1,27 +1,22 @@
-import * as Haptics from "expo-haptics";
-import { X } from "lucide-react-native";
-import type { ReactNode } from "react";
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import * as Haptics from 'expo-haptics'
+import { X } from 'lucide-react-native'
+import type { ReactNode } from 'react'
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import {
   SafeAreaInsetsContext,
   SafeAreaProvider,
   SafeAreaView,
-} from "react-native-safe-area-context";
-import { useI18n } from "@/lib/i18n/provider";
-import { useAdaptiveLayout } from "@/lib/theme/layout";
-import { useAppTheme } from "@/lib/theme/provider";
-import { BKLIT_RADIUS } from "@/lib/theme/tokens";
-import { Hairline } from "./bklit-card";
-import { GlassSurface, LIQUID_GLASS_ENABLED } from "./glass-surface";
+} from 'react-native-safe-area-context'
 
-const ZERO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 } as const;
+import { useI18n } from '@/lib/i18n/provider'
+import { useAdaptiveLayout } from '@/lib/theme/layout'
+import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_RADIUS } from '@/lib/theme/tokens'
+
+import { Hairline } from './bklit-card'
+import { GlassSurface, LIQUID_GLASS_ENABLED } from './glass-surface'
+
+const ZERO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 } as const
 
 /**
  * Container for native modal/pageSheet routes:
@@ -32,43 +27,41 @@ const ZERO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 } as const;
  *   scroll containers and bottom bars never double-apply safe-area padding.
  */
 export function ModalSheetContainer({ children }: { children: ReactNode }) {
-  const { colors } = useAppTheme();
-  if (Platform.OS === "ios") {
+  const { colors } = useAppTheme()
+  if (Platform.OS === 'ios') {
     return (
-      <SafeAreaProvider
-        style={[styles.container, { backgroundColor: colors.bg }]}
-      >
+      <SafeAreaProvider style={[styles.container, { backgroundColor: colors.bg }]}>
         {children}
       </SafeAreaProvider>
-    );
+    )
   }
   return (
     <SafeAreaView
-      edges={["top", "bottom", "left", "right"]}
+      edges={['top', 'bottom', 'left', 'right']}
       style={[styles.container, { backgroundColor: colors.bg }]}
     >
       <SafeAreaInsetsContext.Provider value={ZERO_INSETS}>
         {children}
       </SafeAreaInsetsContext.Provider>
     </SafeAreaView>
-  );
+  )
 }
 
 interface ModalSheetHeaderProps {
-  title: string;
-  subtitle?: string;
-  onClose: () => void;
-  closeDisabled?: boolean;
+  title: string
+  subtitle?: string
+  onClose: () => void
+  closeDisabled?: boolean
   /** Primary pill CTA on the trailing side (e.g. "Create" / "Save"). */
   primaryAction?: {
-    label: string;
-    onPress: () => void;
-    disabled?: boolean;
-    loading?: boolean;
-  };
+    label: string
+    onPress: () => void
+    disabled?: boolean
+    loading?: boolean
+  }
   /** When there is no primary action, place the close button on the right. */
-  closePlacement?: "left" | "right";
-  showGrabber?: boolean;
+  closePlacement?: 'left' | 'right'
+  showGrabber?: boolean
 }
 
 export function ModalSheetHeader({
@@ -78,22 +71,22 @@ export function ModalSheetHeader({
   closeDisabled = false,
   primaryAction,
   closePlacement,
-  showGrabber = Platform.OS === "ios",
+  showGrabber = Platform.OS === 'ios',
 }: ModalSheetHeaderProps) {
-  const { colors } = useAppTheme();
-  const { t } = useI18n();
-  const layout = useAdaptiveLayout();
-  const placement = closePlacement ?? (primaryAction ? "left" : "right");
+  const { colors } = useAppTheme()
+  const { t } = useI18n()
+  const layout = useAdaptiveLayout()
+  const placement = closePlacement ?? (primaryAction ? 'left' : 'right')
 
   const closeButton = (
     <Pressable
-      accessibilityLabel={t("common.close")}
+      accessibilityLabel={t('common.close')}
       accessibilityRole="button"
       disabled={closeDisabled}
       hitSlop={8}
       onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        onClose();
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+        onClose()
       }}
       style={({ pressed }) => ({
         opacity: closeDisabled ? 0.38 : pressed && !LIQUID_GLASS_ENABLED ? 0.72 : 1,
@@ -107,11 +100,9 @@ export function ModalSheetHeader({
         <X color={colors.fg} size={17} strokeWidth={2.3} />
       </GlassSurface>
     </Pressable>
-  );
+  )
 
-  const primaryDisabled = Boolean(
-    primaryAction?.disabled || primaryAction?.loading
-  );
+  const primaryDisabled = Boolean(primaryAction?.disabled || primaryAction?.loading)
 
   const primaryButton = primaryAction ? (
     <Pressable
@@ -124,15 +115,11 @@ export function ModalSheetHeader({
       disabled={primaryDisabled}
       hitSlop={6}
       onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        primaryAction.onPress();
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+        primaryAction.onPress()
       }}
       style={({ pressed }) => ({
-        opacity: primaryDisabled
-          ? 0.42
-          : pressed && !LIQUID_GLASS_ENABLED
-            ? 0.8
-            : 1,
+        opacity: primaryDisabled ? 0.42 : pressed && !LIQUID_GLASS_ENABLED ? 0.8 : 1,
       })}
     >
       <GlassSurface
@@ -153,10 +140,7 @@ export function ModalSheetHeader({
             style={[
               styles.primaryLabel,
               {
-                color:
-                  primaryDisabled && LIQUID_GLASS_ENABLED
-                    ? colors.muted
-                    : colors.primaryFg,
+                color: primaryDisabled && LIQUID_GLASS_ENABLED ? colors.muted : colors.primaryFg,
               },
             ]}
           >
@@ -165,7 +149,7 @@ export function ModalSheetHeader({
         )}
       </GlassSurface>
     </Pressable>
-  ) : null;
+  ) : null
 
   return (
     <View style={[styles.headerRoot, { backgroundColor: colors.bg }]}>
@@ -184,9 +168,7 @@ export function ModalSheetHeader({
           },
         ]}
       >
-        <View style={styles.sideLeft}>
-          {placement === "left" ? closeButton : null}
-        </View>
+        <View style={styles.sideLeft}>{placement === 'left' ? closeButton : null}</View>
 
         <View style={styles.center}>
           <Text
@@ -208,22 +190,22 @@ export function ModalSheetHeader({
         </View>
 
         <View style={styles.sideRight}>
-          {primaryButton ?? (placement === "right" ? closeButton : null)}
+          {primaryButton ?? (placement === 'right' ? closeButton : null)}
         </View>
       </View>
 
       <Hairline insetLeft={0} />
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
   headerRoot: {
-    width: "100%",
+    width: '100%',
   },
   grabberRow: {
-    alignItems: "center",
+    alignItems: 'center',
     paddingTop: 9,
     paddingBottom: 2,
   },
@@ -233,58 +215,58 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   bar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     minHeight: 54,
     paddingVertical: 8,
     gap: 8,
   },
   sideLeft: {
     width: 86,
-    alignItems: "flex-start",
-    justifyContent: "center",
+    alignItems: 'flex-start',
+    justifyContent: 'center',
   },
   sideRight: {
     width: 86,
-    alignItems: "flex-end",
-    justifyContent: "center",
+    alignItems: 'flex-end',
+    justifyContent: 'center',
   },
   center: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 1,
   },
   title: {
     fontSize: 17,
-    fontWeight: "600",
+    fontWeight: '600',
     letterSpacing: -0.3,
   },
   subtitle: {
     fontSize: 11,
-    fontWeight: "500",
+    fontWeight: '500',
   },
   closeBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   primaryPill: {
     minWidth: 74,
     height: 36,
     paddingHorizontal: 16,
     borderRadius: BKLIT_RADIUS.pill,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   primaryLabel: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: '600',
     letterSpacing: -0.1,
   },
-});
+})

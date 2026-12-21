@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react'
 import { createRootRoute, HeadContent, Outlet, Scripts, useLocation } from '@tanstack/react-router'
 import { RootProvider } from 'fumadocs-ui/provider/tanstack'
+import type { ReactNode } from 'react'
+
 import { StaticSearchDialog } from '@/components/SearchDialog'
 import { i18nUI } from '@/lib/i18n'
+
 import appCss from '@/styles/app.css?url'
 
 export const Route = createRootRoute({
@@ -13,7 +15,8 @@ export const Route = createRootRoute({
       { title: 'Sink Documentation' },
       {
         name: 'description',
-        content: 'A Simple, Speedy, Secure, and Serverless Link Shortener with Analytics, Running Entirely on Cloudflare.',
+        content:
+          'A Simple, Speedy, Secure, and Serverless Link Shortener with Analytics, Running Entirely on Cloudflare.',
       },
       { name: 'theme-color', content: '#ffffff', media: '(prefers-color-scheme: light)' },
       { name: 'theme-color', content: '#0a0a0a', media: '(prefers-color-scheme: dark)' },

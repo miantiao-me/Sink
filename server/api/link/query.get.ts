@@ -23,7 +23,7 @@ defineRouteMeta({
 })
 
 export default defineHandler(async (event) => {
-  const query = await getValidatedQuery(event, LinkSlugQuerySchema.parse)
+  const query = await getValidatedQuery(event, LinkSlugQuerySchema)
   const slug = normalizeSlug(event, query.slug)
 
   const { link, metadata } = await getLinkWithMetadata(event, slug)

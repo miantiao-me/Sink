@@ -1,4 +1,5 @@
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared'
+
 import { SinkLogo } from '@/components/SinkLogo'
 
 export function baseOptions(locale: string): BaseLayoutProps {

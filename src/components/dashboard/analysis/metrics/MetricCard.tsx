@@ -239,7 +239,10 @@ export function MetricCard({ type, name, linkId, className }: MetricCardProps) {
                   rows={(point) => [
                     {
                       color: 'var(--chart-1)',
-                      label: String(point.label ?? ''),
+                      label:
+                        typeof point.label === 'string' || typeof point.label === 'number'
+                          ? String(point.label)
+                          : '',
                       value: formatNumber(Number(point.count ?? 0), i18n.language),
                     },
                   ]}

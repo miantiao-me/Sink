@@ -66,6 +66,6 @@ defineRouteMeta({
 })
 
 export default defineHandler(async (event) => {
-  const query = await getValidatedQuery(event, LinkFilterQuerySchema.parse)
+  const query = await getValidatedQuery(event, LinkFilterQuerySchema)
   return { count: await countLinks(event, query) }
 })

@@ -103,7 +103,7 @@ function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
 export async function hashLinkPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(LINK_PASSWORD_SALT_BYTES))
   const hash = await deriveLinkPasswordHash(password, salt, LINK_PASSWORD_ITERATIONS)
-  const chars = [...password]
+  const chars = Array.from(password)
   const tail =
     chars.length >= LINK_PASSWORD_MIN_TAIL_LENGTH
       ? bytesToBase64Url(encodeText(chars.slice(-3).join('')))
@@ -117,7 +117,7 @@ export async function normalizeLinkPasswordForStorage(password: string): Promise
 
   if (parseStoredLinkPassword(password)) return password
 
-  return await hashLinkPassword(password)
+  return hashLinkPassword(password)
 }
 
 export async function verifyLinkPassword(input: string, stored: string): Promise<boolean> {

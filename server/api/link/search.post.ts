@@ -19,5 +19,5 @@ defineRouteMeta({
 
 export default defineHandler(async (event) => {
   const query = await parseValidatedBody(event, ExactUrlSearchSchema)
-  return await searchLinks(event, query)
+  return searchLinks(event, query)
 })

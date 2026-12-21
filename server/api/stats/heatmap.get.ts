@@ -5,6 +5,6 @@ import { buildHeatmapQuery, HeatmapQuerySchema } from '../../utils/analytics-que
 import { useWAE } from '../../utils/cloudflare'
 
 export default defineHandler(async (event) => {
-  const query = await getValidatedQuery(event, HeatmapQuerySchema.parse)
+  const query = await getValidatedQuery(event, HeatmapQuerySchema)
   return useWAE(event, await buildHeatmapQuery(query, event))
 })

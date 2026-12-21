@@ -1,4 +1,4 @@
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from 'expo-secure-store'
 import {
   createContext,
   type ReactNode,
@@ -7,8 +7,9 @@ import {
   useEffect,
   useMemo,
   useState,
-} from "react";
-import { AppState } from "react-native";
+} from 'react'
+import { AppState } from 'react-native'
+
 import {
   type AppLocale,
   type AppMessageKey,
@@ -17,65 +18,63 @@ import {
   matchAppLocale,
   setActiveAppLocaleOverride,
   t as translate,
-} from "./index";
+} from './index'
 
-const LOCALE_PREF_KEY = "sink.pref.locale";
+const LOCALE_PREF_KEY = 'sink.pref.locale'
 
 interface I18nContextValue {
-  preference: LocalePreference;
-  locale: AppLocale;
-  systemLocale: AppLocale;
-  setPreference: (next: LocalePreference) => void;
-  t: (key: AppMessageKey, vars?: Record<string, string | number>) => string;
+  preference: LocalePreference
+  locale: AppLocale
+  systemLocale: AppLocale
+  setPreference: (next: LocalePreference) => void
+  t: (key: AppMessageKey, vars?: Record<string, string | number>) => string
 }
 
-const I18nContext = createContext<I18nContextValue | null>(null);
+const I18nContext = createContext<I18nContextValue | null>(null)
 
 function parseSavedPreference(raw: string | null): LocalePreference {
-  if (!raw || raw === "auto") return "auto";
-  return matchAppLocale(raw) ?? "auto";
+  if (!raw || raw === 'auto') return 'auto'
+  return matchAppLocale(raw) ?? 'auto'
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreferenceState] = useState<LocalePreference>("auto");
-  const [systemLocale, setSystemLocale] = useState<AppLocale>(() =>
-    getSystemAppLocale()
-  );
+  const [preference, setPreferenceState] = useState<LocalePreference>('auto')
+  const [systemLocale, setSystemLocale] = useState<AppLocale>(() => getSystemAppLocale())
 
   useEffect(() => {
-    let active = true;
+    let active = true
     SecureStore.getItemAsync(LOCALE_PREF_KEY)
       .then((saved) => {
-        if (!active) return;
-        const parsed = parseSavedPreference(saved);
-        setActiveAppLocaleOverride(parsed === "auto" ? null : parsed);
-        setPreferenceState(parsed);
+        if (!active) return
+        const parsed = parseSavedPreference(saved)
+        setActiveAppLocaleOverride(parsed === 'auto' ? null : parsed)
+        setPreferenceState(parsed)
       })
       .catch(() => {
         // Non-critical preference; keep system default.
-      });
+      })
     return () => {
-      active = false;
-    };
-  }, []);
+      active = false
+    }
+  }, [])
 
   // Re-detect system language when returning from OS settings.
   useEffect(() => {
-    const sub = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "active") {
-        setSystemLocale(getSystemAppLocale());
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        setSystemLocale(getSystemAppLocale())
       }
-    });
-    return () => sub.remove();
-  }, []);
+    })
+    return () => sub.remove()
+  }, [])
 
   const setPreference = useCallback((next: LocalePreference) => {
-    setActiveAppLocaleOverride(next === "auto" ? null : next);
-    setPreferenceState(next);
-    SecureStore.setItemAsync(LOCALE_PREF_KEY, next).catch(() => {});
-  }, []);
+    setActiveAppLocaleOverride(next === 'auto' ? null : next)
+    setPreferenceState(next)
+    SecureStore.setItemAsync(LOCALE_PREF_KEY, next).catch(() => {})
+  }, [])
 
-  const locale: AppLocale = preference === "auto" ? systemLocale : preference;
+  const locale: AppLocale = preference === 'auto' ? systemLocale : preference
 
   const value = useMemo<I18nContextValue>(
     () => ({
@@ -85,16 +84,16 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       setPreference,
       t: (key, vars) => translate(key, vars, locale),
     }),
-    [locale, preference, setPreference, systemLocale]
-  );
+    [locale, preference, setPreference, systemLocale],
+  )
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
 }
 
 export function useI18n(): I18nContextValue {
-  const ctx = useContext(I18nContext);
+  const ctx = useContext(I18nContext)
   if (!ctx) {
-    throw new Error("useI18n must be used inside <I18nProvider>");
+    throw new Error('useI18n must be used inside <I18nProvider>')
   }
-  return ctx;
+  return ctx
 }

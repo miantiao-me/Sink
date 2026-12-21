@@ -1,10 +1,6 @@
-import { type ReactNode, useEffect } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import {
-  Gesture,
-  GestureDetector,
-  GestureHandlerRootView,
-} from "react-native-gesture-handler";
+import { type ReactNode, useEffect } from 'react'
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
 import Animated, {
   FadeIn,
   FadeOut,
@@ -14,62 +10,58 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
-} from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
-import { useI18n } from "@/lib/i18n/provider";
-import { useAdaptiveLayout } from "@/lib/theme/layout";
-import { useAppTheme } from "@/lib/theme/provider";
-import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
-import { Hairline } from "./bklit-card";
+} from 'react-native-reanimated'
+import { scheduleOnRN } from 'react-native-worklets'
+
+import { useI18n } from '@/lib/i18n/provider'
+import { useAdaptiveLayout } from '@/lib/theme/layout'
+import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
+
+import { Hairline } from './bklit-card'
 
 interface BottomSheetProps {
-  visible: boolean;
-  onClose: () => void;
-  title?: string;
-  subtitle?: string;
-  children: ReactNode;
+  visible: boolean
+  onClose: () => void
+  title?: string
+  subtitle?: string
+  children: ReactNode
 }
 
-export function BottomSheet({
-  visible,
-  onClose,
-  title,
-  subtitle,
-  children,
-}: BottomSheetProps) {
-  const { colors } = useAppTheme();
-  const { t } = useI18n();
-  const layout = useAdaptiveLayout();
-  const translateY = useSharedValue(0);
+export function BottomSheet({ visible, onClose, title, subtitle, children }: BottomSheetProps) {
+  const { colors } = useAppTheme()
+  const { t } = useI18n()
+  const layout = useAdaptiveLayout()
+  const translateY = useSharedValue(0)
 
   useEffect(() => {
     if (visible) {
-      translateY.value = 0;
+      translateY.value = 0
     }
-  }, [translateY, visible]);
+  }, [translateY, visible])
 
   const dismissGesture = Gesture.Pan()
     .activeOffsetY([6, 999])
     .onUpdate((e) => {
-      "worklet";
-      translateY.value = Math.max(0, e.translationY);
+      'worklet'
+      translateY.value = Math.max(0, e.translationY)
     })
     .onEnd((e) => {
-      "worklet";
+      'worklet'
       if (e.translationY > 75 || e.velocityY > 600) {
         translateY.value = withTiming(360, { duration: 150 }, () => {
-          scheduleOnRN(onClose);
-        });
+          scheduleOnRN(onClose)
+        })
       } else {
-        translateY.value = withSpring(0, { damping: 26, stiffness: 320 });
+        translateY.value = withSpring(0, { damping: 26, stiffness: 320 })
       }
-    });
+    })
 
   const dragStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
-  }));
+  }))
 
-  if (!visible) return null;
+  if (!visible) return null
 
   return (
     <Modal
@@ -86,7 +78,7 @@ export function BottomSheet({
           style={StyleSheet.absoluteFill}
         >
           <Pressable
-            accessibilityLabel={t("common.dismiss_sheet")}
+            accessibilityLabel={t('common.dismiss_sheet')}
             onPress={onClose}
             style={styles.backdrop}
           />
@@ -110,9 +102,7 @@ export function BottomSheet({
             ]}
           >
             <View style={styles.handleRow}>
-              <View
-                style={[styles.handle, { backgroundColor: colors.border }]}
-              />
+              <View style={[styles.handle, { backgroundColor: colors.border }]} />
             </View>
 
             {title || subtitle ? (
@@ -152,41 +142,41 @@ export function BottomSheet({
         </GestureDetector>
       </GestureHandlerRootView>
     </Modal>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    justifyContent: "flex-end",
+    justifyContent: 'flex-end',
   },
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.48)",
+    backgroundColor: 'rgba(0, 0, 0, 0.48)',
   },
   sheet: {
-    maxHeight: "85%",
+    maxHeight: '85%',
     borderTopLeftRadius: BKLIT_RADIUS.card + 4,
     borderTopRightRadius: BKLIT_RADIUS.card + 4,
-    borderCurve: "continuous",
+    borderCurve: 'continuous',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderLeftWidth: StyleSheet.hairlineWidth,
     borderRightWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
+    overflow: 'hidden',
   },
   bodyScroll: {
     flexShrink: 1,
   },
   sheetRegular: {
-    width: "100%",
+    width: '100%',
     maxWidth: 520,
-    alignSelf: "center",
+    alignSelf: 'center',
     marginBottom: 16,
     borderRadius: BKLIT_RADIUS.card + 6,
     borderWidth: StyleSheet.hairlineWidth,
   },
   handleRow: {
-    alignItems: "center",
+    alignItems: 'center',
     paddingTop: 10,
     paddingBottom: 6,
   },
@@ -203,10 +193,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: '600',
     letterSpacing: -0.2,
   },
   subtitle: {
     fontSize: 12,
   },
-});
+})

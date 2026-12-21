@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
+
 import { DocsPageView } from '@/components/DocsPageView'
 import { buildDocsHead } from '@/lib/seo'
 
 function resolveRouteParams(splat?: string): { locale: string; slugs: string[] } {
   const parts = (splat ?? '').split('/').filter(Boolean)
-  if (parts[0] === 'zh-CN')
-    return { locale: 'zh-CN', slugs: parts.slice(1) }
+  if (parts[0] === 'zh-CN') return { locale: 'zh-CN', slugs: parts.slice(1) }
   return { locale: 'en', slugs: parts }
 }
 

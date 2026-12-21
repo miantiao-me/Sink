@@ -24,7 +24,8 @@ Attach multiple custom domains to your Sink Worker in the Cloudflare dashboard, 
 - To automatically purge old expired links on the daily cron schedule, configure `SINK_EXPIRED_LINK_RETENTION_DAYS`.
 
 <Callout type="warn" title="Preview mode">
-  `SINK_PREVIEW_MODE=true` is a site-wide demo switch: new links expire after 5 minutes and cannot be edited or deleted. Use it only on public demo instances.
+  `SINK_PREVIEW_MODE=true` is a site-wide demo switch: new links expire after 5 minutes and cannot
+  be edited or deleted. Use it only on public demo instances.
 </Callout>
 
 ## Passwords and unsafe warnings
@@ -48,7 +49,9 @@ Customize title, description, preview image, and favicon to control how links ap
 - **Disabling social previews:** Set `SINK_DISABLE_OG=true` globally or override **Social Preview (OpenGraph)** per link (`disableOg: true` / `false`) to return a minimal `noindex` page to social preview bots while keeping normal redirects for browsers.
 
 <Callout type="warn" title="Cloaking is not privacy">
-  Cloaking embeds the destination inside an iframe while keeping the short link in the address bar. Browsers and developer tools can still inspect the real URL, and sites that disallow framing (including most OAuth and payment pages) will not load.
+  Cloaking embeds the destination inside an iframe while keeping the short link in the address bar.
+  Browsers and developer tools can still inspect the real URL, and sites that disallow framing
+  (including most OAuth and payment pages) will not load.
 </Callout>
 
 ## Reverse proxy mode

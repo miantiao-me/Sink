@@ -17,7 +17,7 @@ Self-hosted URL shortener with analytics running on Cloudflare Workers (TanStack
 
 - Write all documentation and code comments in English.
 - Use Node.js >=24 and pnpm 12 (`package.json` is authoritative). Root tooling is unified via Vite+ (`vp`: Vite 8, Rolldown, Oxlint with `oxlint-tsgolint`, Oxfmt, Vitest 5). Do not add ESLint, Prettier, or standalone Vitest to the root package.
-- Workspace scope: root is the Cloudflare Workers app; `docs/` (`@sink/docs`, see `docs/AGENTS.md`) and `extension/` (`@sink/extension`, see `extension/AGENTS.md`) are pnpm workspace packages; `app/` (`@sink/app`, see `app/AGENTS.md`) is an isolated Expo package with its own `app/pnpm-workspace.yaml`. Root `tsconfig.json`, Oxlint/Oxfmt, and Vitest exclude `app/`, `docs/`, and `extension/`—verify each subpackage with its own commands.
+- Workspace scope: root is the Cloudflare Workers app; `docs/` (`@sink/docs`, see `docs/AGENTS.md`) and `extension/` (`@sink/extension`, see `extension/AGENTS.md`) are pnpm workspace packages; `app/` (`@sink/app`, see `app/AGENTS.md`) is an isolated Expo package with its own `app/pnpm-workspace.yaml`. Root `vite.config.ts` centralizes Oxlint (`typeAware` + `typeCheck`) and Oxfmt across **all four packages** (`vp check` discovers each package's `tsconfig.json` automatically; install `app` dependencies via `pnpm -C app install` before running full-repo `pnpm check`, or scope Web-only checks with `vp check src server shared tests scripts`). Vitest suites remain separate per package.
 - Do not hand-edit `src/components/ui/**` (shadcn Base UI), `src/components/charts/**`, or `src/components/shimmering-text.tsx` (vendored Bklit UI primitives); all are excluded from Oxlint and Oxfmt.
 - Read `DESIGN.md` before UI work across **Web, Mobile App, Browser Extension, and Docs** (`src/styles/globals.css`, `shared/config/chart-palettes.ts`, `src/components/ui/**`, and `src/components/charts/**` are authoritative). Do not invent undocumented tokens or override primitive chrome (radius, border, shadow, background, typography, padding, height, interaction states) in feature classes; build app-owned wrappers outside `src/components/ui/**` for recurring exceptions. Use `DropdownMenu` for action lists, `Popover` for anchored content, and `SidebarMenu`/`SidebarMenuItem`/`SidebarMenuButton` for sidebar nav. Run `npx @google/design.md lint DESIGN.md` after changing tokens or `DESIGN.md`.
 - Brand icon assets across all platforms are generated deterministically from `scripts/build-icons.mjs` (`pnpm build:icons`); keep `<SinkLogo />` (`src/components/SinkLogo.tsx`) aligned with it.
@@ -32,15 +32,17 @@ pnpm install                              # runs build:map, gen:types, and simpl
 pnpm dev                                  # applies local D1 migrations + Vite+ dev server on :7465
 pnpm build                                # production build (8 GB heap) -> .output/ & .cloudflare/output/v1/
 pnpm preview                              # local Worker preview via `cf dev`
-pnpm types:check                          # root fmt + lint (type-aware, deny warnings) + typecheck (`vp -C . check`)
-pnpm lint:fix                             # auto-fix root Oxlint issues
-pnpm fmt                                  # format root files with Oxfmt
+pnpm check                                # repo-wide fmt + lint (type-aware, deny warnings) + typecheck (`vp -C . check`; alias: `pnpm types:check`)
+pnpm check:docs                           # docs-only `vp check`
+pnpm check:extension                      # extension `wxt prepare` + `vp check`
+pnpm check:app                            # mobile app `vp check` (requires `pnpm -C app install`)
+pnpm lint:fix                             # auto-fix repo-wide Oxlint issues
+pnpm fmt                                  # format repo-wide files with Oxfmt
 pnpm locales:check                        # verify all 12 locale packs across Web, Extension, and App
 pnpm build:icons                          # regenerate Web, Docs, App, and Extension icon assets
 pnpm test --run                           # full root Vitest suite (non-watch)
 pnpm test --run tests/api/link.spec.ts    # single test file
 pnpm test --run -t 'creates new link'     # tests matching a name
-pnpm check:extension                      # extension typecheck, Oxfmt, and Oxlint
 pnpm test:extension                       # extension Vitest suite (supports file/name args)
 pnpm build:docs                           # static Fumadocs export to docs/dist/client
 ```

@@ -1,17 +1,11 @@
-import { File, Paths } from "expo-file-system";
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import * as Sharing from "expo-sharing";
-import { Copy, Share2 } from "lucide-react-native";
-import { useCallback, useMemo, useRef, useState } from "react";
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import QRCode from "react-native-qrcode-svg";
+import { File, Paths } from 'expo-file-system'
+import { router, Stack, useLocalSearchParams } from 'expo-router'
+import * as Sharing from 'expo-sharing'
+import { Copy, Share2 } from 'lucide-react-native'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import QRCode from 'react-native-qrcode-svg'
+
 import {
   BklitButton,
   BklitCard,
@@ -21,93 +15,93 @@ import {
   SlidingSegmentedControl,
   useToast,
   type SegmentOption,
-} from "@/components/ui";
-import { copyAppText } from "@/lib/clipboard";
-import { displayShortURL } from "@/lib/formatters";
-import { useI18n } from "@/lib/i18n/provider";
-import { useAdaptiveLayout } from "@/lib/theme/layout";
-import { useAppTheme } from "@/lib/theme/provider";
-import { BKLIT_RADIUS, getPaletteDefinition } from "@/lib/theme/tokens";
+} from '@/components/ui'
+import { copyAppText } from '@/lib/clipboard'
+import { displayShortURL } from '@/lib/formatters'
+import { useI18n } from '@/lib/i18n/provider'
+import { useAdaptiveLayout } from '@/lib/theme/layout'
+import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_RADIUS, getPaletteDefinition } from '@/lib/theme/tokens'
 
-type QRStyleMode = "classic" | "tinted";
+type QRStyleMode = 'classic' | 'tinted'
 
 type QRCodeHandle = {
-  toDataURL: (callback: (data: string) => void) => void;
-};
+  toDataURL: (callback: (data: string) => void) => void
+}
 
 export default function QRCodeScreen() {
   return (
     <ModalSheetContainer>
       <QRCodeContent />
     </ModalSheetContainer>
-  );
+  )
 }
 
 function QRCodeContent() {
-  const { shortURL = "", slug = "link" } = useLocalSearchParams<{
-    shortURL?: string;
-    slug?: string;
-  }>();
+  const { shortURL = '', slug = 'link' } = useLocalSearchParams<{
+    shortURL?: string
+    slug?: string
+  }>()
 
-  const { colors, paletteId } = useAppTheme();
-  const { t } = useI18n();
-  const layout = useAdaptiveLayout();
-  const toast = useToast();
-  const qrRef = useRef<QRCodeHandle | null>(null);
-  const [sharing, setSharing] = useState(false);
-  const [qrStyle, setQrStyle] = useState<QRStyleMode>("classic");
+  const { colors, paletteId } = useAppTheme()
+  const { t } = useI18n()
+  const layout = useAdaptiveLayout()
+  const toast = useToast()
+  const qrRef = useRef<QRCodeHandle | null>(null)
+  const [sharing, setSharing] = useState(false)
+  const [qrStyle, setQrStyle] = useState<QRStyleMode>('classic')
 
   const styleOptions = useMemo<readonly SegmentOption<QRStyleMode>[]>(
     () => [
-      { value: "classic", label: t("qr.style_classic") },
-      { value: "tinted", label: t("qr.style_palette") },
+      { value: 'classic', label: t('qr.style_classic') },
+      { value: 'tinted', label: t('qr.style_palette') },
     ],
-    [t]
-  );
+    [t],
+  )
 
   // Always use the light-mode primary swatch against the white QR quiet zone so
   // Dark Monochrome (#fafafa) and bright dark-mode hues stay high-contrast and scannable.
-  const tintedFgColor = getPaletteDefinition(paletteId).light[0];
-  const qrFgColor = qrStyle === "tinted" ? tintedFgColor : "#0a0a0a";
-  const sideBySide = layout.isRegularWidth || layout.isCompactHeight;
-  const qrSize = layout.isCompactHeight ? 168 : 220;
+  const tintedFgColor = getPaletteDefinition(paletteId).light[0]
+  const qrFgColor = qrStyle === 'tinted' ? tintedFgColor : '#0a0a0a'
+  const sideBySide = layout.isRegularWidth || layout.isCompactHeight
+  const qrSize = layout.isCompactHeight ? 168 : 220
 
   const handleClose = useCallback(() => {
-    router.back();
-  }, []);
+    router.back()
+  }, [])
 
   const handleCopy = async () => {
-    if (!shortURL) return;
-    await copyAppText(shortURL);
-    toast.show(t("links.copied"));
-  };
+    if (!shortURL) return
+    await copyAppText(shortURL)
+    toast.show(t('links.copied'))
+  }
 
   const handleShareQR = async () => {
-    if (!shortURL || !qrRef.current || sharing) return;
-    setSharing(true);
+    if (!shortURL || !qrRef.current || sharing) return
+    setSharing(true)
     try {
-      const available = await Sharing.isAvailableAsync();
+      const available = await Sharing.isAvailableAsync()
       if (!available) {
-        toast.show(t("qr.sharing_unavailable"), "error");
-        return;
+        toast.show(t('qr.sharing_unavailable'), 'error')
+        return
       }
       const base64 = await new Promise<string>((resolve) => {
-        qrRef.current?.toDataURL((data) => resolve(data));
-      });
-      const safeName = slug.replace(/[^a-zA-Z0-9_-]/g, "_") || "sink";
-      const file = new File(Paths.cache, `sink-qr-${safeName}.png`);
-      await file.write(base64, { encoding: "base64" });
+        qrRef.current?.toDataURL((data) => resolve(data))
+      })
+      const safeName = slug.replace(/[^a-zA-Z0-9_-]/g, '_') || 'sink'
+      const file = new File(Paths.cache, `sink-qr-${safeName}.png`)
+      await file.write(base64, { encoding: 'base64' })
       await Sharing.shareAsync(file.uri, {
-        mimeType: "image/png",
-        UTI: "public.png",
-        dialogTitle: t("qr.share_dialog_title"),
-      });
+        mimeType: 'image/png',
+        UTI: 'public.png',
+        dialogTitle: t('qr.share_dialog_title'),
+      })
     } catch {
-      toast.show(t("qr.export_failed"), "error");
+      toast.show(t('qr.export_failed'), 'error')
     } finally {
-      setSharing(false);
+      setSharing(false)
     }
-  };
+  }
 
   const qrCard = (
     <BklitCard padded style={[styles.qrCard, sideBySide && styles.flexCol]}>
@@ -118,7 +112,7 @@ function QRCodeContent() {
             color={qrFgColor}
             ecl="M"
             getRef={(ref) => {
-              qrRef.current = ref as QRCodeHandle | null;
+              qrRef.current = ref as QRCodeHandle | null
             }}
             quietZone={12}
             size={qrSize}
@@ -149,25 +143,25 @@ function QRCodeContent() {
         </Pressable>
       ) : null}
     </BklitCard>
-  );
+  )
 
   return (
     <>
-      {Platform.OS === "ios" ? (
+      {Platform.OS === 'ios' ? (
         <>
-          <Stack.Title>{t("qr.title")}</Stack.Title>
+          <Stack.Title>{t('qr.title')}</Stack.Title>
           <Stack.Toolbar placement="left">
             <Stack.Toolbar.Button
-              accessibilityLabel={t("common.close")}
+              accessibilityLabel={t('common.close')}
               icon="xmark"
               onPress={handleClose}
             >
-              {t("common.close")}
+              {t('common.close')}
             </Stack.Toolbar.Button>
           </Stack.Toolbar>
         </>
       ) : (
-        <ModalSheetHeader onClose={handleClose} title={t("qr.title")} />
+        <ModalSheetHeader onClose={handleClose} title={t('qr.title')} />
       )}
 
       <ScrollView
@@ -217,10 +211,8 @@ function QRCodeContent() {
               <BklitButton
                 disabled={!shortURL}
                 fullWidth
-                icon={
-                  <Share2 color={colors.primaryFg} size={16} strokeWidth={2.2} />
-                }
-                label={t("qr.share_or_save")}
+                icon={<Share2 color={colors.primaryFg} size={16} strokeWidth={2.2} />}
+                label={t('qr.share_or_save')}
                 loading={sharing}
                 onPress={handleShareQR}
                 size="lg"
@@ -241,10 +233,8 @@ function QRCodeContent() {
               <BklitButton
                 disabled={!shortURL}
                 fullWidth
-                icon={
-                  <Share2 color={colors.primaryFg} size={16} strokeWidth={2.2} />
-                }
-                label={t("qr.share_or_save")}
+                icon={<Share2 color={colors.primaryFg} size={16} strokeWidth={2.2} />}
+                label={t('qr.share_or_save')}
                 loading={sharing}
                 onPress={handleShareQR}
                 size="lg"
@@ -254,22 +244,22 @@ function QRCodeContent() {
         )}
       </ScrollView>
     </>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollBody: {
     flexGrow: 1,
-    justifyContent: "center",
-    alignItems: "center",
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingTop: 16,
     gap: 16,
   },
   splitRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   flexCol: {
     flex: 1,
@@ -277,42 +267,42 @@ const styles = StyleSheet.create({
   splitControls: {
     flex: 1,
     gap: 14,
-    justifyContent: "center",
+    justifyContent: 'center',
   },
   styleSwitch: {
     width: 210,
   },
   qrCard: {
-    width: "100%",
-    alignItems: "center",
-    justifyContent: "center",
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 18,
     paddingVertical: 24,
   },
   quietZone: {
-    backgroundColor: "#ffffff",
+    backgroundColor: '#ffffff',
     padding: 12,
     borderRadius: BKLIT_RADIUS.card - 4,
-    borderCurve: "continuous",
+    borderCurve: 'continuous',
   },
   urlPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: BKLIT_RADIUS.pill,
-    maxWidth: "100%",
+    maxWidth: '100%',
   },
   urlText: {
     fontFamily: MONO_FONT,
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: '600',
     flexShrink: 1,
   },
   compactAction: {
-    width: "100%",
+    width: '100%',
     paddingTop: 4,
   },
-});
+})

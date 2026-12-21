@@ -1,4 +1,5 @@
 import { env, exports } from 'cloudflare:workers'
+import type { MockInstance } from 'vite-plus/test'
 
 import { deleteStoredLinks, fetch, fetchWithAuth, postJson, setLinkStoreD1Mode } from './utils'
 
@@ -7,7 +8,7 @@ type UpstreamHandler = (init: RequestInit | undefined) => Response | Promise<Res
 
 const createdSlugs: string[] = []
 const upstreamHandlers = new Map<string, UpstreamHandler>()
-let fetchSpy: ReturnType<typeof vi.spyOn> | undefined
+let fetchSpy: MockInstance<typeof globalThis.fetch> | undefined
 
 beforeAll(async () => {
   // The proxy tests below need the instance flag; the contract is opt-in.

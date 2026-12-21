@@ -26,6 +26,7 @@
     "vite.config.ts",
     "vitest.config.ts",
     "cloudflare.config.ts",
+    "drizzle.config.ts",
     ".cloudflare/types/index.d.ts"
   ],
   "exclude": ["node_modules", ".output", ".cloudflare/output", "app", "docs", "extension", "tests"]

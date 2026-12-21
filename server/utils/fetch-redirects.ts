@@ -37,7 +37,8 @@ export async function fetchRedirects(
       throw new Error('Cannot replay a streamed request body')
     }
     if (next.origin !== url.origin) {
-      for (const key of [...init.headers.keys()]) {
+      // Snapshot keys before deleting so mutating `Headers` cannot skip entries.
+      for (const key of Array.from(init.headers.keys())) {
         if (!['accept', 'accept-language', 'user-agent'].includes(key)) init.headers.delete(key)
       }
     }

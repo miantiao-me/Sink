@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+
 import { DocsPageView } from '@/components/DocsPageView'
 import { buildDocsHead } from '@/lib/seo'
 

@@ -1,7 +1,14 @@
 import { DocsLayout } from 'fumadocs-ui/layouts/notebook'
-import { DocsBody, DocsDescription, DocsPage, DocsTitle, EditOnGitHub } from 'fumadocs-ui/layouts/notebook/page'
+import {
+  DocsBody,
+  DocsDescription,
+  DocsPage,
+  DocsTitle,
+  EditOnGitHub,
+} from 'fumadocs-ui/layouts/notebook/page'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
 import { Blocks, Link2, Rocket, SlidersHorizontal } from 'lucide-react'
+
 import { baseOptions } from '@/lib/layout.shared'
 import { source } from '@/lib/source'
 
@@ -51,7 +58,9 @@ export function DocsPageView({ locale, slugs }: DocsPageViewProps) {
         </DocsBody>
         {!isHome ? (
           <div className="pt-4">
-            <EditOnGitHub href={`https://github.com/miantiao-me/Sink/edit/master/docs/content/docs/${filePath}`} />
+            <EditOnGitHub
+              href={`https://github.com/miantiao-me/Sink/edit/master/docs/content/docs/${filePath}`}
+            />
           </div>
         ) : null}
       </DocsPage>

@@ -1,6 +1,7 @@
 import type { VirtualFile } from 'fumadocs-core/source'
 import { loader } from 'fumadocs-core/source'
 import { defineDocs } from 'fumadocs-mdx/macro'
+
 import { i18n } from './i18n'
 
 export const docs = defineDocs({
@@ -12,21 +13,18 @@ export const docs = defineDocs({
 
 const CONTENT_PREFIX = '../../content/docs/'
 
-const metaModules = import.meta.glob<Record<string, unknown>>(
-  '../../content/docs/**/meta*.json',
-  { eager: true, import: 'default' },
-)
+const metaModules = import.meta.glob<Record<string, unknown>>('../../content/docs/**/meta*.json', {
+  eager: true,
+  import: 'default',
+})
 
-const mdxPathKeys = Object.keys(
-  import.meta.glob('../../content/docs/**/*.mdx', { query: '?url' }),
-)
+const mdxPathKeys = Object.keys(import.meta.glob('../../content/docs/**/*.mdx', { query: '?url' }))
 
 type DocsSource = ReturnType<typeof docs.toFumadocsSource>
 
 function buildIsomorphicSource(): DocsSource {
   const serverSource = docs.toFumadocsSource()
-  if (serverSource.files.length > 0)
-    return serverSource
+  if (serverSource.files.length > 0) return serverSource
 
   // In browser bundles, fumadocs-mdx macro leaves `toFumadocsSource()` empty
   // while still bundling every page in `docs.getPage(path)`. Rebuild the virtual

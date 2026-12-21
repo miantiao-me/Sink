@@ -53,7 +53,7 @@ export default defineHandler(async (event) => {
       event,
       z.object({
         url: z.url(),
-      }).parse,
+      }),
     )
   ).url
   const { AI } = requireCloudflareEnv(event)
@@ -99,7 +99,7 @@ export default defineHandler(async (event) => {
   }
 
   const result = parseAiResponse(response)
-  const slug = String(result.slug ?? '').trim()
+  const slug = typeof result.slug === 'string' ? result.slug.trim() : ''
   if (!slug) {
     return { slug: fallbackSlug(event, url) }
   }

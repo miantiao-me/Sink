@@ -12,7 +12,10 @@
     "build:extension": "pnpm --filter @sink/extension build",
     "zip:extension": "pnpm --filter @sink/extension zip",
     "test:extension": "pnpm --filter @sink/extension test -- --run",
+    "check": "vp -C . check",
+    "check:docs": "pnpm --filter @sink/docs check",
     "check:extension": "pnpm --filter @sink/extension check",
+    "check:app": "vp -C . check app",
     "build": "NODE_OPTIONS=--max-old-space-size=8192 vp -C . build",
     "preview": "cf dev",
     "test": "vp -C . test",
@@ -109,7 +112,7 @@
     "pre-commit": "pnpm lint-staged"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx,mjs,cjs,json,css}": [
+    "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,json,css,md,mdx}": [
       "vp lint --fix --no-error-on-unmatched-pattern",
       "vp fmt --no-error-on-unmatched-pattern"
     ]

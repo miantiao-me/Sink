@@ -1,7 +1,21 @@
 {
   "name": "@sink/app",
   "version": "2.0.0",
+  "private": true,
   "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "prebuild": "expo prebuild",
+    "prebuild:clean": "expo prebuild --clean",
+    "check-types": "tsc --noEmit",
+    "check": "vp -C .. check app",
+    "lint": "vp -C .. lint app",
+    "fmt": "vp -C .. fmt app",
+    "fmt:check": "vp -C .. fmt --check app",
+    "test": "vitest run"
+  },
   "dependencies": {
     "@react-native-community/datetimepicker": "^9.2.1",
     "@shopify/react-native-skia": "^2.14.0",
@@ -42,30 +56,18 @@
     "@types/d3-scale": "^4.0.9",
     "@types/d3-shape": "^3.2.0",
     "@types/react": "^19.3.4",
-    "oxlint": "^1.98.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
-  "scripts": {
-    "start": "expo start",
-    "android": "expo run:android",
-    "ios": "expo run:ios",
-    "prebuild": "expo prebuild",
-    "prebuild:clean": "expo prebuild --clean",
-    "check-types": "tsc --noEmit",
-    "lint": "oxlint --deny-warnings",
-    "test": "vitest run"
+  "engines": {
+    "node": ">=24"
   },
+  "packageManager": "pnpm@12.30.1",
   "expo": {
     "install": {
       "exclude": [
         "typescript"
       ]
     }
-  },
-  "private": true,
-  "engines": {
-    "node": ">=24"
-  },
-  "packageManager": "pnpm@12.30.1"
+  }
 }

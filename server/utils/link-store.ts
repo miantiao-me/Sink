@@ -90,21 +90,21 @@ export async function getAuthoritativeLink(
 }
 
 export async function getAnyAuthoritativeLink(event: H3Event, slug: string): Promise<Link | null> {
-  return await d1GetAnyLink(event, slug)
+  return d1GetAnyLink(event, slug)
 }
 
 export async function getLinkOwner(
   event: H3Event,
   slug: string,
 ): Promise<{ exists: boolean; ownerEmail: string | null }> {
-  return await d1GetLinkOwner(event, slug)
+  return d1GetLinkOwner(event, slug)
 }
 
 export async function getLinkWithMetadata(
   event: H3Event,
   slug: string,
 ): Promise<{ link: Link | null; metadata: Record<string, unknown> | null }> {
-  return await d1GetLinkWithMetadata(event, slug)
+  return d1GetLinkWithMetadata(event, slug)
 }
 
 export async function createLink(event: H3Event, link: Link): Promise<boolean> {
@@ -177,7 +177,7 @@ export async function migrateKvLink(
   link: Link,
   effectiveExpiresAt?: number,
 ): Promise<boolean> {
-  return await insertMigratedKvLink(event, link, effectiveExpiresAt)
+  return insertMigratedKvLink(event, link, effectiveExpiresAt)
 }
 
 export async function updateLink(
@@ -196,7 +196,7 @@ export async function setLinkOwner(
   slug: string,
   ownerEmail: string | null,
 ): Promise<boolean> {
-  return await d1SetLinkOwner(event, slug, ownerEmail)
+  return d1SetLinkOwner(event, slug, ownerEmail)
 }
 
 export async function deleteLink(event: H3Event, slug: string): Promise<boolean> {
@@ -209,7 +209,7 @@ export async function listLinks(
   event: H3Event,
   options: ListLinksOptions,
 ): Promise<ListLinksResult> {
-  return await d1ListLinks(event, options)
+  return d1ListLinks(event, options)
 }
 
 export function iterateAllAuthoritativeLinks(env: Cloudflare.Env): AsyncIterable<Link> {
@@ -220,17 +220,17 @@ export async function searchLinks(
   event: H3Event,
   options: SearchLinksOptions,
 ): Promise<LinkSearchItem[]> {
-  return await d1SearchLinks(event, options)
+  return d1SearchLinks(event, options)
 }
 
 export async function countLinks(event: H3Event, options: LinkFilterOptions): Promise<number> {
-  return await d1CountLinks(event, options)
+  return d1CountLinks(event, options)
 }
 
 export async function listTags(event: H3Event): Promise<{ name: string; count: number }[]> {
-  return await d1ListTags(event)
+  return d1ListTags(event)
 }
 
 export async function listOwners(event: H3Event): Promise<LinkOwner[]> {
-  return await d1ListOwners(event)
+  return d1ListOwners(event)
 }

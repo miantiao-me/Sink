@@ -67,7 +67,7 @@ export default defineHandler(async (event) => {
     z.object({
       url: z.url(),
       locale: z.string().optional(),
-    }).parse,
+    }),
   )
   const { url } = query
   const { AI } = requireCloudflareEnv(event)
@@ -120,8 +120,10 @@ export default defineHandler(async (event) => {
   const fallback = fallbackMetadata(url)
   const result = parseAiResponse(response)
 
-  const title = String(result.title ?? '').trim() || fallback.title
-  const description = String(result.description ?? '').trim() || fallback.description
+  const title = (typeof result.title === 'string' ? result.title.trim() : '') || fallback.title
+  const description =
+    (typeof result.description === 'string' ? result.description.trim() : '') ||
+    fallback.description
 
   return {
     title,

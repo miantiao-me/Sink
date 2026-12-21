@@ -7,8 +7,8 @@ const rootUtilsFile = fileURLToPath(new URL('../src/lib/utils.ts', import.meta.u
 const rootSharedDir = fileURLToPath(new URL('../shared', import.meta.url))
 const extensionSrcDir = fileURLToPath(new URL('./src', import.meta.url))
 
-// Used exclusively by Vite+ (`vp lint`, `vp fmt`, `vp check`, `vp test`);
-// WXT manages extension bundling through `wxt.config.ts`.
+// Used exclusively by Vite+ (`vp test`); lint and fmt are centralized in the
+// root `vite.config.ts`. WXT manages extension bundling through `wxt.config.ts`.
 export default defineConfig({
   resolve: {
     alias: [
@@ -20,32 +20,5 @@ export default defineConfig({
   },
   test: {
     include: ['tests/**/*.spec.ts'],
-  },
-  lint: {
-    ignorePatterns: ['.wxt/**', '.output/**', 'public/**'],
-    plugins: ['react', 'promise', 'import', 'jsx-a11y', 'vitest'],
-    categories: {
-      correctness: 'error',
-    },
-    rules: {
-      'import/no-cycle': 'error',
-      'typescript/return-await': 'error',
-      'vitest/valid-expect': ['error', { maxArgs: 2 }],
-    },
-    options: {
-      typeAware: true,
-      typeCheck: true,
-      denyWarnings: true,
-      reportUnusedDisableDirectives: 'error',
-    },
-  },
-  fmt: {
-    ignorePatterns: ['.wxt/**', '.output/**', 'public/**'],
-    singleQuote: true,
-    semi: false,
-    sortImports: true,
-    sortTailwindcss: {
-      stylesheet: '../src/styles/globals.css',
-    },
   },
 })

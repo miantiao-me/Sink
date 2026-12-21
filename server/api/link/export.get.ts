@@ -37,7 +37,7 @@ const ExportQuerySchema = z.object({
 })
 
 export default defineHandler(async (event) => {
-  const { cursor, status } = await getValidatedQuery(event, ExportQuerySchema.parse)
+  const { cursor, status } = await getValidatedQuery(event, ExportQuerySchema)
   const limit = getRuntimeConfig(event).public.kvBatchLimit
 
   const list = await listLinks(event, {

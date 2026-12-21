@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+
 import { docsUrls } from '@/lib/seo'
 import { source } from '@/lib/source'
 
@@ -20,9 +21,12 @@ function buildSitemapXml(): string {
     const { en, zh, alternates } = docsUrls(page.slugs)
     const hasZh = zhSlugs.has(page.slugs.join('/'))
     const links = hasZh
-      ? alternates.map(({ hrefLang, href }) =>
-          `\n    <xhtml:link rel="alternate" hreflang="${hrefLang}" href="${escapeXml(href)}" />`,
-        ).join('')
+      ? alternates
+          .map(
+            ({ hrefLang, href }) =>
+              `\n    <xhtml:link rel="alternate" hreflang="${hrefLang}" href="${escapeXml(href)}" />`,
+          )
+          .join('')
       : ''
 
     for (const url of hasZh ? [en, zh] : [en]) {

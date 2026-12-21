@@ -1,11 +1,5 @@
-import { useEffect } from "react";
-import {
-  StyleSheet,
-  View,
-  type DimensionValue,
-  type StyleProp,
-  type ViewStyle,
-} from "react-native";
+import { useEffect } from 'react'
+import { StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native'
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -13,10 +7,12 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withTiming,
-} from "react-native-reanimated";
-import { useAppTheme } from "@/lib/theme/provider";
-import { BKLIT_SPACING } from "@/lib/theme/tokens";
-import { BklitCard, Hairline } from "./bklit-card";
+} from 'react-native-reanimated'
+
+import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_SPACING } from '@/lib/theme/tokens'
+
+import { BklitCard, Hairline } from './bklit-card'
 
 export function SkeletonBox({
   width,
@@ -24,30 +20,30 @@ export function SkeletonBox({
   radius = 8,
   style,
 }: {
-  width: DimensionValue;
-  height: number;
-  radius?: number;
-  style?: StyleProp<ViewStyle>;
+  width: DimensionValue
+  height: number
+  radius?: number
+  style?: StyleProp<ViewStyle>
 }) {
-  const { colors } = useAppTheme();
-  const reducedMotion = useReducedMotion();
-  const opacity = useSharedValue(0.65);
+  const { colors } = useAppTheme()
+  const reducedMotion = useReducedMotion()
+  const opacity = useSharedValue(0.65)
 
   useEffect(() => {
     if (reducedMotion) {
-      opacity.value = 0.7;
-      return;
+      opacity.value = 0.7
+      return
     }
     opacity.value = withRepeat(
       withTiming(1, { duration: 900, easing: Easing.inOut(Easing.ease) }),
       -1,
-      true
-    );
-  }, [opacity, reducedMotion]);
+      true,
+    )
+  }, [opacity, reducedMotion])
 
   const animStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
-  }));
+  }))
 
   return (
     <Animated.View
@@ -56,14 +52,14 @@ export function SkeletonBox({
           width,
           height,
           borderRadius: radius,
-          borderCurve: "continuous",
+          borderCurve: 'continuous',
           backgroundColor: colors.surfaceMuted,
         },
         animStyle,
         style,
       ]}
     />
-  );
+  )
 }
 
 /** Layout-aligned skeleton matching GroupedListRow + LinkRow dimensions. */
@@ -75,8 +71,8 @@ export function LinksListSkeleton({ count = 6 }: { count?: number }) {
           <View style={styles.linkRow}>
             <SkeletonBox height={40} radius={11} width={40} />
             <View style={styles.linkBody}>
-              <SkeletonBox height={14} radius={6} width={idx % 2 === 0 ? "46%" : "58%"} />
-              <SkeletonBox height={12} radius={5} width={idx % 2 === 0 ? "76%" : "64%"} />
+              <SkeletonBox height={14} radius={6} width={idx % 2 === 0 ? '46%' : '58%'} />
+              <SkeletonBox height={12} radius={5} width={idx % 2 === 0 ? '76%' : '64%'} />
             </View>
             <SkeletonBox height={26} radius={13} width={48} />
           </View>
@@ -84,7 +80,7 @@ export function LinksListSkeleton({ count = 6 }: { count?: number }) {
         </View>
       ))}
     </BklitCard>
-  );
+  )
 }
 
 /** Layout-aligned skeleton matching LinkDetailScreen cards. */
@@ -127,7 +123,7 @@ export function LinkDetailSkeleton() {
         ))}
       </BklitCard>
     </View>
-  );
+  )
 }
 
 /** Layout-aligned skeleton matching Analytics Overview KPI + charts + breakdown. */
@@ -169,20 +165,20 @@ export function AnalyticsSkeleton() {
         ))}
       </BklitCard>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   stack: { gap: BKLIT_SPACING.cardGap },
   flex1: { flex: 1 },
   rowBetween: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   linkRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 12,
     paddingHorizontal: BKLIT_SPACING.cardPad,
     paddingVertical: 13,
@@ -193,27 +189,27 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   heroSkeleton: {
-    alignItems: "center",
+    alignItems: 'center',
     gap: 12,
   },
   heroBtnRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: 8,
-    width: "100%",
+    width: '100%',
     marginTop: 4,
   },
   chartSkeleton: {
     gap: 14,
   },
   detailRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: BKLIT_SPACING.cardPad,
     paddingVertical: 16,
   },
   kpiRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: 10,
   },
   kpiCard: {
@@ -227,4 +223,4 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     gap: 9,
   },
-});
+})

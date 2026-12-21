@@ -5,6 +5,6 @@ import { buildViewsQuery, ViewsQuerySchema } from '../../utils/analytics-queries
 import { useWAE } from '../../utils/cloudflare'
 
 export default defineHandler(async (event) => {
-  const query = await getValidatedQuery(event, ViewsQuerySchema.parse)
+  const query = await getValidatedQuery(event, ViewsQuerySchema)
   return useWAE(event, await buildViewsQuery(query, event))
 })

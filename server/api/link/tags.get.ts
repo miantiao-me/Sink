@@ -9,4 +9,4 @@ defineRouteMeta({
   },
 })
 
-export default defineHandler(async (event) => await listTags(event))
+export default defineHandler((event) => listTags(event))

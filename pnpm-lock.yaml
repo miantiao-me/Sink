@@ -510,9 +510,6 @@ importers:
       '@wxt-dev/module-react':
         specifier: ^1.2.2
         version: 1.2.2(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@5.9.3)(yaml@2.9.1))(wxt@0.21.5(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@25.9.13)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.0)(typescript@5.9.3)(yaml@2.9.1))(esbuild@0.28.2)(typescript@5.9.3))
-      oxlint-tsgolint:
-        specifier: ^7.1.2000
-        version: 7.1.2000
       shadcn:
         specifier: ^4.24.1
         version: 4.24.1(supports-color@10.2.2)

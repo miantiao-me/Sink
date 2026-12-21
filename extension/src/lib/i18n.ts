@@ -47,7 +47,7 @@ export function normalizeLocalePreference(raw?: string | null): LocalePreference
   return matchSupportedLocale(raw) ?? 'auto'
 }
 
-export function resolveLocale(preference: LocalePreference | string = 'auto'): SupportedLocale {
+export function resolveLocale(preference = 'auto'): SupportedLocale {
   if (preference !== 'auto') {
     const matched = matchSupportedLocale(preference)
     if (matched) return matched

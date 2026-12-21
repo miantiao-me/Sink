@@ -68,7 +68,7 @@ defineRouteMeta({
 export default defineHandler(async (event) => {
   const { limit, cursor, sort, tag, domain, owner, status } = await getValidatedQuery(
     event,
-    ListLinksQuerySchema.parse,
+    ListLinksQuerySchema,
   )
 
   const list = await listLinks(event, { limit, cursor, sort, tag, domain, owner, status })

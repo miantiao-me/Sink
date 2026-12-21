@@ -217,7 +217,7 @@ export async function searchLinksByExactUrl(
   limit = 5,
   signal?: AbortSignal,
 ): Promise<LinkSearchItem[]> {
-  return await requestJson<LinkSearchItem[]>(profile, '/api/link/search', {
+  return requestJson<LinkSearchItem[]>(profile, '/api/link/search', {
     method: 'POST',
     body: { url, limit },
     signal,
@@ -229,7 +229,7 @@ export async function queryLinkBySlug(
   slug: string,
   signal?: AbortSignal,
 ): Promise<Link> {
-  return await requestJson<Link>(profile, '/api/link/query', {
+  return requestJson<Link>(profile, '/api/link/query', {
     query: { slug },
     signal,
   })
@@ -240,7 +240,7 @@ export async function searchLinks(
   params: SearchLinksParams,
   signal?: AbortSignal,
 ): Promise<LinkSearchItem[]> {
-  return await requestJson<LinkSearchItem[]>(profile, '/api/link/search', {
+  return requestJson<LinkSearchItem[]>(profile, '/api/link/search', {
     query: { ...params },
     signal,
   })
@@ -251,7 +251,7 @@ export async function listLinks(
   params: ListLinksParams = {},
   signal?: AbortSignal,
 ): Promise<LinkListResponse> {
-  return await requestJson<LinkListResponse>(profile, '/api/link/list', {
+  return requestJson<LinkListResponse>(profile, '/api/link/list', {
     query: {
       limit: params.limit ?? 30,
       cursor: params.cursor,
@@ -269,7 +269,7 @@ export async function createLink(
   payload: CreateLinkPayload,
   signal?: AbortSignal,
 ): Promise<CreateLinkResponse> {
-  return await requestJson<CreateLinkResponse>(profile, '/api/link/create', {
+  return requestJson<CreateLinkResponse>(profile, '/api/link/create', {
     method: 'POST',
     body: payload,
     signal,
@@ -290,7 +290,7 @@ export async function editLink(
   if (typeof body.password === 'string' && body.password.startsWith(LINK_PASSWORD_MASK_PREFIX)) {
     delete body.password
   }
-  return await requestJson<CreateLinkResponse>(profile, '/api/link/edit', {
+  return requestJson<CreateLinkResponse>(profile, '/api/link/edit', {
     method: 'PUT',
     body,
     signal,
@@ -314,7 +314,7 @@ export async function generateAiSlug(
   url: string,
   signal?: AbortSignal,
 ): Promise<{ slug: string }> {
-  return await requestJson<{ slug: string }>(profile, '/api/link/ai', {
+  return requestJson<{ slug: string }>(profile, '/api/link/ai', {
     query: { url },
     signal,
   })

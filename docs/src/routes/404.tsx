@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+
 import { DocsPageView } from '@/components/DocsPageView'
 
 export const Route = createFileRoute('/404')({

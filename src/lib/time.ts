@@ -54,7 +54,7 @@ export function getWeekdayNames(
   return Array.from({ length: 7 }, (_, i) => formatter.format(new Date(2024, 0, 1 + i)))
 }
 
-export function computeDateRange(name: AnalysisDatePreset | string): [number, number] {
+export function computeDateRange(name: AnalysisDatePreset): [number, number] {
   const current = new Date()
   const endAt = date2unix(current)
 

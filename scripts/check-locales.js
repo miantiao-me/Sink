@@ -68,7 +68,7 @@ function getPlaceholders(value) {
   return [...value.matchAll(placeholderPattern)]
     .map((match) => match[1])
     .filter((name, index, names) => names.indexOf(name) === index)
-    .sort()
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 }
 
 function formatSet(values) {
@@ -84,7 +84,7 @@ function findDuplicates(values) {
     seen.add(value)
   }
 
-  return [...duplicates].sort()
+  return [...duplicates].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 }
 
 function compareLeafMaps(referenceLeaves, leaves, filePath) {

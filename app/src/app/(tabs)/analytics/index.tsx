@@ -1,7 +1,7 @@
-import * as Haptics from "expo-haptics";
-import { router, Stack, useIsFocused, useLocalSearchParams } from "expo-router";
-import { Filter, Radio, WifiOff } from "lucide-react-native";
-import { memo, useCallback, useState } from "react";
+import * as Haptics from 'expo-haptics'
+import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router'
+import { Filter, Radio, WifiOff } from 'lucide-react-native'
+import { memo, useCallback, useState } from 'react'
 import {
   Platform,
   Pressable,
@@ -10,54 +10,49 @@ import {
   StyleSheet,
   Text,
   View,
-} from "react-native";
-import { ActivityHeatmapCard } from "@/components/analytics/activity-heatmap-card";
-import { CustomRangeCard } from "@/components/analytics/custom-range-card";
-import { DimensionCard } from "@/components/analytics/dimension-card";
-import { KpiStrip } from "@/components/analytics/kpi-strip";
-import { LinkFilterModal } from "@/components/analytics/link-filter-modal";
-import { LiveTrafficView } from "@/components/analytics/live-traffic-view";
-import { TopLinksCard } from "@/components/analytics/top-links-card";
-import { VisitTrendCard } from "@/components/analytics/visit-trend-card";
-import {
-  AnalyticsSkeleton,
-  EmptyState,
-  ErrorBanner,
-  FilterPill,
-  IconButton,
-} from "@/components/ui";
-import { useAnalytics } from "@/lib/analytics/use-analytics";
-import { useLiveAnalytics } from "@/lib/analytics/use-live-analytics";
-import type { StatsDimension, StatsRangePreset } from "@/lib/api/types";
-import type { AppMessageKey } from "@/lib/i18n";
-import { useI18n } from "@/lib/i18n/provider";
-import { useAdaptiveLayout } from "@/lib/theme/layout";
-import { useAppTheme } from "@/lib/theme/provider";
-import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
+} from 'react-native'
 
-type AnalyticsMode = "overview" | "live";
+import { ActivityHeatmapCard } from '@/components/analytics/activity-heatmap-card'
+import { CustomRangeCard } from '@/components/analytics/custom-range-card'
+import { DimensionCard } from '@/components/analytics/dimension-card'
+import { KpiStrip } from '@/components/analytics/kpi-strip'
+import { LinkFilterModal } from '@/components/analytics/link-filter-modal'
+import { LiveTrafficView } from '@/components/analytics/live-traffic-view'
+import { TopLinksCard } from '@/components/analytics/top-links-card'
+import { VisitTrendCard } from '@/components/analytics/visit-trend-card'
+import { AnalyticsSkeleton, EmptyState, ErrorBanner, FilterPill, IconButton } from '@/components/ui'
+import { useAnalytics } from '@/lib/analytics/use-analytics'
+import { useLiveAnalytics } from '@/lib/analytics/use-live-analytics'
+import type { StatsDimension, StatsRangePreset } from '@/lib/api/types'
+import type { AppMessageKey } from '@/lib/i18n'
+import { useI18n } from '@/lib/i18n/provider'
+import { useAdaptiveLayout } from '@/lib/theme/layout'
+import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
+
+type AnalyticsMode = 'overview' | 'live'
 
 const RANGE_OPTIONS: readonly {
-  value: StatsRangePreset;
-  labelKey: AppMessageKey;
+  value: StatsRangePreset
+  labelKey: AppMessageKey
 }[] = [
-  { value: "today", labelKey: "analytics.range.today" },
-  { value: "last24h", labelKey: "analytics.range.last24h" },
-  { value: "thisWeek", labelKey: "analytics.range.thisWeek" },
-  { value: "last7d", labelKey: "analytics.range.last7d" },
-  { value: "thisMonth", labelKey: "analytics.range.thisMonth" },
-  { value: "last30d", labelKey: "analytics.range.last30d" },
-  { value: "last90d", labelKey: "analytics.range.last90d" },
-  { value: "custom", labelKey: "analytics.range.custom" },
-];
+  { value: 'today', labelKey: 'analytics.range.today' },
+  { value: 'last24h', labelKey: 'analytics.range.last24h' },
+  { value: 'thisWeek', labelKey: 'analytics.range.thisWeek' },
+  { value: 'last7d', labelKey: 'analytics.range.last7d' },
+  { value: 'thisMonth', labelKey: 'analytics.range.thisMonth' },
+  { value: 'last30d', labelKey: 'analytics.range.last30d' },
+  { value: 'last90d', labelKey: 'analytics.range.last90d' },
+  { value: 'custom', labelKey: 'analytics.range.custom' },
+]
 
 interface AnalyticsIosHeaderProps {
-  headerTitle: string;
-  isLive: boolean;
-  hasActiveFilters: boolean;
-  positiveColor: string;
-  onToggleLive: () => void;
-  onOpenFilter: () => void;
+  headerTitle: string
+  isLive: boolean
+  hasActiveFilters: boolean
+  positiveColor: string
+  onToggleLive: () => void
+  onOpenFilter: () => void
 }
 
 const AnalyticsIosHeader = memo(function AnalyticsIosHeader({
@@ -68,99 +63,95 @@ const AnalyticsIosHeader = memo(function AnalyticsIosHeader({
   onToggleLive,
   onOpenFilter,
 }: AnalyticsIosHeaderProps) {
-  const { t } = useI18n();
+  const { t } = useI18n()
   return (
     <>
       <Stack.Title large>{headerTitle}</Stack.Title>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           accessibilityLabel={
-            isLive
-              ? t("analytics.switch_to_overview")
-              : t("analytics.switch_to_live")
+            isLive ? t('analytics.switch_to_overview') : t('analytics.switch_to_live')
           }
           icon="dot.radiowaves.left.and.right"
           onPress={onToggleLive}
           selected={isLive}
           tintColor={isLive ? positiveColor : undefined}
-          variant={isLive ? "prominent" : "plain"}
+          variant={isLive ? 'prominent' : 'plain'}
         >
-          {t("analytics.live")}
+          {t('analytics.live')}
         </Stack.Toolbar.Button>
         <Stack.Toolbar.Button
-          accessibilityLabel={t("analytics.filter_by_link")}
+          accessibilityLabel={t('analytics.filter_by_link')}
           icon={
             hasActiveFilters
-              ? "line.3.horizontal.decrease.circle.fill"
-              : "line.3.horizontal.decrease.circle"
+              ? 'line.3.horizontal.decrease.circle.fill'
+              : 'line.3.horizontal.decrease.circle'
           }
           onPress={onOpenFilter}
           selected={hasActiveFilters}
         >
-          {t("analytics.filter")}
+          {t('analytics.filter')}
         </Stack.Toolbar.Button>
       </Stack.Toolbar>
     </>
-  );
-});
+  )
+})
 
 export default function AnalyticsScreen() {
-  const { slug: routeSlug } = useLocalSearchParams<{ slug?: string }>();
-  const { colors } = useAppTheme();
-  const { t } = useI18n();
-  const layout = useAdaptiveLayout();
-  const isFocused = useIsFocused();
+  const { slug: routeSlug } = useLocalSearchParams<{ slug?: string }>()
+  const { colors } = useAppTheme()
+  const { t } = useI18n()
+  const layout = useAdaptiveLayout()
+  const isFocused = useIsFocused()
 
-  const [mode, setMode] = useState<AnalyticsMode>("overview");
-  const [dimension, setDimension] = useState<StatsDimension>("country");
-  const [filterModalOpen, setFilterModalOpen] = useState(false);
+  const [mode, setMode] = useState<AnalyticsMode>('overview')
+  const [dimension, setDimension] = useState<StatsDimension>('country')
+  const [filterModalOpen, setFilterModalOpen] = useState(false)
 
-  const isLive = mode === "live";
-  const analytics = useAnalytics(routeSlug, dimension, !isLive);
-  const live = useLiveAnalytics({ enabled: isLive, isFocused, filters: analytics.filters });
-  const hasActiveFilters = analytics.activeFilterChips.length > 0;
+  const isLive = mode === 'live'
+  const analytics = useAnalytics(routeSlug, dimension, !isLive)
+  const live = useLiveAnalytics({ enabled: isLive, isFocused, filters: analytics.filters })
+  const hasActiveFilters = analytics.activeFilterChips.length > 0
 
   const toggleLiveMode = useCallback(() => {
-    Haptics.selectionAsync().catch(() => {});
-    setMode((m) => (m === "live" ? "overview" : "live"));
-  }, []);
+    Haptics.selectionAsync().catch(() => {})
+    setMode((m) => (m === 'live' ? 'overview' : 'live'))
+  }, [])
 
   const openFilterModal = useCallback(() => {
-    setFilterModalOpen(true);
-  }, []);
+    setFilterModalOpen(true)
+  }, [])
 
   const clearSlug = () => {
-    analytics.setSlugFilter(undefined);
-    if (routeSlug) router.setParams({ slug: undefined });
-  };
+    analytics.setSlugFilter(undefined)
+    if (routeSlug) router.setParams({ slug: undefined })
+  }
 
   const clearAll = () => {
-    analytics.clearAllFilters();
-    if (routeSlug) router.setParams({ slug: undefined });
-  };
+    analytics.clearAllFilters()
+    if (routeSlug) router.setParams({ slug: undefined })
+  }
 
   const topSlugs =
-    analytics.state.phase === "ready"
-      ? analytics.state.data.topLinks.map((r) => r.name)
-      : [];
+    analytics.state.phase === 'ready' ? analytics.state.data.topLinks.map((r) => r.name) : []
 
   const openLinkBySlug = useCallback((slug: string) => {
-    const clean = slug.replace(/^\/+/, "");
+    const clean = slug.replace(/^\/+/, '')
     router.navigate({
-      pathname: "/(tabs)/links/[id]",
+      pathname: '/(tabs)/links/[id]',
       params: { id: clean, slug: clean },
-    });
-  }, []);
+    })
+  }, [])
 
   const headerTitle = analytics.filters.slug
     ? `/${analytics.filters.slug}`
     : isLive
-      ? t("analytics.live")
-      : t("analytics.title");
+      ? t('analytics.live')
+      : t('analytics.title')
 
   return (
     <>
-      {Platform.OS === "ios" ? (
+      {Platform.OS === 'ios' ? (
         <AnalyticsIosHeader
           hasActiveFilters={hasActiveFilters}
           headerTitle={headerTitle}
@@ -178,17 +169,13 @@ export default function AnalyticsScreen() {
                 <View style={styles.androidHeaderRight}>
                   <Pressable
                     accessibilityLabel={
-                      isLive
-                        ? t("analytics.switch_to_overview")
-                        : t("analytics.switch_to_live")
+                      isLive ? t('analytics.switch_to_overview') : t('analytics.switch_to_live')
                     }
                     onPress={toggleLiveMode}
                     style={({ pressed }) => [
                       styles.livePillBtn,
                       {
-                        backgroundColor: isLive
-                          ? colors.positiveBg
-                          : colors.surfaceMuted,
+                        backgroundColor: isLive ? colors.positiveBg : colors.surfaceMuted,
                         borderColor: isLive ? colors.positive : colors.border,
                         opacity: pressed ? 0.72 : 1,
                       },
@@ -200,20 +187,17 @@ export default function AnalyticsScreen() {
                       strokeWidth={2.2}
                     />
                     <Text
-                      style={[
-                        styles.livePillText,
-                        { color: isLive ? colors.positive : colors.fg },
-                      ]}
+                      style={[styles.livePillText, { color: isLive ? colors.positive : colors.fg }]}
                     >
-                      {t("analytics.live")}
+                      {t('analytics.live')}
                     </Text>
                   </Pressable>
 
                   <IconButton
-                    accessibilityLabel={t("analytics.filter_by_link")}
+                    accessibilityLabel={t('analytics.filter_by_link')}
                     onPress={openFilterModal}
                     size={36}
-                    variant={hasActiveFilters ? "primary" : "ghost"}
+                    variant={hasActiveFilters ? 'primary' : 'ghost'}
                   >
                     <Filter
                       color={hasActiveFilters ? colors.primaryFg : colors.fg}
@@ -240,17 +224,16 @@ export default function AnalyticsScreen() {
         refreshControl={
           <RefreshControl
             onRefresh={() => {
-              if (mode === "live") {
-                void live.pullRefresh();
+              if (mode === 'live') {
+                void live.pullRefresh()
               } else {
-                void analytics.reload("pull");
+                void analytics.reload('pull')
               }
             }}
             refreshing={
-              mode === "live"
+              mode === 'live'
                 ? live.refreshing
-                : analytics.state.phase === "ready" &&
-                  analytics.state.sync === "refreshing"
+                : analytics.state.phase === 'ready' && analytics.state.sync === 'refreshing'
             }
             tintColor={colors.muted}
           />
@@ -269,17 +252,15 @@ export default function AnalyticsScreen() {
                 active
                 key={chip.key}
                 label={chip.label}
-                mono={chip.key === "slug"}
+                mono={chip.key === 'slug'}
                 onPress={() =>
-                  chip.key === "slug"
-                    ? clearSlug()
-                    : analytics.removeFilter(chip.key)
+                  chip.key === 'slug' ? clearSlug() : analytics.removeFilter(chip.key)
                 }
                 removable
               />
             ))}
             {analytics.activeFilterChips.length > 1 ? (
-              <FilterPill label={t("analytics.clear_all")} onPress={clearAll} />
+              <FilterPill label={t('analytics.clear_all')} onPress={clearAll} />
             ) : null}
           </ScrollView>
         ) : null}
@@ -299,14 +280,14 @@ export default function AnalyticsScreen() {
                   key={opt.value}
                   label={t(opt.labelKey)}
                   onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    analytics.setPreset(opt.value);
+                    Haptics.selectionAsync().catch(() => {})
+                    analytics.setPreset(opt.value)
                   }}
                 />
               ))}
             </ScrollView>
 
-            {analytics.preset === "custom" ? (
+            {analytics.preset === 'custom' ? (
               <CustomRangeCard
                 end={analytics.customEnd}
                 onApply={analytics.applyCustomRange}
@@ -316,31 +297,29 @@ export default function AnalyticsScreen() {
               />
             ) : null}
 
-            {analytics.state.phase === "ready" && analytics.state.error ? (
+            {analytics.state.phase === 'ready' && analytics.state.error ? (
               <ErrorBanner
                 message={analytics.state.error}
-                onRetry={() => analytics.reload("auto")}
+                onRetry={() => analytics.reload('auto')}
               />
             ) : null}
 
-            {analytics.state.phase === "loading" ? (
+            {analytics.state.phase === 'loading' ? (
               <AnalyticsSkeleton />
-            ) : analytics.state.phase === "error" ? (
+            ) : analytics.state.phase === 'error' ? (
               <EmptyState
-                actionLabel={t("common.retry")}
+                actionLabel={t('common.retry')}
                 description={analytics.state.message}
-                icon={
-                  <WifiOff color={colors.muted} size={22} strokeWidth={1.8} />
-                }
-                onAction={() => analytics.reload("auto")}
-                title={t("analytics.load_error_title")}
+                icon={<WifiOff color={colors.muted} size={22} strokeWidth={1.8} />}
+                onAction={() => analytics.reload('auto')}
+                title={t('analytics.load_error_title')}
               />
             ) : layout.isRegularWidth ? (
               <View
                 style={[
                   styles.twoColGrid,
                   { gap: layout.foldGap },
-                  analytics.state.sync === "swapping" && styles.swappingDim,
+                  analytics.state.sync === 'swapping' && styles.swappingDim,
                 ]}
               >
                 <View style={styles.gridCol}>
@@ -356,15 +335,12 @@ export default function AnalyticsScreen() {
                   />
 
                   {analytics.state.data.heatmapRows !== null ? (
-                    <ActivityHeatmapCard
-                      rows={analytics.state.data.heatmapRows}
-                    />
+                    <ActivityHeatmapCard rows={analytics.state.data.heatmapRows} />
                   ) : null}
                 </View>
 
                 <View style={styles.gridCol}>
-                  {!analytics.filters.slug &&
-                  analytics.state.data.topLinks.length > 0 ? (
+                  {!analytics.filters.slug && analytics.state.data.topLinks.length > 0 ? (
                     <TopLinksCard
                       onFilterSlug={analytics.setSlugFilter}
                       onOpenLinkDetail={openLinkBySlug}
@@ -389,7 +365,7 @@ export default function AnalyticsScreen() {
               <View
                 style={[
                   styles.cardsStack,
-                  analytics.state.sync === "swapping" && styles.swappingDim,
+                  analytics.state.sync === 'swapping' && styles.swappingDim,
                 ]}
               >
                 <KpiStrip
@@ -403,8 +379,7 @@ export default function AnalyticsScreen() {
                   views={analytics.state.data.views}
                 />
 
-                {!analytics.filters.slug &&
-                analytics.state.data.topLinks.length > 0 ? (
+                {!analytics.filters.slug && analytics.state.data.topLinks.length > 0 ? (
                   <TopLinksCard
                     onFilterSlug={analytics.setSlugFilter}
                     onOpenLinkDetail={openLinkBySlug}
@@ -425,9 +400,7 @@ export default function AnalyticsScreen() {
                 />
 
                 {analytics.state.data.heatmapRows !== null ? (
-                  <ActivityHeatmapCard
-                    rows={analytics.state.data.heatmapRows}
-                  />
+                  <ActivityHeatmapCard rows={analytics.state.data.heatmapRows} />
                 ) : null}
               </View>
             )}
@@ -439,12 +412,12 @@ export default function AnalyticsScreen() {
         onClose={() => setFilterModalOpen(false)}
         onSelect={(slug) => {
           if (slug) {
-            analytics.setSlugFilter(slug);
+            analytics.setSlugFilter(slug)
             if (routeSlug && routeSlug !== slug) {
-              router.setParams({ slug: undefined });
+              router.setParams({ slug: undefined })
             }
           } else {
-            clearSlug();
+            clearSlug()
           }
         }}
         selectedSlug={analytics.filters.slug}
@@ -452,7 +425,7 @@ export default function AnalyticsScreen() {
         visible={filterModalOpen}
       />
     </>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -462,15 +435,15 @@ const styles = StyleSheet.create({
     gap: BKLIT_SPACING.cardGap,
   },
   twoColGrid: {
-    flexDirection: "row",
-    alignItems: "flex-start",
+    flexDirection: 'row',
+    alignItems: 'flex-start',
   },
   gridCol: {
     flex: 1,
     gap: BKLIT_SPACING.cardGap,
   },
   chipsRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: 8,
     paddingVertical: 2,
   },
@@ -481,13 +454,13 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   androidHeaderRight: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
   },
   livePillBtn: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 5,
     minHeight: 32,
     paddingHorizontal: 10,
@@ -496,6 +469,6 @@ const styles = StyleSheet.create({
   },
   livePillText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: '600',
   },
-});
+})

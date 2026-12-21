@@ -61,7 +61,7 @@ async function createToken(options: TokenOptions = {}) {
 
   if (!options.omitExp) token = token.setExpirationTime(options.exp ?? now + 300)
 
-  return await token.sign(options.key || privateKey)
+  return token.sign(options.key || privateKey)
 }
 
 describe('cloudflare Access JWT validation', () => {

@@ -5,6 +5,6 @@ import { buildMetricsQuery, MetricsQuerySchema } from '../../utils/analytics-que
 import { useWAE } from '../../utils/cloudflare'
 
 export default defineHandler(async (event) => {
-  const query = await getValidatedQuery(event, MetricsQuerySchema.parse)
+  const query = await getValidatedQuery(event, MetricsQuerySchema)
   return useWAE(event, await buildMetricsQuery(query, event))
 })

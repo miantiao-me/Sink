@@ -74,8 +74,8 @@ defineRouteMeta({
 })
 
 export default defineHandler(async (event) => {
-  const query = await getValidatedQuery(event, SearchLinksQuerySchema.parse)
+  const query = await getValidatedQuery(event, SearchLinksQuerySchema)
   if (!query.q && !query.slug && !query.url) return []
 
-  return await searchLinks(event, query)
+  return searchLinks(event, query)
 })

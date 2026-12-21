@@ -16,6 +16,10 @@ const profile = {
   siteToken: 'super-secret-token',
 }
 
+function toUrlString(input: string | URL | Request): string {
+  return typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+}
+
 afterEach(() => {
   vi.restoreAllMocks()
 })
@@ -23,7 +27,7 @@ afterEach(() => {
 describe('Sink API client', () => {
   it('verifies credentials with Bearer auth and merges public runtime config', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-      const url = String(input)
+      const url = toUrlString(input)
       if (url.endsWith('/api/verify')) {
         return new Response(
           JSON.stringify({
@@ -55,8 +59,12 @@ describe('Sink API client', () => {
     expect(result.config.domains).toBe('go.example.com')
     expect(result.config.slugDefaultLength).toBe(8)
 
-    const verifyCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/api/verify'))
-    const configCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/api/config'))
+    const verifyCall = fetchMock.mock.calls.find(([url]) =>
+      toUrlString(url).endsWith('/api/verify'),
+    )
+    const configCall = fetchMock.mock.calls.find(([url]) =>
+      toUrlString(url).endsWith('/api/config'),
+    )
     expect(new Headers(configCall?.[1]?.headers).has('authorization')).toBe(false)
     for (const call of [verifyCall, configCall]) {
       const headers = new Headers(call?.[1]?.headers)
@@ -82,9 +90,9 @@ describe('Sink API client', () => {
     expect(matches[0]?.slug).toBe('docs')
 
     const [calledUrl, init] = fetchMock.mock.calls[0]!
-    expect(String(calledUrl)).toBe('https://sink.example/api/link/search')
+    expect(toUrlString(calledUrl)).toBe('https://sink.example/api/link/search')
     expect(init?.method).toBe('POST')
-    expect(JSON.parse(String(init?.body))).toEqual({
+    expect(JSON.parse(typeof init?.body === 'string' ? init.body : '')).toEqual({
       url: 'https://docs.sink.cool?token=abc',
       limit: 3,
     })

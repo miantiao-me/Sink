@@ -50,12 +50,11 @@ export async function runScheduledTasks() {
 
 export function fetchWithAuth(path: string, options?: RequestInit): Promise<Response> {
   const token = import.meta.env.SINK_SITE_TOKEN || import.meta.env.NUXT_SITE_TOKEN
+  const headers = new Headers(options?.headers)
+  headers.set('Authorization', `Bearer ${token}`)
   const request = new Request(`http://localhost${path}`, {
     ...options,
-    headers: {
-      ...options?.headers,
-      Authorization: `Bearer ${token}`,
-    },
+    headers,
   })
   return getWorker().fetch(request)
 }
@@ -83,7 +82,7 @@ export function putJson(path: string, body: unknown, withAuth = true): Promise<R
 }
 
 export async function getStoredLink(slug: string) {
-  return await env.KV.get<Link>(`link:${slug}`, { type: 'json' })
+  return env.KV.get<Link>(`link:${slug}`, { type: 'json' })
 }
 
 export async function getD1Link(slug: string) {
@@ -127,8 +126,9 @@ export async function setLinkStoreD1Mode() {
 export function expectMaskedPassword(password: string | undefined, plainText: string) {
   expect(password).toBeDefined()
   expect(password?.startsWith(LINK_PASSWORD_MASK_PREFIX), password).toBe(true)
-  if ([...plainText].length >= LINK_PASSWORD_MIN_TAIL_LENGTH) {
-    expect(password).toBe(`${LINK_PASSWORD_MASK_PREFIX}•••${[...plainText].slice(-3).join('')}`)
+  const chars = Array.from(plainText)
+  if (chars.length >= LINK_PASSWORD_MIN_TAIL_LENGTH) {
+    expect(password).toBe(`${LINK_PASSWORD_MASK_PREFIX}•••${chars.slice(-3).join('')}`)
   } else {
     expect(password).toBe(`${LINK_PASSWORD_MASK_PREFIX}${LINK_PASSWORD_MASK_FALLBACK}`)
     expect(password).not.toContain(plainText)
@@ -143,7 +143,7 @@ export async function expectStoredHashedPassword(slug: string, plainText: string
     true,
   )
   expect(storedLink?.password).not.toBe(plainText)
-  if ([...plainText].length < LINK_PASSWORD_MIN_TAIL_LENGTH)
+  if (Array.from(plainText).length < LINK_PASSWORD_MIN_TAIL_LENGTH)
     expect(
       storedLink?.password?.endsWith(`:${LINK_PASSWORD_NO_TAIL_MARKER}`),
       storedLink?.password,

@@ -25,7 +25,7 @@ function decodeBase64Url(value: string): string | undefined {
 
 export function getLinkPasswordTail(password: string): string {
   if (!isHashedLinkPassword(password)) {
-    const chars = [...password]
+    const chars = Array.from(password)
     return chars.length >= LINK_PASSWORD_MIN_TAIL_LENGTH ? chars.slice(-3).join('') : ''
   }
 
