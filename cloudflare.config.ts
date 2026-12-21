@@ -99,6 +99,7 @@ export function resolveDeployBindings(
   rawEnv: Record<string, string | undefined>,
   isPreview: boolean,
 ) {
+  const workerName = readOptional(rawEnv, 'DEPLOY_WORKER_NAME') ?? 'sink'
   const d1Id = readOptional(rawEnv, 'DEPLOY_D1_DATABASE_ID') ?? LOCAL_DEFAULT_D1_ID
   const d1Name = readOptional(rawEnv, 'DEPLOY_D1_DATABASE_NAME') ?? 'sink'
   const kvProdId = readOptional(rawEnv, 'DEPLOY_KV_NAMESPACE_ID') ?? LOCAL_DEFAULT_KV_ID
@@ -114,6 +115,7 @@ export function resolveDeployBindings(
     : undefined
 
   return {
+    workerName,
     d1Id,
     d1Name,
     kvId,
@@ -140,7 +142,7 @@ export default defineConfig(({ isPreview, mode }) => {
 
   return {
     worker: {
-      name: 'sink',
+      name: mode === 'test' ? 'sink' : resolved.workerName,
       entrypoint: '.output/server/worker.mjs',
       compatibilityDate: '2026-07-13',
       compatibilityFlags: ['nodejs_compat'],

@@ -6,6 +6,7 @@ import { getRuntimeConfig } from '../../server/config/runtime'
 describe('cloudflare.config resolveDeployBindings', () => {
   it('uses default local IDs when DEPLOY_* variables are unset', () => {
     const resolved = resolveDeployBindings({}, false)
+    expect(resolved.workerName).toBe('sink')
     expect(resolved.d1Name).toBe('sink')
     expect(resolved.analyticsDataset).toBe('sink')
     expect(resolved.r2Bucket).toBeUndefined()
@@ -13,6 +14,7 @@ describe('cloudflare.config resolveDeployBindings', () => {
 
   it('resolves production and preview binding overrides', () => {
     const env = {
+      DEPLOY_WORKER_NAME: ' sink-cool ',
       DEPLOY_D1_DATABASE_ID: 'd1-prod-id',
       DEPLOY_D1_DATABASE_NAME: 'sink-prod',
       DEPLOY_KV_NAMESPACE_ID: 'kv-prod-id',
@@ -23,6 +25,7 @@ describe('cloudflare.config resolveDeployBindings', () => {
     }
 
     expect(resolveDeployBindings(env, false)).toEqual({
+      workerName: 'sink-cool',
       d1Id: 'd1-prod-id',
       d1Name: 'sink-prod',
       kvId: 'kv-prod-id',
@@ -31,6 +34,7 @@ describe('cloudflare.config resolveDeployBindings', () => {
     })
 
     expect(resolveDeployBindings(env, true)).toEqual({
+      workerName: 'sink-cool',
       d1Id: 'd1-prod-id',
       d1Name: 'sink-prod',
       kvId: 'kv-preview-id',
