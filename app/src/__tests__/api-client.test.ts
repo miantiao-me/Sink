@@ -322,4 +322,31 @@ describe("SinkAPI client", () => {
       "Can't reach your instance"
     );
   });
+
+  it("injects Cloudflare Access Service Token headers and supports Access-only auth", async () => {
+    const seenHeaders: Record<string, string>[] = [];
+    const fetchMock = vi.fn(
+      async (_url: string | URL | Request, init?: RequestInit) => {
+        seenHeaders.push((init?.headers as Record<string, string>) ?? {});
+        return jsonResponse({
+          name: "Team Sink",
+          authMethod: "access-service",
+          userEmail: "root@sink.cool",
+          isAdmin: true,
+        });
+      }
+    );
+
+    const api = new SinkAPI("https://sink.cool", "", {
+      cfAccessClientId: "cid.access",
+      cfAccessClientSecret: "csecret",
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    const info = await api.verify();
+    expect(info.authMethod).toBe("access-service");
+    expect(seenHeaders[0]["CF-Access-Client-Id"]).toBe("cid.access");
+    expect(seenHeaders[0]["CF-Access-Client-Secret"]).toBe("csecret");
+    expect(seenHeaders[0].Authorization).toBeUndefined();
+  });
 });

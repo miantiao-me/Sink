@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "GitHub 저장소"
+      "github_repo": "GitHub 저장소",
+      "description": "Cloudflare에서 완전히 실행되는 간단하고 빠르며 안전한 서버리스 단축 링크 및 분석 도구입니다."
     },
     "features": {
       "title": "기능",
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "사용자들의 사랑을 받고 있습니다",
-      "subtitle": "개발자들이 Sink에 대해 말하는 것을 확인하세요"
+      "subtitle": "개발자들이 Sink에 대해 말하는 것을 확인하세요",
+      "show_all": "전체 {count}개 게시물 보기",
+      "show_less": "간략히 보기"
     }
   }
 }

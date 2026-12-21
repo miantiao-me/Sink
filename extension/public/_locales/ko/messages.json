@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — 링크 단축 및 추적"
+  },
+  "extDescription": {
+    "message": "자체 호스팅 Sink 인스턴스로 현재 페이지를 단축하고 링크와 클릭 통계를 확인하세요."
+  },
+  "commandQuickShorten": {
+    "message": "현재 탭 단축 후 단축 링크 복사"
+  },
+  "commandOpenSidepanel": {
+    "message": "Sink 사이드 패널 열기"
+  }
+}

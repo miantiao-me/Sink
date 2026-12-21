@@ -9,7 +9,14 @@ import {
   Sparkles,
   X,
 } from "lucide-react-native";
-import { type ComponentRef, useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  type ComponentRef,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -45,6 +52,8 @@ import {
   extractFirstURL,
   extractHost,
 } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/provider";
+import { stripTrackingParams } from "@/lib/links/url-params";
 import { useLinksStore } from "@/lib/links/provider";
 import { useLinkEditor } from "@/lib/links/use-link-editor";
 import { useSession } from "@/lib/session/provider";
@@ -69,11 +78,13 @@ function LinkEditorContent() {
   }>();
 
   const { colors, chartTheme } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
   const { serverURL, serverDisplay, instanceConfig } = useSession();
   const { tags: existingTags, knownDomains } = useLinksStore();
   const toast = useToast();
   const slugRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const [customDomainOpen, setCustomDomainOpen] = useState(false);
 
   const editor = useLinkEditor({
     id,
@@ -93,10 +104,10 @@ function LinkEditorContent() {
   const handleClose = useCallback(() => {
     if (isSaving) return;
     if (editor.phase.status === "editing" && editor.dirty) {
-      Alert.alert("Discard Changes?", "Your unsaved edits will be lost.", [
-        { text: "Keep Editing", style: "cancel" },
+      Alert.alert(t("editor.discard_title"), t("editor.discard_message"), [
+        { text: t("editor.keep_editing"), style: "cancel" },
         {
-          text: "Discard",
+          text: t("editor.discard"),
           style: "destructive",
           onPress: () => router.back(),
         },
@@ -104,7 +115,7 @@ function LinkEditorContent() {
       return;
     }
     router.back();
-  }, [editor.dirty, editor.phase.status, isSaving]);
+  }, [editor.dirty, editor.phase.status, isSaving, t]);
 
   // Intercept Android hardware/gesture back so unsaved edits or in-flight saves aren't silently dropped.
   useEffect(() => {
@@ -144,14 +155,14 @@ function LinkEditorContent() {
         <Stack.Screen options={{ gestureEnabled: true }} />
         {Platform.OS === "ios" ? (
           <>
-            <Stack.Title>Link Created</Stack.Title>
+            <Stack.Title>{t("editor.created_title")}</Stack.Title>
             <Stack.Toolbar placement="left">
               <Stack.Toolbar.Button
-                accessibilityLabel="Close"
+                accessibilityLabel={t("common.close")}
                 icon="xmark"
                 onPress={handleDismissCreated}
               >
-                Close
+                {t("common.close")}
               </Stack.Toolbar.Button>
             </Stack.Toolbar>
           </>
@@ -189,6 +200,10 @@ function LinkEditorContent() {
 
   const activeHostDisplay = editor.fields.domain.trim() || serverDisplay;
   const normalizedSelectedDomain = editor.fields.domain.trim().toLowerCase();
+  const urlCleanResult = useMemo(
+    () => stripTrackingParams(editor.fields.url),
+    [editor.fields.url]
+  );
   const duplicateShortUrl = editor.duplicateLink
     ? buildShortURL(
         serverURL,
@@ -201,7 +216,7 @@ function LinkEditorContent() {
     const raw = (await Clipboard.getStringAsync()).trim();
     const extracted = extractFirstURL(raw) ?? raw;
     if (!extracted) {
-      toast.show("Clipboard is empty", "error");
+      toast.show(t("connect.clipboard_empty"), "error");
       return;
     }
     editor.patchFields({ url: extracted });
@@ -229,46 +244,78 @@ function LinkEditorContent() {
             <View style={styles.stackedField}>
               <View style={styles.labelRow}>
                 <Text style={[styles.fieldLabel, { color: colors.muted }]}>
-                  Destination URL
+                  {t("editor.destination_url")}
                 </Text>
-                {editor.fields.url.length > 0 ? (
-                  <Pressable
-                    hitSlop={8}
-                    onPress={() => {
-                      editor.patchFields({ url: "" });
-                      editor.clearErrorKind("url");
-                    }}
-                    style={[
-                      styles.inlineBtn,
-                      { backgroundColor: colors.surfaceMuted },
-                    ]}
-                  >
-                    <X color={colors.muted} size={12} strokeWidth={2.3} />
-                    <Text
-                      style={[styles.inlineBtnText, { color: colors.muted }]}
+                <View style={styles.urlInlineActions}>
+                  {urlCleanResult.removedCount > 0 ? (
+                    <Pressable
+                      hitSlop={8}
+                      onPress={() => {
+                        editor.patchFields({ url: urlCleanResult.cleanedUrl });
+                        toast.show(
+                          t("editor.stripped_toast", {
+                            count: urlCleanResult.removedCount,
+                          })
+                        );
+                      }}
+                      style={[
+                        styles.inlineBtn,
+                        { backgroundColor: colors.surfaceMuted },
+                      ]}
                     >
-                      Clear
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <Pressable
-                    hitSlop={8}
-                    onPress={handlePasteUrl}
-                    style={[
-                      styles.inlineBtn,
-                      { backgroundColor: colors.surfaceMuted },
-                    ]}
-                  >
-                    <ClipboardPaste
-                      color={colors.fg}
-                      size={12}
-                      strokeWidth={2.2}
-                    />
-                    <Text style={[styles.inlineBtnText, { color: colors.fg }]}>
-                      Paste
-                    </Text>
-                  </Pressable>
-                )}
+                      <Sparkles
+                        color={chartTheme.linePrimary}
+                        size={12}
+                        strokeWidth={2.2}
+                      />
+                      <Text style={[styles.inlineBtnText, { color: colors.fg }]}>
+                        {t("editor.strip_count", {
+                          count: urlCleanResult.removedCount,
+                        })}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  {editor.fields.url.length > 0 ? (
+                    <Pressable
+                      hitSlop={8}
+                      onPress={() => {
+                        editor.patchFields({ url: "" });
+                        editor.clearErrorKind("url");
+                      }}
+                      style={[
+                        styles.inlineBtn,
+                        { backgroundColor: colors.surfaceMuted },
+                      ]}
+                    >
+                      <X color={colors.muted} size={12} strokeWidth={2.3} />
+                      <Text
+                        style={[styles.inlineBtnText, { color: colors.muted }]}
+                      >
+                        {t("common.clear")}
+                      </Text>
+                    </Pressable>
+                  ) : (
+                    <Pressable
+                      hitSlop={8}
+                      onPress={handlePasteUrl}
+                      style={[
+                        styles.inlineBtn,
+                        { backgroundColor: colors.surfaceMuted },
+                      ]}
+                    >
+                      <ClipboardPaste
+                        color={colors.fg}
+                        size={12}
+                        strokeWidth={2.2}
+                      />
+                      <Text
+                        style={[styles.inlineBtnText, { color: colors.fg }]}
+                      >
+                        {t("common.paste")}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
               </View>
 
               <TextInput
@@ -283,7 +330,7 @@ function LinkEditorContent() {
                 onSubmitEditing={() => {
                   if (!editor.isEditing) slugRef.current?.focus();
                 }}
-                placeholder="https://example.com/your-long-url"
+                placeholder={t("editor.destination_placeholder")}
                 placeholderTextColor={colors.subtle}
                 returnKeyType={editor.isEditing ? "done" : "next"}
                 style={[styles.urlInput, { color: colors.fg }]}
@@ -295,9 +342,14 @@ function LinkEditorContent() {
                   accessibilityRole="button"
                   onPress={() => {
                     const dup = editor.duplicateLink!;
-                    router.push({
-                      pathname: "/(tabs)/links/[id]",
-                      params: { id: dup.id, slug: dup.slug },
+                    if (router.canDismiss()) {
+                      router.dismiss();
+                    }
+                    requestAnimationFrame(() => {
+                      router.navigate({
+                        pathname: "/(tabs)/links/[id]",
+                        params: { id: dup.id, slug: dup.slug },
+                      });
                     });
                   }}
                   style={({ pressed }) => [
@@ -313,10 +365,9 @@ function LinkEditorContent() {
                     numberOfLines={1}
                     style={[styles.duplicateText, { color: colors.muted }]}
                   >
-                    Already shortened as{" "}
-                    <Text style={[styles.duplicateSlug, { color: colors.fg }]}>
-                      {displayShortURL(duplicateShortUrl)}
-                    </Text>
+                    {t("editor.already_shortened", {
+                      url: displayShortURL(duplicateShortUrl),
+                    })}
                   </Text>
                   <ArrowUpRight
                     color={colors.muted}
@@ -328,7 +379,7 @@ function LinkEditorContent() {
 
               {instanceConfig?.previewMode ? (
                 <Text style={[styles.previewHint, { color: colors.muted }]}>
-                  Preview mode: newly created links expire automatically.
+                  {t("editor.preview_mode_hint")}
                 </Text>
               ) : null}
             </View>
@@ -338,13 +389,13 @@ function LinkEditorContent() {
             <View style={styles.stackedField}>
               <View style={styles.labelRow}>
                 <Text style={[styles.fieldLabel, { color: colors.muted }]}>
-                  Short Link
+                  {t("editor.short_link")}
                 </Text>
                 {editor.isEditing ? (
                   <View style={styles.lockedBadge}>
                     <Lock color={colors.subtle} size={11} strokeWidth={2.2} />
                     <Text style={[styles.lockedText, { color: colors.subtle }]}>
-                      Slug fixed
+                      {t("editor.slug_fixed")}
                     </Text>
                   </View>
                 ) : null}
@@ -373,7 +424,7 @@ function LinkEditorContent() {
                     editor.patchFields({ slug });
                     editor.clearErrorKind("slug");
                   }}
-                  placeholder="auto-generated"
+                  placeholder={t("editor.slug_placeholder")}
                   placeholderTextColor={colors.subtle}
                   ref={slugRef}
                   returnKeyType="done"
@@ -388,7 +439,7 @@ function LinkEditorContent() {
               {!editor.isEditing ? (
                 <View style={styles.slugActionRow}>
                   <Pressable
-                    accessibilityLabel="Generate random slug"
+                    accessibilityLabel={t("editor.random_slug_a11y")}
                     onPress={editor.randomizeSlug}
                     style={({ pressed }) => [
                       styles.slugActionBtn,
@@ -403,12 +454,12 @@ function LinkEditorContent() {
                     <Text
                       style={[styles.slugActionLabel, { color: colors.fg }]}
                     >
-                      Random
+                      {t("editor.random_slug")}
                     </Text>
                   </Pressable>
 
                   <Pressable
-                    accessibilityLabel="Suggest slug with AI"
+                    accessibilityLabel={t("editor.ai_suggest_a11y")}
                     disabled={busy !== "idle"}
                     onPress={editor.suggestAiSlug}
                     style={({ pressed }) => [
@@ -435,37 +486,74 @@ function LinkEditorContent() {
                     <Text
                       style={[styles.slugActionLabel, { color: colors.fg }]}
                     >
-                      AI Suggest
+                      {t("editor.ai_suggest")}
                     </Text>
                   </Pressable>
                 </View>
               ) : null}
 
-              {customDomainOptions.length > 0 ? (
-                <ScrollView
-                  contentContainerStyle={styles.domainRow}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                >
+              <ScrollView
+                contentContainerStyle={styles.domainRow}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+              >
+                <FilterPill
+                  active={
+                    !customDomainOpen &&
+                    (!normalizedSelectedDomain ||
+                      normalizedSelectedDomain === baseHost)
+                  }
+                  label={serverDisplay || t("common.default")}
+                  mono
+                  onPress={() => {
+                    setCustomDomainOpen(false);
+                    editor.patchFields({ domain: "" });
+                  }}
+                />
+                {customDomainOptions.map((dom) => (
                   <FilterPill
-                    active={
-                      !normalizedSelectedDomain ||
-                      normalizedSelectedDomain === baseHost
-                    }
-                    label={serverDisplay || "Default"}
+                    active={!customDomainOpen && normalizedSelectedDomain === dom}
+                    key={dom}
+                    label={dom}
                     mono
-                    onPress={() => editor.patchFields({ domain: "" })}
+                    onPress={() => {
+                      setCustomDomainOpen(false);
+                      editor.patchFields({ domain: dom });
+                    }}
                   />
-                  {customDomainOptions.map((dom) => (
-                    <FilterPill
-                      active={normalizedSelectedDomain === dom}
-                      key={dom}
-                      label={dom}
-                      mono
-                      onPress={() => editor.patchFields({ domain: dom })}
-                    />
-                  ))}
-                </ScrollView>
+                ))}
+                <FilterPill
+                  active={customDomainOpen}
+                  label={t("editor.add_custom_domain")}
+                  onPress={() => setCustomDomainOpen((prev) => !prev)}
+                />
+              </ScrollView>
+
+              {customDomainOpen ? (
+                <TextInput
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="url"
+                  onChangeText={(domain) =>
+                    editor.patchFields({
+                      domain: domain
+                        .replace(/^https?:\/\//i, "")
+                        .replace(/\/.*$/, "")
+                        .trim(),
+                    })
+                  }
+                  placeholder="go.example.com"
+                  placeholderTextColor={colors.subtle}
+                  style={[
+                    styles.customDomainInput,
+                    {
+                      color: colors.fg,
+                      backgroundColor: colors.surfaceMuted,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                  value={editor.fields.domain}
+                />
               ) : null}
             </View>
           </BklitCard>
@@ -477,15 +565,15 @@ function LinkEditorContent() {
           ) : null}
 
           <View>
-            <SectionLabel>Organization</SectionLabel>
+            <SectionLabel>{t("editor.organization")}</SectionLabel>
             <BklitCard>
               <View style={styles.stackedField}>
                 <Text style={[styles.fieldLabel, { color: colors.muted }]}>
-                  Comment
+                  {t("editor.comment")}
                 </Text>
                 <TextInput
                   onChangeText={(comment) => editor.patchFields({ comment })}
-                  placeholder="Optional note to identify this link"
+                  placeholder={t("editor.comment_placeholder")}
                   placeholderTextColor={colors.subtle}
                   style={[styles.plainInput, { color: colors.fg }]}
                   value={editor.fields.comment}
@@ -496,7 +584,7 @@ function LinkEditorContent() {
 
               <View style={styles.stackedField}>
                 <Text style={[styles.fieldLabel, { color: colors.muted }]}>
-                  Tags
+                  {t("editor.tags")}
                 </Text>
                 {editor.fields.tags.length > 0 ? (
                   <View style={styles.tagsWrap}>
@@ -539,7 +627,7 @@ function LinkEditorContent() {
                     }
                   }}
                   onSubmitEditing={() => editor.addTag()}
-                  placeholder="Type a tag and press space or enter..."
+                  placeholder={t("editor.tags_placeholder")}
                   placeholderTextColor={colors.subtle}
                   returnKeyType="done"
                   style={[styles.plainInput, { color: colors.fg }]}
@@ -646,31 +734,33 @@ function LinkEditorContent() {
           <Stack.Title>
             {saving
               ? editor.isEditing
-                ? "Saving…"
-                : "Creating…"
+                ? t("common.saving")
+                : t("common.creating")
               : editor.isEditing
-                ? "Edit Link"
-                : "New Link"}
+                ? t("editor.edit_title")
+                : t("editor.new_title")}
           </Stack.Title>
           <Stack.Toolbar placement="left">
             <Stack.Toolbar.Button
-              accessibilityLabel="Close"
+              accessibilityLabel={t("common.close")}
               disabled={saving}
               icon="xmark"
               onPress={handleClose}
             >
-              Close
+              {t("common.close")}
             </Stack.Toolbar.Button>
           </Stack.Toolbar>
           <Stack.Toolbar placement="right">
             <Stack.Toolbar.Button
-              accessibilityLabel={editor.isEditing ? "Save link" : "Create link"}
+              accessibilityLabel={
+                editor.isEditing ? t("editor.save_a11y") : t("editor.create_a11y")
+              }
               disabled={!canSave}
               icon="checkmark"
               onPress={editor.save}
               variant="prominent"
             >
-              {editor.isEditing ? "Save" : "Create"}
+              {editor.isEditing ? t("common.save") : t("common.create")}
             </Stack.Toolbar.Button>
           </Stack.Toolbar>
         </>
@@ -679,13 +769,15 @@ function LinkEditorContent() {
           closeDisabled={saving}
           onClose={handleClose}
           primaryAction={{
-            label: editor.isEditing ? "Save" : "Create",
+            label: editor.isEditing ? t("common.save") : t("common.create"),
             onPress: editor.save,
             disabled: !canSave,
             loading: saving,
           }}
-          subtitle={source === "share" ? "From Share Sheet" : undefined}
-          title={editor.isEditing ? "Edit Link" : "New Link"}
+          subtitle={source === "share" ? t("editor.from_share") : undefined}
+          title={
+            editor.isEditing ? t("editor.edit_title") : t("editor.new_title")
+          }
         />
       )}
 
@@ -704,11 +796,11 @@ function LinkEditorContent() {
           ]}
         >
           <EmptyState
-            actionLabel="Close"
-            description="Could not load this link from your instance."
+            actionLabel={t("common.close")}
+            description={t("editor.load_failed_desc")}
             icon={<Link2 color={colors.muted} size={22} strokeWidth={1.8} />}
             onAction={() => router.back()}
-            title="Link unavailable"
+            title={t("detail.unavailable_title")}
           />
         </View>
       ) : Platform.OS === "ios" ? (
@@ -747,6 +839,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
+  },
+  urlInlineActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  customDomainInput: {
+    fontFamily: MONO_FONT,
+    fontSize: 13,
+    paddingHorizontal: 12,
+    height: 38,
+    borderRadius: BKLIT_RADIUS.chip,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   fieldLabel: {
     fontSize: 12,

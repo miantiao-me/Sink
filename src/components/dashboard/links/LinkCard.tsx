@@ -1,10 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import {
   CalendarPlus2,
+  EyeOff,
   Flame,
   Hourglass,
+  Lock,
   MousePointerClick,
+  Server,
   ShieldAlert,
+  Split,
   Users,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -15,18 +19,32 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
 import { useLinkCountersContext } from '@/hooks/use-link-counters'
 import { longDate, shortDate } from '@/lib/time'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/useAuthStore'
 import type { DashboardLink } from '@/types/dashboard-links'
 
 import { LinkActions } from './LinkActions'
 
-export function LinkCard({ link }: { link: DashboardLink }) {
+export interface LinkCardProps {
+  link: DashboardLink
+  selectable?: boolean
+  selected?: boolean
+  onToggleSelect?: (slug: string) => void
+}
+
+export function LinkCard({
+  link,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
+}: LinkCardProps) {
   const { t, i18n } = useTranslation()
   const isAdmin = useAuthStore((state) => state.isAdmin)
   const accessEnabled = useAuthStore((state) => state.accessEnabled)
@@ -74,6 +92,24 @@ export function LinkCard({ link }: { link: DashboardLink }) {
     link.favicon ||
     (targetHost ? `https://favicon.domain.pizza/${targetHost}?large=true` : '/icon.png')
   const isExpired = Boolean(link.expiration && link.expiration <= nowUnix)
+  const hasRouting = Boolean(
+    (link.geo && Object.keys(link.geo).length > 0) || link.apple || link.google,
+  )
+  const featureBadges = [
+    link.password ? { key: 'password', icon: Lock, label: t('links.form.password_label') } : null,
+    hasRouting
+      ? {
+          key: 'routing',
+          icon: Split,
+          label:
+            link.geo && Object.keys(link.geo).length > 0
+              ? t('links.form.geo_routing')
+              : t('links.form.device_redirect'),
+        }
+      : null,
+    link.cloaking ? { key: 'cloaking', icon: EyeOff, label: t('links.form.cloaking_label') } : null,
+    link.proxy ? { key: 'proxy', icon: Server, label: t('links.form.proxy_label') } : null,
+  ].filter((item): item is NonNullable<typeof item> => item !== null)
   const noteText = link.comment?.trim() ?? ''
   const noteTitle = noteText.split('\n')[0]?.trim() ?? ''
   const summaryText = link.title?.trim() || link.description?.trim() || ''
@@ -82,9 +118,21 @@ export function LinkCard({ link }: { link: DashboardLink }) {
   const hiddenTagCount = Math.max(0, tags.length - visibleTags.length)
 
   return (
-    <Card size="sm" className="relative isolate h-full min-w-0">
+    <Card
+      size="sm"
+      className={cn('relative isolate h-full min-w-0', selected && 'ring-2 ring-primary/60')}
+    >
       <CardContent className="flex h-full min-w-0 flex-1 flex-col gap-3">
         <div className="flex min-w-0 items-start gap-2">
+          {selectable ? (
+            <div className="relative z-20 flex pt-1.5">
+              <Checkbox
+                checked={selected}
+                aria-label={t('links.batch.select_item', { slug: link.slug })}
+                onCheckedChange={() => onToggleSelect?.(link.slug)}
+              />
+            </div>
+          ) : null}
           <div className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3">
             <Avatar>
               <AvatarImage src={linkIcon} alt={link.slug} loading="lazy" />
@@ -130,6 +178,24 @@ export function LinkCard({ link }: { link: DashboardLink }) {
                     <span className="sr-only">{t('links.unsafe')}</span>
                   </span>
                 ) : null}
+                {featureBadges.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <Tooltip key={item.key}>
+                      <TooltipTrigger
+                        render={
+                          <span
+                            className="relative z-20 ml-1 inline-flex shrink-0 text-muted-foreground"
+                            aria-label={item.label}
+                          >
+                            <Icon aria-hidden="true" className="size-3.5" />
+                          </span>
+                        }
+                      />
+                      <TooltipContent>{item.label}</TooltipContent>
+                    </Tooltip>
+                  )
+                })}
                 {isExpired ? (
                   <Badge variant="destructive" className="ml-1 shrink-0">
                     {t('links.expired')}

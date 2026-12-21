@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { AlertCircle, Database, Loader } from 'lucide-react'
+import { AlertCircle, Database, LoaderCircle } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -75,7 +75,7 @@ function LinksPage() {
           <output aria-live="polite" className="flex flex-col items-center gap-3 text-center">
             <div className="relative">
               <Database className="size-10 text-muted-foreground" aria-hidden="true" />
-              <Loader
+              <LoaderCircle
                 className="absolute -right-3 -bottom-2 size-5 motion-safe:animate-spin"
                 aria-hidden="true"
               />

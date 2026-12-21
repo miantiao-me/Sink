@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { ConfirmDeleteDialog } from '~/components/ConfirmDeleteDialog'
+import { EditLinkDialog } from '~/components/EditLinkDialog'
 import { ExtensionHeader } from '~/components/ExtensionHeader'
 import { ExtensionShell } from '~/components/ExtensionShell'
 import { InstanceForm } from '~/components/InstanceForm'
@@ -35,12 +36,15 @@ function SidePanelWorkspace({
   const data = useSidePanelLinks(instance, t)
   const [overviewOpen, setOverviewOpen] = useState(true)
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null)
-  const [deleteTargetSlug, setDeleteTargetSlug] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<{ kind: 'edit' | 'delete'; slug: string } | null>(null)
+  const closeDialog = (open: boolean) => {
+    if (!open) setDialog(null)
+  }
 
   async function handleConfirmDelete(): Promise<void> {
-    if (!deleteTargetSlug) return
-    await data.removeLink(deleteTargetSlug)
-    if (expandedSlug === deleteTargetSlug) setExpandedSlug(null)
+    if (dialog?.kind !== 'delete') return
+    await data.removeLink(dialog.slug)
+    if (expandedSlug === dialog.slug) setExpandedSlug(null)
   }
 
   function renderList() {
@@ -77,7 +81,8 @@ function SidePanelWorkspace({
             onToggleExpand={() =>
               setExpandedSlug((prev) => (prev === item.slug ? null : item.slug))
             }
-            onRequestDelete={setDeleteTargetSlug}
+            onRequestEdit={(slug) => setDialog({ kind: 'edit', slug })}
+            onRequestDelete={(slug) => setDialog({ kind: 'delete', slug })}
             locale={locale}
             t={t}
           />
@@ -170,15 +175,22 @@ function SidePanelWorkspace({
 
       {renderList()}
 
+      <EditLinkDialog
+        open={dialog?.kind === 'edit'}
+        instance={instance}
+        slug={dialog?.kind === 'edit' ? dialog.slug : null}
+        t={t}
+        onOpenChange={closeDialog}
+        onSaved={data.refresh}
+      />
+
       <ConfirmDeleteDialog
-        open={Boolean(deleteTargetSlug)}
-        title={deleteTargetSlug ? t('sidepanel.delete.title', { slug: deleteTargetSlug }) : ''}
+        open={dialog?.kind === 'delete'}
+        title={dialog?.kind === 'delete' ? t('sidepanel.delete.title', { slug: dialog.slug }) : ''}
         description={t('sidepanel.delete.desc')}
         cancelLabel={t('common.cancel')}
         confirmLabel={t('sidepanel.delete.confirm')}
-        onOpenChange={(open) => {
-          if (!open) setDeleteTargetSlug(null)
-        }}
+        onOpenChange={closeDialog}
         onConfirm={handleConfirmDelete}
       />
     </div>
@@ -235,7 +247,9 @@ export function SidePanelApp() {
       )
     }
 
-    return <SidePanelWorkspace instance={activeInstance} locale={locale} t={t} />
+    return (
+      <SidePanelWorkspace key={activeInstance.id} instance={activeInstance} locale={locale} t={t} />
+    )
   }
 
   return (

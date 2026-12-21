@@ -1,9 +1,10 @@
 import { Download } from 'lucide-react'
-import QRCodeStyling from 'qr-code-styling'
+import type QRCodeStylingType from 'qr-code-styling'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 
 export interface LinkQRCodeProps {
   data: string
@@ -13,38 +14,44 @@ export interface LinkQRCodeProps {
 export function LinkQRCode({ data, image = '' }: LinkQRCodeProps) {
   const { t } = useTranslation()
   const [color, setColor] = useState('#000000')
+  const [ready, setReady] = useState(false)
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const qrRef = useRef<QRCodeStyling | null>(null)
+  const qrRef = useRef<QRCodeStylingType | null>(null)
+  const ctorRef = useRef<typeof QRCodeStylingType | null>(null)
 
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
-
-    container.innerHTML = ''
-    const qrCode = new QRCodeStyling({
-      width: 256,
-      height: 256,
-      data,
-      type: 'svg',
-      margin: 10,
-      qrOptions: { typeNumber: 0, mode: 'Byte', errorCorrectionLevel: 'Q' },
-      imageOptions: { hideBackgroundDots: true, imageSize: 0.4, margin: 2 },
-      dotsOptions: { type: 'dots', color: '#000000' },
-      backgroundOptions: { color: '#ffffff' },
-      image: '',
-      cornersSquareOptions: { type: 'extra-rounded', color: '#000000' },
-      cornersDotOptions: { type: 'dot', color: '#000000' },
-    })
-    qrRef.current = qrCode
-    qrCode.append(container)
-
-    if (!image) return
 
     let cancelled = false
     const signal = AbortSignal.timeout(3000)
 
     void (async () => {
       try {
+        const { default: QRCodeStyling } = await import('qr-code-styling')
+        if (cancelled) return
+        ctorRef.current = QRCodeStyling
+        container.innerHTML = ''
+        const qrCode = new QRCodeStyling({
+          width: 256,
+          height: 256,
+          data,
+          type: 'svg',
+          margin: 10,
+          qrOptions: { typeNumber: 0, mode: 'Byte', errorCorrectionLevel: 'Q' },
+          imageOptions: { hideBackgroundDots: true, imageSize: 0.4, margin: 2 },
+          dotsOptions: { type: 'dots', color: '#000000' },
+          backgroundOptions: { color: '#ffffff' },
+          image: '',
+          cornersSquareOptions: { type: 'extra-rounded', color: '#000000' },
+          cornersDotOptions: { type: 'dot', color: '#000000' },
+        })
+        qrRef.current = qrCode
+        qrCode.append(container)
+        setReady(true)
+
+        if (!image) return
+
         const response = await fetch(image, { mode: 'cors', credentials: 'omit', signal })
         if (!response.ok || cancelled) return
         const iconUrl = URL.createObjectURL(await response.blob())
@@ -75,6 +82,7 @@ export function LinkQRCode({ data, image = '' }: LinkQRCodeProps) {
       cancelled = true
       container.innerHTML = ''
       qrRef.current = null
+      setReady(false)
     }
   }, [data, image])
 
@@ -88,7 +96,8 @@ export function LinkQRCode({ data, image = '' }: LinkQRCodeProps) {
 
   const handleDownload = () => {
     const qrCode = qrRef.current
-    if (!qrCode) return
+    const QRCodeStyling = ctorRef.current
+    if (!qrCode || !QRCodeStyling) return
     const slug = data.split('/').pop() || 'link'
     // qr-code-styling 1.9.2 reuses the PNG canvas from the first export, so instantiate fresh for download.
     void new QRCodeStyling(qrCode._options).download({
@@ -99,12 +108,15 @@ export function LinkQRCode({ data, image = '' }: LinkQRCodeProps) {
 
   return (
     <div className="flex flex-col items-center gap-4">
-      <div
-        ref={containerRef}
-        data-text={data}
-        aria-label={t('links.qr.text_alternative', { url: data })}
-        className="rounded-lg border border-border bg-white p-1 shadow-sm"
-      />
+      <div className="relative flex size-[266px] items-center justify-center rounded-lg border border-border bg-white p-1 shadow-sm">
+        {!ready ? <Skeleton className="absolute inset-2 rounded-md" /> : null}
+        <div
+          ref={containerRef}
+          data-text={data}
+          aria-label={t('links.qr.text_alternative', { url: data })}
+          className="size-[256px]"
+        />
+      </div>
       <div className="flex items-center gap-4">
         <div className="relative flex items-center">
           <label
@@ -126,6 +138,7 @@ export function LinkQRCode({ data, image = '' }: LinkQRCodeProps) {
           type="button"
           variant="outline"
           size="sm"
+          disabled={!ready}
           className="min-h-11 lg:min-h-8"
           onClick={handleDownload}
         >

@@ -40,6 +40,8 @@ import {
   formatExpirationStatus,
   resolveAssetURL,
 } from "@/lib/formatters";
+import type { AppMessageKey } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/provider";
 import { confirmDeleteLink } from "@/lib/links/actions";
 import { useLinksStore } from "@/lib/links/provider";
 import { useSession } from "@/lib/session/provider";
@@ -66,13 +68,19 @@ export function LinkDetailContent({
   onDeleted,
 }: LinkDetailContentProps) {
   const { colors } = useAppTheme();
-  const { serverURL, serverDisplay } = useSession();
+  const { t } = useI18n();
+  const { serverURL, serverDisplay, instanceConfig } = useSession();
   const { counters, deleteLink } = useLinksStore();
   const toast = useToast();
 
   const shortURL = buildShortURL(serverURL, link.slug, link.domain);
   const expStatus = formatExpirationStatus(link.expiration);
-  const featureBadges = collectFeatureBadges(link, colors.muted, colors.warning);
+  const featureBadges = collectFeatureBadges(
+    link,
+    colors.muted,
+    colors.warning,
+    t
+  );
   const geoEntries = link.geo ? Object.entries(link.geo) : [];
   const hasRouting = Boolean(link.apple || link.google || geoEntries.length > 0);
   const ogImageUri = resolveAssetURL(serverURL, link.image);
@@ -81,7 +89,7 @@ export function LinkDetailContent({
 
   const handleCopy = async () => {
     await copyAppText(shortURL);
-    toast.show("Link copied");
+    toast.show(t("links.copied"));
   };
 
   const handleShare = async () => {
@@ -97,23 +105,33 @@ export function LinkDetailContent({
   };
 
   const handleEdit = () => {
+    if (instanceConfig?.previewMode) {
+      toast.show(t("links.preview_no_edit"), "error");
+      return;
+    }
     router.push({
       pathname: "/link-editor",
       params: { id: link.id, slug: link.slug },
     });
   };
 
-  const handleDelete = () =>
+  const handleDelete = () => {
+    if (instanceConfig?.previewMode) {
+      toast.show(t("links.preview_no_delete"), "error");
+      return;
+    }
     confirmDeleteLink({
       link,
       serverDisplay,
       deleteLink,
       onSuccess: () => {
-        toast.show("Link deleted");
+        toast.show(t("links.deleted"));
         onDeleted?.();
       },
-      onError: (message) => toast.show(message || "Failed to delete link", "error"),
+      onError: (message) =>
+        toast.show(message || t("links.delete_failed"), "error"),
     });
+  };
 
   const heroCard = (
     <BklitCard padded>
@@ -188,7 +206,7 @@ export function LinkDetailContent({
               >
                 <Lock color={colors.muted} size={11} strokeWidth={2.2} />
                 <Text style={[styles.statusPillText, { color: colors.muted }]}>
-                  Password Protected
+                  {t("detail.password_protected")}
                 </Text>
               </View>
             ) : null}
@@ -198,17 +216,17 @@ export function LinkDetailContent({
         <View style={styles.heroActions}>
           <QuickActionButton
             icon={<Copy color={colors.fg} size={16} strokeWidth={2} />}
-            label="Copy"
+            label={t("common.copy")}
             onPress={handleCopy}
           />
           <QuickActionButton
             icon={<Share2 color={colors.fg} size={16} strokeWidth={2} />}
-            label="Share"
+            label={t("common.share")}
             onPress={handleShare}
           />
           <QuickActionButton
             icon={<QrCode color={colors.fg} size={16} strokeWidth={2} />}
-            label="QR"
+            label={t("detail.qr_short")}
             onPress={() =>
               router.push({
                 pathname: "/qr-code",
@@ -219,13 +237,13 @@ export function LinkDetailContent({
           {showInlineEditAction ? (
             <QuickActionButton
               icon={<Pencil color={colors.fg} size={16} strokeWidth={2} />}
-              label="Edit"
+              label={t("common.edit")}
               onPress={handleEdit}
             />
           ) : (
             <QuickActionButton
               icon={<ExternalLink color={colors.fg} size={16} strokeWidth={2} />}
-              label="Open"
+              label={t("common.open")}
               onPress={handleOpen}
             />
           )}
@@ -251,7 +269,7 @@ export function LinkDetailContent({
 
   const ogCard = hasOgPreview ? (
     <View>
-      <SectionLabel>Social Preview</SectionLabel>
+      <SectionLabel>{t("detail.social_preview")}</SectionLabel>
       <BklitCard>
         {ogImageUri ? (
           <Image
@@ -291,11 +309,11 @@ export function LinkDetailContent({
 
   const routingCard = hasRouting ? (
     <View>
-      <SectionLabel>Redirects</SectionLabel>
+      <SectionLabel>{t("detail.redirects")}</SectionLabel>
       <BklitCard>
         {link.apple ? (
           <ValueRow
-            label="App Store"
+            label={t("detail.app_store")}
             mono
             onPress={() => WebBrowser.openBrowserAsync(link.apple!)}
             value={formatDestinationPreview(link.apple)}
@@ -306,7 +324,7 @@ export function LinkDetailContent({
         ) : null}
         {link.google ? (
           <ValueRow
-            label="Google Play"
+            label={t("detail.google_play")}
             mono
             onPress={() => WebBrowser.openBrowserAsync(link.google!)}
             value={formatDestinationPreview(link.google)}
@@ -330,10 +348,10 @@ export function LinkDetailContent({
 
   const detailsCard = (
     <View>
-      <SectionLabel>Details</SectionLabel>
+      <SectionLabel>{t("detail.details")}</SectionLabel>
       <BklitCard>
         <ValueRow
-          label="Destination"
+          label={t("detail.destination")}
           mono
           onPress={handleOpen}
           value={link.url}
@@ -341,14 +359,14 @@ export function LinkDetailContent({
         {link.domain ? (
           <>
             <Hairline />
-            <ValueRow label="Domain" mono value={link.domain} />
+            <ValueRow label={t("detail.domain")} mono value={link.domain} />
           </>
         ) : null}
         {link.createdAt ? (
           <>
             <Hairline />
             <ValueRow
-              label="Created"
+              label={t("detail.created")}
               value={formatDetailTimestamp(link.createdAt)}
             />
           </>
@@ -357,7 +375,7 @@ export function LinkDetailContent({
           <>
             <Hairline />
             <ValueRow
-              label="Updated"
+              label={t("detail.updated")}
               value={formatDetailTimestamp(link.updatedAt)}
             />
           </>
@@ -366,7 +384,7 @@ export function LinkDetailContent({
           <>
             <Hairline />
             <ValueRow
-              label="Expires"
+              label={t("detail.expires")}
               value={formatDetailTimestamp(link.expiration)}
             />
           </>
@@ -374,13 +392,13 @@ export function LinkDetailContent({
         {link.comment ? (
           <>
             <Hairline />
-            <ValueRow label="Comment" value={link.comment} />
+            <ValueRow label={t("detail.comment")} value={link.comment} />
           </>
         ) : null}
         {link.tags && link.tags.length > 0 ? (
           <>
             <Hairline />
-            <ChipRow title="Tags">
+            <ChipRow title={t("detail.tags")}>
               {link.tags.map((tag) => (
                 <BadgeChip key={tag} label={`#${tag}`} />
               ))}
@@ -390,7 +408,7 @@ export function LinkDetailContent({
         {featureBadges.length > 0 ? (
           <>
             <Hairline />
-            <ChipRow title="Behavior">
+            <ChipRow title={t("detail.behavior")}>
               {featureBadges.map((b) => (
                 <BadgeChip
                   icon={b.icon}
@@ -412,7 +430,7 @@ export function LinkDetailContent({
         destructive
         icon={<Trash2 color={colors.negative} size={16} strokeWidth={2} />}
         onPress={handleDelete}
-        title="Delete Link"
+        title={t("links.action_delete")}
       />
     </BklitCard>
   );
@@ -449,49 +467,50 @@ export function LinkDetailContent({
 function collectFeatureBadges(
   link: SinkLink,
   muted: string,
-  warning: string
+  warning: string,
+  t: (key: AppMessageKey, vars?: Record<string, string | number>) => string
 ): { label: string; icon: ReactNode; warn?: boolean }[] {
   const badges: { label: string; icon: ReactNode; warn?: boolean }[] = [];
   if (link.cloaking) {
     badges.push({
-      label: "Cloaking",
+      label: t("detail.badge_cloaking"),
       icon: <EyeOff color={muted} size={12} strokeWidth={2.1} />,
     });
   }
   if (link.redirectWithQuery) {
     badges.push({
-      label: "Pass Query",
+      label: t("detail.badge_pass_query"),
       icon: <Link2 color={muted} size={12} strokeWidth={2.1} />,
     });
   }
   if (link.disableOg) {
     badges.push({
-      label: "OG Disabled",
+      label: t("detail.badge_og_disabled"),
       icon: <EyeOff color={muted} size={12} strokeWidth={2.1} />,
     });
   }
   if (link.proxy) {
     badges.push({
-      label: "Proxy",
+      label: t("detail.badge_proxy"),
       icon: <Radio color={muted} size={12} strokeWidth={2.1} />,
     });
   }
   if (link.unsafe) {
     badges.push({
-      label: "Unsafe Warning",
+      label: t("detail.badge_unsafe"),
       icon: <ShieldAlert color={warning} size={12} strokeWidth={2.1} />,
       warn: true,
     });
   }
   if (link.apple || link.google) {
     badges.push({
-      label: "Device Redirect",
+      label: t("detail.badge_device_redirect"),
       icon: <Smartphone color={muted} size={12} strokeWidth={2.1} />,
     });
   }
   if (link.geo && Object.keys(link.geo).length > 0) {
     badges.push({
-      label: `Geo (${Object.keys(link.geo).length})`,
+      label: t("detail.badge_geo", { count: Object.keys(link.geo).length }),
       icon: <Globe color={muted} size={12} strokeWidth={2.1} />,
     });
   }

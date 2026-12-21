@@ -1,8 +1,9 @@
-import { ChevronsUpDown, LogOut } from 'lucide-react'
+import { ChevronsUpDown, LogOut, QrCode } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LogoutDialog } from '@/components/dashboard/Logout'
+import { PairClientDialog } from '@/components/dashboard/PairClientDialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -19,15 +20,19 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { getAuthToken } from '@/lib/auth-token'
 import { useAuthStore } from '@/stores/useAuthStore'
 
 export function NavUser() {
   const { t } = useTranslation()
   const { isMobile } = useSidebar()
+  const authMethod = useAuthStore((state) => state.authMethod)
   const userEmail = useAuthStore((state) => state.userEmail)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [pairOpen, setPairOpen] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
   const [avatar, setAvatar] = useState<{ email: string; url: string }>({ email: '', url: '' })
+  const canPairClient = authMethod === 'site-token' && Boolean(getAuthToken())
 
   const name = userEmail?.split('@')[0] || ''
   const email = userEmail || ''
@@ -96,6 +101,20 @@ export function NavUser() {
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            {canPairClient ? (
+              <>
+                <DropdownMenuItem
+                  onClick={() => {
+                    setMenuOpen(false)
+                    setPairOpen(true)
+                  }}
+                >
+                  <QrCode aria-hidden="true" />
+                  {t('sidebar.pair.action')}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            ) : null}
             <DropdownMenuItem
               variant="destructive"
               onClick={() => {
@@ -108,6 +127,7 @@ export function NavUser() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        {canPairClient ? <PairClientDialog open={pairOpen} onOpenChange={setPairOpen} /> : null}
         <LogoutDialog open={logoutOpen} onOpenChange={setLogoutOpen} showTrigger={false} />
       </SidebarMenuItem>
     </SidebarMenu>

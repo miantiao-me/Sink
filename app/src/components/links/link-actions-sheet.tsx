@@ -10,6 +10,7 @@ import {
 import { ActionRow, BottomSheet, Hairline } from "@/components/ui";
 import type { SinkLink } from "@/lib/api/types";
 import { displayShortURL } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAppTheme } from "@/lib/theme/provider";
 
 export type LinkSheetAction =
@@ -35,6 +36,7 @@ export function LinkActionsSheet({
   onSelect,
 }: LinkActionsSheetProps) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
 
   if (!link) return null;
 
@@ -53,44 +55,44 @@ export function LinkActionsSheet({
       <ActionRow
         icon={<Copy color={colors.fg} size={15} strokeWidth={2} />}
         onPress={() => fire("copy")}
-        title="Copy Short Link"
+        title={t("links.action_copy")}
       />
       <Hairline />
       <ActionRow
         icon={<Share2 color={colors.fg} size={15} strokeWidth={2} />}
         onPress={() => fire("share")}
-        title="Share Link"
+        title={t("links.action_share")}
       />
       <Hairline />
       <ActionRow
         icon={<QrCode color={colors.fg} size={15} strokeWidth={2} />}
         onPress={() => fire("qr")}
-        title="Show QR Code"
+        title={t("links.action_qr")}
       />
       <Hairline />
       <ActionRow
         icon={<ExternalLink color={colors.fg} size={15} strokeWidth={2} />}
         onPress={() => fire("open")}
-        title="Open Destination"
+        title={t("links.action_open")}
       />
       <Hairline />
       <ActionRow
         icon={<BarChart3 color={colors.fg} size={15} strokeWidth={2} />}
         onPress={() => fire("stats")}
-        title="View Analytics"
+        title={t("links.action_stats")}
       />
       <Hairline />
       <ActionRow
         icon={<Pencil color={colors.fg} size={15} strokeWidth={2} />}
         onPress={() => fire("edit")}
-        title="Edit Link"
+        title={t("links.action_edit")}
       />
       <Hairline />
       <ActionRow
         destructive
         icon={<Trash2 color={colors.negative} size={15} strokeWidth={2} />}
         onPress={() => fire("delete")}
-        title="Delete Link"
+        title={t("links.action_delete")}
       />
     </BottomSheet>
   );

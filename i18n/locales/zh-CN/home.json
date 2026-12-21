@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "GitHub 仓库"
+      "github_repo": "GitHub 仓库",
+      "description": "简单、快速、安全、无服务器的短链接与数据分析工具，完全运行在 Cloudflare 上。"
     },
     "features": {
       "title": "功能特点",
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "用户好评",
-      "subtitle": "看看开发者们怎么说"
+      "subtitle": "看看开发者们怎么说",
+      "show_all": "查看全部 {count} 条评价",
+      "show_less": "收起评价"
     }
   }
 }

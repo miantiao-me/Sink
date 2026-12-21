@@ -61,7 +61,7 @@ export function OptionsInstancesCard({
         toast.error(t('options.form.permission_denied', { origin: profile.origin }))
         return
       }
-      const { verify, config } = await verifyInstance(profile.origin, profile.siteToken)
+      const { verify, config } = await verifyInstance(profile)
       await upsertInstanceProfile({ ...profile, cachedConfig: config, lastVerifiedAt: Date.now() })
       toast.success(t('options.instances.verified', { email: verify.userEmail }))
     } catch (error) {
@@ -99,7 +99,7 @@ export function OptionsInstancesCard({
           {ready && instances.length === 0 && editorMode.kind === 'idle' ? (
             <div className="rounded-lg border border-dashed border-border p-5">
               <p className="mb-4 text-sm text-muted-foreground">{t('options.instances.empty')}</p>
-              <InstanceForm t={t} onSaved={() => toast.success(t('common.save'))} />
+              <InstanceForm t={t} onSaved={() => toast.success(t('common.saved'))} />
             </div>
           ) : null}
 
@@ -116,7 +116,7 @@ export function OptionsInstancesCard({
                     t={t}
                     onSaved={() => {
                       setEditorMode({ kind: 'idle' })
-                      toast.success(t('common.save'))
+                      toast.success(t('common.saved'))
                     }}
                     onCancel={() => setEditorMode({ kind: 'idle' })}
                   />
@@ -250,7 +250,7 @@ export function OptionsInstancesCard({
                 t={t}
                 onSaved={() => {
                   setEditorMode({ kind: 'idle' })
-                  toast.success(t('common.save'))
+                  toast.success(t('common.saved'))
                 }}
                 onCancel={() => setEditorMode({ kind: 'idle' })}
               />

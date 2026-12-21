@@ -8,6 +8,7 @@ import {
   usePathname,
 } from "expo-router";
 import { ShareIntentProvider, useShareIntentContext } from "expo-share-intent";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef } from "react";
 import { Alert, Platform, StyleSheet } from "react-native";
@@ -15,6 +16,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider, useToast } from "@/components/ui";
 import { extractFirstURL, isValidDestinationURL } from "@/lib/formatters";
+import { I18nProvider, useI18n } from "@/lib/i18n/provider";
 import { LinksStoreProvider } from "@/lib/links/provider";
 import { SessionProvider, useSession } from "@/lib/session/provider";
 import { AppThemeProvider, useAppTheme } from "@/lib/theme/provider";
@@ -22,6 +24,8 @@ import { buildNativeStackScreenOptions } from "@/lib/theme/stack-options";
 
 const IS_EXPO_GO =
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+
+void SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function isTabsRoute(pathname: string): boolean {
   return (
@@ -33,6 +37,7 @@ function isTabsRoute(pathname: string): boolean {
 
 function RootNavigator() {
   const { colors, isDark } = useAppTheme();
+  const { t } = useI18n();
   const toast = useToast();
   const pathname = usePathname();
   const {
@@ -49,6 +54,12 @@ function RootNavigator() {
   const pendingShareUrlRef = useRef<string | null>(null);
   const reauthAlertOpenRef = useRef(false);
 
+  useEffect(() => {
+    if (status !== "hydrating") {
+      void SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [status]);
+
   // Extract incoming shared URL from iOS Share Extension / Android Intent.
   useEffect(() => {
     if (!hasShareIntent) return;
@@ -60,7 +71,7 @@ function RootNavigator() {
     resetShareIntent();
 
     if (!candidate || !isValidDestinationURL(candidate)) {
-      toast.show("No valid URL found in shared content", "error");
+      toast.show(t("auth.share_invalid_url"), "error");
       return;
     }
 
@@ -72,7 +83,7 @@ function RootNavigator() {
     } else {
       pendingShareUrlRef.current = candidate;
     }
-  }, [hasShareIntent, pathname, resetShareIntent, shareIntent, status, toast]);
+  }, [hasShareIntent, pathname, resetShareIntent, shareIntent, status, t, toast]);
 
   // Drain deferred Share Intent only after the main tab stack is mounted so
   // IndexGate / ConnectScreen's `replace("/(tabs)/links")` never swallows it.
@@ -102,12 +113,14 @@ function RootNavigator() {
 
     const hasOthers = instances.length > 1;
     Alert.alert(
-      "Credentials Expired",
-      `Your Site Token is no longer accepted by ${serverDisplay || "this instance"}.`,
+      t("auth.reauth_title"),
+      t("auth.reauth_message", {
+        instance: serverDisplay || t("auth.reauth_this_instance"),
+      }),
       [
-        { text: "Cancel", style: "cancel", onPress: dismissReauth },
+        { text: t("common.cancel"), style: "cancel", onPress: dismissReauth },
         {
-          text: "Update Token",
+          text: t("auth.reauth_update_token"),
           onPress: () => {
             dismissReauth();
             router.push({
@@ -117,7 +130,7 @@ function RootNavigator() {
           },
         },
         {
-          text: hasOthers ? "Remove" : "Disconnect",
+          text: hasOthers ? t("common.remove") : t("common.disconnect"),
           style: "destructive",
           onPress: async () => {
             await disconnect();
@@ -135,6 +148,7 @@ function RootNavigator() {
     reauthRequired,
     serverDisplay,
     serverURL,
+    t,
   ]);
 
   const modalSheetOptions = useMemo(
@@ -202,13 +216,15 @@ export default function RootLayout() {
           }}
         >
           <AppThemeProvider>
-            <SessionProvider>
-              <LinksStoreProvider>
-                <ToastProvider>
-                  <RootNavigator />
-                </ToastProvider>
-              </LinksStoreProvider>
-            </SessionProvider>
+            <I18nProvider>
+              <SessionProvider>
+                <LinksStoreProvider>
+                  <ToastProvider>
+                    <RootNavigator />
+                  </ToastProvider>
+                </LinksStoreProvider>
+              </SessionProvider>
+            </I18nProvider>
           </AppThemeProvider>
         </ShareIntentProvider>
       </SafeAreaProvider>

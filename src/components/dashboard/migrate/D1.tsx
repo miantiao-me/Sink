@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Database, Loader, RefreshCw } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Database, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -50,7 +50,7 @@ export function MigrateD1() {
           {completed && !running ? (
             <CheckCircle2 aria-hidden="true" className="size-4 text-foreground" />
           ) : running ? (
-            <Loader aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+            <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
           ) : (
             <AlertCircle aria-hidden="true" className="size-4 text-muted-foreground" />
           )}
@@ -123,7 +123,7 @@ export function MigrateD1() {
           }}
         >
           {running ? (
-            <Loader aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+            <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
           ) : (
             <RefreshCw aria-hidden="true" className="size-4" />
           )}

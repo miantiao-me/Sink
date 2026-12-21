@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — Encurtar e acompanhar ligações"
+  },
+  "extDescription": {
+    "message": "Encurte a página atual, explore ligações e consulte estatísticas de cliques com a sua instância Sink."
+  },
+  "commandQuickShorten": {
+    "message": "Encurtar o separador atual e copiar a ligação curta"
+  },
+  "commandOpenSidepanel": {
+    "message": "Abrir painel lateral do Sink"
+  }
+}

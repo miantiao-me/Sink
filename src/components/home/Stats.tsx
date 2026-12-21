@@ -2,7 +2,7 @@ import NumberFlow from '@number-flow/react'
 import { GitFork, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { siteContainerClassName } from '@/components/home/SiteChrome'
 import { useGithubStats } from '@/hooks/use-github-stats'
 
 export function HomeStats() {
@@ -25,34 +25,37 @@ export function HomeStats() {
   ]
 
   return (
-    <section className="space-y-6">
-      <div className="mx-auto max-w-xl space-y-1.5 text-center">
-        <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
-          {t('home.stats.title')}
-        </h2>
-        <p className="text-sm text-pretty text-muted-foreground">{t('home.stats.subtitle')}</p>
-      </div>
+    <section className="relative w-full">
+      <div className={`${siteContainerClassName} px-4 sm:px-3`}>
+        <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center sm:px-6 md:py-10">
+          <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
+            {t('home.stats.title')}
+          </h2>
+          <p className="max-w-xl text-sm text-pretty text-muted-foreground">
+            {t('home.stats.subtitle')}
+          </p>
+        </div>
 
-      <div className="mx-auto grid max-w-2xl gap-3 sm:grid-cols-2 lg:gap-4">
-        {metrics.map((metric) => {
-          const Icon = metric.icon
-          return (
-            <Card key={metric.key} size="sm">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  {metric.label}
-                </CardTitle>
-                <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
+        <div className="grid gap-px border-t border-border/75 bg-border/75 sm:grid-cols-2">
+          {metrics.map((metric) => {
+            const Icon = metric.icon
+            return (
+              <div
+                key={metric.key}
+                className="flex flex-col gap-3 bg-sidebar px-6 py-6 transition-colors hover:bg-background sm:px-8 sm:py-8"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-muted-foreground">{metric.label}</span>
+                  <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+                </div>
                 <NumberFlow
-                  className="block text-2xl font-bold tabular-nums"
+                  className="block font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl"
                   value={metric.value}
                 />
-              </CardContent>
-            </Card>
-          )
-        })}
+              </div>
+            )
+          })}
+        </div>
       </div>
     </section>
   )

@@ -60,8 +60,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       package: androidPackage,
       versionCode: 20000,
       adaptiveIcon: {
-        backgroundColor: "#000000",
-        foregroundImage: "./assets/images/sink-icon.png",
+        backgroundColor: "#060608",
+        backgroundImage: "./assets/images/android-icon-background.png",
+        foregroundImage: "./assets/images/android-icon-foreground.png",
+        monochromeImage: "./assets/images/android-icon-monochrome.png",
       },
       predictiveBackGestureEnabled: false,
       blockedPermissions: [
@@ -77,8 +79,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       [
         "expo-splash-screen",
         {
-          backgroundColor: "#000000",
-          image: "./assets/images/sink-icon.png",
+          backgroundColor: "#060608",
+          image: "./assets/images/splash-icon.png",
           imageWidth: 96,
         },
       ],

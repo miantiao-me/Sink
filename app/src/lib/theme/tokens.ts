@@ -23,15 +23,16 @@ export interface ChartPaletteDefinition {
 }
 
 /**
- * Matches Bklit UI's six official multi-hue chart palettes
+ * Sink default high-contrast palette (Indigo + Emerald for accessible light
+ * and dark readability) plus Bklit UI's five additional official palettes
  * (`https://bklit.com/docs/theming`).
  */
 export const BKLIT_PALETTES: readonly ChartPaletteDefinition[] = [
   {
     id: "primary",
-    name: "Primary",
-    light: ["#6366f1", "#facc15", "#6a3b9e", "#6c7b82", "#000000"],
-    dark: ["#6366f1", "#facc15", "#8b5cf6", "#94a3b8", "#ffffff"],
+    name: "Sink Default",
+    light: ["#6366f1", "#009966", "#6a3b9e", "#6c7b82", "#f59e0b"],
+    dark: ["#6366f1", "#34d399", "#8b5cf6", "#94a3b8", "#fbbf24"],
   },
   {
     id: "ocean",
@@ -166,6 +167,15 @@ export function buildChartTheme(
   const series = scheme === "dark" ? palette.dark : palette.light;
   return {
     ...base,
+    // Override malformed 3-argument rgba() strings in vendored Bklit native theme.ts
+    segmentBackground:
+      scheme === "dark"
+        ? "rgba(255, 255, 255, 0.08)"
+        : "rgba(176, 176, 176, 0.12)",
+    segmentLine:
+      scheme === "dark"
+        ? "rgba(255, 255, 255, 0.25)"
+        : "rgba(80, 80, 80, 0.35)",
     linePrimary: series[0],
     lineSecondary: series[1],
     chart3: series[2],

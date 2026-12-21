@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "GitHub-Repository"
+      "github_repo": "GitHub-Repository",
+      "description": "Ein einfacher, schneller, sicherer und serverloser Link-Verkürzer mit Analysen, der vollständig auf Cloudflare läuft."
     },
     "features": {
       "title": "Funktionen",
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "Von Nutzern geliebt",
-      "subtitle": "Erfahre, was Entwickler über Sink sagen"
+      "subtitle": "Erfahre, was Entwickler über Sink sagen",
+      "show_all": "Alle {count} Beiträge anzeigen",
+      "show_less": "Weniger Beiträge anzeigen"
     }
   }
 }

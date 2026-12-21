@@ -20,6 +20,7 @@ import {
   stripUrlQuery,
   validateNewTag,
 } from "../formatters";
+import { getAppLocale, t } from "../i18n";
 import { useSession } from "../session/provider";
 import { useLinksStore } from "./provider";
 
@@ -60,14 +61,6 @@ const UPLOAD_MAX_BYTES = {
   image: 5 * 1024 * 1024,
   favicon: 1024 * 1024,
 } as const;
-
-function getDeviceLocale(): string | undefined {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().locale || undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 export function useLinkEditor({
   id,
@@ -292,7 +285,7 @@ export function useLinkEditor({
     if (!api || phase.status !== "editing" || phase.busy !== "idle") return;
     const target = fields.url.trim();
     if (!target || !isValidDestinationURL(target)) {
-      onToast("Enter a valid URL first for AI suggestion", "error");
+      onToast(t("editor.toast_enter_url_ai"), "error");
       return;
     }
     setPhase({ status: "editing", busy: "aiSlug", error: null });
@@ -308,9 +301,9 @@ export function useLinkEditor({
       if (err instanceof APIError && err.code === "unauthorized") {
         handleAuthFailure();
       } else if (err instanceof APIError && err.statusCode === 501) {
-        onToast("AI is not enabled on this instance");
+        onToast(t("editor.toast_ai_disabled"));
       } else {
-        onToast("AI slug unavailable — leave empty for auto");
+        onToast(t("editor.toast_ai_slug_unavailable"));
       }
     } finally {
       if (mountedRef.current) {
@@ -325,15 +318,15 @@ export function useLinkEditor({
     if (!api || phase.status !== "editing" || phase.busy !== "idle") return;
     const target = fields.url.trim();
     if (!target || !isValidDestinationURL(target)) {
-      onToast("Enter a valid destination URL first", "error");
+      onToast(t("editor.toast_enter_url_og"), "error");
       return;
     }
     setPhase({ status: "editing", busy: "aiOg", error: null });
     try {
-      const og = await api.ogAi(target, getDeviceLocale());
+      const og = await api.ogAi(target, getAppLocale());
       if (!mountedRef.current) return;
       if (!og.title && !og.description) {
-        onToast("No metadata could be generated for this URL");
+        onToast(t("editor.toast_ai_og_empty"));
       } else {
         setFields((prev) => ({
           ...prev,
@@ -343,16 +336,16 @@ export function useLinkEditor({
         Haptics.notificationAsync(
           Haptics.NotificationFeedbackType.Success
         ).catch(() => {});
-        onToast("OpenGraph metadata generated");
+        onToast(t("editor.toast_ai_og_generated"));
       }
     } catch (err) {
       if (!mountedRef.current) return;
       if (err instanceof APIError && err.code === "unauthorized") {
         handleAuthFailure();
       } else if (err instanceof APIError && err.statusCode === 501) {
-        onToast("AI is not enabled on this instance");
+        onToast(t("editor.toast_ai_disabled"));
       } else {
-        onToast("AI metadata unavailable on this instance", "error");
+        onToast(t("editor.toast_ai_og_unavailable"), "error");
       }
     } finally {
       if (mountedRef.current) {
@@ -375,8 +368,7 @@ export function useLinkEditor({
             busy: "idle",
             error: {
               kind: "slug",
-              message:
-                "Fix the slug format before uploading media (letters, numbers, and hyphens).",
+              message: t("editor.err_slug_before_upload"),
             },
           });
           return;
@@ -408,8 +400,8 @@ export function useLinkEditor({
         if (!UPLOAD_MIME_ALLOWLIST[kind].has(mimeType)) {
           onToast(
             kind === "favicon"
-              ? "Unsupported favicon format. Choose PNG, JPEG, WebP, or ICO."
-              : "Unsupported image format (HEIC/SVG not supported). Choose JPEG, PNG, WebP, or GIF.",
+              ? t("editor.toast_favicon_format")
+              : t("editor.toast_image_format"),
             "error"
           );
           return;
@@ -418,7 +410,7 @@ export function useLinkEditor({
         const maxBytes = UPLOAD_MAX_BYTES[kind];
         if (asset.fileSize && asset.fileSize > maxBytes) {
           const limitMb = Math.round(maxBytes / (1024 * 1024));
-          onToast(`Image exceeds the ${limitMb} MB upload limit.`, "error");
+          onToast(t("editor.toast_image_limit", { mb: limitMb }), "error");
           return;
         }
 
@@ -452,7 +444,11 @@ export function useLinkEditor({
         Haptics.notificationAsync(
           Haptics.NotificationFeedbackType.Success
         ).catch(() => {});
-        onToast(kind === "favicon" ? "Favicon uploaded" : "OG image uploaded");
+        onToast(
+          kind === "favicon"
+            ? t("editor.toast_favicon_uploaded")
+            : t("editor.toast_image_uploaded")
+        );
       } catch (err) {
         if (!mountedRef.current) return;
         if (err instanceof APIError && err.code === "unauthorized") {
@@ -461,7 +457,7 @@ export function useLinkEditor({
           const msg =
             err instanceof APIError
               ? err.inAppMessage
-              : "Image upload requires storage configured on your instance.";
+              : t("editor.toast_upload_storage");
           onToast(msg, "error");
         }
       } finally {
@@ -491,7 +487,7 @@ export function useLinkEditor({
         busy: "idle",
         error: {
           kind: "form",
-          message: "Link details could not be loaded. Close and try again.",
+          message: t("editor.err_load_missing"),
         },
       });
       return;
@@ -545,7 +541,7 @@ export function useLinkEditor({
       upsertLocal(saved, { insertIntoList: true });
 
       if (isEditing) {
-        onToast("Link updated");
+        onToast(t("editor.toast_updated"));
         onEdited();
         return;
       }
@@ -566,7 +562,7 @@ export function useLinkEditor({
             busy: "idle",
             error: {
               kind: "slug",
-              message: "Slug already taken. Try another or tap Random.",
+              message: t("editor.err_slug_taken"),
             },
           });
           return;
@@ -588,7 +584,7 @@ export function useLinkEditor({
         busy: "idle",
         error: {
           kind: "form",
-          message: err instanceof Error ? err.message : "Failed to save link.",
+          message: err instanceof Error ? err.message : t("editor.err_save_failed"),
         },
       });
     }

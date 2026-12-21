@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "Repositório GitHub"
+      "github_repo": "Repositório GitHub",
+      "description": "Um encurtador de ligações simples, rápido, seguro e serverless com análises, a correr inteiramente na Cloudflare."
     },
     "features": {
       "title": "Funcionalidades",
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "Adorado pelos clientes",
-      "subtitle": "Vê o que os programadores dizem sobre o Sink"
+      "subtitle": "Vê o que os programadores dizem sobre o Sink",
+      "show_all": "Mostrar todas as {count} publicações",
+      "show_less": "Mostrar menos"
     }
   }
 }

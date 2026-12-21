@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — Raccourcir et suivre vos liens"
+  },
+  "extDescription": {
+    "message": "Raccourcissez la page active, parcourez vos liens et consultez les statistiques avec votre instance Sink."
+  },
+  "commandQuickShorten": {
+    "message": "Raccourcir l’onglet actif et copier le lien court"
+  },
+  "commandOpenSidepanel": {
+    "message": "Ouvrir le panneau latéral Sink"
+  }
+}

@@ -1,18 +1,20 @@
 import { useForm, useStore } from '@tanstack/react-form'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { addDays } from 'date-fns'
 import { CalendarIcon, ExternalLink, Plus, Shuffle, Sparkles, Trash2 } from 'lucide-react'
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { APP_CONFIG } from '#shared/config/app'
 import { MAX_URL_LENGTH, nanoid, SlugSchema } from '#shared/schemas/link'
 import { parseConfiguredDomains } from '#shared/utils/domain'
 import {
   formatMaskedLinkPasswordPlaceholder,
   isMaskedLinkPassword,
 } from '#shared/utils/link-password'
-import { stripUrlQuery } from '#shared/utils/link-search'
+import { cleanTrackingParams } from '#shared/utils/url-clean'
 import {
   Accordion,
   AccordionContent,
@@ -20,6 +22,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -34,6 +37,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
+import { useDuplicateLink } from '@/hooks/use-duplicate-link'
 import { apiFetch } from '@/lib/api'
 import {
   createLinkFormInitialValues,
@@ -45,11 +49,7 @@ import { cn } from '@/lib/utils'
 import { makeZodValidator, toFieldErrors } from '@/lib/validation'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
-import type {
-  DashboardLink,
-  DashboardLinkFormData,
-  DashboardLinkSearchItem,
-} from '@/types/dashboard-links'
+import type { DashboardLink, DashboardLinkFormData } from '@/types/dashboard-links'
 
 import { CountrySelect } from './CountrySelect'
 import { FieldSwitch } from './FieldSwitch'
@@ -59,9 +59,16 @@ import { TagsInput } from './TagsInput'
 import { UtmBuilderModal } from './UtmBuilderModal'
 
 const ALL_DOMAINS_VALUE = '__sink_all_domains__'
-const commentValidator = z.string().max(500).optional()
-const validateSlug = makeZodValidator(SlugSchema)
+const RESERVED_SLUGS = new Set(APP_CONFIG.reserveSlug.map((slug) => slug.toLowerCase()))
+const commentValidator = z.string().max(2048).optional()
+const validateBaseSlug = makeZodValidator(SlugSchema)
 const validateComment = makeZodValidator(commentValidator)
+const EXPIRATION_PRESETS = [
+  { key: '1d', days: 1 },
+  { key: '7d', days: 7 },
+  { key: '30d', days: 30 },
+  { key: '1y', days: 365 },
+] as const
 
 function isFieldInvalid(meta: {
   isTouched: boolean
@@ -69,6 +76,21 @@ function isFieldInvalid(meta: {
   errors: unknown[]
 }): boolean {
   return meta.isTouched && !meta.isValid && meta.errors.length > 0
+}
+
+function SectionTrigger({ label, count }: { label: string; count: number }) {
+  return (
+    <AccordionTrigger>
+      <span className="flex items-center gap-2">
+        {label}
+        {count > 0 ? (
+          <Badge variant="secondary" className="tabular-nums">
+            {count}
+          </Badge>
+        ) : null}
+      </span>
+    </AccordionTrigger>
+  )
 }
 
 export interface LinkEditorFormHandle {
@@ -95,6 +117,7 @@ export function LinkEditorForm({
   onSubmittingChange,
 }: LinkEditorFormProps) {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const defaultDisableOg = useAuthStore((state) => state.disableOg)
   const defaultRedirectWithQuery = useAuthStore((state) => state.redirectWithQuery)
   const runtimeConfig = useRuntimeConfigStore((state) => state.config)
@@ -120,26 +143,57 @@ export function LinkEditorForm({
   )
   const [aiSlugPending, setAiSlugPending] = useState(false)
   const [aiOgPending, setAiOgPending] = useState(false)
-  const [duplicateResult, setDuplicateResult] = useState<{
-    url: string
-    item?: DashboardLinkSearchItem
-  }>({ url: '' })
+  const [geoError, setGeoError] = useState('')
   const tagsInputRef = useRef<TagsInputHandle | null>(null)
+
+  const validateSlug = ({ value }: { value: string }) => {
+    const baseError = validateBaseSlug({ value })
+    if (baseError) return baseError
+    if (!isEdit && value.trim() && RESERVED_SLUGS.has(value.trim().toLowerCase())) {
+      return t('links.form.slug_reserved')
+    }
+    return undefined
+  }
 
   const form = useForm({
     defaultValues,
     onSubmit: async ({ value }) => {
       try {
         const linkData = normalizeLinkFormSubmitPayload(value, isEdit, globalDefaults)
-        const { link: savedLink } = await apiFetch<{ link: DashboardLink }>(
-          isEdit ? '/api/link/edit' : '/api/link/create',
-          {
-            method: isEdit ? 'PUT' : 'POST',
-            body: linkData,
-          },
-        )
+        const { link: savedLink, shortLink: responseShortLink } = await apiFetch<{
+          link: DashboardLink
+          shortLink?: string
+        }>(isEdit ? '/api/link/edit' : '/api/link/create', {
+          method: isEdit ? 'PUT' : 'POST',
+          body: linkData,
+        })
         onSuccess(savedLink)
-        toast(isEdit ? t('links.update_success') : t('links.create_success'))
+        if (isEdit) {
+          toast(t('links.update_success'))
+        } else {
+          const shortUrl =
+            responseShortLink ||
+            `${window.location.protocol}//${savedLink.domain || window.location.host}/${savedLink.slug}`
+          let copied = false
+          try {
+            await navigator.clipboard.writeText(shortUrl)
+            copied = true
+          } catch {
+            // A blocked clipboard must not turn a successful create into a failed save.
+          }
+          toast.success(copied ? t('links.create_and_copied') : t('links.create_success'), {
+            description: shortUrl,
+            action: {
+              label: t('links.view_detail'),
+              onClick: () => {
+                void navigate({
+                  to: '/dashboard/link',
+                  search: getDashboardLinkDetailSearch(savedLink.slug),
+                })
+              },
+            },
+          })
+        }
       } catch (error) {
         console.error(error)
         toast.error(isEdit ? t('links.update_failed') : t('links.create_failed'), {
@@ -175,35 +229,7 @@ export function LinkEditorForm({
     [form, generateSlug],
   )
 
-  useEffect(() => {
-    const trimmed = currentUrl.trim()
-    if (!trimmed) return
-
-    let cancelled = false
-    const timer = setTimeout(() => {
-      const targetUrl = stripUrlQuery(trimmed)
-      if (!targetUrl) return
-      void apiFetch<DashboardLinkSearchItem[]>('/api/link/search', {
-        method: 'POST',
-        body: { url: targetUrl, limit: 20 },
-      })
-        .then((matches) => {
-          if (cancelled) return
-          const found = matches.find((item) => item.slug !== link.slug)
-          setDuplicateResult({ url: currentUrl, item: found })
-        })
-        .catch((error) => {
-          if (!cancelled) console.error(error)
-        })
-    }, 300)
-
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [currentUrl, link.slug])
-
-  const duplicateLink = duplicateResult.url === currentUrl ? duplicateResult.item : undefined
+  const duplicateLink = useDuplicateLink(currentUrl, link.slug)
   const host = typeof window !== 'undefined' ? window.location.host : ''
   const protocol = typeof window !== 'undefined' ? window.location.protocol : 'https:'
   const shortDuplicateLink = duplicateLink
@@ -243,10 +269,13 @@ export function LinkEditorForm({
     const url = form.getFieldValue('url')
     if (!url || aiSlugPending) return
 
+    const original = form.getFieldValue('slug')
     setAiSlugPending(true)
     try {
       const result = await apiFetch<{ slug: string }>('/api/link/ai', { query: { url } })
-      form.setFieldValue('slug', result.slug)
+      if (form.getFieldValue('url') === url && form.getFieldValue('slug') === original) {
+        form.setFieldValue('slug', result.slug)
+      }
     } catch (error) {
       console.error(error)
       toast.error(t('links.ai_slug_failed'), {
@@ -261,14 +290,19 @@ export function LinkEditorForm({
     const url = form.getFieldValue('url')
     if (!url || aiOgPending) return
 
+    const { title, description } = form.state.values
     setAiOgPending(true)
     try {
       const result = await apiFetch<{ title?: string; description?: string }>('/api/link/og-ai', {
         query: { url },
       })
-      if (result.title) form.setFieldValue('title', result.title)
-      if (result.description) form.setFieldValue('description', result.description)
-      toast.success(t('links.ai_og_success'))
+      if (form.getFieldValue('url') !== url) return
+      const nextTitle = form.getFieldValue('title') === title && result.title
+      const nextDescription =
+        form.getFieldValue('description') === description && result.description
+      if (nextTitle) form.setFieldValue('title', nextTitle)
+      if (nextDescription) form.setFieldValue('description', nextDescription)
+      if (nextTitle || nextDescription) toast.success(t('links.ai_og_success'))
     } catch (error) {
       console.error(error)
       toast.error(t('links.ai_og_failed'), {
@@ -289,6 +323,29 @@ export function LinkEditorForm({
 
   const handleSubmitForm = async () => {
     if (tagsInputRef.current?.commit() === false) return
+
+    // Validate geo-routing entries before submit so invalid URLs or partial rows open the section.
+    const geoRows = form.getFieldValue('geo')
+    const invalidGeoIndex = geoRows.findIndex((item) => {
+      const country = item.country.trim()
+      const url = item.url.trim()
+      if (!country && !url) return false
+      if (!country || !url) return true
+      return Boolean(getLinkUrlValidationError(url, MAX_URL_LENGTH, false))
+    })
+    if (invalidGeoIndex !== -1) {
+      setGeoError(t('links.form.geo_url_invalid'))
+      if (!advancedSections.includes('geo')) {
+        setAdvancedSections((prev) => [...prev, 'geo'])
+      }
+      requestAnimationFrame(() => {
+        const element = document.getElementById(`${formId}-geo-url-${invalidGeoIndex}`)
+        element?.scrollIntoView({ block: 'center' })
+        element?.focus({ preventScroll: true })
+      })
+      return
+    }
+    setGeoError('')
 
     await form.handleSubmit()
 
@@ -340,23 +397,43 @@ export function LinkEditorForm({
           <FieldGroup>
             <form.Field name="url" validators={{ onBlur: validateUrl, onSubmit: validateUrl }}>
               {(field) => {
+                const clean = cleanTrackingParams(field.state.value.trim())
                 const invalid = isFieldInvalid(field.state.meta)
                 return (
                   <Field data-invalid={invalid}>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <FieldLabel htmlFor={`${formId}-${field.name}`}>
                         {t('links.form.url')}
                       </FieldLabel>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="px-3 text-xs"
-                        aria-label={t('links.form.utm_builder')}
-                        onClick={() => setUtmBuilderOpen(true)}
-                      >
-                        UTM
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        {clean.removedCount > 0 ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="px-2 text-xs text-muted-foreground"
+                            onClick={() => {
+                              field.handleChange(clean.cleanedUrl)
+                              toast.success(
+                                t('links.form.cleaned_tracking', { count: clean.removedCount }),
+                              )
+                            }}
+                          >
+                            <Sparkles aria-hidden="true" className="size-3.5" />
+                            {t('links.form.clean_tracking', { count: clean.removedCount })}
+                          </Button>
+                        ) : null}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="px-3 text-xs"
+                          aria-label={t('links.form.utm_builder')}
+                          onClick={() => setUtmBuilderOpen(true)}
+                        >
+                          UTM
+                        </Button>
+                      </div>
                     </div>
                     <Input
                       id={`${formId}-${field.name}`}
@@ -556,7 +633,20 @@ export function LinkEditorForm({
             className="w-full"
           >
             <AccordionItem value="link_settings">
-              <AccordionTrigger>{t('links.form.link_settings')}</AccordionTrigger>
+              <form.Subscribe
+                selector={({ values }) =>
+                  [
+                    values.redirectWithQuery !== defaultRedirectWithQuery,
+                    values.cloaking,
+                    values.proxy,
+                    values.unsafe,
+                    values.expiration,
+                    values.password,
+                  ].filter(Boolean).length
+                }
+              >
+                {(count) => <SectionTrigger label={t('links.form.link_settings')} count={count} />}
+              </form.Subscribe>
               <AccordionContent className="px-1">
                 <FieldGroup>
                   <form.Field name="redirectWithQuery">
@@ -663,16 +753,29 @@ export function LinkEditorForm({
                               />
                             </PopoverContent>
                           </Popover>
-                          {field.state.value ? (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => field.handleChange(undefined)}
-                            >
-                              {t('links.form.clear_expiration')}
-                            </Button>
-                          ) : null}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {EXPIRATION_PRESETS.map((preset) => (
+                              <Button
+                                key={preset.key}
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                onClick={() => field.handleChange(addDays(todayStart, preset.days))}
+                              >
+                                {t(`links.form.exp_preset_${preset.key}`)}
+                              </Button>
+                            ))}
+                            {field.state.value ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => field.handleChange(undefined)}
+                              >
+                                {t('links.form.clear_expiration')}
+                              </Button>
+                            ) : null}
+                          </div>
                           {invalid ? (
                             <FieldError errors={toFieldErrors(field.state.meta.errors)} />
                           ) : null}
@@ -729,7 +832,19 @@ export function LinkEditorForm({
             </AccordionItem>
 
             <AccordionItem value="og">
-              <AccordionTrigger>{t('links.form.og_settings')}</AccordionTrigger>
+              <form.Subscribe
+                selector={({ values }) =>
+                  [
+                    values.disableOg !== defaultDisableOg,
+                    values.title?.trim(),
+                    values.description?.trim(),
+                    values.image?.trim(),
+                    values.favicon?.trim(),
+                  ].filter(Boolean).length
+                }
+              >
+                {(count) => <SectionTrigger label={t('links.form.og_settings')} count={count} />}
+              </form.Subscribe>
               <AccordionContent className="px-1">
                 <FieldGroup>
                   <form.Field name="disableOg">
@@ -841,7 +956,15 @@ export function LinkEditorForm({
             </AccordionItem>
 
             <AccordionItem value="device">
-              <AccordionTrigger>{t('links.form.device_redirect')}</AccordionTrigger>
+              <form.Subscribe
+                selector={({ values }) =>
+                  [values.google?.trim(), values.apple?.trim()].filter(Boolean).length
+                }
+              >
+                {(count) => (
+                  <SectionTrigger label={t('links.form.device_redirect')} count={count} />
+                )}
+              </form.Subscribe>
               <AccordionContent className="px-1">
                 <FieldGroup>
                   <form.Field
@@ -908,7 +1031,13 @@ export function LinkEditorForm({
             </AccordionItem>
 
             <AccordionItem value="geo">
-              <AccordionTrigger>{t('links.form.geo_routing')}</AccordionTrigger>
+              <form.Subscribe
+                selector={({ values }) =>
+                  values.geo.filter((item) => item.country.trim() && item.url.trim()).length
+                }
+              >
+                {(count) => <SectionTrigger label={t('links.form.geo_routing')} count={count} />}
+              </form.Subscribe>
               <AccordionContent className="px-1">
                 <FieldGroup>
                   <form.Field name="geo">
@@ -977,13 +1106,15 @@ export function LinkEditorForm({
                             </Button>
                           </div>
                         ))}
+                        {geoError ? <FieldError>{geoError}</FieldError> : null}
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() =>
+                          onClick={() => {
+                            setGeoError('')
                             field.handleChange([...field.state.value, { country: '', url: '' }])
-                          }
+                          }}
                         >
                           <Plus aria-hidden="true" className="mr-2 size-4" />
                           {t('links.form.add_geo_route')}

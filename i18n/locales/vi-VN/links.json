@@ -157,7 +157,15 @@
       "ai_og_generate": "Tạo AI OpenGraph",
       "duplicate_url_hint": "URL này đã tồn tại dưới dạng {shortLink}",
       "proxy_label": "Bật proxy ngược",
-      "proxy_description": "Chuyển tiếp nội dung từ URL đích một cách minh bạch mà không cần chuyển hướng 301/302. Lý tưởng cho đăng ký cấu hình và API. Không thể kết hợp với che giấu liên kết."
+      "proxy_description": "Chuyển tiếp nội dung từ URL đích một cách minh bạch mà không cần chuyển hướng 301/302. Lý tưởng cho đăng ký cấu hình và API. Không thể kết hợp với che giấu liên kết.",
+      "slug_reserved": "Slug này được Sink dành riêng.",
+      "geo_url_invalid": "Mỗi quy tắc chuyển hướng địa lý cần cả quốc gia và URL hợp lệ.",
+      "clean_tracking": "Xóa {count} tham số theo dõi",
+      "cleaned_tracking": "Đã xóa {count} tham số theo dõi",
+      "exp_preset_1d": "+1 ngày",
+      "exp_preset_7d": "+7 ngày",
+      "exp_preset_30d": "+30 ngày",
+      "exp_preset_1y": "+1 năm"
     },
     "dialogs": {
       "discard": {
@@ -182,6 +190,23 @@
     "create_failed": "Tạo liên kết thất bại",
     "ai_slug_failed": "Tạo slug AI thất bại",
     "ai_og_failed": "Không thể tạo AI OpenGraph",
-    "ai_og_success": "Tạo AI OpenGraph thành công"
+    "ai_og_success": "Tạo AI OpenGraph thành công",
+    "create_and_copied": "Đã tạo và sao chép liên kết",
+    "copy_failed": "Không thể sao chép liên kết",
+    "view_detail": "Xem chi tiết",
+    "batch": {
+      "select_mode": "Chọn",
+      "done": "Xong",
+      "select_loaded": "Chọn tất cả đã tải",
+      "select_item": "Chọn {slug}",
+      "selected": "Đã chọn {count}",
+      "delete_selected": "Xóa đã chọn",
+      "delete_title": "Xóa {count} liên kết?",
+      "delete_description": "Hành động này sẽ xóa vĩnh viễn {count} liên kết đã chọn và không thể hoàn tác.",
+      "delete_confirm": "Xóa {count} liên kết",
+      "deleting": "Đang xóa {completed}/{total}…",
+      "delete_success": "Đã xóa {count} liên kết",
+      "delete_partial": "Đã xóa {deleted} liên kết, {failed} thất bại."
+    }
   }
 }

@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "Kho GitHub"
+      "github_repo": "Kho GitHub",
+      "description": "Trình rút gọn liên kết đơn giản, nhanh chóng, an toàn và không cần máy chủ có kèm phân tích, chạy hoàn toàn trên Cloudflare."
     },
     "features": {
       "title": "Tính năng",
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "Người dùng yêu thích",
-      "subtitle": "Xem các nhà phát triển nói gì về Sink"
+      "subtitle": "Xem các nhà phát triển nói gì về Sink",
+      "show_all": "Xem tất cả {count} bài đăng",
+      "show_less": "Thu gọn"
     }
   }
 }

@@ -1,6 +1,7 @@
 import { Alert, type AlertButton } from "react-native";
 import { isSyntheticSearchId } from "../api/parsers";
 import type { SinkLink } from "../api/types";
+import { t } from "../i18n";
 import type { DeleteLinkResult } from "./provider";
 
 export function hasUploadedAssets(link: SinkLink): boolean {
@@ -42,18 +43,18 @@ export function confirmDeleteLink({
     }
   };
 
-  const buttons: AlertButton[] = [{ text: "Cancel", style: "cancel" }];
+  const buttons: AlertButton[] = [{ text: t("common.cancel"), style: "cancel" }];
 
   if (offerAssetsOption) {
     buttons.push({
-      text: "Delete Link Only",
+      text: t("links.delete_link_only"),
       style: "destructive",
       onPress: () => {
         void runDelete(false);
       },
     });
     buttons.push({
-      text: "Delete Link & Assets",
+      text: t("links.delete_link_and_assets"),
       style: "destructive",
       onPress: () => {
         void runDelete(true);
@@ -61,7 +62,7 @@ export function confirmDeleteLink({
     });
   } else {
     buttons.push({
-      text: "Delete",
+      text: t("common.delete"),
       style: "destructive",
       onPress: () => {
         void runDelete(false);
@@ -69,11 +70,12 @@ export function confirmDeleteLink({
     });
   }
 
+  const url = `${host}/${link.slug}`;
   Alert.alert(
-    "Delete Link",
+    t("links.delete_title"),
     offerAssetsOption
-      ? `Delete ${host}/${link.slug}? You can also remove any uploaded preview images.`
-      : `Delete ${host}/${link.slug}? This cannot be undone.`,
+      ? t("links.delete_confirm_assets", { url })
+      : t("links.delete_confirm", { url }),
     buttons
   );
 }

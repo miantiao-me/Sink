@@ -16,6 +16,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
@@ -37,6 +38,7 @@ export function BottomSheet({
   children,
 }: BottomSheetProps) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
   const translateY = useSharedValue(0);
 
@@ -84,7 +86,7 @@ export function BottomSheet({
           style={StyleSheet.absoluteFill}
         >
           <Pressable
-            accessibilityLabel="Dismiss sheet"
+            accessibilityLabel={t("common.dismiss_sheet")}
             onPress={onClose}
             style={styles.backdrop}
           />

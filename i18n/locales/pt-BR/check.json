@@ -71,6 +71,10 @@
         "action": "Limpar resultados"
       }
     },
-    "duration_ms": "{duration} ms"
+    "duration_ms": "{duration} ms",
+    "batch": {
+      "select_all": "Selecionar todos os links visíveis",
+      "select_row": "Selecionar {slug}"
+    }
   }
 }

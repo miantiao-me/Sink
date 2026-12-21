@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "GitHub Repo"
+      "github_repo": "GitHub Repo",
+      "description": "A Simple, Speedy, Secure, and Serverless Link Shortener with Analytics, Running Entirely on Cloudflare."
     },
     "features": {
       "title": "Features",
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "Loved by Users",
-      "subtitle": "See what developers are saying about Sink"
+      "subtitle": "See what developers are saying about Sink",
+      "show_all": "Show all {count} posts",
+      "show_less": "Show fewer posts"
     }
   }
 }

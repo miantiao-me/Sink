@@ -1,4 +1,4 @@
-import { Download, Loader } from 'lucide-react'
+import { Download, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -99,7 +99,7 @@ export function MigrateExport() {
               }}
             >
               {isCurrent ? (
-                <Loader aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+                <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
               ) : (
                 <Download aria-hidden="true" className="size-4" />
               )}

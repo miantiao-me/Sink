@@ -1,8 +1,17 @@
-import { DocsLayout } from 'fumadocs-ui/layouts/docs'
-import { DocsBody, DocsDescription, DocsPage, DocsTitle, EditOnGitHub } from 'fumadocs-ui/layouts/docs/page'
+import { DocsLayout } from 'fumadocs-ui/layouts/notebook'
+import { DocsBody, DocsDescription, DocsPage, DocsTitle, EditOnGitHub } from 'fumadocs-ui/layouts/notebook/page'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
+import { Blocks, Link2, Rocket, SlidersHorizontal } from 'lucide-react'
 import { baseOptions } from '@/lib/layout.shared'
 import { source } from '@/lib/source'
+
+const mdxComponents = {
+  ...defaultMdxComponents,
+  RocketIcon: () => <Rocket className="size-4" aria-hidden="true" />,
+  LinkIcon: () => <Link2 className="size-4" aria-hidden="true" />,
+  SlidersIcon: () => <SlidersHorizontal className="size-4" aria-hidden="true" />,
+  BlocksIcon: () => <Blocks className="size-4" aria-hidden="true" />,
+}
 
 export interface DocsPageViewProps {
   locale: string
@@ -12,6 +21,7 @@ export interface DocsPageViewProps {
 export function DocsPageView({ locale, slugs }: DocsPageViewProps) {
   const page = source.getPage(slugs, locale)
   const tree = source.getPageTree(locale)
+  const isHome = slugs.length === 0
 
   if (!page) {
     return (
@@ -33,15 +43,17 @@ export function DocsPageView({ locale, slugs }: DocsPageViewProps) {
 
   return (
     <DocsLayout tree={tree} {...baseOptions(locale)}>
-      <DocsPage toc={page.data.toc}>
-        <DocsTitle>{page.data.title}</DocsTitle>
+      <DocsPage toc={isHome ? [] : page.data.toc}>
+        <DocsTitle className="tracking-tight">{page.data.title}</DocsTitle>
         <DocsDescription>{page.data.description}</DocsDescription>
         <DocsBody>
-          <MDXContent components={defaultMdxComponents} />
+          <MDXContent components={mdxComponents} />
         </DocsBody>
-        <div className="pt-4">
-          <EditOnGitHub href={`https://github.com/miantiao-me/Sink/edit/master/docs/content/docs/${filePath}`} />
-        </div>
+        {!isHome ? (
+          <div className="pt-4">
+            <EditOnGitHub href={`https://github.com/miantiao-me/Sink/edit/master/docs/content/docs/${filePath}`} />
+          </div>
+        ) : null}
       </DocsPage>
     </DocsLayout>
   )

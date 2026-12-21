@@ -25,28 +25,36 @@ import {
   ErrorBanner,
   FilterPill,
   IconButton,
-  SlidingSegmentedControl,
-  type SegmentOption,
 } from "@/components/ui";
 import { useAnalytics } from "@/lib/analytics/use-analytics";
+import { useLiveAnalytics } from "@/lib/analytics/use-live-analytics";
 import type { StatsDimension, StatsRangePreset } from "@/lib/api/types";
+import type { AppMessageKey } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
 
 type AnalyticsMode = "overview" | "live";
 
-const RANGE_OPTIONS: readonly SegmentOption<StatsRangePreset>[] = [
-  { value: "today", label: "Today" },
-  { value: "last7d", label: "7 Days" },
-  { value: "last30d", label: "30 Days" },
-  { value: "custom", label: "Custom" },
+const RANGE_OPTIONS: readonly {
+  value: StatsRangePreset;
+  labelKey: AppMessageKey;
+}[] = [
+  { value: "today", labelKey: "analytics.range.today" },
+  { value: "last24h", labelKey: "analytics.range.last24h" },
+  { value: "thisWeek", labelKey: "analytics.range.thisWeek" },
+  { value: "last7d", labelKey: "analytics.range.last7d" },
+  { value: "thisMonth", labelKey: "analytics.range.thisMonth" },
+  { value: "last30d", labelKey: "analytics.range.last30d" },
+  { value: "last90d", labelKey: "analytics.range.last90d" },
+  { value: "custom", labelKey: "analytics.range.custom" },
 ];
 
 interface AnalyticsIosHeaderProps {
   headerTitle: string;
   isLive: boolean;
-  hasSlugFilter: boolean;
+  hasActiveFilters: boolean;
   positiveColor: string;
   onToggleLive: () => void;
   onOpenFilter: () => void;
@@ -55,18 +63,21 @@ interface AnalyticsIosHeaderProps {
 const AnalyticsIosHeader = memo(function AnalyticsIosHeader({
   headerTitle,
   isLive,
-  hasSlugFilter,
+  hasActiveFilters,
   positiveColor,
   onToggleLive,
   onOpenFilter,
 }: AnalyticsIosHeaderProps) {
+  const { t } = useI18n();
   return (
     <>
       <Stack.Title large>{headerTitle}</Stack.Title>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
           accessibilityLabel={
-            isLive ? "Switch to Overview analytics" : "Switch to Live feed"
+            isLive
+              ? t("analytics.switch_to_overview")
+              : t("analytics.switch_to_live")
           }
           icon="dot.radiowaves.left.and.right"
           onPress={onToggleLive}
@@ -74,19 +85,19 @@ const AnalyticsIosHeader = memo(function AnalyticsIosHeader({
           tintColor={isLive ? positiveColor : undefined}
           variant={isLive ? "prominent" : "plain"}
         >
-          Live
+          {t("analytics.live")}
         </Stack.Toolbar.Button>
         <Stack.Toolbar.Button
-          accessibilityLabel="Filter by link"
+          accessibilityLabel={t("analytics.filter_by_link")}
           icon={
-            hasSlugFilter
+            hasActiveFilters
               ? "line.3.horizontal.decrease.circle.fill"
               : "line.3.horizontal.decrease.circle"
           }
           onPress={onOpenFilter}
-          selected={hasSlugFilter}
+          selected={hasActiveFilters}
         >
-          Filter
+          {t("analytics.filter")}
         </Stack.Toolbar.Button>
       </Stack.Toolbar>
     </>
@@ -96,6 +107,7 @@ const AnalyticsIosHeader = memo(function AnalyticsIosHeader({
 export default function AnalyticsScreen() {
   const { slug: routeSlug } = useLocalSearchParams<{ slug?: string }>();
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
   const isFocused = useIsFocused();
 
@@ -105,6 +117,8 @@ export default function AnalyticsScreen() {
 
   const isLive = mode === "live";
   const analytics = useAnalytics(routeSlug, dimension, !isLive);
+  const live = useLiveAnalytics({ enabled: isLive, isFocused, filters: analytics.filters });
+  const hasActiveFilters = analytics.activeFilterChips.length > 0;
 
   const toggleLiveMode = useCallback(() => {
     Haptics.selectionAsync().catch(() => {});
@@ -141,14 +155,14 @@ export default function AnalyticsScreen() {
   const headerTitle = analytics.filters.slug
     ? `/${analytics.filters.slug}`
     : isLive
-      ? "Live"
-      : "Analytics";
+      ? t("analytics.live")
+      : t("analytics.title");
 
   return (
     <>
       {Platform.OS === "ios" ? (
         <AnalyticsIosHeader
-          hasSlugFilter={Boolean(analytics.filters.slug)}
+          hasActiveFilters={hasActiveFilters}
           headerTitle={headerTitle}
           isLive={isLive}
           onOpenFilter={openFilterModal}
@@ -164,7 +178,9 @@ export default function AnalyticsScreen() {
                 <View style={styles.androidHeaderRight}>
                   <Pressable
                     accessibilityLabel={
-                      isLive ? "Switch to Overview" : "Switch to Live"
+                      isLive
+                        ? t("analytics.switch_to_overview")
+                        : t("analytics.switch_to_live")
                     }
                     onPress={toggleLiveMode}
                     style={({ pressed }) => [
@@ -189,20 +205,18 @@ export default function AnalyticsScreen() {
                         { color: isLive ? colors.positive : colors.fg },
                       ]}
                     >
-                      Live
+                      {t("analytics.live")}
                     </Text>
                   </Pressable>
 
                   <IconButton
-                    accessibilityLabel="Filter by link"
+                    accessibilityLabel={t("analytics.filter_by_link")}
                     onPress={openFilterModal}
                     size={36}
-                    variant={analytics.filters.slug ? "primary" : "ghost"}
+                    variant={hasActiveFilters ? "primary" : "ghost"}
                   >
                     <Filter
-                      color={
-                        analytics.filters.slug ? colors.primaryFg : colors.fg
-                      }
+                      color={hasActiveFilters ? colors.primaryFg : colors.fg}
                       size={18}
                       strokeWidth={2}
                     />
@@ -224,16 +238,22 @@ export default function AnalyticsScreen() {
         ]}
         contentInsetAdjustmentBehavior="automatic"
         refreshControl={
-          mode === "overview" ? (
-            <RefreshControl
-              onRefresh={() => analytics.reload("pull")}
-              refreshing={
-                analytics.state.phase === "ready" &&
-                analytics.state.sync === "refreshing"
+          <RefreshControl
+            onRefresh={() => {
+              if (mode === "live") {
+                void live.pullRefresh();
+              } else {
+                void analytics.reload("pull");
               }
-              tintColor={colors.muted}
-            />
-          ) : undefined
+            }}
+            refreshing={
+              mode === "live"
+                ? live.refreshing
+                : analytics.state.phase === "ready" &&
+                  analytics.state.sync === "refreshing"
+            }
+            tintColor={colors.muted}
+          />
         }
         showsVerticalScrollIndicator={false}
         style={{ backgroundColor: colors.bg }}
@@ -259,24 +279,32 @@ export default function AnalyticsScreen() {
               />
             ))}
             {analytics.activeFilterChips.length > 1 ? (
-              <FilterPill label="Clear All" onPress={clearAll} />
+              <FilterPill label={t("analytics.clear_all")} onPress={clearAll} />
             ) : null}
           </ScrollView>
         ) : null}
 
         {isLive ? (
-          <LiveTrafficView
-            enabled={isLive && isFocused}
-            filters={analytics.filters}
-            onOpenLink={openLinkBySlug}
-          />
+          <LiveTrafficView live={live} onOpenLink={openLinkBySlug} />
         ) : (
           <>
-            <SlidingSegmentedControl
-              onChange={analytics.setPreset}
-              options={RANGE_OPTIONS}
-              value={analytics.preset}
-            />
+            <ScrollView
+              contentContainerStyle={styles.chipsRow}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+            >
+              {RANGE_OPTIONS.map((opt) => (
+                <FilterPill
+                  active={analytics.preset === opt.value}
+                  key={opt.value}
+                  label={t(opt.labelKey)}
+                  onPress={() => {
+                    Haptics.selectionAsync().catch(() => {});
+                    analytics.setPreset(opt.value);
+                  }}
+                />
+              ))}
+            </ScrollView>
 
             {analytics.preset === "custom" ? (
               <CustomRangeCard
@@ -299,13 +327,13 @@ export default function AnalyticsScreen() {
               <AnalyticsSkeleton />
             ) : analytics.state.phase === "error" ? (
               <EmptyState
-                actionLabel="Retry"
+                actionLabel={t("common.retry")}
                 description={analytics.state.message}
                 icon={
                   <WifiOff color={colors.muted} size={22} strokeWidth={1.8} />
                 }
                 onAction={() => analytics.reload("auto")}
-                title="Couldn't load analytics"
+                title={t("analytics.load_error_title")}
               />
             ) : layout.isRegularWidth ? (
               <View

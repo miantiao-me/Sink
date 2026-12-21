@@ -71,6 +71,10 @@
         "action": "Xóa kết quả"
       }
     },
-    "duration_ms": "{duration} ms"
+    "duration_ms": "{duration} ms",
+    "batch": {
+      "select_all": "Chọn tất cả liên kết hiển thị",
+      "select_row": "Chọn {slug}"
+    }
   }
 }

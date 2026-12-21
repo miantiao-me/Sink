@@ -12,6 +12,7 @@ import {
 import type { SavedInstance } from "@/lib/api/types";
 import { copyAppText } from "@/lib/clipboard";
 import { buildConnectQRPayload } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS } from "@/lib/theme/tokens";
@@ -49,6 +50,7 @@ function PairDeviceQRContent({
   onClose: () => void;
 }) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
   const toast = useToast();
 
@@ -56,7 +58,7 @@ function PairDeviceQRContent({
 
   const handleCopyPayload = async () => {
     await copyAppText(payload);
-    toast.show("Pairing link copied — keep it private");
+    toast.show(t("connect.pair_copied"));
   };
 
   return (
@@ -64,7 +66,7 @@ function PairDeviceQRContent({
       <ModalSheetHeader
         onClose={onClose}
         subtitle={instance.serverDisplay}
-        title="Pair Another Device"
+        title={t("connect.pair_title")}
       />
 
       <ScrollView
@@ -88,8 +90,7 @@ function PairDeviceQRContent({
         >
           <ShieldAlert color={colors.warning} size={16} strokeWidth={2.2} />
           <Text style={[styles.warningText, { color: colors.fg }]}>
-            Includes your Site Token. Scan only with your own device and do not
-            share screenshots.
+            {t("connect.pair_warning")}
           </Text>
         </View>
 
@@ -113,7 +114,7 @@ function PairDeviceQRContent({
           </Text>
 
           <Text style={[styles.steps, { color: colors.muted }]}>
-            On your other phone or iPad, open Sink → Connect → Scan QR.
+            {t("connect.pair_steps")}
           </Text>
         </BklitCard>
       </ScrollView>
@@ -131,7 +132,7 @@ function PairDeviceQRContent({
         <BklitButton
           fullWidth
           icon={<Copy color={colors.fg} size={15} strokeWidth={2} />}
-          label="Copy Pairing Link"
+          label={t("connect.pair_copy")}
           onPress={handleCopyPayload}
           size="lg"
           variant="secondary"

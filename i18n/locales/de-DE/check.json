@@ -71,6 +71,10 @@
         "action": "Ergebnisse löschen"
       }
     },
-    "duration_ms": "{duration} ms"
+    "duration_ms": "{duration} ms",
+    "batch": {
+      "select_all": "Alle sichtbaren Links auswählen",
+      "select_row": "{slug} auswählen"
+    }
   }
 }

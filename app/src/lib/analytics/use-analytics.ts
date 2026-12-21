@@ -10,6 +10,8 @@ import {
   type StatsRangePreset,
   type ViewDataPoint,
 } from "../api/types";
+import { t as translate } from "../i18n";
+import { useI18n } from "../i18n/provider";
 import { useSession } from "../session/provider";
 import {
   buildFilterChips,
@@ -60,6 +62,7 @@ export function useAnalytics(
   enabled = true
 ) {
   const { api, handleAuthFailure } = useSession();
+  const { locale } = useI18n();
 
   const [preset, setPresetState] = useState<StatsRangePreset>("last7d");
   const [customStart, setCustomStart] = useState(
@@ -248,7 +251,7 @@ export function useAnalytics(
             ? err.inAppMessage
             : err instanceof Error
               ? err.message
-              : "Failed to load stats.";
+              : translate("analytics.load_error_fallback");
 
         setState((prev) =>
           prev.phase === "ready"
@@ -315,7 +318,7 @@ export function useAnalytics(
         setDimError(
           err instanceof APIError
             ? err.inAppMessage
-            : "Couldn't load breakdown."
+            : translate("analytics.breakdown_error")
         );
       } finally {
         if (!controller.signal.aborted) setDimLoading(false);
@@ -398,7 +401,11 @@ export function useAnalytics(
     });
   }, []);
 
-  const activeFilterChips = useMemo(() => buildFilterChips(filters), [filters]);
+  const activeFilterChips = useMemo(
+    () => buildFilterChips(filters),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [filters, locale]
+  );
 
   const dimensionState: DimensionLoadState = {
     loading: dimLoading && cachedDimRows === undefined,

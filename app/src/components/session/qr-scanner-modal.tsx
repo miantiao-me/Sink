@@ -6,6 +6,7 @@ import { Linking, Modal, Pressable, StyleSheet, Text, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GlassSurface } from "@/components/ui";
 import { parseConnectQRPayload } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
 
@@ -23,6 +24,7 @@ export function QRScannerModal({
   onInvalidQR,
 }: QRScannerModalProps) {
   const layout = useAdaptiveLayout();
+  const { t } = useI18n();
   const [permission, requestPermission] = useCameraPermissions();
   const [invalidBanner, setInvalidBanner] = useState(false);
   const handledRef = useRef(false);
@@ -94,9 +96,9 @@ export function QRScannerModal({
         style={[styles.safe, { backgroundColor: "#000000" }]}
       >
         <View style={styles.topBar}>
-          <Text style={styles.title}>Scan Instance QR</Text>
+          <Text style={styles.title}>{t("connect.scanner_title")}</Text>
           <Pressable
-            accessibilityLabel="Close scanner"
+            accessibilityLabel={t("connect.scanner_close")}
             accessibilityRole="button"
             hitSlop={10}
             onPress={onClose}
@@ -115,11 +117,13 @@ export function QRScannerModal({
 
         {!permission?.granted ? (
           <View style={styles.permissionBox}>
-            <Text style={styles.permTitle}>Camera Access</Text>
+            <Text style={styles.permTitle}>
+              {t("connect.scanner_camera_title")}
+            </Text>
             <Text style={styles.permDesc}>
               {permanentlyDenied
-                ? "Camera permission is turned off for Sink. Open Settings to enable it and scan pairing QR codes."
-                : "Allow camera access to scan a pairing QR code from another Sink device (Settings → Instances → QR)."}
+                ? t("connect.scanner_camera_denied")
+                : t("connect.scanner_camera_prompt")}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -130,7 +134,9 @@ export function QRScannerModal({
               ]}
             >
               <Text style={styles.permBtnLabel}>
-                {permanentlyDenied ? "Open Settings" : "Continue"}
+                {permanentlyDenied
+                  ? t("connect.scanner_open_settings")
+                  : t("common.continue")}
               </Text>
             </Pressable>
           </View>
@@ -147,7 +153,7 @@ export function QRScannerModal({
                 <View style={styles.errorPill}>
                   <AlertCircle color="#ffffff" size={14} strokeWidth={2.2} />
                   <Text style={styles.errorPillText}>
-                    Not a Sink pairing QR code
+                    {t("connect.scanner_invalid")}
                   </Text>
                 </View>
               </View>
@@ -168,9 +174,7 @@ export function QRScannerModal({
                 hideFallbackBorder
                 style={styles.hintPill}
               >
-                <Text style={styles.hint}>
-                  Scan QR from Settings → Instances on another device
-                </Text>
+                <Text style={styles.hint}>{t("connect.scanner_hint")}</Text>
               </GlassSurface>
             </View>
           </View>

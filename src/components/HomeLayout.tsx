@@ -7,6 +7,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { APP_CONFIG } from '#shared/config/app'
+import {
+  SiteDivider,
+  SiteEdgeLines,
+  SiteHeaderRivets,
+  siteContainerClassName,
+} from '@/components/home/SiteChrome'
+import { SinkLogo } from '@/components/SinkLogo'
 import { SwitchLanguage } from '@/components/SwitchLanguage'
 import { SwitchTheme } from '@/components/SwitchTheme'
 import { Button } from '@/components/ui/button'
@@ -27,7 +34,7 @@ export function HomeLayout({ children }: { children: ReactNode }) {
   const { rawStats } = useGithubStats()
 
   return (
-    <div className="flex min-h-svh flex-col overflow-x-clip bg-background text-foreground">
+    <div className="relative isolate flex min-h-svh flex-col overflow-x-clip bg-sidebar text-foreground">
       <a
         href="#main-content"
         className="fixed top-4 left-4 z-50 -translate-y-24 rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring"
@@ -35,8 +42,10 @@ export function HomeLayout({ children }: { children: ReactNode }) {
         {t('layouts.links.skip_to_content')}
       </a>
 
-      <header className="sticky top-0 z-20 border-b bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-border/75 bg-sidebar/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <div
+          className={`${siteContainerClassName} flex h-14 items-center justify-between gap-4 sm:h-16`}
+        >
           <div className="flex min-w-0 items-center gap-3">
             <Link
               to="/"
@@ -44,15 +53,7 @@ export function HomeLayout({ children }: { children: ReactNode }) {
               aria-label={t('layouts.links.home_aria_label')}
               className="flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full">
-                <img
-                  src="/sink.png"
-                  alt={`${APP_CONFIG.title} Logo`}
-                  width={28}
-                  height={28}
-                  className="size-full rounded-full"
-                />
-              </span>
+              <SinkLogo size={28} />
               <span className="text-sm font-semibold tracking-tight">{APP_CONFIG.title}</span>
             </Link>
 
@@ -211,30 +212,27 @@ export function HomeLayout({ children }: { children: ReactNode }) {
             </SheetContent>
           </Sheet>
         </div>
+        <SiteHeaderRivets />
       </header>
 
-      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col">
+      <main id="main-content" tabIndex={-1} className="relative flex flex-1 flex-col">
+        <SiteEdgeLines />
         {children}
       </main>
 
-      <footer className="border-t bg-sidebar/50 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 px-4 sm:flex-row sm:justify-between sm:px-6">
+      <footer className="relative bg-sidebar pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <SiteDivider />
+        <SiteEdgeLines />
+        <div
+          className={`${siteContainerClassName} flex flex-col items-center gap-4 py-6 sm:flex-row sm:justify-between`}
+        >
           <Link
             to="/"
             title={APP_CONFIG.title}
             aria-label={t('layouts.links.home_aria_label')}
             className="flex items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
-            <span className="flex size-6 items-center justify-center rounded-full">
-              <img
-                src="/sink.png"
-                alt={`${APP_CONFIG.title} Logo`}
-                width={24}
-                height={24}
-                loading="lazy"
-                className="size-full rounded-full"
-              />
-            </span>
+            <SinkLogo size={24} />
             <span className="text-sm font-semibold tracking-tight">{APP_CONFIG.title}</span>
           </Link>
 

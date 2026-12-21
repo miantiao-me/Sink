@@ -20,6 +20,7 @@ import {
 import type { SinkLink } from "@/lib/api/types";
 import { copyAppText } from "@/lib/clipboard";
 import { displayShortURL } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS } from "@/lib/theme/tokens";
@@ -36,6 +37,7 @@ export function LinkEditorSuccess({
   onCreateAnother,
 }: LinkEditorSuccessProps) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
   const toast = useToast();
   const sideBySide = layout.isRegularWidth || layout.isCompactHeight;
@@ -43,7 +45,7 @@ export function LinkEditorSuccess({
 
   const handleCopy = async () => {
     await copyAppText(shortURL);
-    toast.show("Link copied");
+    toast.show(t("links.copied"));
   };
 
   const handleShare = async () => {
@@ -59,7 +61,7 @@ export function LinkEditorSuccess({
       <View style={[styles.badgeRow, { backgroundColor: colors.positiveBg }]}>
         <Check color={colors.positive} size={15} strokeWidth={2.6} />
         <Text style={[styles.badgeText, { color: colors.positive }]}>
-          Copied to clipboard
+          {t("editor.success_copied")}
         </Text>
       </View>
 
@@ -109,7 +111,7 @@ export function LinkEditorSuccess({
       <BklitButton
         fullWidth
         icon={<Share2 color={colors.primaryFg} size={16} strokeWidth={2.2} />}
-        label="Share Link"
+        label={t("editor.success_share")}
         onPress={handleShare}
         size="lg"
         variant="primary"
@@ -118,7 +120,7 @@ export function LinkEditorSuccess({
       <View style={styles.secondaryRow}>
         <BklitButton
           icon={<QrCode color={colors.fg} size={15} strokeWidth={2} />}
-          label="Full QR"
+          label={t("editor.success_full_qr")}
           onPress={() =>
             router.replace({
               pathname: "/qr-code",
@@ -130,7 +132,7 @@ export function LinkEditorSuccess({
         />
         <BklitButton
           icon={<Plus color={colors.fg} size={15} strokeWidth={2.2} />}
-          label="New Link"
+          label={t("links.new_link")}
           onPress={onCreateAnother}
           style={styles.flex1}
           variant="secondary"
@@ -139,13 +141,20 @@ export function LinkEditorSuccess({
 
       <BklitButton
         fullWidth
-        label="View Link Details"
-        onPress={() =>
-          router.replace({
-            pathname: "/(tabs)/links/[id]",
-            params: { id: link.id, slug: link.slug },
-          })
-        }
+        label={t("editor.success_view_details")}
+        onPress={() => {
+          // Dismiss the root modal first so the detail screen pushes onto the
+          // Links tab stack instead of nesting inside the modal sheet.
+          if (router.canDismiss()) {
+            router.dismiss();
+          }
+          requestAnimationFrame(() => {
+            router.navigate({
+              pathname: "/(tabs)/links/[id]",
+              params: { id: link.id, slug: link.slug },
+            });
+          });
+        }}
         variant="ghost"
       />
     </View>
@@ -154,7 +163,10 @@ export function LinkEditorSuccess({
   return (
     <>
       {Platform.OS === "android" ? (
-        <ModalSheetHeader onClose={() => router.back()} title="Link Created" />
+        <ModalSheetHeader
+          onClose={() => router.back()}
+          title={t("editor.created_title")}
+        />
       ) : null}
 
       <ScrollView

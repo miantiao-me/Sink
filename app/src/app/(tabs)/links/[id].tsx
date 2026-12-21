@@ -9,8 +9,14 @@ import {
   View,
 } from "react-native";
 import { LinkDetailContent } from "@/components/links/link-detail-content";
-import { EmptyState, IconButton, LinkDetailSkeleton } from "@/components/ui";
+import {
+  EmptyState,
+  IconButton,
+  LinkDetailSkeleton,
+  useToast,
+} from "@/components/ui";
 import { APIError, type SinkLink } from "@/lib/api/types";
+import { useI18n } from "@/lib/i18n/provider";
 import { useLinksStore } from "@/lib/links/provider";
 import { useSession } from "@/lib/session/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
@@ -22,8 +28,10 @@ export default function LinkDetailScreen() {
     slug?: string;
   }>();
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
-  const { api, handleAuthFailure } = useSession();
+  const { api, instanceConfig, handleAuthFailure } = useSession();
+  const toast = useToast();
   const { findLinkById, findLinkBySlug, fetchLinkBySlug, upsertLocal } =
     useLinksStore();
 
@@ -88,7 +96,9 @@ export default function LinkDetailScreen() {
   if (resolving) {
     return (
       <>
-        <Stack.Title>{slugParam ? `/${slugParam}` : "Link"}</Stack.Title>
+        <Stack.Title>
+          {slugParam ? `/${slugParam}` : t("detail.title_fallback")}
+        </Stack.Title>
         <ScrollView
           contentContainerStyle={[styles.content, contentInsets]}
           contentInsetAdjustmentBehavior="automatic"
@@ -103,7 +113,7 @@ export default function LinkDetailScreen() {
   if (!link) {
     return (
       <>
-        <Stack.Title>Link</Stack.Title>
+        <Stack.Title>{t("detail.title_fallback")}</Stack.Title>
         <View
           style={[
             styles.missingWrap,
@@ -112,22 +122,27 @@ export default function LinkDetailScreen() {
           ]}
         >
           <EmptyState
-            actionLabel="Go Back"
-            description="This link may have been deleted or moved."
+            actionLabel={t("common.go_back")}
+            description={t("detail.unavailable_desc")}
             icon={<Link2 color={colors.muted} size={22} strokeWidth={1.8} />}
             onAction={() => router.back()}
-            title="Link unavailable"
+            title={t("detail.unavailable_title")}
           />
         </View>
       </>
     );
   }
 
-  const openEditor = () =>
+  const openEditor = () => {
+    if (instanceConfig?.previewMode) {
+      toast.show(t("links.preview_no_edit"), "error");
+      return;
+    }
     router.push({
       pathname: "/link-editor",
       params: { id: link.id, slug: link.slug },
     });
+  };
 
   return (
     <>
@@ -136,11 +151,11 @@ export default function LinkDetailScreen() {
       {Platform.OS === "ios" ? (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button
-            accessibilityLabel="Edit link"
+            accessibilityLabel={t("detail.edit_link")}
             icon="pencil"
             onPress={openEditor}
           >
-            Edit
+            {t("common.edit")}
           </Stack.Toolbar.Button>
         </Stack.Toolbar>
       ) : (
@@ -148,7 +163,7 @@ export default function LinkDetailScreen() {
           options={{
             headerRight: () => (
               <IconButton
-                accessibilityLabel="Edit link"
+                accessibilityLabel={t("detail.edit_link")}
                 onPress={openEditor}
                 size={36}
                 variant="ghost"

@@ -157,7 +157,15 @@
       "ai_og_generate": "KI-OpenGraph generieren",
       "duplicate_url_hint": "Diese URL existiert bereits als {shortLink}",
       "proxy_label": "Reverse-Proxy aktivieren",
-      "proxy_description": "Leitet Inhalte der Ziel-URL transparent weiter, ohne 301/302-Weiterleitung. Ideal für Abonnements und APIs. Kann nicht mit Link-Cloaking kombiniert werden."
+      "proxy_description": "Leitet Inhalte der Ziel-URL transparent weiter, ohne 301/302-Weiterleitung. Ideal für Abonnements und APIs. Kann nicht mit Link-Cloaking kombiniert werden.",
+      "slug_reserved": "Dieser Slug ist von Sink reserviert.",
+      "geo_url_invalid": "Jede Geo-Weiterleitung benötigt ein Land und eine gültige URL.",
+      "clean_tracking": "{count} Tracker entfernen",
+      "cleaned_tracking": "{count} Tracking-Parameter entfernt",
+      "exp_preset_1d": "+1 Tag",
+      "exp_preset_7d": "+7 Tage",
+      "exp_preset_30d": "+30 Tage",
+      "exp_preset_1y": "+1 Jahr"
     },
     "dialogs": {
       "discard": {
@@ -182,6 +190,23 @@
     "create_failed": "Link konnte nicht erstellt werden",
     "ai_slug_failed": "KI-Slug konnte nicht generiert werden",
     "ai_og_failed": "Fehler beim Generieren des KI-OpenGraph",
-    "ai_og_success": "KI-OpenGraph erfolgreich generiert"
+    "ai_og_success": "KI-OpenGraph erfolgreich generiert",
+    "create_and_copied": "Link erstellt & kopiert",
+    "copy_failed": "Link konnte nicht kopiert werden",
+    "view_detail": "Details anzeigen",
+    "batch": {
+      "select_mode": "Auswählen",
+      "done": "Fertig",
+      "select_loaded": "Alle geladenen auswählen",
+      "select_item": "{slug} auswählen",
+      "selected": "{count} ausgewählt",
+      "delete_selected": "Auswahl löschen",
+      "delete_title": "{count} Links löschen?",
+      "delete_description": "Dies löscht {count} ausgewählte Links dauerhaft und kann nicht rückgängig gemacht werden.",
+      "delete_confirm": "{count} Links löschen",
+      "deleting": "Lösche {completed}/{total}…",
+      "delete_success": "{count} Links gelöscht",
+      "delete_partial": "{deleted} Links gelöscht, {failed} fehlgeschlagen."
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -94,7 +94,9 @@ export function ReassignOwnerModal({ open, onOpenChange, link }: ReassignOwnerMo
               void handleSave()
             }}
           >
-            {saving ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : null}
+            {saving ? (
+              <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />
+            ) : null}
             {t('common.save')}
           </Button>
         </>

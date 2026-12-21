@@ -2,16 +2,28 @@
 
 Self-hosted URL shortener with analytics running on Cloudflare Workers (TanStack Start + React 19 + Nitro v3 + D1/KV/R2/Analytics Engine).
 
+## Tech stack & sibling edition
+
+- **Server**: Nitro v3 + H3 v2 on Cloudflare Workers with Static Assets (`cloudflare_module` preset, deployed via `cf`; Cloudflare Pages is unsupported).
+- **Frontend**: React 19, TanStack Start, TanStack Router, TanStack Query, TanStack Form, and Zustand.
+- **UI & Charts**: shadcn/ui (Base UI, `base-vega`), [Bklit UI](https://github.com/bklit/bklit-ui) charts (`@bklit` registry), and Tailwind CSS v4.
+- **Storage & Services**: Cloudflare D1 (Drizzle ORM) as authoritative link store, Workers KV as write-through read cache, Analytics Engine for telemetry, optional R2 for backups/uploads, and optional Workers AI.
+- **MCP**: Built-in `POST /api/mcp` using `@modelcontextprotocol/server` SDK v2 (per-request transport with stateless JSON fallback).
+- **Toolchain & Docs**: Vite+ (`vp`), Fumadocs (`@sink/docs`), WXT (`@sink/extension`), and Expo SDK 58 (`@sink/app`).
+- **Sibling repository**: [Slite](https://github.com/miantiao-me/Slite) is the Node.js 24+/Docker sibling edition. Keep features, API contracts, and file organization compatible wherever practical.
+- **Agent skills**: Sink ships coding-agent skills installable via `npx skills add miantiao-me/sink`.
+
 ## Non-obvious constraints
 
 - Write all documentation and code comments in English.
 - Use Node.js >=24 and pnpm 12 (`package.json` is authoritative). Root tooling is unified via Vite+ (`vp`: Vite 8, Rolldown, Oxlint with `oxlint-tsgolint`, Oxfmt, Vitest 5). Do not add ESLint, Prettier, or standalone Vitest to the root package.
 - Workspace scope: root is the Cloudflare Workers app; `docs/` (`@sink/docs`, see `docs/AGENTS.md`) and `extension/` (`@sink/extension`, see `extension/AGENTS.md`) are pnpm workspace packages; `app/` (`@sink/app`, see `app/AGENTS.md`) is an isolated Expo package with its own `app/pnpm-workspace.yaml`. Root `tsconfig.json`, Oxlint/Oxfmt, and Vitest exclude `app/`, `docs/`, and `extension/`—verify each subpackage with its own commands.
 - Do not hand-edit `src/components/ui/**` (shadcn Base UI), `src/components/charts/**`, or `src/components/shimmering-text.tsx` (vendored Bklit UI primitives); all are excluded from Oxlint and Oxfmt.
-- Read `DESIGN.md` before UI work (`src/styles/globals.css`, `src/components/ui/**`, and `src/components/charts/**` are authoritative). Do not invent undocumented tokens or override primitive chrome (radius, border, shadow, background, typography, padding, height, interaction states) in feature classes; build app-owned wrappers outside `src/components/ui/**` for recurring exceptions. Use `DropdownMenu` for action lists, `Popover` for anchored content, and `SidebarMenu`/`SidebarMenuItem`/`SidebarMenuButton` for sidebar nav. Run `npx @google/design.md lint DESIGN.md` after changing tokens or `DESIGN.md`.
+- Read `DESIGN.md` before UI work across **Web, Mobile App, Browser Extension, and Docs** (`src/styles/globals.css`, `shared/config/chart-palettes.ts`, `src/components/ui/**`, and `src/components/charts/**` are authoritative). Do not invent undocumented tokens or override primitive chrome (radius, border, shadow, background, typography, padding, height, interaction states) in feature classes; build app-owned wrappers outside `src/components/ui/**` for recurring exceptions. Use `DropdownMenu` for action lists, `Popover` for anchored content, and `SidebarMenu`/`SidebarMenuItem`/`SidebarMenuButton` for sidebar nav. Run `npx @google/design.md lint DESIGN.md` after changing tokens or `DESIGN.md`.
+- Brand icon assets across all platforms are generated deterministically from `scripts/build-icons.mjs` (`pnpm build:icons`); keep `<SinkLogo />` (`src/components/SinkLogo.tsx`) aligned with it.
 - All imports in `src/`, `server/`, and `shared/` are explicit (zero framework auto-imports). Use `lucide-react` for Lucide icons and `@icons-pack/react-simple-icons` for brand icons.
 - Application forms live in dedicated `*Form.tsx` components (`@tanstack/react-form` + Zod). Business dialogs live in dedicated `*Dialog.tsx` / `*Modal.tsx` components (`AlertDialog` for confirmations, `ResponsiveModal` for adaptive task flows); do not inline them in unrelated components.
-- Locale JSON files live in `i18n/locales/<locale>/*.json` (declared in `i18n/config.json`, loaded in `src/lib/i18n.ts` with single-brace `{var}` interpolation). Group keys by owning product domain—never add cross-cutting `ux`, `ui`, or `messages` namespaces. Keep all 11 locales aligned on modules, keys, and placeholders, and run `pnpm locales:check` after edits.
+- Locale JSON files live in `i18n/locales/<locale>/*.json` (declared in `i18n/config.json` with regional tags + flag emojis—`en-US`, `zh-CN`, `zh-TW`, `ja-JP`, `ko-KR`, `de-DE`, `fr-FR`, `id-ID`, `it-IT`, `pt-BR`, `pt-PT`, `vi-VN`—and mirrored in `shared/config/locales.ts`, `extension/src/lib/locales/*.json`, and `app/src/locales/*.json`). Group Web keys by owning product domain—never add cross-cutting `ux`, `ui`, or `messages` namespaces. Keep all 12 locales aligned across Web, Extension, and Mobile App on modules, keys, and single-brace `{var}` placeholders, and run `pnpm locales:check` after edits.
 
 ## Commands & verification
 
@@ -23,7 +35,8 @@ pnpm preview                              # local Worker preview via `cf dev`
 pnpm types:check                          # root fmt + lint (type-aware, deny warnings) + typecheck (`vp -C . check`)
 pnpm lint:fix                             # auto-fix root Oxlint issues
 pnpm fmt                                  # format root files with Oxfmt
-pnpm locales:check                        # verify all 11 locale packs stay aligned
+pnpm locales:check                        # verify all 12 locale packs across Web, Extension, and App
+pnpm build:icons                          # regenerate Web, Docs, App, and Extension icon assets
 pnpm test --run                           # full root Vitest suite (non-watch)
 pnpm test --run tests/api/link.spec.ts    # single test file
 pnpm test --run -t 'creates new link'     # tests matching a name

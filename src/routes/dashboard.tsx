@@ -3,12 +3,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DashboardHeaderActionsProvider } from '@/components/dashboard/DashboardHeaderActions'
+import { LinksSearchDialog } from '@/components/dashboard/links/SearchDialog'
 import { PageBreadcrumb } from '@/components/dashboard/PageBreadcrumb'
 import { AppSidebar } from '@/components/dashboard/sidebar/AppSidebar'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { useDashboardRoute } from '@/hooks/use-dashboard-route'
+import { parseSearchStringToQuery } from '@/hooks/use-dashboard-route-state'
 import { apiFetch } from '@/lib/api'
+import { parseDashboardSlug } from '@/lib/dashboard-query'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
 import type { VerifyResponse } from '@/types'
@@ -41,9 +44,11 @@ export const Route = createFileRoute('/dashboard')({
 function DashboardLayout() {
   const { t } = useTranslation()
   const { pathname, searchStr } = useLocation()
-  const { pageTitle } = useDashboardRoute()
+  const { currentPage, pageTitle } = useDashboardRoute()
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const [headerActionsEl, setHeaderActionsEl] = useState<HTMLDivElement | null>(null)
+  const detailSlug =
+    currentPage === 'link' ? parseDashboardSlug(parseSearchStringToQuery(searchStr).slug) : ''
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 })
@@ -66,7 +71,10 @@ function DashboardLayout() {
             <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
               <SidebarTrigger className="-ml-1" />
               <Separator orientation="vertical" className="mr-2 h-4 data-vertical:self-center" />
-              <PageBreadcrumb title={t(pageTitle ?? 'dashboard.title')} />
+              <PageBreadcrumb
+                title={detailSlug || t(pageTitle ?? 'dashboard.title')}
+                parent={detailSlug ? { label: t('nav.links'), to: '/dashboard/links' } : undefined}
+              />
             </div>
 
             <div
@@ -84,6 +92,7 @@ function DashboardLayout() {
             <DashboardHeaderActionsProvider target={headerActionsEl}>
               <Outlet />
             </DashboardHeaderActionsProvider>
+            {pathname !== '/dashboard/links' ? <LinksSearchDialog headless /> : null}
           </div>
         </div>
       </SidebarInset>

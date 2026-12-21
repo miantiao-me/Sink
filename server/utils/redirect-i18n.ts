@@ -2,6 +2,8 @@ import { parseAcceptLanguage } from 'intl-parse-accept-language'
 import type { H3Event } from 'nitro/h3'
 import { getCookie, getHeader } from 'nitro/h3'
 
+import { DEFAULT_LOCALE, type LocaleCode, matchSupportedLocale } from '#shared/config/locales'
+
 interface RedirectTranslation {
   passwordTitle: string
   passwordLabel: string
@@ -13,22 +15,8 @@ interface RedirectTranslation {
   goBack: string
 }
 
-const REDIRECT_LOCALES = [
-  'de-DE',
-  'en-US',
-  'fr-FR',
-  'id-ID',
-  'it-IT',
-  'pt-BR',
-  'pt-PT',
-  'vi-VN',
-  'zh-CN',
-  'zh-TW',
-] as const
+export type RedirectLocale = LocaleCode
 
-export type RedirectLocale = (typeof REDIRECT_LOCALES)[number]
-
-const DEFAULT_REDIRECT_LOCALE = 'en-US' satisfies RedirectLocale
 const REDIRECT_LOCALE_COOKIE = 'sink_i18n_redirected'
 
 export const REDIRECT_TRANSLATIONS = {
@@ -83,6 +71,26 @@ export const REDIRECT_TRANSLATIONS = {
       'Questo link è stato contrassegnato come potenzialmente non sicuro. Procedi con cautela.',
     goBack: 'Indietro',
   },
+  'ja-JP': {
+    passwordTitle: 'パスワードが必要です',
+    passwordLabel: 'パスワード',
+    passwordPlaceholder: 'パスワードを入力',
+    passwordError: 'パスワードが正しくありません',
+    continue: '続行',
+    unsafeTitle: '安全でない可能性のあるリンク',
+    unsafeDesc: 'このリンクは安全でない可能性があるとマークされています。注意して進んでください。',
+    goBack: '戻る',
+  },
+  'ko-KR': {
+    passwordTitle: '비밀번호 필요',
+    passwordLabel: '비밀번호',
+    passwordPlaceholder: '비밀번호 입력',
+    passwordError: '비밀번호가 올바르지 않습니다',
+    continue: '계속',
+    unsafeTitle: '안전하지 않을 수 있는 링크',
+    unsafeDesc: '이 링크는 안전하지 않을 수 있는 것으로 표시되었습니다. 주의해서 진행하세요.',
+    goBack: '돌아가기',
+  },
   'pt-BR': {
     passwordTitle: 'Senha necessária',
     passwordLabel: 'Senha',
@@ -135,58 +143,17 @@ export const REDIRECT_TRANSLATIONS = {
   },
 } as const satisfies Record<RedirectLocale, RedirectTranslation>
 
-const SUPPORTED_LOCALES = [...REDIRECT_LOCALES]
-
-const LOCALE_ALIASES: Record<string, RedirectLocale> = {
-  de: 'de-DE',
-  en: 'en-US',
-  fr: 'fr-FR',
-  id: 'id-ID',
-  it: 'it-IT',
-  pt: 'pt-BR',
-  vi: 'vi-VN',
-  zh: 'zh-CN',
-  'zh-Hans': 'zh-CN',
-  'zh-Hant': 'zh-TW',
-  'zh-HK': 'zh-TW',
-  'zh-MO': 'zh-TW',
-}
-
-function normalizeLocaleCode(code: string): string {
-  const normalized = code.replace('_', '-')
-  try {
-    return Intl.getCanonicalLocales(normalized)[0] || ''
-  } catch {
-    return ''
-  }
-}
-
-function resolveLocaleCode(code: string | undefined): RedirectLocale | undefined {
-  if (!code) return undefined
-
-  const normalized = normalizeLocaleCode(code)
-  if (!normalized) return undefined
-
-  if (SUPPORTED_LOCALES.includes(normalized as RedirectLocale)) return normalized as RedirectLocale
-
-  const alias = LOCALE_ALIASES[normalized]
-  if (alias) return alias
-
-  const prefix = normalized.split('-')[0]
-  return prefix ? LOCALE_ALIASES[prefix] : undefined
-}
-
 export function resolveRedirectLocale(event: H3Event): RedirectLocale {
-  const cookieLocale = resolveLocaleCode(getCookie(event, REDIRECT_LOCALE_COOKIE))
+  const cookieLocale = matchSupportedLocale(getCookie(event, REDIRECT_LOCALE_COOKIE))
   if (cookieLocale) return cookieLocale
 
   const header = getHeader(event, 'accept-language')
-  if (!header) return DEFAULT_REDIRECT_LOCALE
+  if (!header) return DEFAULT_LOCALE
 
   for (const code of parseAcceptLanguage(header)) {
-    const locale = resolveLocaleCode(code)
+    const locale = matchSupportedLocale(code)
     if (locale) return locale
   }
 
-  return DEFAULT_REDIRECT_LOCALE
+  return DEFAULT_LOCALE
 }

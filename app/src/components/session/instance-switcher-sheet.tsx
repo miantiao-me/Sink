@@ -2,6 +2,7 @@ import * as Haptics from "expo-haptics";
 import { Check, Plus, Server } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ActionRow, BottomSheet, Hairline, MONO_FONT } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/provider";
 import { useSession } from "@/lib/session/provider";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_SPACING } from "@/lib/theme/tokens";
@@ -18,13 +19,14 @@ export function InstanceSwitcherSheet({
   onAddInstance,
 }: InstanceSwitcherSheetProps) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const { instances, activeInstance, switchInstance } = useSession();
 
   return (
     <BottomSheet
       onClose={onClose}
-      subtitle="Switch between your saved Sink or Slite deployments"
-      title="Instances"
+      subtitle={t("connect.switcher_subtitle")}
+      title={t("connect.switcher_title")}
       visible={visible}
     >
       {instances.map((inst) => {
@@ -90,7 +92,7 @@ export function InstanceSwitcherSheet({
           onClose();
           onAddInstance();
         }}
-        title="Add Instance"
+        title={t("settings.add_instance")}
       />
     </BottomSheet>
   );

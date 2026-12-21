@@ -46,12 +46,23 @@ describe('Sink API client', () => {
       })
     })
 
-    const result = await verifyInstance(profile.origin, profile.siteToken)
+    const result = await verifyInstance({
+      ...profile,
+      cfAccessClientId: 'client',
+      cfAccessClientSecret: 'secret',
+    })
     expect(result.verify.userEmail).toBe('root@sink.example')
     expect(result.config.domains).toBe('go.example.com')
     expect(result.config.slugDefaultLength).toBe(8)
 
     const verifyCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/api/verify'))
+    const configCall = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/api/config'))
+    expect(new Headers(configCall?.[1]?.headers).has('authorization')).toBe(false)
+    for (const call of [verifyCall, configCall]) {
+      const headers = new Headers(call?.[1]?.headers)
+      expect(headers.get('CF-Access-Client-Id')).toBe('client')
+      expect(headers.get('CF-Access-Client-Secret')).toBe('secret')
+    }
     expect(verifyCall?.[1]?.credentials).toBe('omit')
     expect(new Headers(verifyCall?.[1]?.headers).get('authorization')).toBe(
       `Bearer ${profile.siteToken}`,
@@ -146,7 +157,7 @@ describe('Sink API client', () => {
 
   it('formats SinkApiError codes into user-friendly localized messages', () => {
     const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
-      translate('en', key, vars)
+      translate('en-US', key, vars)
     expect(formatSinkError(new SinkApiError('unauthorized', '401', 401), t)).toBe(
       t('error.unauthorized'),
     )

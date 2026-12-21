@@ -12,7 +12,11 @@ import {
   serializeLinksQuery,
   serializeRealtimeQuery,
 } from '@/lib/dashboard-query'
-import { useAnalysisStore } from '@/stores/useAnalysisStore'
+import {
+  ANALYSIS_DIMENSION_FILTER_KEYS,
+  type AnalysisDimensionFilterKey,
+  useAnalysisStore,
+} from '@/stores/useAnalysisStore'
 import { useLinksStore } from '@/stores/useLinksStore'
 import { useRealtimeStore } from '@/stores/useRealtimeStore'
 
@@ -94,7 +98,10 @@ export function useDashboardAnalysisRouteState(options: { detail?: boolean } = {
     if (lastAppliedSearchRef.current === key) return
     lastAppliedSearchRef.current = key
     const parsed = parseAnalysisQuery(parseSearchStringToQuery(searchStr), !detail)
-    useAnalysisStore.getState().syncFromQuery(parsed)
+    useAnalysisStore.getState().syncFromQuery({
+      ...parsed,
+      dimensions: parsed.dimensions ?? {},
+    })
   }, [searchStr, detail])
 
   useEffect(() => {
@@ -102,6 +109,11 @@ export function useDashboardAnalysisRouteState(options: { detail?: boolean } = {
     const state = useAnalysisStore.getState()
     const current = parseSearchStringToQuery(searchStrRef.current)
     const slug = detail ? parseDashboardSlug(current.slug) : undefined
+    const dimensions: Partial<Record<AnalysisDimensionFilterKey, string>> = {}
+    for (const key of ANALYSIS_DIMENSION_FILTER_KEYS) {
+      const val = state.filters[key]
+      if (val !== undefined) dimensions[key] = val
+    }
     const expected = serializeAnalysisQuery(
       {
         datePreset: state.datePreset,
@@ -110,6 +122,7 @@ export function useDashboardAnalysisRouteState(options: { detail?: boolean } = {
         domain: detail ? undefined : state.filters.domain,
         utm_source: state.filters.utm_source,
         utm_campaign: state.filters.utm_campaign,
+        dimensions,
         view: state.viewMode,
         metric: state.heatmapMetric,
       },

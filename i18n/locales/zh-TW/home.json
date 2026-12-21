@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "GitHub 倉庫"
+      "github_repo": "GitHub 倉庫",
+      "description": "簡單、快速、安全、無伺服器的短網址與數據分析工具，完全運行在 Cloudflare 上。"
     },
     "features": {
       "title": "功能特色",
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "深受用戶喜愛",
-      "subtitle": "看看開發者們都怎麼描述 Sink"
+      "subtitle": "看看開發者們都怎麼描述 Sink",
+      "show_all": "查看全部 {count} 則評價",
+      "show_less": "收合評價"
     }
   }
 }

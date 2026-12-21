@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <defs>
+    <clipPath id="bg_clip_fav">
+      <rect x="0" y="0" width="1024" height="1024" rx="230" ry="230" />
+    </clipPath>
+    <linearGradient id="bg_base_fav" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1B1B20" />
+      <stop offset="44%" stop-color="#0E0E12" />
+      <stop offset="100%" stop-color="#060608" />
+    </linearGradient>
+    <radialGradient id="bg_top_fav" cx="460" cy="170" r="680" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.11" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.02" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="bg_aura_fav" cx="512" cy="540" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.15" />
+      <stop offset="56%" stop-color="#6366F1" stop-opacity="0.035" />
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="bg_rim_fav" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+      <stop offset="36%" stop-color="#FFFFFF" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.025" />
+    </linearGradient>
+    <clipPath id="clip_fav">
+      <path d="M 563 203 Q 577 186 574 209 L 528 484 L 705 484 Q 728 484 714 502 L 461 821 Q 447 838 450 815 L 496 540 L 319 540 Q 296 540 310 522 Z" />
+    </clipPath>
+    <linearGradient id="up_fav" x1="340" y1="210" x2="560" y2="555" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="58%" stop-color="#E6E6EA" />
+      <stop offset="100%" stop-color="#A3A3AD" />
+    </linearGradient>
+    <linearGradient id="lo_fav" x1="470" y1="484" x2="640" y2="824" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D6D6DC" />
+      <stop offset="48%" stop-color="#9E9EA8" />
+      <stop offset="100%" stop-color="#686873" />
+    </linearGradient>
+    <linearGradient id="core_fav" x1="310" y1="538" x2="714" y2="486" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12" />
+      <stop offset="32%" stop-color="#FFFFFF" stop-opacity="0.92" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="1" />
+      <stop offset="68%" stop-color="#E4E4E7" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#E4E4E7" stop-opacity="0.08" />
+    </linearGradient>
+    <linearGradient id="sheen_fav" x1="480" y1="198" x2="540" y2="826" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.26" />
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#bg_clip_fav)">
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#bg_base_fav)" />
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#bg_top_fav)" />
+    <rect x="0" y="0" width="1024" height="1024" fill="url(#bg_aura_fav)" />
+    <g transform="translate(512 512) scale(1.14) translate(-512 -512)" >
+    <g clip-path="url(#clip_fav)">
+      <path d="M 460 822 Q 447 837 450 816 L 496 540 L 528 484 L 706 484 Q 728 484 714 501 Z" fill="url(#lo_fav)" />
+      <path d="M 564 202 Q 577 187 574 208 L 528 484 L 496 540 L 318 540 Q 296 540 310 523 Z" fill="url(#up_fav)" />
+      <path d="M 304 540 L 528 484 L 720 484 L 496 540 Z" fill="url(#core_fav)" />
+      <path d="M 563 203 Q 577 186 574 209 L 528 484 L 705 484 Q 728 484 714 502 L 461 821 Q 447 838 450 815 L 496 540 L 319 540 Q 296 540 310 522 Z" fill="url(#sheen_fav)" />
+      <path d="M 528 484 L 496 540" stroke="rgba(255,255,255,0.62)" stroke-width="2.5" stroke-linecap="round" />
+    </g>
+    <path d="M 563 203 Q 577 186 574 209 L 528 484 L 705 484 Q 728 484 714 502 L 461 821 Q 447 838 450 815 L 496 540 L 319 540 Q 296 540 310 522 Z" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="2" />
+    </g>
+    <rect x="8" y="8" width="1008" height="1008" rx="222" ry="222" stroke="url(#bg_rim_fav)" stroke-width="14" />
+  </g>
+</svg>

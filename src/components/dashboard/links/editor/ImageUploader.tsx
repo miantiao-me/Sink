@@ -1,4 +1,4 @@
-import { ImagePlus, Loader2, X } from 'lucide-react'
+import { ImagePlus, LoaderCircle, X } from 'lucide-react'
 import type { ChangeEvent, DragEvent } from 'react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -150,7 +150,7 @@ export function ImageUploader({
         >
           <div className="flex flex-col items-center gap-1 px-2 text-center text-muted-foreground">
             {uploading ? (
-              <Loader2 className="size-8 motion-safe:animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-8 motion-safe:animate-spin" aria-hidden="true" />
             ) : (
               <ImagePlus aria-hidden="true" className="size-8" />
             )}

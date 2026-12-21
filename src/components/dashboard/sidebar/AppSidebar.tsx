@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { APP_CONFIG } from '#shared/config/app'
+import { SinkLogo } from '@/components/SinkLogo'
 import {
   Sidebar,
   SidebarContent,
@@ -71,15 +72,7 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link to="/" title={APP_CONFIG.title} />}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-full">
-                <img
-                  src="/sink.png"
-                  alt=""
-                  width={32}
-                  height={32}
-                  className="size-8 rounded-full"
-                />
-              </div>
+              <SinkLogo size={32} />
               <div className="grid flex-1 text-left text-sm/tight">
                 <span className="truncate font-medium">{APP_CONFIG.title}</span>
                 <span className="truncate text-xs text-muted-foreground">

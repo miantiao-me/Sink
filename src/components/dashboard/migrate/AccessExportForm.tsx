@@ -1,5 +1,5 @@
 import { useForm, useStore } from '@tanstack/react-form'
-import { Download, Loader } from 'lucide-react'
+import { Download, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import type { DateRange } from 'react-day-picker'
 import { useTranslation } from 'react-i18next'
@@ -164,7 +164,7 @@ export function MigrateAccessExportForm() {
 
         <Button type="submit" disabled={isExporting} aria-busy={isExporting}>
           {isExporting ? (
-            <Loader aria-hidden="true" className="mr-2 size-4 motion-safe:animate-spin" />
+            <LoaderCircle aria-hidden="true" className="mr-2 size-4 motion-safe:animate-spin" />
           ) : (
             <Download aria-hidden="true" className="mr-2 size-4" />
           )}

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { siteContainerClassName } from '@/components/home/SiteChrome'
 
 export function HomeFeatures() {
   const { t } = useTranslation()
@@ -83,31 +83,41 @@ export function HomeFeatures() {
   ]
 
   return (
-    <section className="space-y-6">
-      <div className="mx-auto max-w-xl space-y-1.5 text-center">
-        <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
-          {t('home.features.title')}
-        </h2>
-        <p className="text-sm text-pretty text-muted-foreground">{t('home.features.subtitle')}</p>
-      </div>
+    <section className="relative w-full">
+      <div className={`${siteContainerClassName} px-4 sm:px-3`}>
+        <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center sm:px-6 md:py-10">
+          <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
+            {t('home.features.title')}
+          </h2>
+          <p className="max-w-xl text-sm text-pretty text-muted-foreground">
+            {t('home.features.subtitle')}
+          </p>
+        </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
-        {features.map((item) => {
-          const Icon = item.icon
-          return (
-            <Card key={item.title} size="sm">
-              <CardHeader className="flex flex-row items-center justify-between gap-2">
-                <CardTitle className="text-sm font-medium">
-                  <h3>{item.title}</h3>
-                </CardTitle>
-                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-pretty text-muted-foreground">{item.description}</p>
-              </CardContent>
-            </Card>
-          )
-        })}
+        <div className="grid gap-px border-t border-border/75 bg-border/75 sm:grid-cols-2 lg:grid-cols-3">
+          {features.map((item, index) => {
+            const Icon = item.icon
+            return (
+              <div
+                key={item.title}
+                className="flex flex-col gap-3 bg-sidebar p-6 transition-colors hover:bg-background"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] text-muted-foreground/70 tabular-nums">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="text-sm font-medium text-foreground">{item.title}</h3>
+                  <p className="text-sm leading-relaxed text-pretty text-muted-foreground">
+                    {item.description}
+                  </p>
+                </div>
+              </div>
+            )
+          })}
+        </div>
       </div>
     </section>
   )

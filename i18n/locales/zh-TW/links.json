@@ -157,7 +157,15 @@
       "ai_og_generate": "生成 AI OpenGraph",
       "duplicate_url_hint": "此 URL 已存在為 {shortLink}",
       "proxy_label": "啟用反向代理",
-      "proxy_description": "直接透明代理轉發目標 URL 內容，不發生 301/302 重定向。適合訂閱或 API 請求。與連結偽裝互斥。"
+      "proxy_description": "直接透明代理轉發目標 URL 內容，不發生 301/302 重定向。適合訂閱或 API 請求。與連結偽裝互斥。",
+      "slug_reserved": "此短碼為 Sink 保留路徑。",
+      "geo_url_invalid": "每條地理轉址規則都需要選擇國家並填寫有效網址。",
+      "clean_tracking": "移除 {count} 個追蹤參數",
+      "cleaned_tracking": "已移除 {count} 個追蹤參數",
+      "exp_preset_1d": "+1 天",
+      "exp_preset_7d": "+7 天",
+      "exp_preset_30d": "+30 天",
+      "exp_preset_1y": "+1 年"
     },
     "dialogs": {
       "discard": {
@@ -182,6 +190,23 @@
     "create_failed": "創建連結失敗",
     "ai_slug_failed": "AI 生成短連結失敗",
     "ai_og_failed": "生成 AI OpenGraph 失敗",
-    "ai_og_success": "成功生成 AI OpenGraph"
+    "ai_og_success": "成功生成 AI OpenGraph",
+    "create_and_copied": "短網址已建立並複製",
+    "copy_failed": "複製連結失敗",
+    "view_detail": "查看詳情",
+    "batch": {
+      "select_mode": "多選",
+      "done": "完成",
+      "select_loaded": "全選目前已載入",
+      "select_item": "選取 {slug}",
+      "selected": "已選 {count} 項",
+      "delete_selected": "批次刪除",
+      "delete_title": "刪除已選的 {count} 條短網址？",
+      "delete_description": "將永久刪除所選的 {count} 條短網址且無法復原。",
+      "delete_confirm": "刪除 {count} 條短網址",
+      "deleting": "正在刪除 {completed}/{total}…",
+      "delete_success": "已刪除 {count} 條短網址",
+      "delete_partial": "已刪除 {deleted} 條短網址，{failed} 條失敗。"
+    }
   }
 }

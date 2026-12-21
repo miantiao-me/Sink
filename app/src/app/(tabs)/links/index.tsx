@@ -67,25 +67,13 @@ import {
 } from "@/lib/formatters";
 import { confirmDeleteLink } from "@/lib/links/actions";
 import { copyAppText } from "@/lib/clipboard";
+import { useI18n } from "@/lib/i18n/provider";
 import { useLinksStore } from "@/lib/links/provider";
 import { useClipboardUrl } from "@/lib/links/use-clipboard-url";
 import { useSession } from "@/lib/session/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_SPACING } from "@/lib/theme/tokens";
-
-const FILTER_OPTIONS: readonly SegmentOption<LinkStatusFilter>[] = [
-  { value: "active", label: "Active" },
-  { value: "expired", label: "Expired" },
-  { value: "all", label: "All" },
-];
-
-const SORT_OPTIONS: readonly { value: LinkSortOrder; label: string }[] = [
-  { value: "newest", label: "Newest First" },
-  { value: "oldest", label: "Oldest First" },
-  { value: "az", label: "Slug A → Z" },
-  { value: "za", label: "Slug Z → A" },
-];
 
 interface LinksIosHeaderProps {
   searchPlaceholder: string;
@@ -103,6 +91,7 @@ interface LinksIosHeaderProps {
   tags: readonly TagSummary[];
   knownDomains: readonly string[];
   showMultipleDomains: boolean;
+  sortOptions: readonly { value: LinkSortOrder; label: string }[];
   onSelectSort: (sort: LinkSortOrder) => void;
   onSelectTag: (tag?: string) => void;
   onSelectDomain: (domain?: string) => void;
@@ -130,13 +119,16 @@ const LinksIosHeader = memo(function LinksIosHeader({
   tags,
   knownDomains,
   showMultipleDomains,
+  sortOptions,
   onSelectSort,
   onSelectTag,
   onSelectDomain,
 }: LinksIosHeaderProps) {
+  const { t } = useI18n();
+
   return (
     <>
-      <Stack.Title large>Links</Stack.Title>
+      <Stack.Title large>{t("links.title")}</Stack.Title>
 
       <Stack.SearchBar
         autoCapitalize="none"
@@ -149,7 +141,7 @@ const LinksIosHeader = memo(function LinksIosHeader({
 
       {instances.length > 1 ? (
         <Stack.Toolbar placement="left">
-          <Stack.Toolbar.Menu icon="server.rack" title="Instances">
+          <Stack.Toolbar.Menu icon="server.rack" title={t("settings.instances")}>
             {instances.map((inst) => (
               <Stack.Toolbar.MenuAction
                 isOn={inst.id === activeInstanceId}
@@ -164,7 +156,7 @@ const LinksIosHeader = memo(function LinksIosHeader({
               </Stack.Toolbar.MenuAction>
             ))}
             <Stack.Toolbar.MenuAction icon="plus" onPress={onAddInstance}>
-              Add Instance
+              {t("settings.add_instance")}
             </Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
@@ -177,10 +169,10 @@ const LinksIosHeader = memo(function LinksIosHeader({
               ? "line.3.horizontal.decrease.circle.fill"
               : "line.3.horizontal.decrease.circle"
           }
-          title="Sort & Filter"
+          title={t("links.sort_and_filter")}
         >
-          <Stack.Toolbar.Menu inline title="Sort">
-            {SORT_OPTIONS.map((opt) => (
+          <Stack.Toolbar.Menu inline title={t("links.sort_label")}>
+            {sortOptions.map((opt) => (
               <Stack.Toolbar.MenuAction
                 isOn={sort === opt.value}
                 key={opt.value}
@@ -192,32 +184,34 @@ const LinksIosHeader = memo(function LinksIosHeader({
           </Stack.Toolbar.Menu>
 
           {tags.length > 0 ? (
-            <Stack.Toolbar.Menu icon="number" title="Filter by Tag">
+            <Stack.Toolbar.Menu icon="number" title={t("links.filter_by_tag")}>
               <Stack.Toolbar.MenuAction
                 isOn={!tag}
                 onPress={() => onSelectTag(undefined)}
               >
-                All Tags
+                {t("links.all_tags")}
               </Stack.Toolbar.MenuAction>
-              {tags.slice(0, 15).map((t) => (
+              {tags.slice(0, 15).map((tagItem) => (
                 <Stack.Toolbar.MenuAction
-                  isOn={tag === t.name}
-                  key={t.name}
-                  onPress={() => onSelectTag(tag === t.name ? undefined : t.name)}
+                  isOn={tag === tagItem.name}
+                  key={tagItem.name}
+                  onPress={() =>
+                    onSelectTag(tag === tagItem.name ? undefined : tagItem.name)
+                  }
                 >
-                  {`#${t.name} (${t.count})`}
+                  {`#${tagItem.name} (${tagItem.count})`}
                 </Stack.Toolbar.MenuAction>
               ))}
             </Stack.Toolbar.Menu>
           ) : null}
 
           {showMultipleDomains ? (
-            <Stack.Toolbar.Menu icon="globe" title="Filter by Domain">
+            <Stack.Toolbar.Menu icon="globe" title={t("links.filter_by_domain")}>
               <Stack.Toolbar.MenuAction
                 isOn={!domain}
                 onPress={() => onSelectDomain(undefined)}
               >
-                All Domains
+                {t("links.all_domains")}
               </Stack.Toolbar.MenuAction>
               {knownDomains.map((dom) => (
                 <Stack.Toolbar.MenuAction
@@ -233,12 +227,12 @@ const LinksIosHeader = memo(function LinksIosHeader({
         </Stack.Toolbar.Menu>
 
         <Stack.Toolbar.Button
-          accessibilityLabel="New link"
+          accessibilityLabel={t("links.new_link")}
           icon="plus"
           onPress={onCreateLink}
           variant="prominent"
         >
-          New Link
+          {t("links.new_link")}
         </Stack.Toolbar.Button>
       </Stack.Toolbar>
     </>
@@ -259,6 +253,7 @@ const SplitDetailPane = memo(function SplitDetailPane({
   onCleared: () => void;
 }) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const { api, handleAuthFailure } = useSession();
   const { findLinkBySlug, fetchLinkBySlug, upsertLocal } = useLinksStore();
   const [hydrated, setHydrated] = useState<SinkLink | null>(null);
@@ -347,9 +342,9 @@ const SplitDetailPane = memo(function SplitDetailPane({
       ) : (
         <View style={styles.detailEmpty}>
           <EmptyState
-            description="Select a short link on the left to inspect its clicks, preview, and redirects."
+            description={t("links.select_desc")}
             icon={<Link2 color={colors.muted} size={22} strokeWidth={1.8} />}
-            title="Select a Link"
+            title={t("links.select_title")}
           />
         </View>
       )}
@@ -359,10 +354,12 @@ const SplitDetailPane = memo(function SplitDetailPane({
 
 export default function LinksScreen() {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
   const {
     serverURL,
     serverDisplay,
+    instanceConfig,
     instances,
     activeInstance,
     switchInstance,
@@ -514,6 +511,27 @@ export default function LinksScreen() {
     trimmedSearch,
   ]);
 
+  const filterOptions = useMemo<readonly SegmentOption<LinkStatusFilter>[]>(
+    () => [
+      { value: "active", label: t("common.active") },
+      { value: "expired", label: t("common.expired") },
+      { value: "all", label: t("common.all") },
+    ],
+    [t]
+  );
+
+  const sortOptions = useMemo<
+    readonly { value: LinkSortOrder; label: string }[]
+  >(
+    () => [
+      { value: "newest", label: t("links.sort.newest") },
+      { value: "oldest", label: t("links.sort.oldest") },
+      { value: "az", label: t("links.sort.az") },
+      { value: "za", label: t("links.sort.za") },
+    ],
+    [t]
+  );
+
   const getShortURL = useCallback(
     (link: SinkLink) => buildShortURL(serverURL, link.slug, link.domain),
     [serverURL]
@@ -522,9 +540,9 @@ export default function LinksScreen() {
   const copyLink = useCallback(
     async (link: SinkLink) => {
       await copyAppText(getShortURL(link));
-      toast.show("Link copied");
+      toast.show(t("links.copied"));
     },
-    [getShortURL, toast]
+    [getShortURL, t, toast]
   );
 
   const shareLink = useCallback(
@@ -541,6 +559,10 @@ export default function LinksScreen() {
 
   const triggerDelete = useCallback(
     (link: SinkLink) => {
+      if (instanceConfig?.previewMode) {
+        toast.show(t("links.preview_no_delete"), "error");
+        return;
+      }
       const slugKey = link.slug.trim().toLowerCase();
       confirmDeleteLink({
         link,
@@ -560,12 +582,12 @@ export default function LinksScreen() {
           setSelectedSlug((prev) =>
             prev?.trim().toLowerCase() === slugKey ? null : prev
           );
-          toast.show("Link deleted");
+          toast.show(t("links.deleted"));
         },
-        onError: (msg) => toast.show(msg || "Failed to delete link", "error"),
+        onError: (msg) => toast.show(msg || t("links.delete_failed"), "error"),
       });
     },
-    [deleteLink, serverDisplay, toast]
+    [deleteLink, instanceConfig?.previewMode, serverDisplay, t, toast]
   );
 
   const activeDetailLink = useMemo(() => {
@@ -598,12 +620,19 @@ export default function LinksScreen() {
     [closeOpenSwipe]
   );
 
-  const handleRowEdit = useCallback((link: SinkLink) => {
-    router.push({
-      pathname: "/link-editor",
-      params: { id: link.id, slug: link.slug },
-    });
-  }, []);
+  const handleRowEdit = useCallback(
+    (link: SinkLink) => {
+      if (instanceConfig?.previewMode) {
+        toast.show(t("links.preview_no_edit"), "error");
+        return;
+      }
+      router.push({
+        pathname: "/link-editor",
+        params: { id: link.id, slug: link.slug },
+      });
+    },
+    [instanceConfig?.previewMode, t, toast]
+  );
 
   const handleSearchCancel = useCallback(() => {
     setSearchText("");
@@ -666,9 +695,9 @@ export default function LinksScreen() {
     try {
       const res = await clipboard.consumeUrl();
       if (res.kind === "invalid") {
-        toast.show("No valid URL in clipboard", "error");
+        toast.show(t("links.clipboard_no_url"), "error");
       } else if (res.kind === "alreadyShort") {
-        toast.show("Already a short link on this instance");
+        toast.show(t("links.clipboard_already_short"));
       } else {
         router.push({
           pathname: "/link-editor",
@@ -686,19 +715,19 @@ export default function LinksScreen() {
     try {
       const res = await clipboard.consumeUrl();
       if (res.kind === "invalid") {
-        toast.show("No valid URL in clipboard", "error");
+        toast.show(t("links.clipboard_no_url"), "error");
         return;
       }
       if (res.kind === "alreadyShort") {
-        toast.show("Already a short link on this instance");
+        toast.show(t("links.clipboard_already_short"));
         return;
       }
       const created = await quickCreateLink(res.url);
       const short = buildShortURL(serverURL, created.slug, created.domain);
-      toast.show(`Copied ${displayShortURL(short)}`);
+      toast.show(t("links.copied_url", { url: displayShortURL(short) }));
     } catch (err) {
       toast.show(
-        err instanceof Error ? err.message : "Failed to shorten link",
+        err instanceof Error ? err.message : t("links.clipboard_shorten_failed"),
         "error"
       );
     } finally {
@@ -713,13 +742,30 @@ export default function LinksScreen() {
   const hasUserFilters =
     scope.sort !== "newest" || Boolean(scope.tag) || Boolean(scope.domain);
   const activeSortLabel =
-    SORT_OPTIONS.find((o) => o.value === scope.sort)?.label ?? "Newest";
+    sortOptions.find((o) => o.value === scope.sort)?.label ??
+    t("links.sort.newest");
   const searchPlaceholder = serverDisplay
-    ? `Search ${serverDisplay}...`
-    : "Search slugs, URLs, tags...";
+    ? t("links.search_instance", { host: serverDisplay })
+    : t("links.search_placeholder");
 
   const renderEmpty = useCallback(() => {
-    if (page.phase === "storageNotReady") return null;
+    if (page.phase === "storageNotReady") {
+      return (
+        <EmptyState
+          actionLabel={t("links.migration_action")}
+          description={t("links.migration_desc")}
+          icon={<Server color={colors.muted} size={22} strokeWidth={1.8} />}
+          onAction={() => {
+            if (serverURL) {
+              void WebBrowser.openBrowserAsync(
+                `${serverURL.replace(/\/+$/, "")}/dashboard/links`
+              );
+            }
+          }}
+          title={t("links.migration_title")}
+        />
+      );
+    }
 
     if (
       (page.phase === "loading" && !trimmedSearch) ||
@@ -733,11 +779,11 @@ export default function LinksScreen() {
     if (page.error && page.links.length === 0 && !trimmedSearch) {
       return (
         <EmptyState
-          actionLabel="Retry"
+          actionLabel={t("common.retry")}
           description={page.error}
           icon={<WifiOff color={colors.muted} size={22} strokeWidth={1.8} />}
           onAction={() => refresh(filter)}
-          title="Couldn't load links"
+          title={t("links.load_error_title")}
         />
       );
     }
@@ -745,11 +791,11 @@ export default function LinksScreen() {
     if (trimmedSearch.length > 0) {
       return (
         <EmptyState
-          actionLabel="Clear search"
-          description={`No links matching "${trimmedSearch}".`}
+          actionLabel={t("common.clear_search")}
+          description={t("links.no_results_desc", { query: trimmedSearch })}
           icon={<Search color={colors.muted} size={22} strokeWidth={1.8} />}
           onAction={() => setSearchText("")}
-          title="No results"
+          title={t("links.no_results_title")}
         />
       );
     }
@@ -757,14 +803,14 @@ export default function LinksScreen() {
     if (scope.tag || scope.domain) {
       return (
         <EmptyState
-          actionLabel="Clear filters"
-          description="No links match the selected tag or domain filter."
+          actionLabel={t("links.clear_filters")}
+          description={t("links.no_matching_desc")}
           icon={<Link2 color={colors.muted} size={22} strokeWidth={1.8} />}
           onAction={() => {
             setTagFilter(undefined);
             setDomainFilter(undefined);
           }}
-          title="No matching links"
+          title={t("links.no_matching_title")}
         />
       );
     }
@@ -772,20 +818,24 @@ export default function LinksScreen() {
     if (filter === "expired") {
       return (
         <EmptyState
-          description="Links with a past expiration date appear here."
+          description={t("links.no_expired_desc")}
           icon={<Clock color={colors.muted} size={22} strokeWidth={1.8} />}
-          title="No expired links"
+          title={t("links.no_expired_title")}
         />
       );
     }
 
     return (
       <EmptyState
-        actionLabel="Create Link"
-        description="Shorten your first URL to start tracking clicks."
+        actionLabel={t("links.create_link")}
+        description={t("links.no_links_desc")}
         icon={<Link2 color={colors.muted} size={22} strokeWidth={1.8} />}
         onAction={() => router.push("/link-editor")}
-        title={filter === "active" ? "No active links" : "No links yet"}
+        title={
+          filter === "active"
+            ? t("links.no_active_title")
+            : t("links.no_links_title")
+        }
       />
     );
   }, [
@@ -799,8 +849,10 @@ export default function LinksScreen() {
     remoteSearchState.loading,
     scope.domain,
     scope.tag,
+    serverURL,
     setDomainFilter,
     setTagFilter,
+    t,
     trimmedSearch,
   ]);
 
@@ -821,7 +873,7 @@ export default function LinksScreen() {
             closeOpenSwipe();
             setFilter(next);
           }}
-          options={FILTER_OPTIONS}
+          options={filterOptions}
           value={filter}
         />
 
@@ -887,6 +939,7 @@ export default function LinksScreen() {
       closeOpenSwipe,
       colors.primaryFg,
       filter,
+      filterOptions,
       hasUserFilters,
       page.error,
       page.links.length,
@@ -1020,19 +1073,20 @@ export default function LinksScreen() {
           searchPlaceholder={searchPlaceholder}
           showMultipleDomains={showMultipleDomains}
           sort={scope.sort}
+          sortOptions={sortOptions}
           tag={scope.tag}
           tags={tags}
         />
       ) : (
         <>
-          <Stack.Title large>Links</Stack.Title>
+          <Stack.Title large>{t("links.title")}</Stack.Title>
           <Stack.Screen
             options={{
               headerRight: () => (
                 <View style={styles.androidHeaderActions}>
                   {instances.length > 1 ? (
                     <IconButton
-                      accessibilityLabel="Switch instance"
+                      accessibilityLabel={t("links.switch_instance")}
                       onPress={() => setInstanceSheetOpen(true)}
                       size={36}
                       variant="ghost"
@@ -1041,7 +1095,7 @@ export default function LinksScreen() {
                     </IconButton>
                   ) : null}
                   <IconButton
-                    accessibilityLabel="Sort and filter links"
+                    accessibilityLabel={t("links.a11y_sort_filter")}
                     onPress={() => setFilterSheetOpen(true)}
                     size={36}
                     variant={hasUserFilters ? "primary" : "ghost"}
@@ -1053,7 +1107,7 @@ export default function LinksScreen() {
                     />
                   </IconButton>
                   <IconButton
-                    accessibilityLabel="New link"
+                    accessibilityLabel={t("links.new_link")}
                     onPress={handleCreateLink}
                     size={36}
                     variant="primary"
@@ -1116,15 +1170,15 @@ export default function LinksScreen() {
 
       <BottomSheet
         onClose={() => setFilterSheetOpen(false)}
-        title="Sort & Filter"
+        title={t("links.sort_and_filter")}
         visible={filterSheetOpen}
       >
         <View style={styles.sheetSection}>
           <Text style={[styles.sheetSubhead, { color: colors.muted }]}>
-            SORT ORDER
+            {t("links.sort_order").toUpperCase()}
           </Text>
         </View>
-        {SORT_OPTIONS.map((opt, idx) => (
+        {sortOptions.map((opt, idx) => (
           <View key={opt.value}>
             <ActionRow
               onPress={() => {
@@ -1138,7 +1192,7 @@ export default function LinksScreen() {
                 ) : null
               }
             />
-            {idx < SORT_OPTIONS.length - 1 ? <Hairline /> : null}
+            {idx < sortOptions.length - 1 ? <Hairline /> : null}
           </View>
         ))}
 
@@ -1149,7 +1203,7 @@ export default function LinksScreen() {
               <View style={styles.sheetSubheadRow}>
                 <Hash color={colors.muted} size={12} strokeWidth={2.2} />
                 <Text style={[styles.sheetSubhead, { color: colors.muted }]}>
-                  FILTER BY TAG
+                  {t("links.filter_by_tag").toUpperCase()}
                 </Text>
               </View>
               <ScrollView
@@ -1159,20 +1213,22 @@ export default function LinksScreen() {
               >
                 <FilterPill
                   active={!scope.tag}
-                  label="All"
+                  label={t("common.all")}
                   onPress={() => {
                     setTagFilter(undefined);
                     setFilterSheetOpen(false);
                   }}
                 />
-                {tags.slice(0, 15).map((t) => (
+                {tags.slice(0, 15).map((tagItem) => (
                   <FilterPill
-                    active={scope.tag === t.name}
-                    count={t.count}
-                    key={t.name}
-                    label={`#${t.name}`}
+                    active={scope.tag === tagItem.name}
+                    count={tagItem.count}
+                    key={tagItem.name}
+                    label={`#${tagItem.name}`}
                     onPress={() => {
-                      setTagFilter(scope.tag === t.name ? undefined : t.name);
+                      setTagFilter(
+                        scope.tag === tagItem.name ? undefined : tagItem.name
+                      );
                       setFilterSheetOpen(false);
                     }}
                   />
@@ -1189,7 +1245,7 @@ export default function LinksScreen() {
               <View style={styles.sheetSubheadRow}>
                 <Globe color={colors.muted} size={12} strokeWidth={2.2} />
                 <Text style={[styles.sheetSubhead, { color: colors.muted }]}>
-                  FILTER BY DOMAIN
+                  {t("links.filter_by_domain").toUpperCase()}
                 </Text>
               </View>
               <ScrollView
@@ -1199,7 +1255,7 @@ export default function LinksScreen() {
               >
                 <FilterPill
                   active={!scope.domain}
-                  label="All"
+                  label={t("common.all")}
                   onPress={() => {
                     setDomainFilter(undefined);
                     setFilterSheetOpen(false);

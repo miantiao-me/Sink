@@ -11,6 +11,7 @@ import {
 import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 import { GlassSurface, MONO_FONT } from "@/components/ui";
 import { formatDestinationPreview } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS } from "@/lib/theme/tokens";
@@ -36,6 +37,7 @@ export function ClipboardBanner({
   onDismiss,
 }: ClipboardBannerProps) {
   const { colors, chartTheme } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
 
   // Inside Expo Router <NativeTabs>, `insets.bottom` on iOS already includes the
@@ -69,7 +71,7 @@ export function ClipboardBanner({
     >
       <GlassSurface elevated interactive style={styles.container}>
         <Pressable
-          accessibilityLabel="Edit clipboard URL before shortening"
+          accessibilityLabel={t("links.clipboard_a11y_edit")}
           disabled={quickBusy}
           onPress={onEdit}
           style={({ pressed }) => [
@@ -91,7 +93,7 @@ export function ClipboardBanner({
               numberOfLines={1}
               style={[styles.label, { color: colors.fg }]}
             >
-              Clipboard URL
+              {t("links.clipboard_title")}
             </Text>
             <Text
               ellipsizeMode="middle"
@@ -100,13 +102,13 @@ export function ClipboardBanner({
             >
               {url
                 ? formatDestinationPreview(url)
-                : "Tap to edit or quick shorten"}
+                : t("links.clipboard_hint")}
             </Text>
           </View>
         </Pressable>
 
         <Pressable
-          accessibilityLabel="Quick shorten clipboard URL and copy"
+          accessibilityLabel={t("links.clipboard_a11y_quick")}
           accessibilityRole="button"
           disabled={quickBusy}
           onPress={() => {
@@ -134,14 +136,14 @@ export function ClipboardBanner({
                 strokeWidth={2}
               />
               <Text style={[styles.quickLabel, { color: colors.primaryFg }]}>
-                Shorten
+                {t("links.clipboard_shorten")}
               </Text>
             </>
           )}
         </Pressable>
 
         <Pressable
-          accessibilityLabel="Dismiss clipboard suggestion"
+          accessibilityLabel={t("links.clipboard_a11y_dismiss")}
           disabled={quickBusy}
           hitSlop={8}
           onPress={onDismiss}

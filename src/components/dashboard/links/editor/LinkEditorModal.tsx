@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -108,7 +108,7 @@ export function LinkEditorModal({
               className="w-full sm:w-auto"
             >
               {isSubmitting ? (
-                <Loader2 className="motion-safe:animate-spin" aria-hidden="true" />
+                <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />
               ) : null}
               {t('common.save')}
             </Button>

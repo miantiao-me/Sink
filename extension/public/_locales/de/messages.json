@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — Links kürzen & verfolgen"
+  },
+  "extDescription": {
+    "message": "Kürze die aktuelle Seite, durchsuche Links und prüfe Klickstatistiken mit deiner selbst gehosteten Sink-Instanz."
+  },
+  "commandQuickShorten": {
+    "message": "Aktuellen Tab kürzen und Kurzlink kopieren"
+  },
+  "commandOpenSidepanel": {
+    "message": "Sink-Seitenleiste öffnen"
+  }
+}

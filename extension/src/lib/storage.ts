@@ -3,14 +3,18 @@ import { useEffect, useState } from 'react'
 import { storage } from 'wxt/utils/storage'
 
 import type { PublicRuntimeConfig } from '#shared/config/app'
+import { type ChartPaletteId, DEFAULT_CHART_PALETTE_ID } from '#shared/config/chart-palettes'
+import { type LocaleCode, matchSupportedLocale } from '#shared/config/locales'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
-export type LocalePreference = 'auto' | 'en' | 'zh-CN'
+export type LocalePreference = 'auto' | LocaleCode
 
 export interface InstanceProfile {
   id: string
   origin: string
   siteToken: string
+  cfAccessClientId?: string
+  cfAccessClientSecret?: string
   defaultDomain?: string
   cachedConfig?: PublicRuntimeConfig
   lastVerifiedAt?: number
@@ -20,12 +24,14 @@ export interface ExtensionPreferences {
   theme: ThemePreference
   locale: LocalePreference
   autoCopyOnCreate: boolean
+  chartPalette: ChartPaletteId
 }
 
 export const DEFAULT_PREFERENCES: ExtensionPreferences = {
   theme: 'system',
   locale: 'auto',
   autoCopyOnCreate: true,
+  chartPalette: DEFAULT_CHART_PALETTE_ID,
 }
 
 // Keep tokens strictly in `local:` storage so secrets never sync across browsers in plaintext.
@@ -138,11 +144,15 @@ export function useExtensionStorage(): ExtensionStorageSnapshot {
       ])
       if (!active) return
       const activeInstance = instances.find((item) => item.id === activeId) ?? instances[0] ?? null
+      const normalizedLocale: LocalePreference =
+        !preferences?.locale || preferences.locale === 'auto'
+          ? 'auto'
+          : (matchSupportedLocale(preferences.locale) ?? 'auto')
       setState({
         ready: true,
         instances,
         activeInstance,
-        preferences: { ...DEFAULT_PREFERENCES, ...preferences },
+        preferences: { ...DEFAULT_PREFERENCES, ...preferences, locale: normalizedLocale },
       })
     }
 

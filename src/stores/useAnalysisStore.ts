@@ -8,10 +8,26 @@ import type {
 } from '@/lib/dashboard-query'
 import { computeDateRange } from '@/lib/time'
 
-export interface AnalysisFilters extends DashboardSlugFilters {
-  utm_source?: string
-  utm_campaign?: string
-}
+export const ANALYSIS_DIMENSION_FILTER_KEYS = [
+  'country',
+  'region',
+  'city',
+  'referer',
+  'utm_source',
+  'utm_campaign',
+  'language',
+  'timezone',
+  'device',
+  'deviceType',
+  'os',
+  'browser',
+  'browserType',
+] as const
+
+export type AnalysisDimensionFilterKey = (typeof ANALYSIS_DIMENSION_FILTER_KEYS)[number]
+
+export interface AnalysisFilters
+  extends DashboardSlugFilters, Partial<Record<AnalysisDimensionFilterKey, string>> {}
 
 interface AnalysisState {
   datePreset: AnalysisDatePreset | null
@@ -22,6 +38,8 @@ interface AnalysisState {
   selectPreset: (preset: AnalysisDatePreset) => void
   setCustomDateRange: (startAt: number, endAt: number) => void
   updateFilter: (key: keyof AnalysisFilters, value: string | undefined) => void
+  clearDimensionFilter: (key: AnalysisDimensionFilterKey) => void
+  clearAllDimensionFilters: () => void
   clearUtmFilter: (key: 'utm_source' | 'utm_campaign') => void
   setViewMode: (view: AnalysisView) => void
   setHeatmapMetric: (metric: HeatmapMetric) => void
@@ -30,8 +48,7 @@ interface AnalysisState {
     dateRange?: [number, number]
     slugs: string[]
     domain?: string
-    utm_source?: string
-    utm_campaign?: string
+    dimensions: Partial<Record<AnalysisDimensionFilterKey, string>>
     view: AnalysisView
     metric: HeatmapMetric
   }) => void
@@ -64,9 +81,26 @@ export const useAnalysisStore = create<AnalysisState>((set) => ({
   updateFilter(key, value) {
     set((state) => {
       const next = { ...state.filters }
-      if (value === undefined || (key !== 'utm_source' && key !== 'utm_campaign' && !value))
-        delete next[key]
+      const allowsEmpty = key === 'utm_source' || key === 'utm_campaign'
+      if (value === undefined || (!allowsEmpty && !value)) delete next[key]
       else next[key] = value
+      return { filters: next }
+    })
+  },
+
+  clearDimensionFilter(key) {
+    set((state) => {
+      const next = { ...state.filters }
+      delete next[key]
+      return { filters: next }
+    })
+  },
+
+  clearAllDimensionFilters() {
+    set((state) => {
+      const next: AnalysisFilters = {}
+      if (state.filters.slug) next.slug = state.filters.slug
+      if (state.filters.domain) next.domain = state.filters.domain
       return { filters: next }
     })
   },
@@ -87,8 +121,10 @@ export const useAnalysisStore = create<AnalysisState>((set) => ({
     const filters: AnalysisFilters = {}
     if (next.slugs.length) filters.slug = next.slugs.join(',')
     if (next.domain) filters.domain = next.domain
-    if (next.utm_source !== undefined) filters.utm_source = next.utm_source
-    if (next.utm_campaign !== undefined) filters.utm_campaign = next.utm_campaign
+    for (const key of ANALYSIS_DIMENSION_FILTER_KEYS) {
+      const val = next.dimensions[key]
+      if (val !== undefined) filters[key] = val
+    }
 
     set({
       datePreset: next.datePreset,

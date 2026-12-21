@@ -157,7 +157,15 @@
       "ai_og_generate": "Gerar OpenGraph da IA",
       "duplicate_url_hint": "Este URL já existe como {shortLink}",
       "proxy_label": "Ativar proxy inverso",
-      "proxy_description": "Encaminha de forma transparente o conteúdo do URL de destino sem redirecionamento 301/302. Ideal para assinaturas e APIs. Não pode ser combinado com ocultação de link."
+      "proxy_description": "Encaminha de forma transparente o conteúdo do URL de destino sem redirecionamento 301/302. Ideal para assinaturas e APIs. Não pode ser combinado com ocultação de link.",
+      "slug_reserved": "Este slug está reservado pelo Sink.",
+      "geo_url_invalid": "Cada regra geográfica necessita de um país e de um URL válido.",
+      "clean_tracking": "Remover {count} rastreadores",
+      "cleaned_tracking": "{count} parâmetros de rastreamento removidos",
+      "exp_preset_1d": "+1 dia",
+      "exp_preset_7d": "+7 dias",
+      "exp_preset_30d": "+30 dias",
+      "exp_preset_1y": "+1 ano"
     },
     "dialogs": {
       "discard": {
@@ -182,6 +190,23 @@
     "create_failed": "Falha ao criar link",
     "ai_slug_failed": "Falha ao gerar slug via IA",
     "ai_og_failed": "Falha ao gerar OpenGraph da IA",
-    "ai_og_success": "OpenGraph da IA gerado com sucesso"
+    "ai_og_success": "OpenGraph da IA gerado com sucesso",
+    "create_and_copied": "Ligação criada e copiada",
+    "copy_failed": "Falha ao copiar a ligação",
+    "view_detail": "Ver detalhes",
+    "batch": {
+      "select_mode": "Selecionar",
+      "done": "Concluir",
+      "select_loaded": "Selecionar todos os carregados",
+      "select_item": "Selecionar {slug}",
+      "selected": "{count} selecionadas",
+      "delete_selected": "Eliminar selecionadas",
+      "delete_title": "Eliminar {count} ligações?",
+      "delete_description": "Isto elimina permanentemente {count} ligações selecionadas e não pode ser desfeito.",
+      "delete_confirm": "Eliminar {count} ligações",
+      "deleting": "A eliminar {completed}/{total}…",
+      "delete_success": "{count} ligações eliminadas",
+      "delete_partial": "{deleted} ligações eliminadas, {failed} falharam."
+    }
   }
 }

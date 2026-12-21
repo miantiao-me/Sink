@@ -14,6 +14,7 @@ import {
   GlobeViewToggle,
   GlobeZoomControls,
 } from '@/components/charts/globe'
+import { Button } from '@/components/ui/button'
 import { useDocumentVisibility } from '@/hooks/use-document-visibility'
 import { useWorldGeoJson } from '@/hooks/use-world-geojson'
 import { apiFetch } from '@/lib/api'
@@ -119,6 +120,31 @@ export function RealtimeGlobe({ className }: { className?: string }) {
     [i18n.language],
   )
 
+  if (geoQuery.isError) {
+    return (
+      <div
+        role="alert"
+        className={cn(
+          'flex size-full flex-col items-center justify-center gap-2 text-sm text-destructive',
+          className,
+        )}
+      >
+        <span>{t('dashboard.realtime.stats_error')}</span>
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="text-destructive"
+          onClick={() => {
+            void geoQuery.refetch()
+          }}
+        >
+          {t('common.try_again')}
+        </Button>
+      </div>
+    )
+  }
+
   if (!geoQuery.data) {
     return (
       <output className={cn('flex size-full items-center justify-center', className)}>
@@ -167,7 +193,7 @@ export function RealtimeGlobe({ className }: { className?: string }) {
           markerValueLabel={t('dashboard.visits')}
         />
         <GlobeViewToggle position="bottom-left" />
-        <GlobeZoomControls position="bottom-right" />
+        <GlobeZoomControls position="bottom-right" className="lg:right-[19rem]" />
       </GlobeChart>
     </div>
   )

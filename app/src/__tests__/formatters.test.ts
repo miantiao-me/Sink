@@ -23,6 +23,13 @@ import {
   resolveAssetURL,
   validateNewTag,
 } from "@/lib/formatters";
+import { applyUtmParam, extractUtmParams, stripTrackingParams } from "@/lib/links/url-params";
+import {
+  APP_LOCALES,
+  resolveAppLocale,
+  setActiveAppLocaleOverride,
+  t,
+} from "@/lib/i18n";
 
 describe("URL & slug formatters", () => {
   it("normalizes server URLs across bare hosts, paths, and localhost", () => {
@@ -245,5 +252,56 @@ describe("Stats time & dimension formatting", () => {
     ]);
     expect(filterLinksByQuery(links, "hero").map((l) => l.id)).toEqual(["2"]);
     expect(filterLinksByQuery(links, "missing")).toHaveLength(0);
+  });
+
+  it("edits UTM parameters and strips trackers without dropping the fragment", () => {
+    const withUtm = applyUtmParam(
+      "https://sink.cool/docs?ref=home",
+      "utm_source",
+      "twitter"
+    );
+    expect(withUtm).toBe("https://sink.cool/docs?ref=home&utm_source=twitter");
+    expect(extractUtmParams(withUtm).utm_source).toBe("twitter");
+
+    const cleaned = stripTrackingParams(
+      "https://sink.cool/docs?id=7&utm_source=twitter&fbclid=xyz#top"
+    );
+    expect(cleaned).toEqual({
+      cleanedUrl: "https://sink.cool/docs?id=7#top",
+      removedCount: 2,
+    });
+
+  });
+
+  it("resolves all 12 regional app locales and supports runtime overrides", () => {
+    expect(APP_LOCALES).toHaveLength(12);
+    expect(resolveAppLocale("zh-Hans-CN")).toBe("zh-CN");
+    expect(resolveAppLocale("zh-CN")).toBe("zh-CN");
+    expect(resolveAppLocale("zh-Hant-TW")).toBe("zh-TW");
+    expect(resolveAppLocale("zh-HK")).toBe("zh-TW");
+    expect(resolveAppLocale("ja")).toBe("ja-JP");
+    expect(resolveAppLocale("ja-JP")).toBe("ja-JP");
+    expect(resolveAppLocale("ko")).toBe("ko-KR");
+    expect(resolveAppLocale("de")).toBe("de-DE");
+    expect(resolveAppLocale("fr")).toBe("fr-FR");
+    expect(resolveAppLocale("id")).toBe("id-ID");
+    expect(resolveAppLocale("it")).toBe("it-IT");
+    expect(resolveAppLocale("pt")).toBe("pt-BR");
+    expect(resolveAppLocale("pt-BR")).toBe("pt-BR");
+    expect(resolveAppLocale("pt-PT")).toBe("pt-PT");
+    expect(resolveAppLocale("vi")).toBe("vi-VN");
+    expect(resolveAppLocale("en-GB")).toBe("en-US");
+    expect(t("tabs.links", undefined, "zh-CN")).toBe("短链");
+    expect(t("tabs.links", undefined, "zh-TW")).toBe("短網址");
+    expect(t("tabs.links", undefined, "ja-JP")).toBe("リンク");
+
+    setActiveAppLocaleOverride("ja-JP");
+    try {
+      expect(formatVisitCount(1)).toBe("1 回アクセス");
+      expect(formatDimensionName("", "referer")).toBe("ダイレクト");
+    } finally {
+      setActiveAppLocaleOverride(null);
+    }
+    expect(formatVisitCount(1)).toBe("1 visit");
   });
 });

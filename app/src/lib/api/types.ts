@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+
 export interface SinkLink {
   id: string;
   url: string;
@@ -100,7 +102,15 @@ export interface CounterRow extends LinkCounters {
 }
 
 export type StatsBucket = "minute" | "hour" | "day";
-export type StatsRangePreset = "today" | "last7d" | "last30d" | "custom";
+export type StatsRangePreset =
+  | "today"
+  | "last24h"
+  | "thisWeek"
+  | "last7d"
+  | "thisMonth"
+  | "last30d"
+  | "last90d"
+  | "custom";
 export type StatsDimension =
   | "slug"
   | "country"
@@ -109,10 +119,13 @@ export type StatsDimension =
   | "referer"
   | "utm_source"
   | "utm_campaign"
+  | "device"
   | "deviceType"
   | "browser"
+  | "browserType"
   | "os"
   | "language"
+  | "timezone"
   | "domain";
 
 export interface StatsFilters {
@@ -124,10 +137,13 @@ export interface StatsFilters {
   referer?: string;
   utm_source?: string;
   utm_campaign?: string;
+  device?: string;
   deviceType?: string;
   browser?: string;
+  browserType?: string;
   os?: string;
   language?: string;
+  timezone?: string;
 }
 
 export interface ViewDataPoint {
@@ -174,6 +190,9 @@ export interface SavedInstance {
   serverURL: string;
   serverDisplay: string;
   token: string;
+  cfAccessClientId?: string;
+  cfAccessClientSecret?: string;
+  label?: string;
   name?: string;
   verifiedUser?: string;
   isAdmin?: boolean;
@@ -212,7 +231,7 @@ export class APIError extends Error {
   /** Wording for authenticated screens where the instance is already saved. */
   get inAppMessage(): string {
     if (this.code === "transport") {
-      return "Can't reach your instance. Check your network.";
+      return t("errors.transport_in_app");
     }
     return this.message;
   }
@@ -224,26 +243,26 @@ function formatAPIErrorMessage(
 ): string {
   switch (code) {
     case "invalidServerURL":
-      return "Enter a valid address — e.g. https://sink.cool or http://localhost:5483.";
+      return t("errors.invalid_server_url");
     case "unauthorized":
-      return "Wrong Site Token.";
+      return t("errors.unauthorized");
     case "slugTaken":
-      return "Slug already taken.";
+      return t("errors.slug_taken");
     case "conflict":
+      return options?.detail ?? t("errors.conflict");
+    case "storageNotReady":
+      return t("errors.storage_not_ready");
+    case "notFound":
+      return options?.detail ?? t("errors.not_found");
+    case "httpStatus":
       return (
         options?.detail ??
-        "This link was modified elsewhere. Refresh and try again."
+        t("errors.http_status", { status: options?.statusCode ?? 0 })
       );
-    case "storageNotReady":
-      return "Open the Links page on your instance once, then come back.";
-    case "notFound":
-      return options?.detail ?? "Resource not found.";
-    case "httpStatus":
-      return options?.detail ?? `Request failed (${options?.statusCode ?? 0}).`;
     case "transport":
-      return "Can't reach this address. Check the URL and network.";
+      return t("errors.transport");
     case "decoding":
-      return options?.detail ?? "This doesn't look like a Sink or Slite instance.";
+      return options?.detail ?? t("errors.decoding");
   }
 }
 

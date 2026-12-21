@@ -1,0 +1,89 @@
+import { addDays } from 'date-fns'
+
+import { DEFAULT_MAX_URL_LENGTH } from '#shared/config/app'
+import { type EditLink, type Link, LinkFieldsSchema } from '#shared/schemas/link'
+
+import type { MessageKey, Translator } from './i18n'
+import { isShortenableTabUrl } from './url'
+
+const EXPIRATION_DAYS = { '1d': 1, '7d': 7, '30d': 30 }
+export type ExpirationPreset = keyof typeof EXPIRATION_DAYS | 'never' | 'keep'
+
+export const EXPIRATION_LABEL_KEYS = {
+  keep: 'popup.form.exp_keep',
+  never: 'popup.form.exp_never',
+  '1d': 'popup.form.exp_1d',
+  '7d': 'popup.form.exp_7d',
+  '30d': 'popup.form.exp_30d',
+} satisfies Record<ExpirationPreset, MessageKey>
+
+export interface LinkFormValues {
+  url: string
+  slug: string
+  tags: string
+  domain: string
+  comment: string
+  password: string
+  expiration: ExpirationPreset
+}
+
+export function validateUrl(raw: string, t: Translator, max = DEFAULT_MAX_URL_LENGTH) {
+  const url = raw.trim()
+  if (!isShortenableTabUrl(url)) return t('popup.validation.url_required')
+  if (url.length > max) return t('popup.validation.url_too_long', { max })
+}
+
+function splitTags(raw: string) {
+  return raw
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+}
+
+export function validateTags(raw: string, t: Translator) {
+  const result = LinkFieldsSchema.shape.tags.safeParse(splitTags(raw))
+  if (!result.success) {
+    return t(
+      result.error.issues.some((issue) => issue.path.length === 0)
+        ? 'popup.validation.tags_too_many'
+        : 'popup.validation.tag_too_long',
+    )
+  }
+}
+
+function expirationTime(preset: ExpirationPreset, existing?: number) {
+  if (preset === 'keep') return existing
+  if (preset === 'never') return undefined
+  return Math.floor(addDays(new Date(), EXPIRATION_DAYS[preset]).getTime() / 1000)
+}
+
+export function linkFields(value: LinkFormValues, existing?: number) {
+  return {
+    url: value.url.trim(),
+    domain: value.domain || undefined,
+    comment: value.comment.trim() || undefined,
+    password: value.password.trim() || undefined,
+    expiration: expirationTime(value.expiration, existing),
+    tags: LinkFieldsSchema.shape.tags.parse(splitTags(value.tags)),
+  }
+}
+
+export function editPayload(link: Link, value: LinkFormValues): EditLink {
+  // PUT replaces optional fields. Keep hidden settings but never send a masked password.
+  return {
+    slug: link.slug,
+    title: link.title,
+    description: link.description,
+    image: link.image,
+    favicon: link.favicon,
+    apple: link.apple,
+    google: link.google,
+    cloaking: link.cloaking,
+    redirectWithQuery: link.redirectWithQuery,
+    disableOg: link.disableOg,
+    proxy: link.proxy,
+    unsafe: link.unsafe,
+    geo: link.geo,
+    ...linkFields(value, link.expiration),
+  }
+}

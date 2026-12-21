@@ -6,7 +6,7 @@ import { formatSinkError, queryLinkBySlug, searchLinksByExactUrl, SinkApiError }
 import type { Translator } from '~/lib/i18n'
 import { hasOriginPermission, requestOriginPermission } from '~/lib/permissions'
 import type { InstanceProfile } from '~/lib/storage'
-import { isShortenableTabUrl } from '~/lib/url'
+import { buildShortUrl, isShortenableTabUrl } from '~/lib/url'
 
 export type PopupViewState =
   | { kind: 'loading' }
@@ -15,14 +15,41 @@ export type PopupViewState =
   | {
       kind: 'existing'
       tabUrl: string
+      tabTitle?: string
       matches: LinkSearchItem[]
       selectedSlug: string
       activeLink?: Link
       creatingAnother: boolean
     }
-  | { kind: 'ready'; tabUrl: string | null; unsupportedTab: boolean }
+  | { kind: 'ready'; tabUrl: string | null; tabTitle?: string }
   | { kind: 'created'; link: Link; shortUrl: string; copied: boolean }
   | { kind: 'error'; message: string; isAuthError: boolean }
+
+async function loadPopupView(
+  instance: InstanceProfile,
+  signal: AbortSignal,
+): Promise<PopupViewState> {
+  if (!(await hasOriginPermission(instance.origin))) {
+    return { kind: 'needs_permission', origin: instance.origin }
+  }
+  signal.throwIfAborted()
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
+  const tabUrl = tab?.url
+  const tabTitle = tab?.title?.trim() || undefined
+  if (!isShortenableTabUrl(tabUrl)) return { kind: 'ready', tabUrl: null, tabTitle }
+
+  const matches = await searchLinksByExactUrl(instance, tabUrl, 5, signal)
+  const primary = matches[0]
+  if (!primary) return { kind: 'ready', tabUrl, tabTitle }
+  return {
+    kind: 'existing',
+    tabUrl,
+    tabTitle,
+    matches,
+    selectedSlug: primary.slug,
+    creatingAnother: false,
+  }
+}
 
 export function usePopupSession(
   ready: boolean,
@@ -30,92 +57,31 @@ export function usePopupSession(
   t: Translator,
 ) {
   const [runNonce, setRunNonce] = useState(0)
-  const activeRunKey = ready && activeInstance ? `${activeInstance.id}:${runNonce}` : null
+  const activeRunKey =
+    ready && activeInstance ? `${activeInstance.id}:${activeInstance.origin}:${runNonce}` : null
   const [resolved, setResolved] = useState<{ key: string; state: PopupViewState } | null>(null)
 
   const updateCurrentView = useCallback(
     (updater: PopupViewState | ((prev: PopupViewState) => PopupViewState)) => {
       if (!activeRunKey) return
       setResolved((current) => {
-        const prevState: PopupViewState =
-          current?.key === activeRunKey ? current.state : { kind: 'loading' }
-        const nextState = typeof updater === 'function' ? updater(prevState) : updater
-        return { key: activeRunKey, state: nextState }
+        if (current?.key !== activeRunKey) return current
+        const state = typeof updater === 'function' ? updater(current.state) : updater
+        return { key: activeRunKey, state }
       })
     },
     [activeRunKey],
   )
 
   useEffect(() => {
-    if (!ready || !activeInstance || !activeRunKey) return
-
+    if (!activeInstance || !activeRunKey) return
     const controller = new AbortController()
-    let active = true
-
-    async function bootstrap(): Promise<void> {
-      if (!activeInstance || !activeRunKey) return
-
-      const permitted = await hasOriginPermission(activeInstance.origin)
-      if (!active) return
-      if (!permitted) {
-        setResolved({
-          key: activeRunKey,
-          state: { kind: 'needs_permission', origin: activeInstance.origin },
-        })
-        return
-      }
-
-      const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
-      if (!active) return
-
-      const rawUrl = tab?.url
-      if (!isShortenableTabUrl(rawUrl)) {
-        setResolved({
-          key: activeRunKey,
-          state: { kind: 'ready', tabUrl: null, unsupportedTab: true },
-        })
-        return
-      }
-
-      try {
-        const matches = await searchLinksByExactUrl(activeInstance, rawUrl, 5, controller.signal)
-        if (!active) return
-
-        const primary = matches[0]
-        if (!primary) {
-          setResolved({
-            key: activeRunKey,
-            state: { kind: 'ready', tabUrl: rawUrl, unsupportedTab: false },
-          })
-          return
-        }
-
-        setResolved({
-          key: activeRunKey,
-          state: {
-            kind: 'existing',
-            tabUrl: rawUrl,
-            matches,
-            selectedSlug: primary.slug,
-            creatingAnother: false,
-          },
-        })
-
-        // Hydrate full link record (including `id` for analytics) without blocking first paint.
-        const fullLink = await queryLinkBySlug(
-          activeInstance,
-          primary.slug,
-          controller.signal,
-        ).catch(() => undefined)
-        if (!active || !fullLink) return
-        setResolved((current) => {
-          if (current?.key !== activeRunKey) return current
-          const prev = current.state
-          if (prev.kind !== 'existing' || prev.selectedSlug !== primary.slug) return current
-          return { key: activeRunKey, state: { ...prev, activeLink: fullLink } }
-        })
-      } catch (error) {
-        if (!active || (error instanceof DOMException && error.name === 'AbortError')) return
+    void loadPopupView(activeInstance, controller.signal)
+      .then((state) => {
+        if (!controller.signal.aborted) setResolved({ key: activeRunKey, state })
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return
         setResolved({
           key: activeRunKey,
           state: {
@@ -124,15 +90,9 @@ export function usePopupSession(
             isAuthError: error instanceof SinkApiError && error.code === 'unauthorized',
           },
         })
-      }
-    }
-
-    void bootstrap()
-    return () => {
-      active = false
-      controller.abort()
-    }
-  }, [ready, activeInstance, activeRunKey, t])
+      })
+    return () => controller.abort()
+  }, [activeInstance, activeRunKey, t])
 
   const view: PopupViewState = (() => {
     if (!ready) return { kind: 'loading' }
@@ -148,21 +108,34 @@ export function usePopupSession(
   }, [])
 
   const selectExistingSlug = useCallback(
-    async (slug: string) => {
-      if (!activeInstance) return
+    (slug: string) => {
       updateCurrentView((prev) =>
-        prev.kind === 'existing' ? { ...prev, selectedSlug: slug, activeLink: undefined } : prev,
-      )
-      const fullLink = await queryLinkBySlug(activeInstance, slug).catch(() => undefined)
-      if (!fullLink) return
-      updateCurrentView((prev) =>
-        prev.kind === 'existing' && prev.selectedSlug === slug
-          ? { ...prev, activeLink: fullLink }
+        prev.kind === 'existing' && prev.selectedSlug !== slug
+          ? { ...prev, selectedSlug: slug, activeLink: undefined }
           : prev,
       )
     },
-    [activeInstance, updateCurrentView],
+    [updateCurrentView],
   )
+
+  const pendingSlug = view.kind === 'existing' && !view.activeLink ? view.selectedSlug : null
+  useEffect(() => {
+    if (!activeInstance || !pendingSlug) return
+    const controller = new AbortController()
+    void queryLinkBySlug(activeInstance, pendingSlug, controller.signal)
+      .then((link) => {
+        if (controller.signal.aborted) return
+        updateCurrentView((prev) =>
+          prev.kind === 'existing' && prev.selectedSlug === pendingSlug && !prev.activeLink
+            ? { ...prev, activeLink: link }
+            : prev,
+        )
+      })
+      .catch(() => {
+        // Search results still support copying and editing without the analytics ID.
+      })
+    return () => controller.abort()
+  }, [activeInstance, pendingSlug, updateCurrentView])
 
   const setCreatingAnother = useCallback(
     (creatingAnother: boolean) => {
@@ -179,8 +152,43 @@ export function usePopupSession(
   )
 
   const resetToReady = useCallback(() => {
-    updateCurrentView({ kind: 'ready', tabUrl: '', unsupportedTab: false })
+    updateCurrentView({ kind: 'ready', tabUrl: '' })
   }, [updateCurrentView])
+
+  const updateLink = useCallback(
+    (updated: Link) => {
+      updateCurrentView((prev) => {
+        if (prev.kind === 'created' && prev.link.slug === updated.slug) {
+          return {
+            ...prev,
+            link: updated,
+            shortUrl: activeInstance
+              ? buildShortUrl(activeInstance.origin, updated.slug, updated.domain)
+              : prev.shortUrl,
+          }
+        }
+        if (prev.kind === 'existing') {
+          return {
+            ...prev,
+            activeLink: prev.selectedSlug === updated.slug ? updated : prev.activeLink,
+            matches: prev.matches.map((item) =>
+              item.slug === updated.slug
+                ? {
+                    ...item,
+                    url: updated.url,
+                    domain: updated.domain,
+                    comment: updated.comment,
+                    tags: updated.tags,
+                  }
+                : item,
+            ),
+          }
+        }
+        return prev
+      })
+    },
+    [activeInstance, updateCurrentView],
+  )
 
   return {
     view,
@@ -190,5 +198,6 @@ export function usePopupSession(
     setCreatingAnother,
     markCreated,
     resetToReady,
+    updateLink,
   }
 }

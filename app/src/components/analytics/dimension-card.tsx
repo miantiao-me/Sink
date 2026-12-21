@@ -10,17 +10,19 @@ import {
   formatCompactNumber,
   formatDimensionName,
 } from "@/lib/formatters";
-import { ALL_DIMENSIONS, DIMENSION_LABELS } from "@/lib/stats";
+import type { AppMessageKey } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/provider";
+import { ALL_DIMENSIONS, getDimensionLabel } from "@/lib/stats";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_SPACING } from "@/lib/theme/tokens";
 import { DimensionCharts } from "./dimension-charts";
 
 type ViewMode = "list" | "bar" | "ring";
 
-const MODE_NOTES: Record<ViewMode, string> = {
-  list: "Tap any row to cross-filter",
-  bar: "Top 6 breakdown · Drag to inspect",
-  ring: "Share of visits · Touch a ring",
+const MODE_NOTE_KEYS: Record<ViewMode, AppMessageKey> = {
+  list: "analytics.dimension.note_list",
+  bar: "analytics.dimension.note_bar",
+  ring: "analytics.dimension.note_ring",
 };
 
 interface DimensionCardProps {
@@ -47,6 +49,7 @@ export const DimensionCard = memo(function DimensionCard({
   onToggleFilter,
 }: DimensionCardProps) {
   const { colors, chartTheme } = useAppTheme();
+  const { t } = useI18n();
   const [mode, setMode] = useState<ViewMode>("list");
 
   const rowsSum = useMemo(
@@ -56,7 +59,7 @@ export const DimensionCard = memo(function DimensionCard({
   const totalCount =
     totalVisits !== undefined && totalVisits > rowsSum ? totalVisits : rowsSum;
   const maxRowCount = rows[0]?.count ?? 1;
-  const title = DIMENSION_LABELS[dimension] ?? "Breakdown";
+  const title = getDimensionLabel(dimension) || t("analytics.dimension.fallback");
 
   return (
     <View style={styles.section}>
@@ -69,14 +72,14 @@ export const DimensionCard = memo(function DimensionCard({
           <FilterPill
             active={dim === dimension}
             key={dim}
-            label={DIMENSION_LABELS[dim]}
+            label={getDimensionLabel(dim)}
             onPress={() => onDimensionChange(dim)}
           />
         ))}
       </ScrollView>
 
       <BklitCard
-        note={MODE_NOTES[mode]}
+        note={t(MODE_NOTE_KEYS[mode])}
         right={
           <View
             style={[styles.modeGroup, { backgroundColor: colors.segmentTrack }]}
@@ -90,7 +93,7 @@ export const DimensionCard = memo(function DimensionCard({
                   strokeWidth={2.2}
                 />
               }
-              label="List view"
+              label={t("analytics.dimension.view_list")}
               onPress={() => setMode("list")}
             />
             <ModeButton
@@ -102,7 +105,7 @@ export const DimensionCard = memo(function DimensionCard({
                   strokeWidth={2.2}
                 />
               }
-              label="Bar chart view"
+              label={t("analytics.dimension.view_bar")}
               onPress={() => setMode("bar")}
             />
             <ModeButton
@@ -114,7 +117,7 @@ export const DimensionCard = memo(function DimensionCard({
                   strokeWidth={2.2}
                 />
               }
-              label="Ring chart view"
+              label={t("analytics.dimension.view_ring")}
               onPress={() => setMode("ring")}
             />
           </View>
@@ -142,13 +145,13 @@ export const DimensionCard = memo(function DimensionCard({
           <Pressable onPress={onRetry} style={styles.errorState}>
             <RotateCw color={colors.muted} size={15} strokeWidth={2} />
             <Text style={[styles.emptyText, { color: colors.muted }]}>
-              {error} Tap to retry.
+              {t("detail.tap_to_retry", { message: error })}
             </Text>
           </Pressable>
         ) : rows.length === 0 ? (
           <View style={styles.center}>
             <Text style={[styles.emptyText, { color: colors.muted }]}>
-              No data for this range
+              {t("analytics.dimension.no_data")}
             </Text>
           </View>
         ) : mode === "list" ? (
@@ -240,7 +243,13 @@ export const DimensionCard = memo(function DimensionCard({
             })}
           </View>
         ) : (
-          <DimensionCharts dimension={dimension} mode={mode} rows={rows} />
+          <DimensionCharts
+            activeFilterValue={activeFilterValue}
+            dimension={dimension}
+            mode={mode}
+            onToggleFilter={onToggleFilter}
+            rows={rows}
+          />
         )}
       </BklitCard>
     </View>
@@ -264,7 +273,7 @@ function ModeButton({
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      hitSlop={4}
+      hitSlop={8}
       onPress={() => {
         Haptics.selectionAsync().catch(() => {});
         onPress();

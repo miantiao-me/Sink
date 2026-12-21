@@ -45,12 +45,29 @@ export function LinkActions({ link, shortLink, icon, showOwnerControls }: LinkAc
     }
   }, [])
 
-  const handleCopy = () => {
-    void navigator.clipboard?.writeText(shortLink)
-    setCopied(true)
-    toast(t('links.copy_success'))
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
-    copyTimerRef.current = setTimeout(() => setCopied(false), 600)
+  const handleCopy = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shortLink)
+      } else {
+        const textarea = document.createElement('textarea')
+        textarea.value = shortLink
+        textarea.setAttribute('readonly', '')
+        textarea.style.position = 'fixed'
+        textarea.style.opacity = '0'
+        document.body.appendChild(textarea)
+        textarea.select()
+        const ok = document.execCommand('copy')
+        document.body.removeChild(textarea)
+        if (!ok) throw new Error('Copy failed')
+      }
+      setCopied(true)
+      toast.success(t('links.copy_success'))
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1400)
+    } catch {
+      toast.error(t('links.copy_failed'))
+    }
   }
 
   const openDialog = (dialog: Exclude<LinkDialogType, null>) => {
@@ -71,10 +88,12 @@ export function LinkActions({ link, shortLink, icon, showOwnerControls }: LinkAc
                 variant="ghost"
                 size={buttonSize}
                 aria-label={copied ? t('links.copy_success') : shortLink}
-                onClick={handleCopy}
+                onClick={() => {
+                  void handleCopy()
+                }}
               >
                 {copied ? (
-                  <CopyCheck aria-hidden="true" className="size-4" />
+                  <CopyCheck aria-hidden="true" className="size-4 text-emerald-500" />
                 ) : (
                   <Copy aria-hidden="true" className="size-4" />
                 )}

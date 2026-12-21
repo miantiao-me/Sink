@@ -1,11 +1,13 @@
-import { ArrowUpCircle, Coffee, Languages, Laptop, Moon, Sun } from 'lucide-react'
+import { ArrowUpCircle, Check, Coffee, Languages, Laptop, Moon, Palette, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { APP_CONFIG } from '#shared/config/app'
+import { CHART_PALETTES } from '#shared/config/chart-palettes'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
@@ -22,9 +24,13 @@ import { cn } from '@/lib/utils'
 import { useThemeStore } from '@/stores/useThemeStore'
 
 export function NavSecondary({ className }: { className?: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { isMobile, state } = useSidebar()
-  const setTheme = useThemeStore((state) => state.setTheme)
+  const preference = useThemeStore((s) => s.preference)
+  const resolved = useThemeStore((s) => s.resolved)
+  const chartPalette = useThemeStore((s) => s.chartPalette)
+  const setTheme = useThemeStore((s) => s.setTheme)
+  const setChartPalette = useThemeStore((s) => s.setChartPalette)
   const { hasUpdate, currentVersion, latestVersion } = useVersionCheck()
 
   const isExpanded = isMobile || state === 'expanded'
@@ -63,7 +69,7 @@ export function NavSecondary({ className }: { className?: string }) {
                 className="relative w-9 justify-center px-0"
                 render={
                   <a
-                    href="https://github.com/ccbikai/Sink/releases"
+                    href={`${APP_CONFIG.github}/releases`}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={releaseLabel}
@@ -101,8 +107,11 @@ export function NavSecondary({ className }: { className?: string }) {
                       void setAppLocale(locale.code)
                     }}
                   >
-                    <span>{locale.emoji}</span>
-                    <span>{locale.name}</span>
+                    <span aria-hidden="true">{locale.emoji}</span>
+                    <span className="flex-1">{locale.name}</span>
+                    {i18n.language === locale.code ? (
+                      <Check aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                    ) : null}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
@@ -123,19 +132,59 @@ export function NavSecondary({ className }: { className?: string }) {
                   </SidebarMenuButton>
                 }
               />
-              <DropdownMenuContent align={menuAlign} side={menuSide}>
+              <DropdownMenuContent align={menuAlign} side={menuSide} className="min-w-44">
                 <DropdownMenuItem onClick={() => setTheme('light')}>
                   <Sun aria-hidden="true" />
-                  {t('theme.light')}
+                  <span className="flex-1">{t('theme.light')}</span>
+                  {preference === 'light' ? (
+                    <Check aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                  ) : null}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setTheme('dark')}>
                   <Moon aria-hidden="true" />
-                  {t('theme.dark')}
+                  <span className="flex-1">{t('theme.dark')}</span>
+                  {preference === 'dark' ? (
+                    <Check aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                  ) : null}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setTheme('system')}>
                   <Laptop aria-hidden="true" />
-                  {t('theme.system')}
+                  <span className="flex-1">{t('theme.system')}</span>
+                  {preference === 'system' ? (
+                    <Check aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                  ) : null}
                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <div className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-muted-foreground">
+                  <Palette aria-hidden="true" className="size-3" />
+                  <span>Bklit Palette</span>
+                </div>
+                {CHART_PALETTES.map((palette) => {
+                  const swatches = resolved === 'dark' ? palette.dark : palette.light
+                  const active = chartPalette === palette.id
+                  return (
+                    <DropdownMenuItem key={palette.id} onClick={() => setChartPalette(palette.id)}>
+                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                        <span
+                          className="size-2.5 rounded-full border border-border"
+                          style={{ backgroundColor: swatches.chart1 }}
+                        />
+                        <span
+                          className="size-2.5 rounded-full border border-border"
+                          style={{ backgroundColor: swatches.chart2 }}
+                        />
+                        <span
+                          className="size-2.5 rounded-full border border-border"
+                          style={{ backgroundColor: swatches.chart3 }}
+                        />
+                      </span>
+                      <span className="flex-1">{palette.name}</span>
+                      {active ? (
+                        <Check aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                      ) : null}
+                    </DropdownMenuItem>
+                  )
+                })}
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarMenuItem>

@@ -8,12 +8,15 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Eye,
+  EyeOff,
   Globe,
   ImagePlus,
   Lock,
   Plus,
   SlidersHorizontal,
   Sparkles,
+  Tag,
   Trash2,
 } from "lucide-react-native";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -38,19 +41,51 @@ import {
   countryFlag,
   formatDetailTimestamp,
   formatRowDate,
+  isValidDestinationURL,
   resolveAssetURL,
 } from "@/lib/formatters";
+import type { AppMessageKey } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/provider";
+import { applyUtmParam, extractUtmParams, UTM_KEYS, type UtmParamKey } from "@/lib/links/url-params";
 import type { EditorBusyTask } from "@/lib/links/use-link-editor";
 import { useSession } from "@/lib/session/provider";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
+import { CountryPickerModal } from "./country-picker-modal";
 
 export type AdvancedGroup =
   | "expiration"
   | "password"
+  | "utm"
   | "og"
   | "redirects"
   | "behavior";
+
+const UTM_LABEL_KEYS: Record<
+  UtmParamKey,
+  { labelKey: AppMessageKey; placeholderKey: AppMessageKey }
+> = {
+  utm_source: {
+    labelKey: "editor.utm_source_label",
+    placeholderKey: "editor.utm_source_placeholder",
+  },
+  utm_medium: {
+    labelKey: "editor.utm_medium_label",
+    placeholderKey: "editor.utm_medium_placeholder",
+  },
+  utm_campaign: {
+    labelKey: "editor.utm_campaign_label",
+    placeholderKey: "editor.utm_campaign_placeholder",
+  },
+  utm_term: {
+    labelKey: "editor.utm_term_label",
+    placeholderKey: "editor.utm_term_placeholder",
+  },
+  utm_content: {
+    labelKey: "editor.utm_content_label",
+    placeholderKey: "editor.utm_content_placeholder",
+  },
+};
 
 interface AdvancedFieldsProps {
   fields: LinkEditorFields;
@@ -83,6 +118,7 @@ export function AdvancedFields({
   onUploadFavicon,
 }: AdvancedFieldsProps) {
   const { colors, isDark, chartTheme } = useAppTheme();
+  const { t } = useI18n();
   const {
     serverURL,
     isAdmin,
@@ -95,6 +131,10 @@ export function AdvancedFields({
     () => new Set()
   );
   const [mountNow] = useState(() => new Date());
+  const [showPassword, setShowPassword] = useState(false);
+  const [countryPickerIndex, setCountryPickerIndex] = useState<number | null>(
+    null
+  );
 
   useEffect(() => {
     if (!forceOpenGroup) return;
@@ -160,29 +200,30 @@ export function AdvancedFields({
   const isExpirationPast = fields.hasExpiration && expSec <= mountNowSec;
   const expirationSummary = fields.hasExpiration
     ? isExpirationPast
-      ? "Expired"
+      ? t("common.expired")
       : formatRowDate(expSec)
-    : "Never";
+    : t("common.never");
   const passwordSummary = fields.hasPassword
     ? fields.passwordInput.trim().length > 0
       ? isEditing && hadStoredPassword
-        ? "Updated"
-        : "Protected"
+        ? t("detail.updated")
+        : t("editor.password_protected")
       : isEditing && hadStoredPassword
-        ? "Protected"
-        : "Required"
-    : "Off";
+        ? t("editor.password_protected")
+        : t("editor.password_required")
+    : t("common.off");
   const ogParts = [
-    fields.title.trim() ? "Title" : null,
-    fields.image.trim() ? "Image" : null,
-    fields.favicon.trim() ? "Icon" : null,
+    fields.title.trim() ? t("editor.og_summary_title") : null,
+    fields.image.trim() ? t("editor.og_summary_image") : null,
+    fields.favicon.trim() ? t("editor.og_summary_icon") : null,
   ].filter(Boolean);
+  const ogHasCustom = ogParts.length > 0 || Boolean(fields.description.trim());
   const ogSummary =
     ogParts.length > 0
       ? ogParts.join(" · ")
       : fields.description.trim()
-        ? "Custom"
-        : "Auto";
+        ? t("common.custom")
+        : t("common.auto");
 
   const redirectCount =
     (fields.apple.trim() ? 1 : 0) +
@@ -190,8 +231,10 @@ export function AdvancedFields({
     fields.geoEntries.filter((g) => g.country.trim() || g.url.trim()).length;
   const redirectSummary =
     redirectCount > 0
-      ? `${redirectCount} ${redirectCount === 1 ? "rule" : "rules"}`
-      : "None";
+      ? redirectCount === 1
+        ? t("editor.rule_one", { count: redirectCount })
+        : t("editor.rule_many", { count: redirectCount })
+      : t("common.none");
 
   // Show Proxy toggle only for admins when enabled on the instance (or already set on the link).
   const showProxyToggle =
@@ -206,10 +249,21 @@ export function AdvancedFields({
     fields.unsafe,
   ].filter(Boolean).length;
   const behaviorSummary =
-    behaviorCount > 0 ? `${behaviorCount} custom` : "Default";
+    behaviorCount > 0
+      ? t("editor.custom_count", { count: behaviorCount })
+      : t("common.default");
 
   const resolvedOgImage = resolveAssetURL(serverURL, fields.image);
   const resolvedFavicon = resolveAssetURL(serverURL, fields.favicon);
+  const hasValidUrlForUtm = isValidDestinationURL(fields.url);
+  const utmValues = useMemo(() => extractUtmParams(fields.url), [fields.url]);
+  const utmActiveCount = UTM_KEYS.filter(
+    (key) => utmValues[key].trim().length > 0
+  ).length;
+  const utmSummary =
+    utmActiveCount > 0
+      ? t("editor.utm_set_count", { count: utmActiveCount })
+      : t("common.none");
 
   const minDateProp = useMemo(
     () => (isExpirationPast ? undefined : mountNow),
@@ -218,7 +272,7 @@ export function AdvancedFields({
 
   return (
     <View>
-      <SectionLabel>Options</SectionLabel>
+      <SectionLabel>{t("editor.options")}</SectionLabel>
       <BklitCard>
         <AccordionHeader
           active={fields.hasExpiration}
@@ -227,7 +281,7 @@ export function AdvancedFields({
           onToggle={() => toggleGroup("expiration")}
           open={openGroups.has("expiration")}
           summary={expirationSummary}
-          title="Expiration"
+          title={t("editor.expiration")}
         />
         {openGroups.has("expiration") ? (
           <View style={styles.groupBody}>
@@ -242,7 +296,7 @@ export function AdvancedFields({
                   onChange({ hasExpiration: v });
                 }
               }}
-              title="Expire automatically"
+              title={t("editor.expire_auto")}
               value={fields.hasExpiration}
             />
             {fields.hasExpiration ? (
@@ -265,8 +319,7 @@ export function AdvancedFields({
                     <Text
                       style={[styles.expiredNoticeText, { color: colors.fg }]}
                     >
-                      This link has expired. Pick a future date or turn off
-                      expiration to save edits.
+                      {t("editor.expired_notice")}
                     </Text>
                   </View>
                 ) : null}
@@ -302,7 +355,7 @@ export function AdvancedFields({
                 {Platform.OS === "ios" ? (
                   <View style={styles.iosDateRow}>
                     <Text style={[styles.subLabel, { color: colors.fg }]}>
-                      Expires
+                      {t("detail.expires")}
                     </Text>
                     <DateTimePicker
                       display="compact"
@@ -344,7 +397,9 @@ export function AdvancedFields({
                           <Text
                             style={[styles.datePillText, { color: colors.fg }]}
                           >
-                            {mode === "date" ? "Date" : "Time"}
+                            {mode === "date"
+                              ? t("editor.date")
+                              : t("editor.time")}
                           </Text>
                         </Pressable>
                       ))}
@@ -373,7 +428,7 @@ export function AdvancedFields({
           onToggle={() => toggleGroup("password")}
           open={openGroups.has("password")}
           summary={passwordSummary}
-          title="Password"
+          title={t("editor.password")}
         />
         {openGroups.has("password") ? (
           <View style={styles.groupBody}>
@@ -383,7 +438,7 @@ export function AdvancedFields({
                   v ? { hasPassword: true } : { hasPassword: false, passwordInput: "" }
                 )
               }
-              title="Require password"
+              title={t("editor.require_password")}
               value={fields.hasPassword}
             />
             {fields.hasPassword ? (
@@ -391,25 +446,56 @@ export function AdvancedFields({
                 <Hairline />
                 <View style={styles.stackedInput}>
                   <Text style={[styles.subFieldLabel, { color: colors.muted }]}>
-                    Password
+                    {t("editor.password")}
                   </Text>
-                  <TextInput
-                    autoCapitalize="none"
-                    autoComplete="off"
-                    autoCorrect={false}
-                    maxLength={128}
-                    onChangeText={(t) => onChange({ passwordInput: t })}
-                    placeholder={
-                      isEditing && hadStoredPassword
-                        ? "Leave empty to keep current password"
-                        : "Enter visitor password"
-                    }
-                    placeholderTextColor={colors.subtle}
-                    secureTextEntry
-                    style={[styles.input, { color: colors.fg }]}
-                    textContentType="none"
-                    value={fields.passwordInput}
-                  />
+                  <View style={styles.passwordInputRow}>
+                    <TextInput
+                      autoCapitalize="none"
+                      autoComplete="off"
+                      autoCorrect={false}
+                      maxLength={128}
+                      onChangeText={(val) => onChange({ passwordInput: val })}
+                      placeholder={
+                        isEditing && hadStoredPassword
+                          ? t("editor.password_keep_placeholder")
+                          : t("editor.password_placeholder")
+                      }
+                      placeholderTextColor={colors.subtle}
+                      secureTextEntry={!showPassword}
+                      style={[
+                        styles.input,
+                        styles.flex1,
+                        { color: colors.fg },
+                      ]}
+                      textContentType="none"
+                      value={fields.passwordInput}
+                    />
+                    <Pressable
+                      accessibilityLabel={
+                        showPassword
+                          ? t("editor.hide_password")
+                          : t("editor.show_password")
+                      }
+                      accessibilityRole="button"
+                      hitSlop={8}
+                      onPress={() => setShowPassword((prev) => !prev)}
+                      style={styles.eyeBtn}
+                    >
+                      {showPassword ? (
+                        <EyeOff
+                          color={colors.muted}
+                          size={18}
+                          strokeWidth={1.9}
+                        />
+                      ) : (
+                        <Eye
+                          color={colors.muted}
+                          size={18}
+                          strokeWidth={1.9}
+                        />
+                      )}
+                    </Pressable>
+                  </View>
                 </View>
               </>
             ) : null}
@@ -418,12 +504,57 @@ export function AdvancedFields({
 
         <Hairline />
         <AccordionHeader
-          active={ogSummary !== "Auto"}
+          active={utmActiveCount > 0}
+          icon={<Tag color={colors.fg} size={15} strokeWidth={2} />}
+          onToggle={() => toggleGroup("utm")}
+          open={openGroups.has("utm")}
+          summary={utmSummary}
+          title={t("editor.utm_title")}
+        />
+        {openGroups.has("utm") ? (
+          <View style={styles.groupBody}>
+            {!hasValidUrlForUtm ? (
+              <View style={styles.stackedInput}>
+                <Text style={[styles.geoEmpty, { color: colors.muted }]}>
+                  {t("editor.utm_need_url")}
+                </Text>
+              </View>
+            ) : (
+              UTM_KEYS.map((key, idx) => (
+                <View key={key}>
+                  <View style={styles.stackedInput}>
+                    <Text
+                      style={[styles.subFieldLabel, { color: colors.muted }]}
+                    >
+                      {t(UTM_LABEL_KEYS[key].labelKey)} ({key})
+                    </Text>
+                    <TextInput
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      onChangeText={(val) =>
+                        onChange({ url: applyUtmParam(fields.url, key, val) })
+                      }
+                      placeholder={t(UTM_LABEL_KEYS[key].placeholderKey)}
+                      placeholderTextColor={colors.subtle}
+                      style={[styles.input, styles.mono, { color: colors.fg }]}
+                      value={utmValues[key]}
+                    />
+                  </View>
+                  {idx < UTM_KEYS.length - 1 ? <Hairline /> : null}
+                </View>
+              ))
+            )}
+          </View>
+        ) : null}
+
+        <Hairline />
+        <AccordionHeader
+          active={ogHasCustom}
           icon={<Sparkles color={colors.fg} size={15} strokeWidth={2} />}
           onToggle={() => toggleGroup("og")}
           open={openGroups.has("og")}
           summary={ogSummary}
-          title="OpenGraph & Media"
+          title={t("editor.og_title")}
         />
         {openGroups.has("og") ? (
           <View style={styles.groupBody}>
@@ -453,18 +584,18 @@ export function AdvancedFields({
                   />
                 )}
                 <Text style={[styles.toolPillText, { color: colors.fg }]}>
-                  AI Generate Meta
+                  {t("editor.ai_generate_meta")}
                 </Text>
               </Pressable>
             </View>
 
             <View style={styles.stackedInput}>
               <Text style={[styles.subFieldLabel, { color: colors.muted }]}>
-                Title
+                {t("editor.field_title")}
               </Text>
               <TextInput
-                onChangeText={(t) => onChange({ title: t })}
-                placeholder="Custom social preview title"
+                onChangeText={(val) => onChange({ title: val })}
+                placeholder={t("editor.field_title_placeholder")}
                 placeholderTextColor={colors.subtle}
                 style={[styles.input, { color: colors.fg }]}
                 value={fields.title}
@@ -474,12 +605,12 @@ export function AdvancedFields({
 
             <View style={styles.stackedInput}>
               <Text style={[styles.subFieldLabel, { color: colors.muted }]}>
-                Description
+                {t("editor.field_description")}
               </Text>
               <TextInput
                 multiline
-                onChangeText={(t) => onChange({ description: t })}
-                placeholder="Short description for link cards"
+                onChangeText={(val) => onChange({ description: val })}
+                placeholder={t("editor.field_description_placeholder")}
                 placeholderTextColor={colors.subtle}
                 style={[styles.input, styles.multiline, { color: colors.fg }]}
                 value={fields.description}
@@ -490,7 +621,7 @@ export function AdvancedFields({
             <View style={styles.stackedInput}>
               <View style={styles.labelWithAction}>
                 <Text style={[styles.subFieldLabel, { color: colors.muted }]}>
-                  Cover Image
+                  {t("editor.cover_image")}
                 </Text>
                 <Pressable
                   disabled={busy !== "idle"}
@@ -510,7 +641,7 @@ export function AdvancedFields({
                     <>
                       <ImagePlus color={colors.fg} size={13} strokeWidth={2} />
                       <Text style={[styles.uploadLabel, { color: colors.fg }]}>
-                        Upload
+                        {t("editor.upload")}
                       </Text>
                     </>
                   )}
@@ -520,7 +651,7 @@ export function AdvancedFields({
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="url"
-                onChangeText={(t) => onChange({ image: t })}
+                onChangeText={(val) => onChange({ image: val })}
                 placeholder="https://example.com/og.png"
                 placeholderTextColor={colors.subtle}
                 style={[styles.input, styles.mono, { color: colors.fg }]}
@@ -545,7 +676,7 @@ export function AdvancedFields({
             <View style={styles.stackedInput}>
               <View style={styles.labelWithAction}>
                 <Text style={[styles.subFieldLabel, { color: colors.muted }]}>
-                  Custom Favicon
+                  {t("editor.custom_favicon")}
                 </Text>
                 <Pressable
                   disabled={busy !== "idle"}
@@ -565,7 +696,7 @@ export function AdvancedFields({
                     <>
                       <ImagePlus color={colors.fg} size={13} strokeWidth={2} />
                       <Text style={[styles.uploadLabel, { color: colors.fg }]}>
-                        Upload
+                        {t("editor.upload")}
                       </Text>
                     </>
                   )}
@@ -589,7 +720,7 @@ export function AdvancedFields({
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="url"
-                  onChangeText={(t) => onChange({ favicon: t })}
+                  onChangeText={(val) => onChange({ favicon: val })}
                   placeholder="https://example.com/icon.png"
                   placeholderTextColor={colors.subtle}
                   style={[
@@ -612,19 +743,19 @@ export function AdvancedFields({
           onToggle={() => toggleGroup("redirects")}
           open={openGroups.has("redirects")}
           summary={redirectSummary}
-          title="Device & Geo Redirects"
+          title={t("editor.redirects_title")}
         />
         {openGroups.has("redirects") ? (
           <View style={styles.groupBody}>
             <View style={styles.stackedInput}>
               <Text style={[styles.subFieldLabel, { color: colors.muted }]}>
-                App Store (iOS)
+                {t("editor.app_store_ios")}
               </Text>
               <TextInput
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="url"
-                onChangeText={(t) => onChange({ apple: t })}
+                onChangeText={(val) => onChange({ apple: val })}
                 placeholder="https://apps.apple.com/..."
                 placeholderTextColor={colors.subtle}
                 style={[styles.input, styles.mono, { color: colors.fg }]}
@@ -634,13 +765,13 @@ export function AdvancedFields({
             <Hairline />
             <View style={styles.stackedInput}>
               <Text style={[styles.subFieldLabel, { color: colors.muted }]}>
-                Google Play (Android)
+                {t("editor.google_play_android")}
               </Text>
               <TextInput
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="url"
-                onChangeText={(t) => onChange({ google: t })}
+                onChangeText={(val) => onChange({ google: val })}
                 placeholder="https://play.google.com/..."
                 placeholderTextColor={colors.subtle}
                 style={[styles.input, styles.mono, { color: colors.fg }]}
@@ -652,7 +783,7 @@ export function AdvancedFields({
             <View style={styles.geoSection}>
               <View style={styles.labelWithAction}>
                 <Text style={[styles.subFieldLabel, { color: colors.muted }]}>
-                  Geo Redirects (ISO Country)
+                  {t("editor.geo_redirects")}
                 </Text>
                 <Pressable
                   hitSlop={6}
@@ -667,20 +798,23 @@ export function AdvancedFields({
                 >
                   <Plus color={colors.fg} size={13} strokeWidth={2.2} />
                   <Text style={[styles.uploadLabel, { color: colors.fg }]}>
-                    Add Rule
+                    {t("editor.add_rule")}
                   </Text>
                 </Pressable>
               </View>
 
               {fields.geoEntries.length === 0 ? (
                 <Text style={[styles.geoEmpty, { color: colors.subtle }]}>
-                  Route visitors from specific countries (e.g. US, JP, DE) to a
-                  regional URL.
+                  {t("editor.geo_empty")}
                 </Text>
               ) : (
                 fields.geoEntries.map((entry, idx) => (
                   <View key={idx} style={styles.geoRow}>
-                    <View
+                    <Pressable
+                      accessibilityLabel={t("editor.pick_country")}
+                      accessibilityRole="button"
+                      hitSlop={4}
+                      onPress={() => setCountryPickerIndex(idx)}
                       style={[
                         styles.geoCodeBox,
                         {
@@ -694,26 +828,22 @@ export function AdvancedFields({
                           ? countryFlag(entry.country)
                           : "🌐"}
                       </Text>
-                      <TextInput
-                        autoCapitalize="characters"
-                        autoCorrect={false}
-                        maxLength={2}
-                        onChangeText={(t) =>
-                          updateGeoEntry(idx, {
-                            country: t.replace(/[^a-zA-Z]/g, "").toUpperCase(),
-                          })
-                        }
-                        placeholder="US"
-                        placeholderTextColor={colors.subtle}
-                        style={[styles.geoCodeInput, { color: colors.fg }]}
-                        value={entry.country}
-                      />
-                    </View>
+                      <Text
+                        style={[
+                          styles.geoCodeText,
+                          {
+                            color: entry.country ? colors.fg : colors.subtle,
+                          },
+                        ]}
+                      >
+                        {entry.country || "ISO"}
+                      </Text>
+                    </Pressable>
                     <TextInput
                       autoCapitalize="none"
                       autoCorrect={false}
                       keyboardType="url"
-                      onChangeText={(t) => updateGeoEntry(idx, { url: t })}
+                      onChangeText={(val) => updateGeoEntry(idx, { url: val })}
                       placeholder="https://regional.example.com"
                       placeholderTextColor={colors.subtle}
                       style={[
@@ -727,7 +857,7 @@ export function AdvancedFields({
                       value={entry.url}
                     />
                     <Pressable
-                      accessibilityLabel="Remove geo rule"
+                      accessibilityLabel={t("editor.remove_geo_rule")}
                       hitSlop={8}
                       onPress={() => removeGeoEntry(idx)}
                       style={styles.geoRemoveBtn}
@@ -754,63 +884,78 @@ export function AdvancedFields({
           onToggle={() => toggleGroup("behavior")}
           open={openGroups.has("behavior")}
           summary={behaviorSummary}
-          title="Behavior"
+          title={t("editor.behavior_title")}
         />
         {openGroups.has("behavior") ? (
           <View style={styles.groupBody}>
             <ToggleRow
               caption={
                 fields.redirectWithQuery === defaultRedirectWithQuery
-                  ? "Following instance default · Forward incoming query parameters."
-                  : "Overriding instance default · Forward incoming query parameters."
+                  ? t("editor.redirect_with_query_default")
+                  : t("editor.redirect_with_query_override")
               }
               onValueChange={(v) => onChange({ redirectWithQuery: v })}
-              title="Redirect with Query"
+              title={t("editor.redirect_with_query")}
               value={fields.redirectWithQuery}
             />
             <Hairline />
             <ToggleRow
-              caption="Keep the short link in the browser address bar."
+              caption={t("editor.cloaking_desc")}
               onValueChange={(v) =>
                 onChange(v ? { cloaking: true, proxy: false } : { cloaking: false })
               }
-              title="Link Cloaking"
+              title={t("editor.cloaking")}
               value={fields.cloaking}
             />
             <Hairline />
             <ToggleRow
               caption={
                 fields.disableOg === defaultDisableOg
-                  ? "Following instance default · Skip OpenGraph rendering for crawlers."
-                  : "Overriding instance default · Skip OpenGraph rendering for crawlers."
+                  ? t("editor.disable_og_default")
+                  : t("editor.disable_og_override")
               }
               onValueChange={(v) => onChange({ disableOg: v })}
-              title="Disable OpenGraph"
+              title={t("editor.disable_og")}
               value={fields.disableOg}
             />
             {showProxyToggle ? (
               <>
                 <Hairline />
                 <ToggleRow
-                  caption="Reverse-proxy target content through your instance (Admin only)."
+                  caption={t("editor.proxy_mode_desc")}
                   onValueChange={(v) =>
                     onChange(v ? { proxy: true, cloaking: false } : { proxy: false })
                   }
-                  title="Proxy Mode"
+                  title={t("editor.proxy_mode")}
                   value={fields.proxy}
                 />
               </>
             ) : null}
             <Hairline />
             <ToggleRow
-              caption="Show an interstitial warning before redirecting."
+              caption={t("editor.mark_unsafe_desc")}
               onValueChange={(v) => onChange({ unsafe: v })}
-              title="Mark as Unsafe"
+              title={t("editor.mark_unsafe")}
               value={fields.unsafe}
             />
           </View>
         ) : null}
       </BklitCard>
+
+      <CountryPickerModal
+        onClose={() => setCountryPickerIndex(null)}
+        onSelect={(code) => {
+          if (countryPickerIndex !== null) {
+            updateGeoEntry(countryPickerIndex, { country: code });
+          }
+        }}
+        selectedCode={
+          countryPickerIndex !== null
+            ? fields.geoEntries[countryPickerIndex]?.country
+            : undefined
+        }
+        visible={countryPickerIndex !== null}
+      />
     </View>
   );
 }
@@ -982,6 +1127,22 @@ const styles = StyleSheet.create({
   input: {
     fontSize: 15,
     paddingVertical: 3,
+  },
+  passwordInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  eyeBtn: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  geoCodeText: {
+    fontFamily: MONO_FONT,
+    fontSize: 13,
+    fontWeight: "600",
   },
   mono: { fontFamily: MONO_FONT, fontSize: 13 },
   multiline: { minHeight: 52, maxHeight: 110, textAlignVertical: "top" },

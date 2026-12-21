@@ -2,7 +2,6 @@ import { Search, X } from 'lucide-react'
 
 import type { LinkSortBy, LinkStatus } from '#shared/types/link'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -11,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ExtensionInput } from '~/components/ExtensionInput'
 import type { TagCount } from '~/lib/client'
 import type { MessageKey, Translator } from '~/lib/i18n'
 
@@ -57,13 +57,14 @@ export function SidePanelFilters({
           className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
           aria-hidden="true"
         />
-        <Input
+        <ExtensionInput
           type="search"
+          density="compact"
           value={searchText}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={t('sidepanel.search_placeholder')}
           aria-label={t('sidepanel.search_placeholder')}
-          className="h-8 pr-7 pl-8 text-xs"
+          className="pr-7 pl-8"
         />
         {searchText ? (
           <Button

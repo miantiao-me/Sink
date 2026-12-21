@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BklitCard, Hairline, MONO_FONT } from "@/components/ui";
 import type { MetricRow } from "@/lib/api/types";
 import { formatCompactNumber } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_SPACING } from "@/lib/theme/tokens";
 
@@ -20,6 +21,7 @@ export const TopLinksCard = memo(function TopLinksCard({
   onOpenLinkDetail,
 }: TopLinksCardProps) {
   const { colors, chartTheme } = useAppTheme();
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
 
   const visibleRows = useMemo(
@@ -34,8 +36,8 @@ export const TopLinksCard = memo(function TopLinksCard({
 
   return (
     <BklitCard
-      note="Tap to scope analytics · Arrow opens link"
-      title="Top Links"
+      note={t("analytics.top_links.note")}
+      title={t("analytics.top_links.title")}
     >
       <View style={styles.body}>
         {visibleRows.map((row, idx) => {
@@ -99,7 +101,9 @@ export const TopLinksCard = memo(function TopLinksCard({
                 </Pressable>
 
                 <Pressable
-                  accessibilityLabel={`Open /${cleanSlug} details`}
+                  accessibilityLabel={t("analytics.top_links.open_a11y", {
+                    slug: cleanSlug,
+                  })}
                   hitSlop={6}
                   onPress={() => onOpenLinkDetail(cleanSlug)}
                   style={({ pressed }) => [
@@ -142,7 +146,11 @@ export const TopLinksCard = memo(function TopLinksCard({
               ]}
             >
               <Text style={[styles.expandLabel, { color: colors.muted }]}>
-                {expanded ? "Show Top 5" : `Show All Top ${Math.min(rows.length, 10)}`}
+                {expanded
+                  ? t("analytics.top_links.show_top5")
+                  : t("analytics.top_links.show_top_n", {
+                      count: Math.min(rows.length, 10),
+                    })}
               </Text>
               {expanded ? (
                 <ChevronUp color={colors.muted} size={14} strokeWidth={2.2} />

@@ -48,9 +48,13 @@ export const Favicon = memo(function Favicon({
   const host = useMemo(() => extractHost(url), [url]);
   const candidates = useMemo(() => {
     const customUri = resolveAssetURL(serverURL, customFavicon);
+    const proxyUri = host
+      ? `https://favicon.domain.pizza/${encodeURIComponent(host)}?large=true`
+      : null;
     const hostUri = host ? `https://${host}/favicon.ico` : null;
     const list: string[] = [];
     if (customUri) list.push(customUri);
+    if (proxyUri && proxyUri !== customUri) list.push(proxyUri);
     if (hostUri && hostUri !== customUri) list.push(hostUri);
     return list;
   }, [customFavicon, host, serverURL]);

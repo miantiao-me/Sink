@@ -1,6 +1,13 @@
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
-import { ClipboardPaste, Eye, EyeOff, ScanLine } from "lucide-react-native";
+import {
+  ChevronDown,
+  ChevronRight,
+  ClipboardPaste,
+  Eye,
+  EyeOff,
+  ScanLine,
+} from "lucide-react-native";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -19,7 +26,8 @@ import {
   MONO_FONT,
   useToast,
 } from "@/components/ui";
-import { parseConnectQRPayload } from "@/lib/formatters";
+import { normalizeServerURL, parseConnectQRPayload } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/provider";
 import { useSession } from "@/lib/session/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { useAppTheme } from "@/lib/theme/provider";
@@ -31,19 +39,28 @@ type ConnectState =
   | { status: "verifying" };
 
 interface ConnectFormProps {
-  mode: "initial" | "add";
+  mode: "initial" | "add" | "edit";
+  editInstanceId?: string;
   initialServer?: string;
   initialToken?: string;
+  initialLabel?: string;
+  initialCfAccessClientId?: string;
+  initialCfAccessClientSecret?: string;
   onConnected: () => void;
 }
 
 export function ConnectForm({
   mode,
+  editInstanceId,
   initialServer = "",
   initialToken = "",
+  initialLabel = "",
+  initialCfAccessClientId = "",
+  initialCfAccessClientSecret = "",
   onConnected,
 }: ConnectFormProps) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
   const { connect } = useSession();
   const toast = useToast();
@@ -51,6 +68,12 @@ export function ConnectForm({
 
   const [serverText, setServerText] = useState(initialServer);
   const [tokenText, setTokenText] = useState(initialToken);
+  const [labelText, setLabelText] = useState(initialLabel);
+  const [cfIdText, setCfIdText] = useState(initialCfAccessClientId);
+  const [cfSecretText, setCfSecretText] = useState(initialCfAccessClientSecret);
+  const [accessOpen, setAccessOpen] = useState(
+    Boolean(initialCfAccessClientId || initialCfAccessClientSecret)
+  );
   const [showToken, setShowToken] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [state, setState] = useState<ConnectState>({
@@ -59,12 +82,16 @@ export function ConnectForm({
   });
 
   useEffect(() => {
-    if (initialServer) setServerText(initialServer);
-  }, [initialServer]);
-
-  useEffect(() => {
-    if (initialToken) setTokenText(initialToken);
-  }, [initialToken]);
+    setServerText(initialServer);
+    setTokenText(initialToken);
+    setCfIdText(initialCfAccessClientId);
+    setCfSecretText(initialCfAccessClientSecret);
+  }, [
+    initialServer,
+    initialToken,
+    initialCfAccessClientId,
+    initialCfAccessClientSecret,
+  ]);
 
   const tokenRef = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -73,25 +100,50 @@ export function ConnectForm({
     if (error) setState({ status: "idle", error: null });
   };
 
+  const changeServer = (server: string, token?: string) => {
+    if (serverText && normalizeServerURL(server) !== normalizeServerURL(serverText)) {
+      setTokenText("");
+      setCfIdText("");
+      setCfSecretText("");
+    }
+    setServerText(server);
+    if (token !== undefined) setTokenText(token);
+    clearError();
+  };
+
+  const hasId = Boolean(cfIdText.trim());
+  const hasSecret = Boolean(cfSecretText.trim());
   const canSubmit =
     state.status === "idle" &&
-    serverText.trim().length > 0 &&
-    tokenText.trim().length > 0;
+    Boolean(serverText.trim()) &&
+    Boolean(tokenText.trim() || hasId || hasSecret);
 
-  const submit = async (serverOverride?: string, tokenOverride?: string) => {
-    const rawServer = serverOverride ?? serverText;
-    const rawToken = tokenOverride ?? tokenText;
-    if (!rawServer.trim() || !rawToken.trim()) return;
+  const submit = async (scanned?: { serverURL: string; token: string }) => {
+    if (state.status === "verifying" || (!scanned && !canSubmit)) return;
+    const rawServer = scanned?.serverURL ?? serverText;
+    const rawToken = scanned?.token ?? tokenText;
+    const sameServer =
+      !scanned || normalizeServerURL(rawServer) === normalizeServerURL(serverText);
+    if (scanned) changeServer(rawServer, rawToken);
+    if (sameServer && hasId !== hasSecret) {
+      setState({ status: "idle", error: t("connect.cf_access_pair_error") });
+      return;
+    }
 
     setState({ status: "verifying" });
     try {
-      await connect(rawServer, rawToken);
+      await connect(rawServer, rawToken, {
+        instanceId: editInstanceId,
+        label: labelText,
+        cfAccessClientId: sameServer ? cfIdText : undefined,
+        cfAccessClientSecret: sameServer ? cfSecretText : undefined,
+      });
       onConnected();
     } catch (err) {
       setState({
         status: "idle",
         error:
-          err instanceof Error ? err.message : "Unable to verify credentials.",
+          err instanceof Error ? err.message : t("connect.verify_failed"),
       });
     }
   };
@@ -99,26 +151,24 @@ export function ConnectForm({
   const handlePasteConfig = async () => {
     const raw = (await Clipboard.getStringAsync()).trim();
     if (!raw) {
-      toast.show("Clipboard is empty", "error");
+      toast.show(t("connect.clipboard_empty"), "error");
       return;
     }
     const parsed = parseConnectQRPayload(raw);
     if (parsed) {
-      setServerText(parsed.serverURL);
-      setTokenText(parsed.token);
-      clearError();
-      toast.show("Credentials filled from clipboard");
+      changeServer(parsed.serverURL, parsed.token);
+      toast.show(t("connect.clipboard_filled"));
       return;
     }
     if (!serverText.trim() && /^https?:\/\//i.test(raw)) {
       setServerText(raw);
       clearError();
-      toast.show("Instance URL pasted");
+      toast.show(t("connect.clipboard_url_pasted"));
       return;
     }
     setTokenText(raw);
     clearError();
-    toast.show("Site Token pasted");
+    toast.show(t("connect.clipboard_token_pasted"));
   };
 
   const heroBlock =
@@ -133,12 +183,16 @@ export function ConnectForm({
         </View>
         <Text style={[styles.title, { color: colors.fg }]}>Sink</Text>
         <Text style={[styles.subtitle, { color: colors.muted }]}>
-          Connect your Sink or Slite instance
+          {t("connect.subtitle")}
         </Text>
       </View>
+    ) : mode === "edit" ? (
+      <Text style={[styles.modalIntro, { color: colors.muted }]}>
+        {t("connect.edit_intro")}
+      </Text>
     ) : (
       <Text style={[styles.modalIntro, { color: colors.muted }]}>
-        Add another Sink or Slite instance and switch between them anytime.
+        {t("connect.add_intro")}
       </Text>
     );
 
@@ -156,7 +210,9 @@ export function ConnectForm({
         ]}
       >
         <ScanLine color={colors.fg} size={15} strokeWidth={2} />
-        <Text style={[styles.importLabel, { color: colors.fg }]}>Scan QR</Text>
+        <Text style={[styles.importLabel, { color: colors.fg }]}>
+          {t("connect.scan_qr")}
+        </Text>
       </Pressable>
 
       <Pressable
@@ -171,7 +227,9 @@ export function ConnectForm({
         ]}
       >
         <ClipboardPaste color={colors.fg} size={15} strokeWidth={2} />
-        <Text style={[styles.importLabel, { color: colors.fg }]}>Paste</Text>
+        <Text style={[styles.importLabel, { color: colors.fg }]}>
+          {t("common.paste")}
+        </Text>
       </Pressable>
     </View>
   );
@@ -181,17 +239,14 @@ export function ConnectForm({
       <BklitCard dangerBorder={Boolean(error)}>
         <View style={styles.stackedField}>
           <Text style={[styles.fieldLabel, { color: colors.muted }]}>
-            Instance URL
+            {t("connect.instance_url")}
           </Text>
           <TextInput
             autoCapitalize="none"
             autoComplete="url"
             autoCorrect={false}
             keyboardType="url"
-            onChangeText={(t) => {
-              setServerText(t);
-              clearError();
-            }}
+            onChangeText={changeServer}
             onSubmitEditing={() => tokenRef.current?.focus()}
             placeholder="https://sink.cool"
             placeholderTextColor={colors.subtle}
@@ -205,14 +260,14 @@ export function ConnectForm({
 
         <View style={styles.stackedField}>
           <Text style={[styles.fieldLabel, { color: colors.muted }]}>
-            Site Token
+            {t("connect.site_token")}
           </Text>
           <View style={styles.tokenWrap}>
             <TextInput
               autoCapitalize="none"
               autoCorrect={false}
-              onChangeText={(t) => {
-                setTokenText(t);
+              onChangeText={(val) => {
+                setTokenText(val);
                 clearError();
               }}
               onSubmitEditing={() => submit()}
@@ -225,7 +280,9 @@ export function ConnectForm({
               value={tokenText}
             />
             <Pressable
-              accessibilityLabel={showToken ? "Hide token" : "Show token"}
+              accessibilityLabel={
+                showToken ? t("connect.hide_token") : t("connect.show_token")
+              }
               hitSlop={8}
               onPress={() => setShowToken((v) => !v)}
               style={styles.eyeButton}
@@ -238,6 +295,88 @@ export function ConnectForm({
             </Pressable>
           </View>
         </View>
+        <Hairline insetLeft={BKLIT_SPACING.cardPad} />
+
+        <View style={styles.stackedField}>
+          <Text style={[styles.fieldLabel, { color: colors.muted }]}>
+            {t("connect.label")}
+          </Text>
+          <TextInput
+            autoCapitalize="words"
+            autoCorrect={false}
+            onChangeText={(val) => {
+              setLabelText(val);
+              clearError();
+            }}
+            placeholder={t("connect.label_placeholder")}
+            placeholderTextColor={colors.subtle}
+            returnKeyType="done"
+            style={[styles.plainInput, { color: colors.fg }]}
+            value={labelText}
+          />
+        </View>
+
+        <Hairline insetLeft={BKLIT_SPACING.cardPad} />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: accessOpen }}
+          onPress={() => setAccessOpen((v) => !v)}
+          style={styles.accessHeader}
+        >
+          <Text style={[styles.fieldLabel, { color: colors.muted }]}>
+            {t("connect.cf_access_title")}
+          </Text>
+          {accessOpen ? (
+            <ChevronDown color={colors.muted} size={16} strokeWidth={2} />
+          ) : (
+            <ChevronRight color={colors.muted} size={16} strokeWidth={2} />
+          )}
+        </Pressable>
+
+        {accessOpen ? (
+          <>
+            <View style={styles.stackedField}>
+              <Text style={[styles.helperText, { color: colors.muted }]}>
+                {t("connect.cf_access_hint")}
+              </Text>
+              <Text style={[styles.fieldLabel, { color: colors.muted }]}>
+                CF-Access-Client-Id
+              </Text>
+              <TextInput
+                autoCapitalize="none"
+                autoCorrect={false}
+                onChangeText={(val) => {
+                  setCfIdText(val);
+                  clearError();
+                }}
+                placeholder="xxxxxxxx.access"
+                placeholderTextColor={colors.subtle}
+                style={[styles.input, { color: colors.fg }]}
+                value={cfIdText}
+              />
+            </View>
+            <Hairline insetLeft={BKLIT_SPACING.cardPad} />
+            <View style={styles.stackedField}>
+              <Text style={[styles.fieldLabel, { color: colors.muted }]}>
+                CF-Access-Client-Secret
+              </Text>
+              <TextInput
+                autoCapitalize="none"
+                autoCorrect={false}
+                onChangeText={(val) => {
+                  setCfSecretText(val);
+                  clearError();
+                }}
+                placeholder={t("connect.cf_access_client_secret_placeholder")}
+                placeholderTextColor={colors.subtle}
+                secureTextEntry={!showToken}
+                style={[styles.input, { color: colors.fg }]}
+                value={cfSecretText}
+              />
+            </View>
+          </>
+        ) : null}
       </BklitCard>
 
       <View style={styles.footerNotes}>
@@ -247,8 +386,7 @@ export function ConnectForm({
           </Text>
         ) : null}
         <Text style={[styles.helperText, { color: colors.muted }]}>
-          Your deployment&apos;s SINK_SITE_TOKEN (8+ characters). Stored
-          securely on this device only.
+          {t("connect.helper_token")}
         </Text>
       </View>
     </>
@@ -262,14 +400,14 @@ export function ConnectForm({
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          mode === "add" && styles.scrollContentModal,
+          mode !== "initial" && styles.scrollContentModal,
           {
             paddingLeft: layout.paddingLeft,
             paddingRight: layout.paddingRight,
             paddingTop:
               mode === "initial" && Platform.OS === "android"
                 ? Math.max(16, layout.insets.top + 12)
-                : mode === "add"
+                : mode !== "initial"
                   ? 12
                   : 16,
             paddingBottom:
@@ -294,7 +432,7 @@ export function ConnectForm({
                 <BklitButton
                   disabled={!canSubmit}
                   fullWidth
-                  label="Connect"
+                  label={t("connect.submit")}
                   loading={state.status === "verifying"}
                   onPress={() => submit()}
                   size="lg"
@@ -325,7 +463,13 @@ export function ConnectForm({
           <BklitButton
             disabled={!canSubmit}
             fullWidth
-            label={mode === "add" ? "Add & Connect" : "Connect"}
+            label={
+              mode === "edit"
+                ? t("common.save")
+                : mode === "add"
+                  ? t("connect.submit_add")
+                  : t("connect.submit")
+            }
             loading={state.status === "verifying"}
             onPress={() => submit()}
             size="lg"
@@ -335,18 +479,8 @@ export function ConnectForm({
 
       <QRScannerModal
         onClose={() => setScannerOpen(false)}
-        onInvalidQR={() =>
-          toast.show(
-            "Expected sink://connect?url=...&token=... or JSON QR",
-            "error"
-          )
-        }
-        onScanned={({ serverURL, token }) => {
-          setServerText(serverURL);
-          setTokenText(token);
-          clearError();
-          submit(serverURL, token);
-        }}
+        onInvalidQR={() => toast.show(t("connect.invalid_qr_toast"), "error")}
+        onScanned={submit}
         visible={scannerOpen}
       />
     </KeyboardAvoidingView>
@@ -440,6 +574,18 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: MONO_FONT,
     paddingVertical: 4,
+  },
+  plainInput: {
+    fontSize: 15,
+    paddingVertical: 4,
+  },
+  accessHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: BKLIT_SPACING.cardPad,
+    paddingVertical: 13,
+    minHeight: 46,
   },
   tokenWrap: {
     flexDirection: "row",

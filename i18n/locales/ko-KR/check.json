@@ -71,6 +71,10 @@
         "action": "결과 지우기"
       }
     },
-    "duration_ms": "{duration}ms"
+    "duration_ms": "{duration}ms",
+    "batch": {
+      "select_all": "표시된 모든 링크 선택",
+      "select_row": "{slug} 선택"
+    }
   }
 }

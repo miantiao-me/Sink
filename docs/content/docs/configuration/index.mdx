@@ -42,7 +42,7 @@ Read by `cloudflare.config.ts` during `pnpm build` and `pnpm deploy`:
 
 ## Public runtime overrides
 
-Configure once in Worker runtime variables (served to the dashboard via `/api/config`, except `SINK_OUTBOUND_TRUSTED_ORIGINS` which stays server-only):
+Set in **Settings → Build → Variables and secrets** (forwarded automatically by `cloudflare.config.ts` into Worker runtime `vars` and served to the dashboard via `/api/config`, except `SINK_OUTBOUND_TRUSTED_ORIGINS` which stays server-only):
 
 | Variable                        | Default | Purpose                                                                                            |
 | ------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
@@ -65,14 +65,14 @@ Configure once in Worker runtime variables (served to the dashboard via `/api/co
 
 ## Optional runtime configuration
 
-| Variable                                            | Where            | Purpose                                                                          |
-| --------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------- |
-| `SINK_NOT_FOUND_REDIRECT`                           | Runtime          | Redirect URL for unknown short codes (always HTTP `302`)                         |
-| `SINK_CF_ACCESS_TEAM_DOMAIN` + `SINK_CF_ACCESS_AUD` | Runtime          | Enable [Cloudflare Access](/configuration/cloudflare-access) login               |
-| `SINK_ADMIN_EMAILS`                                 | Runtime          | Comma-separated Cloudflare Access emails granted admin permissions               |
-| `SINK_SAFE_BROWSING_DOH`                            | Runtime          | DNS-over-HTTPS endpoint for automatic unsafe-domain checks                       |
-| `SINK_WEBHOOK_URL`                                  | Runtime          | HTTP(S) endpoint for [click webhooks](/configuration/webhooks)                   |
-| `SINK_WEBHOOK_SECRET`                               | Runtime (secret) | Optional webhook signing secret starting with `whsec_`                           |
+| Variable                                            | Where                        | Purpose                                                                          |
+| --------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------- |
+| `SINK_NOT_FOUND_REDIRECT`                           | Build → Worker vars          | Redirect URL for unknown short codes (always HTTP `302`)                         |
+| `SINK_CF_ACCESS_TEAM_DOMAIN` + `SINK_CF_ACCESS_AUD` | Build → Worker vars          | Enable [Cloudflare Access](/configuration/cloudflare-access) login               |
+| `SINK_ADMIN_EMAILS`                                 | Build → Worker vars          | Comma-separated Cloudflare Access emails granted admin permissions               |
+| `SINK_SAFE_BROWSING_DOH`                            | Build → Worker vars          | DNS-over-HTTPS endpoint for automatic unsafe-domain checks                       |
+| `SINK_WEBHOOK_URL`                                  | Build → Worker vars          | HTTP(S) endpoint for [click webhooks](/configuration/webhooks)                   |
+| `SINK_WEBHOOK_SECRET`                               | Worker runtime (secret)      | Optional webhook signing secret starting with `whsec_`                           |
 
 ## Advanced runtime defaults
 

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { BklitButton, BklitCard } from "@/components/ui";
 import { formatCapsuleDate } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS } from "@/lib/theme/tokens";
 
@@ -25,6 +26,7 @@ export function CustomRangeCard({
   onApply,
 }: CustomRangeCardProps) {
   const { colors, isDark, chartTheme } = useAppTheme();
+  const { t } = useI18n();
   const [pickingEdge, setPickingEdge] = useState<"start" | "end" | null>(null);
   const [today] = useState(() => new Date());
 
@@ -91,7 +93,7 @@ export function CustomRangeCard({
         <View style={styles.spacer} />
 
         <BklitButton
-          label="Apply"
+          label={t("common.apply")}
           onPress={() => {
             setPickingEdge(null);
             onApply();

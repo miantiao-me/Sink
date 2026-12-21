@@ -71,6 +71,10 @@
         "action": "清除結果"
       }
     },
-    "duration_ms": "{duration} 毫秒"
+    "duration_ms": "{duration} 毫秒",
+    "batch": {
+      "select_all": "全選目前清單中的短網址",
+      "select_row": "選取 {slug}"
+    }
   }
 }

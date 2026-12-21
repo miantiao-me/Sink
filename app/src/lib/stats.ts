@@ -9,35 +9,46 @@ import type {
   ViewDataPoint,
 } from "./api/types";
 import { formatDimensionName, parseStatsTime } from "./formatters";
+import { t, type AppMessageKey } from "./i18n";
 
 export const ALL_DIMENSIONS: readonly StatsDimension[] = [
   "country",
   "referer",
+  "device",
   "deviceType",
   "browser",
+  "browserType",
   "os",
   "city",
   "region",
   "utm_source",
   "utm_campaign",
   "language",
+  "timezone",
   "domain",
 ];
 
-export const DIMENSION_LABELS: Record<StatsDimension, string> = {
-  slug: "Link",
-  country: "Country",
-  region: "Region",
-  city: "City",
-  referer: "Referrer",
-  utm_source: "UTM Source",
-  utm_campaign: "UTM Campaign",
-  deviceType: "Device",
-  browser: "Browser",
-  os: "OS",
-  language: "Language",
-  domain: "Domain",
+const DIMENSION_LABEL_KEYS: Record<StatsDimension, AppMessageKey> = {
+  slug: "analytics.dim.slug",
+  country: "analytics.dim.country",
+  region: "analytics.dim.region",
+  city: "analytics.dim.city",
+  referer: "analytics.dim.referer",
+  utm_source: "analytics.dim.utm_source",
+  utm_campaign: "analytics.dim.utm_campaign",
+  device: "analytics.dim.device",
+  deviceType: "analytics.dim.deviceType",
+  browser: "analytics.dim.browser",
+  browserType: "analytics.dim.browserType",
+  os: "analytics.dim.os",
+  language: "analytics.dim.language",
+  timezone: "analytics.dim.timezone",
+  domain: "analytics.dim.domain",
 };
+
+export function getDimensionLabel(dimension: StatsDimension): string {
+  return t(DIMENSION_LABEL_KEYS[dimension]);
+}
 
 export interface FilterChipItem {
   key: keyof StatsFilters;
@@ -54,22 +65,26 @@ export function buildFilterChips(filters: StatsFilters): FilterChipItem[] {
     if (val !== undefined) {
       chips.push({
         key: dim,
-        label: `${DIMENSION_LABELS[dim]}: ${formatDimensionName(val, dim)}`,
+        label: `${getDimensionLabel(dim)}: ${formatDimensionName(val, dim)}`,
       });
     }
   }
   return chips;
 }
 
-export const WEEKDAYS_MON = [
-  "Mon",
-  "Tue",
-  "Wed",
-  "Thu",
-  "Fri",
-  "Sat",
-  "Sun",
-] as const;
+const WEEKDAY_KEYS: readonly AppMessageKey[] = [
+  "time.weekday.mon",
+  "time.weekday.tue",
+  "time.weekday.wed",
+  "time.weekday.thu",
+  "time.weekday.fri",
+  "time.weekday.sat",
+  "time.weekday.sun",
+];
+
+export function getWeekdaysMon(): string[] {
+  return WEEKDAY_KEYS.map((key) => t(key));
+}
 
 export interface RangeWindow {
   start: number;
@@ -81,66 +96,38 @@ export function startOfLocalDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
 }
 
-/**
- * Computes unix-second [start, end] and chart bucket granularity.
- * Uses startOfDay + 86399s for custom end to stay safe across DST transitions.
- */
+const DAYS_BACK = { today: 0, last7d: 6, last30d: 29, last90d: 89 };
+
 export function computeRangeWindow(
   preset: StatsRangePreset,
   customStart: Date,
   customEnd: Date,
   now = new Date()
 ): RangeWindow {
-  let startSec: number;
-  let endSec: number;
-
-  if (preset === "today") {
-    const start = startOfLocalDay(now);
-    startSec = Math.floor(start.getTime() / 1000);
-    endSec = Math.floor(now.getTime() / 1000);
-  } else if (preset === "last7d") {
-    const start = startOfLocalDay(now);
-    start.setDate(start.getDate() - 6);
-    startSec = Math.floor(start.getTime() / 1000);
-    endSec = Math.floor(now.getTime() / 1000);
-  } else if (preset === "last30d") {
-    const start = startOfLocalDay(now);
-    start.setDate(start.getDate() - 29);
-    startSec = Math.floor(start.getTime() / 1000);
-    endSec = Math.floor(now.getTime() / 1000);
-  } else {
-    const start = startOfLocalDay(customStart);
-    const endDay = new Date(
-      customEnd.getFullYear(),
-      customEnd.getMonth(),
-      customEnd.getDate(),
-      23,
-      59,
-      59,
-      0
-    );
-    startSec = Math.floor(start.getTime() / 1000);
-    endSec = Math.floor(endDay.getTime() / 1000);
-    if (endSec < startSec) {
-      const sameDayEnd = new Date(
-        start.getFullYear(),
-        start.getMonth(),
-        start.getDate(),
-        23,
-        59,
-        59,
-        0
-      );
-      endSec = Math.floor(sameDayEnd.getTime() / 1000);
-    }
-    const nowSec = Math.floor(now.getTime() / 1000);
-    if (endSec > nowSec && startSec <= nowSec) {
-      endSec = nowSec;
-    }
+  const nowSec = Math.floor(now.getTime() / 1000);
+  if (preset === "last24h") {
+    return { start: nowSec - 86_400, end: nowSec, unit: "hour" };
   }
 
-  const unit: StatsBucket = endSec - startSec <= 2 * 86_400 ? "hour" : "day";
-  return { start: startSec, end: endSec, unit };
+  const firstDay = startOfLocalDay(preset === "custom" ? customStart : now);
+  if (preset === "thisMonth") {
+    firstDay.setDate(1);
+  } else if (preset !== "custom") {
+    const daysBack = preset === "thisWeek"
+      ? (firstDay.getDay() + 6) % 7
+      : DAYS_BACK[preset];
+    firstDay.setDate(firstDay.getDate() - daysBack);
+  }
+
+  const start = Math.floor(firstDay.getTime() / 1000);
+  let end = nowSec;
+  if (preset === "custom") {
+    const lastDay = new Date(Math.max(firstDay.getTime(), customEnd.getTime()));
+    end = Math.floor(lastDay.setHours(23, 59, 59, 0) / 1000);
+    if (start <= nowSec) end = Math.min(end, nowSec);
+  }
+
+  return { start, end, unit: end - start <= 2 * 86_400 ? "hour" : "day" };
 }
 
 /**
@@ -231,7 +218,10 @@ export function buildLiveSeries(
  * Maps Sink `/api/stats/heatmap` rows (weekday 1=Mon..7=Sun, hour 0..23)
  * into Bklit HeatmapChart's 24-column × 7-row structure.
  */
-export function buildHeatmapGrid(rows: HeatmapRow[]): {
+export function buildHeatmapGrid(
+  rows: HeatmapRow[],
+  metric: "visits" | "visitors" = "visits"
+): {
   columns: HeatmapColumn[];
   maxCount: number;
   totalVisits: number;
@@ -245,9 +235,10 @@ export function buildHeatmapGrid(rows: HeatmapRow[]): {
     if (row.hour < 0 || row.hour > 23) continue;
     const key = `${row.weekday}-${row.hour}`;
     const prev = lookup.get(key) ?? 0;
-    const next = prev + row.visits;
+    const delta = row[metric];
+    const next = prev + delta;
     lookup.set(key, next);
-    totalVisits += row.visits;
+    totalVisits += delta;
     if (next > maxCount) maxCount = next;
   }
 
@@ -282,6 +273,7 @@ export function createHeatmapLevelMapper(maxCount: number): (count: number) => n
 export interface BarMetricDatum extends Record<string, unknown> {
   name: string;
   fullName: string;
+  rawName: string;
   count: number;
 }
 
@@ -296,22 +288,28 @@ export function toBarMetricData(
     return {
       name: shortLabel,
       fullName,
+      rawName: row.name,
       count: row.count,
     };
   });
+}
+
+export interface RingMetricDatum extends RingData {
+  rawName: string;
 }
 
 export function toRingMetricData(
   rows: MetricRow[],
   dimension: StatsDimension,
   seriesColors: readonly string[]
-): RingData[] {
+): RingMetricDatum[] {
   const top = rows.slice(0, 5);
   const total = rows.reduce((sum, r) => sum + r.count, 0);
   const maxValue = Math.max(total, 1);
 
   return top.map((row, index) => ({
     label: formatDimensionName(row.name, dimension),
+    rawName: row.name,
     value: row.count,
     maxValue,
     color: seriesColors[index % seriesColors.length],

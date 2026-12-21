@@ -8,8 +8,10 @@ import {
   Code2,
   Compass,
   Info,
+  Languages,
   LogOut,
   MessageSquare,
+  Pencil,
   Plus,
   QrCode,
   Server,
@@ -30,6 +32,7 @@ import { PairDeviceQRModal } from "@/components/session/pair-device-qr-modal";
 import {
   ActionRow,
   BklitCard,
+  BottomSheet,
   Hairline,
   MONO_FONT,
   SectionLabel,
@@ -38,6 +41,11 @@ import {
   type SegmentOption,
 } from "@/components/ui";
 import type { SavedInstance } from "@/lib/api/types";
+import {
+  APP_LOCALES,
+  getAppLocaleLabelWithFlag,
+} from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/provider";
 import { useSession } from "@/lib/session/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { useAppTheme } from "@/lib/theme/provider";
@@ -47,12 +55,6 @@ import {
   BKLIT_SPACING,
   type AppearanceMode,
 } from "@/lib/theme/tokens";
-
-const APPEARANCE_OPTIONS: readonly SegmentOption<AppearanceMode>[] = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
 
 const PALETTE_ROWS = [
   BKLIT_PALETTES.slice(0, 3),
@@ -79,6 +81,8 @@ export default function SettingsScreen() {
     setAppearance,
     setPaletteId,
   } = useAppTheme();
+  const { preference: localePreference, systemLocale, setPreference: setLocalePreference, t } =
+    useI18n();
   const { instances, activeInstance, switchInstance, removeInstance } =
     useSession();
   const layout = useAdaptiveLayout();
@@ -86,27 +90,48 @@ export default function SettingsScreen() {
   const [pairingInstance, setPairingInstance] = useState<SavedInstance | null>(
     null
   );
+  const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
 
   const appVersion = Constants.expoConfig?.version ?? "2.0.0";
+
+  const appearanceOptions = useMemo<readonly SegmentOption<AppearanceMode>[]>(
+    () => [
+      { value: "system", label: t("settings.theme_system") },
+      { value: "light", label: t("settings.theme_light") },
+      { value: "dark", label: t("settings.theme_dark") },
+    ],
+    [t]
+  );
+
+  const activeLanguageLabel =
+    localePreference === "auto"
+      ? t("settings.language_system_current", {
+          name: getAppLocaleLabelWithFlag(systemLocale),
+        })
+      : getAppLocaleLabelWithFlag(localePreference);
 
   const confirmRemoveInstance = (inst: SavedInstance) => {
     const isLast = instances.length <= 1;
     Alert.alert(
-      isLast ? "Disconnect" : "Remove Instance",
       isLast
-        ? `Remove ${inst.serverDisplay} from this device? Your links on the server stay untouched.`
-        : `Remove ${inst.serverDisplay} from your saved instances?`,
+        ? t("settings.disconnect_title")
+        : t("settings.remove_instance_title"),
+      isLast
+        ? t("settings.disconnect_message", { host: inst.serverDisplay })
+        : t("settings.remove_instance_message", { host: inst.serverDisplay }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("common.cancel"), style: "cancel" },
         {
-          text: isLast ? "Disconnect" : "Remove",
+          text: isLast ? t("common.disconnect") : t("common.remove"),
           style: "destructive",
           onPress: async () => {
             await removeInstance(inst.id);
             if (isLast) {
               router.replace("/(auth)/connect");
             } else {
-              toast.show(`Removed ${inst.serverDisplay}`);
+              toast.show(
+                t("settings.removed_host", { host: inst.serverDisplay })
+              );
             }
           },
         },
@@ -115,19 +140,23 @@ export default function SettingsScreen() {
   };
 
   const activePaletteName = useMemo(
-    () => BKLIT_PALETTES.find((p) => p.id === paletteId)?.name ?? "Primary",
+    () => BKLIT_PALETTES.find((p) => p.id === paletteId)?.name ?? "Sink Default",
     [paletteId]
   );
 
   const instancesSection = (
     <View>
-      <SectionLabel>Instances</SectionLabel>
+      <SectionLabel>{t("settings.instances")}</SectionLabel>
       <BklitCard>
         {instances.map((inst) => {
           const isActive = inst.id === activeInstance?.id;
+          const displayTitle = inst.label?.trim() || inst.serverDisplay;
           const subParts = [
+            inst.label?.trim() ? inst.serverDisplay : null,
             inst.name,
-            inst.verifiedUser ? `Signed in as ${inst.verifiedUser}` : null,
+            inst.verifiedUser
+              ? t("settings.signed_in_as", { user: inst.verifiedUser })
+              : null,
           ].filter(Boolean);
 
           return (
@@ -137,7 +166,9 @@ export default function SettingsScreen() {
                   if (isActive) return;
                   Haptics.selectionAsync().catch(() => {});
                   await switchInstance(inst.id);
-                  toast.show(`Switched to ${inst.serverDisplay}`);
+                  toast.show(
+                    t("settings.switched_to", { host: inst.serverDisplay })
+                  );
                 }}
                 style={({ pressed }) => [
                   styles.instanceRow,
@@ -179,7 +210,7 @@ export default function SettingsScreen() {
                         },
                       ]}
                     >
-                      {inst.serverDisplay}
+                      {displayTitle}
                     </Text>
                     {inst.isAdmin ? (
                       <View
@@ -196,7 +227,7 @@ export default function SettingsScreen() {
                         <Text
                           style={[styles.adminText, { color: colors.muted }]}
                         >
-                          Admin
+                          {t("settings.admin")}
                         </Text>
                       </View>
                     ) : null}
@@ -213,7 +244,36 @@ export default function SettingsScreen() {
 
                 <View style={styles.instActions}>
                   <Pressable
-                    accessibilityLabel={`Pair another device with ${inst.serverDisplay}`}
+                    accessibilityLabel={t("settings.a11y_edit", {
+                      name: displayTitle,
+                    })}
+                    hitSlop={6}
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      Haptics.impactAsync(
+                        Haptics.ImpactFeedbackStyle.Light
+                      ).catch(() => {});
+                      router.push({
+                        pathname: "/add-instance",
+                        params: { editId: inst.id },
+                      });
+                    }}
+                    style={({ pressed }) => [
+                      styles.instActionBtn,
+                      {
+                        backgroundColor: pressed
+                          ? colors.surfaceMuted
+                          : "transparent",
+                      },
+                    ]}
+                  >
+                    <Pencil color={colors.muted} size={15} strokeWidth={2} />
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityLabel={t("settings.a11y_pair", {
+                      host: inst.serverDisplay,
+                    })}
                     hitSlop={6}
                     onPress={(e) => {
                       e.stopPropagation();
@@ -237,8 +297,12 @@ export default function SettingsScreen() {
                   <Pressable
                     accessibilityLabel={
                       instances.length === 1
-                        ? `Disconnect ${inst.serverDisplay}`
-                        : `Remove ${inst.serverDisplay}`
+                        ? t("settings.a11y_disconnect", {
+                            host: inst.serverDisplay,
+                          })
+                        : t("settings.a11y_remove", {
+                            host: inst.serverDisplay,
+                          })
                     }
                     hitSlop={6}
                     onPress={(e) => {
@@ -275,7 +339,7 @@ export default function SettingsScreen() {
           icon={<Plus color={colors.fg} size={15} strokeWidth={2.2} />}
           onPress={() => router.push("/add-instance")}
           showChevron
-          title="Add Instance"
+          title={t("settings.add_instance")}
         />
       </BklitCard>
     </View>
@@ -283,13 +347,15 @@ export default function SettingsScreen() {
 
   const appearanceSection = (
     <View>
-      <SectionLabel>Appearance</SectionLabel>
+      <SectionLabel>{t("settings.appearance")}</SectionLabel>
       <BklitCard>
         <View style={styles.appearanceBlock}>
-          <Text style={[styles.blockTitle, { color: colors.fg }]}>Theme</Text>
+          <Text style={[styles.blockTitle, { color: colors.fg }]}>
+            {t("settings.theme")}
+          </Text>
           <SlidingSegmentedControl
             onChange={setAppearance}
-            options={APPEARANCE_OPTIONS}
+            options={appearanceOptions}
             size="sm"
             value={appearance}
           />
@@ -297,10 +363,24 @@ export default function SettingsScreen() {
 
         <Hairline insetLeft={0} />
 
+        <ActionRow
+          icon={<Languages color={colors.fg} size={15} strokeWidth={2} />}
+          onPress={() => setLanguageSheetOpen(true)}
+          showChevron
+          title={t("settings.language")}
+          trailing={
+            <Text style={[styles.paletteActiveName, { color: colors.muted }]}>
+              {activeLanguageLabel}
+            </Text>
+          }
+        />
+
+        <Hairline insetLeft={0} />
+
         <View style={styles.paletteSection}>
           <View style={styles.paletteHeader}>
             <Text style={[styles.blockTitle, { color: colors.fg }]}>
-              Chart Palette
+              {t("settings.chart_palette")}
             </Text>
             <Text style={[styles.paletteActiveName, { color: colors.muted }]}>
               {activePaletteName}
@@ -401,11 +481,11 @@ export default function SettingsScreen() {
 
   const aboutSection = (
     <View>
-      <SectionLabel>About</SectionLabel>
+      <SectionLabel>{t("settings.about")}</SectionLabel>
       <BklitCard>
         <ActionRow
           icon={<Info color={colors.fg} size={15} strokeWidth={2} />}
-          title="Version"
+          title={t("settings.version")}
           trailing={
             <Text style={[styles.versionText, { color: colors.muted }]}>
               {appVersion}
@@ -416,7 +496,7 @@ export default function SettingsScreen() {
         <ActionRow
           icon={<Compass color={colors.fg} size={15} strokeWidth={2} />}
           onPress={() => WebBrowser.openBrowserAsync("https://sink.cool")}
-          title="Sink Website"
+          title={t("settings.website")}
           trailing={
             <ArrowUpRight color={colors.subtle} size={15} strokeWidth={2} />
           }
@@ -427,7 +507,7 @@ export default function SettingsScreen() {
           onPress={() =>
             WebBrowser.openBrowserAsync("https://github.com/miantiao-me/Sink")
           }
-          title="Sink on GitHub"
+          title={t("settings.github")}
           trailing={
             <ArrowUpRight color={colors.subtle} size={15} strokeWidth={2} />
           }
@@ -440,7 +520,7 @@ export default function SettingsScreen() {
               "https://github.com/miantiao-me/Sink/issues"
             )
           }
-          title="Report an Issue"
+          title={t("settings.report_issue")}
           trailing={
             <ArrowUpRight color={colors.subtle} size={15} strokeWidth={2} />
           }
@@ -451,7 +531,7 @@ export default function SettingsScreen() {
 
   return (
     <>
-      <Stack.Title large>Settings</Stack.Title>
+      <Stack.Title large>{t("settings.title")}</Stack.Title>
 
       <ScrollView
         contentContainerStyle={[
@@ -486,6 +566,49 @@ export default function SettingsScreen() {
         instance={pairingInstance}
         onClose={() => setPairingInstance(null)}
       />
+
+      <BottomSheet
+        onClose={() => setLanguageSheetOpen(false)}
+        subtitle={t("settings.language_sheet_subtitle")}
+        title={t("settings.language")}
+        visible={languageSheetOpen}
+      >
+        <ActionRow
+          icon={<Languages color={colors.fg} size={15} strokeWidth={2} />}
+          onPress={() => {
+            Haptics.selectionAsync().catch(() => {});
+            setLocalePreference("auto");
+            setLanguageSheetOpen(false);
+          }}
+          subtitle={getAppLocaleLabelWithFlag(systemLocale)}
+          title={t("settings.language_system")}
+          trailing={
+            localePreference === "auto" ? (
+              <Check color={colors.fg} size={16} strokeWidth={2.4} />
+            ) : null
+          }
+        />
+        <Hairline />
+        {APP_LOCALES.map((item, idx) => (
+          <View key={item.code}>
+            <ActionRow
+              icon={<Text style={styles.localeFlag}>{item.emoji}</Text>}
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                setLocalePreference(item.code);
+                setLanguageSheetOpen(false);
+              }}
+              title={item.name}
+              trailing={
+                localePreference === item.code ? (
+                  <Check color={colors.fg} size={16} strokeWidth={2.4} />
+                ) : null
+              }
+            />
+            {idx < APP_LOCALES.length - 1 ? <Hairline /> : null}
+          </View>
+        ))}
+      </BottomSheet>
     </>
   );
 }
@@ -635,5 +758,8 @@ const styles = StyleSheet.create({
   versionText: {
     fontSize: 14,
     fontVariant: ["tabular-nums"],
+  },
+  localeFlag: {
+    fontSize: 16,
   },
 });

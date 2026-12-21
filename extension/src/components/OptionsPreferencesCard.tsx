@@ -1,3 +1,5 @@
+import { CHART_PALETTES, type ChartPaletteId, getChartPalette } from '#shared/config/chart-palettes'
+import { getLocaleLabelWithFlag, SUPPORTED_LOCALES } from '#shared/config/locales'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Kbd } from '@/components/ui/kbd'
 import {
@@ -35,14 +37,8 @@ function getThemeLabel(theme: ThemePreference, systemThemeLabel: string, t: Tran
 }
 
 function getLocaleLabel(locale: LocalePreference, t: Translator): string {
-  switch (locale) {
-    case 'en':
-      return 'English'
-    case 'zh-CN':
-      return '简体中文'
-    case 'auto':
-      return t('options.prefs.locale_auto')
-  }
+  if (locale === 'auto') return t('options.prefs.locale_auto')
+  return getLocaleLabelWithFlag(locale)
 }
 
 export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCardProps) {
@@ -85,6 +81,71 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
           <Separator />
 
           <div className="flex items-center justify-between gap-4">
+            <span className="text-sm font-medium">{t('options.prefs.chart_palette')}</span>
+            <Select
+              value={preferences.chartPalette}
+              onValueChange={(value) => {
+                if (value) void updatePreferences({ chartPalette: value as ChartPaletteId })
+              }}
+            >
+              <SelectTrigger size="sm" className="min-w-[200px]">
+                <SelectValue>
+                  {(() => {
+                    const active = getChartPalette(preferences.chartPalette)
+                    const swatches =
+                      preferences.theme === 'dark' ||
+                      (preferences.theme === 'system' && systemTheme === 'dark')
+                        ? active.dark
+                        : active.light
+                    return (
+                      <span className="flex items-center gap-2 truncate">
+                        <span className="flex shrink-0 items-center gap-0.5" aria-hidden="true">
+                          <span
+                            className="size-2.5 rounded-full"
+                            style={{ backgroundColor: swatches.chart1 }}
+                          />
+                          <span
+                            className="size-2.5 rounded-full"
+                            style={{ backgroundColor: swatches.chart2 }}
+                          />
+                        </span>
+                        <span className="truncate">{active.name}</span>
+                      </span>
+                    )
+                  })()}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {CHART_PALETTES.map((palette) => {
+                  const isDark =
+                    preferences.theme === 'dark' ||
+                    (preferences.theme === 'system' && systemTheme === 'dark')
+                  const swatches = isDark ? palette.dark : palette.light
+                  return (
+                    <SelectItem key={palette.id} value={palette.id}>
+                      <span className="flex items-center gap-2">
+                        <span className="flex shrink-0 items-center gap-0.5" aria-hidden="true">
+                          <span
+                            className="size-2.5 rounded-full"
+                            style={{ backgroundColor: swatches.chart1 }}
+                          />
+                          <span
+                            className="size-2.5 rounded-full"
+                            style={{ backgroundColor: swatches.chart2 }}
+                          />
+                        </span>
+                        <span>{palette.name}</span>
+                      </span>
+                    </SelectItem>
+                  )
+                })}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Separator />
+
+          <div className="flex items-center justify-between gap-4">
             <span className="text-sm font-medium">{t('options.prefs.locale')}</span>
             <Select
               value={preferences.locale}
@@ -99,8 +160,14 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="auto">{t('options.prefs.locale_auto')}</SelectItem>
-                <SelectItem value="en">English</SelectItem>
-                <SelectItem value="zh-CN">简体中文</SelectItem>
+                {SUPPORTED_LOCALES.map((item) => (
+                  <SelectItem key={item.code} value={item.code}>
+                    <span className="flex items-center gap-2">
+                      <span aria-hidden="true">{item.emoji}</span>
+                      <span>{item.name}</span>
+                    </span>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

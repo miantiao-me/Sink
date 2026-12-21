@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "Repository GitHub"
+      "github_repo": "Repository GitHub",
+      "description": "Un accorciatore di link semplice, veloce, sicuro e serverless con analisi, interamente su Cloudflare."
     },
     "features": {
       "title": "Funzionalità",
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "Amato dagli Utenti",
-      "subtitle": "Scopri cosa dicono gli sviluppatori su Sink"
+      "subtitle": "Scopri cosa dicono gli sviluppatori su Sink",
+      "show_all": "Mostra tutti i {count} post",
+      "show_less": "Mostra meno"
     }
   }
 }

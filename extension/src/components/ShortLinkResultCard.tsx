@@ -1,4 +1,5 @@
-import { CheckCircle2, ExternalLink, Plus } from 'lucide-react'
+import { CheckCircle2, ExternalLink, Pencil, Plus } from 'lucide-react'
+import { useState } from 'react'
 
 import type { Link } from '#shared/schemas/link'
 import type { LinkSearchItem } from '#shared/types/link'
@@ -11,6 +12,7 @@ import type { InstanceProfile } from '~/lib/storage'
 import { buildDashboardLinkUrl, buildShortUrl } from '~/lib/url'
 
 import { CopyButton } from './CopyButton'
+import { EditLinkDialog } from './EditLinkDialog'
 import { LinkStatsCard } from './LinkStatsCard'
 import { QrCodePopover } from './QrCodePopover'
 
@@ -26,6 +28,7 @@ interface ShortLinkResultCardProps {
   copiedOnCreate?: boolean
   matches?: LinkSearchItem[]
   onSelectSlug?: (slug: string) => void
+  onUpdated?: (updated: Link) => void
   onCreateAnother: () => void
   locale: string
   t: Translator
@@ -52,10 +55,12 @@ export function ShortLinkResultCard({
   copiedOnCreate = false,
   matches,
   onSelectSlug,
+  onUpdated,
   onCreateAnother,
   locale,
   t,
 }: ShortLinkResultCardProps) {
+  const [editOpen, setEditOpen] = useState(false)
   const dashboardUrl = buildDashboardLinkUrl(instance.origin, slug)
   const displayTags = link?.tags?.length ? link.tags : (tags ?? [])
   const displayComment = link?.comment ?? comment
@@ -153,7 +158,17 @@ export function ShortLinkResultCard({
             </div>
           ) : null}
 
-          <div className="flex items-center justify-end border-t border-border pt-2">
+          <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="text-muted-foreground"
+              onClick={() => setEditOpen(true)}
+            >
+              <Pencil className="size-3" aria-hidden="true" />
+              <span>{t('popup.quick_edit')}</span>
+            </Button>
             <Button
               type="button"
               variant="ghost"
@@ -169,6 +184,15 @@ export function ShortLinkResultCard({
           </div>
         </CardContent>
       </Card>
+
+      <EditLinkDialog
+        open={editOpen}
+        instance={instance}
+        slug={slug}
+        t={t}
+        onOpenChange={setEditOpen}
+        onSaved={(updated) => onUpdated?.(updated)}
+      />
 
       {mode === 'existing' ? (
         <LinkStatsCard

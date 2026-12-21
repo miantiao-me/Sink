@@ -1,4 +1,4 @@
-import { ArrowUpDown } from 'lucide-react'
+import { ArrowUpDown, Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useLinksStore } from '@/stores/useLinksStore'
+
+const SORT_OPTIONS = ['newest', 'oldest', 'az', 'za'] as const
 
 export function LinksSort() {
   const { t } = useTranslation()
@@ -26,14 +28,12 @@ export function LinksSort() {
         }
       />
       <DropdownMenuContent>
-        <DropdownMenuItem onClick={() => setSort('newest')}>
-          {t('links.sort.newest')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setSort('oldest')}>
-          {t('links.sort.oldest')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setSort('az')}>{t('links.sort.az')}</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setSort('za')}>{t('links.sort.za')}</DropdownMenuItem>
+        {SORT_OPTIONS.map((option) => (
+          <DropdownMenuItem key={option} onClick={() => setSort(option)}>
+            <span>{t(`links.sort.${option}`)}</span>
+            {sort === option ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )

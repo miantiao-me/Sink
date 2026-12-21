@@ -1,4 +1,5 @@
 import { isValidDestinationURL, normalizeTags } from "../formatters";
+import { getActiveIntlLocale, t } from "../i18n";
 import type { LinkPayload, SinkLink } from "./types";
 
 export const LINK_PASSWORD_MASK_PREFIX = "__SINK_MASKED__";
@@ -144,13 +145,15 @@ export function validateGeoEntries(
     const url = entry.url.trim();
     if (!code && !url) continue;
     if (!/^[A-Z]{2}$/.test(code)) {
-      return `Use a 2-letter ISO country code (e.g. US, JP) instead of "${entry.country.trim() || "empty"}".`;
+      return t("validation.geo_code_invalid", {
+        value: entry.country.trim() || t("validation.geo_code_empty"),
+      });
     }
     if (!isValidDestinationURL(url)) {
-      return `Enter a valid destination URL for ${code}.`;
+      return t("validation.geo_url_invalid", { code });
     }
     if (seen.has(code)) {
-      return `Duplicate geo redirect rule for ${code}.`;
+      return t("validation.geo_duplicate", { code });
     }
     seen.add(code);
   }
@@ -178,13 +181,15 @@ export function validateEditorFields(
   if (!isValidDestinationURL(trimmedUrl)) {
     return {
       kind: "url",
-      message: "Enter a valid URL starting with http:// or https://.",
+      message: t("validation.url_invalid"),
     };
   }
   if (trimmedUrl.length > maxUrlLength) {
     return {
       kind: "url",
-      message: `URL must not exceed ${maxUrlLength.toLocaleString("en-US")} characters.`,
+      message: t("validation.url_max", {
+        max: maxUrlLength.toLocaleString(getActiveIntlLocale()),
+      }),
     };
   }
 
@@ -194,21 +199,20 @@ export function validateEditorFields(
       if (!isValidSlugFormat(trimmedSlug)) {
         return {
           kind: "slug",
-          message:
-            "Slug can only contain letters, numbers, and single hyphens between them.",
+          message: t("validation.slug_invalid"),
         };
       }
       if (isReservedSlug(trimmedSlug)) {
         return {
           kind: "slug",
-          message: `"${trimmedSlug}" is reserved by Sink. Choose another slug.`,
+          message: t("validation.slug_reserved", { slug: trimmedSlug }),
         };
       }
     }
   }
 
   if (fields.comment.trim().length > 2048) {
-    return { kind: "form", message: "Comment must be 2,048 characters or less." };
+    return { kind: "form", message: t("validation.comment_max") };
   }
 
   if (fields.hasExpiration) {
@@ -216,8 +220,7 @@ export function validateEditorFields(
     if (expSec <= nowSec) {
       return {
         kind: "expiration",
-        message:
-          "Expiration must be in the future. Pick a future date or turn off expiration.",
+        message: t("validation.expiration_future"),
       };
     }
   }
@@ -228,44 +231,43 @@ export function validateEditorFields(
     if (!hadPassword && trimmedPassword.length === 0) {
       return {
         kind: "password",
-        message: "Enter a password or turn off password protection.",
+        message: t("validation.password_required"),
       };
     }
     if (trimmedPassword.length > 128) {
       return {
         kind: "password",
-        message: "Password must be 128 characters or less.",
+        message: t("validation.password_max"),
       };
     }
     if (trimmedPassword.startsWith(LINK_PASSWORD_MASK_PREFIX)) {
       return {
         kind: "password",
-        message: "Choose a different password.",
+        message: t("validation.password_reserved"),
       };
     }
   }
 
   if (fields.title.trim().length > 256) {
-    return { kind: "og", message: "OpenGraph title must be 256 characters or less." };
+    return { kind: "og", message: t("validation.og_title_max") };
   }
   if (fields.description.trim().length > 2048) {
     return {
       kind: "og",
-      message: "OpenGraph description must be 2,048 characters or less.",
+      message: t("validation.og_desc_max"),
     };
   }
   if (fields.image.trim().length > 128) {
     return {
       kind: "og",
-      message: "Cover image URL must be 128 characters or less (or upload directly).",
+      message: t("validation.og_image_max"),
     };
   }
   const trimmedFavicon = fields.favicon.trim();
   if (trimmedFavicon && !isValidFaviconValue(trimmedFavicon)) {
     return {
       kind: "og",
-      message:
-        "Favicon must be an http(s) URL or /relative path up to 128 characters.",
+      message: t("validation.favicon_invalid"),
     };
   }
 
@@ -273,14 +275,14 @@ export function validateEditorFields(
   if (trimmedApple && !isValidDestinationURL(trimmedApple)) {
     return {
       kind: "redirects",
-      message: "App Store (iOS) redirect must be a valid http(s) URL.",
+      message: t("validation.apple_url_invalid"),
     };
   }
   const trimmedGoogle = fields.google.trim();
   if (trimmedGoogle && !isValidDestinationURL(trimmedGoogle)) {
     return {
       kind: "redirects",
-      message: "Google Play (Android) redirect must be a valid http(s) URL.",
+      message: t("validation.google_url_invalid"),
     };
   }
 

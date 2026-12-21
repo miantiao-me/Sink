@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import { getLinkCounters, getLinkViews } from '~/lib/client'
 import type { MessageKey, Translator } from '~/lib/i18n'
@@ -52,15 +53,17 @@ export function LinkStatsCard({
   className,
 }: LinkStatsCardProps) {
   const [windowKey, setWindowKey] = useState<StatsWindow>('7d')
-  const range = useMemo(() => getStatsRange(windowKey), [windowKey])
   const timezone = useMemo(() => getClientTimeZone(), [])
 
+  // Prefer stable query key across slug -> hydrated id transitions to avoid duplicate queries.
+  const targetKey = slug ?? linkId ?? '__instance__'
   const targetFilter = linkId ? { id: linkId } : slug ? { slug } : {}
 
   const countersQuery = useQuery({
-    queryKey: ['stats-counters', instance.id, linkId ?? null, slug ?? null, windowKey],
-    queryFn: ({ signal }) =>
-      getLinkCounters(
+    queryKey: ['stats-counters', instance.id, targetKey, windowKey],
+    queryFn: ({ signal }) => {
+      const range = getStatsRange(windowKey)
+      return getLinkCounters(
         instance,
         {
           ...targetFilter,
@@ -68,13 +71,15 @@ export function LinkStatsCard({
           endAt: range.endAt,
         },
         signal,
-      ),
+      )
+    },
   })
 
   const viewsQuery = useQuery({
-    queryKey: ['stats-views', instance.id, linkId ?? null, slug ?? null, windowKey, timezone],
-    queryFn: ({ signal }) =>
-      getLinkViews(
+    queryKey: ['stats-views', instance.id, targetKey, windowKey, timezone],
+    queryFn: async ({ signal }) => {
+      const range = getStatsRange(windowKey)
+      const data = await getLinkViews(
         instance,
         {
           ...targetFilter,
@@ -84,14 +89,17 @@ export function LinkStatsCard({
           endAt: range.endAt,
         },
         signal,
-      ),
+      )
+      return { data, range }
+    },
   })
 
   const counters = countersQuery.data?.[0] ?? { visits: 0, visitors: 0, referers: 0 }
-  const trendPoints = useMemo(
-    () => fillTrendSeries(viewsQuery.data ?? [], range, locale),
-    [viewsQuery.data, range, locale],
-  )
+  const trendPoints = useMemo(() => {
+    if (!viewsQuery.data) return []
+    return fillTrendSeries(viewsQuery.data.data, viewsQuery.data.range, locale)
+  }, [viewsQuery.data, locale])
+
   const totalTrendVisits = useMemo(
     () => trendPoints.reduce((sum, p) => sum + p.visits, 0),
     [trendPoints],
@@ -116,27 +124,20 @@ export function LinkStatsCard({
         <span className="text-xs font-medium text-muted-foreground">
           {t(WINDOW_TITLE_KEYS[windowKey])}
         </span>
-        <fieldset
-          className="inline-flex items-center gap-0.5 rounded-md border-0 bg-muted p-0.5"
-          aria-label="Analytics range"
+        <Tabs
+          value={windowKey}
+          onValueChange={(next) => {
+            if (next === '24h' || next === '7d' || next === '30d') setWindowKey(next)
+          }}
         >
-          {WINDOWS.map((option) => (
-            <Button
-              key={option}
-              type="button"
-              size="xs"
-              variant={windowKey === option ? 'secondary' : 'ghost'}
-              aria-pressed={windowKey === option}
-              className={cn(
-                'h-5 px-1.5 text-[11px]',
-                windowKey === option && 'bg-background shadow-xs',
-              )}
-              onClick={() => setWindowKey(option)}
-            >
-              {t(WINDOW_SHORT_KEYS[option])}
-            </Button>
-          ))}
-        </fieldset>
+          <TabsList className="h-6 p-0.5" aria-label={t(WINDOW_TITLE_KEYS[windowKey])}>
+            {WINDOWS.map((option) => (
+              <TabsTrigger key={option} value={option} className="h-5 px-1.5 text-[11px]">
+                {t(WINDOW_SHORT_KEYS[option])}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
       {isError ? (
@@ -185,6 +186,7 @@ export function LinkStatsCard({
               locale={locale}
               height={compact ? 54 : 68}
               visitsLabel={t('stats.visits')}
+              visitorsLabel={t('stats.visitors')}
               emptyLabel={t('stats.no_data')}
               ariaLabel={t('stats.sparkline_label', {
                 total: totalTrendVisits,

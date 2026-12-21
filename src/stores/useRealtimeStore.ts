@@ -41,6 +41,7 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => ({
     set({
       timeName: window,
       timeRange: { startAt, endAt },
+      pulses: {},
     })
   },
 

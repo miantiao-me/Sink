@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { Pause, Play, Radio, WifiOff } from "lucide-react-native";
+import { Pause, Play, Radio, RotateCw, WifiOff } from "lucide-react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   LiveGrid,
@@ -18,16 +18,19 @@ import {
   SkeletonBox,
 } from "@/components/ui";
 import {
-  useLiveAnalytics,
+  type useLiveAnalytics,
   type LiveWindowPreset,
 } from "@/lib/analytics/use-live-analytics";
-import type { LogEvent, StatsFilters } from "@/lib/api/types";
+import type { LogEvent } from "@/lib/api/types";
 import {
   countryFlag,
   formatCompactNumber,
   formatDimensionName,
   formatRelativeTime,
+  formatVisitCount,
 } from "@/lib/formatters";
+import { getActiveIntlLocale } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
@@ -35,7 +38,7 @@ import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
 const WINDOW_OPTIONS: readonly LiveWindowPreset[] = ["15m", "30m", "1h"];
 
 const formatMinuteClock = (ms: number) =>
-  new Date(ms).toLocaleTimeString("en-US", {
+  new Date(ms).toLocaleTimeString(getActiveIntlLocale(), {
     hour12: false,
     hour: "2-digit",
     minute: "2-digit",
@@ -45,44 +48,41 @@ const formatIntTick = (v: number) =>
   formatCompactNumber(Math.max(0, Math.round(v)));
 
 interface LiveTrafficViewProps {
-  enabled: boolean;
-  filters: StatsFilters;
+  live: ReturnType<typeof useLiveAnalytics>;
   onOpenLink: (slug: string) => void;
 }
 
 export function LiveTrafficView({
-  enabled,
-  filters,
+  live,
   onOpenLink,
 }: LiveTrafficViewProps) {
   const { colors, chartTheme } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
-  const live = useLiveAnalytics({ enabled, filters });
-
   if (live.state.phase === "error") {
     return (
       <EmptyState
-        actionLabel="Retry"
+        actionLabel={t("common.retry")}
         description={live.state.message}
         icon={<WifiOff color={colors.muted} size={22} strokeWidth={1.8} />}
         onAction={live.refresh}
-        title="Live feed unavailable"
+        title={t("analytics.live_unavailable")}
       />
     );
   }
 
-  const events = live.state.phase === "ready" ? live.state.events : null;
+  const activity = live.state.phase === "ready" ? live.state.activity : null;
 
   const pulseCard = (
     <BklitCard
-      note={`Visits per minute over the last ${live.windowPreset} · Drag to inspect`}
-      title="Live Pulse"
+      note={t("analytics.live_pulse_note", { window: live.windowPreset })}
+      title={t("analytics.live_pulse_title")}
       variant="chart"
     >
       <View style={styles.kpiRow}>
         <View style={styles.kpiItem}>
           <Text style={[styles.kpiLabel, { color: colors.muted }]}>
-            Window Visits
+            {t("analytics.live_window_visits")}
           </Text>
           <NumberFlowView
             color={colors.fg}
@@ -94,7 +94,7 @@ export function LiveTrafficView({
         </View>
         <View style={styles.kpiItem}>
           <Text style={[styles.kpiLabel, { color: colors.muted }]}>
-            Visitors
+            {t("analytics.visitors")}
           </Text>
           <NumberFlowView
             color={colors.fg}
@@ -106,7 +106,7 @@ export function LiveTrafficView({
         </View>
         <View style={styles.kpiItem}>
           <Text style={[styles.kpiLabel, { color: colors.muted }]}>
-            Current / min
+            {t("analytics.live_current_min")}
           </Text>
           <NumberFlowView
             color={chartTheme.linePrimary}
@@ -129,7 +129,7 @@ export function LiveTrafficView({
           margin={{ top: 18, right: 16, bottom: 32, left: 36 }}
           nowOffsetUnits={0.25}
           numXTicks={4}
-          paused={live.paused || !enabled || !live.appActive}
+          paused={live.paused || !live.active}
           theme={chartTheme}
           value={live.series.latestValue}
           window={live.windowSeconds}
@@ -137,14 +137,16 @@ export function LiveTrafficView({
           <LiveGrid allowDecimals={false} />
           <LiveYAxis allowDecimals={false} formatValue={formatIntTick} />
           <LiveLine
-            formatValue={(v) => `${Math.max(0, Math.round(v))}/m`}
-            pulse={!live.paused && enabled}
+            formatValue={(v) =>
+              t("analytics.live_per_min", { count: Math.max(0, Math.round(v)) })
+            }
+            pulse={!live.paused && live.active}
           />
           <LiveXAxis formatTime={formatMinuteClock} />
           <LiveTooltip
             formatTime={formatMinuteClock}
-            formatValue={(v) => `${Math.max(0, Math.round(v))} visits`}
-            label="Visits"
+            formatValue={(v) => formatVisitCount(Math.max(0, Math.round(v)))}
+            label={t("analytics.visits")}
           />
         </LiveLineChart>
       )}
@@ -172,24 +174,38 @@ export function LiveTrafficView({
           ))}
         </View>
       </BklitCard>
-    ) : events !== null ? (
+    ) : activity && activity.status !== "unavailable" ? (
       <BklitCard
-        note="Most recent visits · Tap a row to inspect link"
-        title="Recent Activity"
+        note={t("analytics.live_recent_note")}
+        title={t("analytics.live_recent_title")}
       >
-        {events.length === 0 ? (
+        {activity.status === "error" ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              void live.pullRefresh();
+            }}
+            style={styles.eventsErrorBanner}
+          >
+            <RotateCw color={colors.negative} size={14} strokeWidth={2.1} />
+            <Text style={[styles.eventsErrorText, { color: colors.negative }]}>
+              {t("analytics.events.error")}
+            </Text>
+          </Pressable>
+        ) : null}
+        {activity.status === "ready" && activity.events.length === 0 ? (
           <View style={styles.emptyEvents}>
             <Radio color={colors.subtle} size={20} strokeWidth={1.8} />
             <Text style={[styles.emptyEventsText, { color: colors.muted }]}>
-              Waiting for visits in the last {live.windowPreset}...
+              {t("analytics.live_waiting", { window: live.windowPreset })}
             </Text>
           </View>
         ) : (
           <View style={styles.eventsList}>
-            {events.slice(0, 25).map((ev, idx) => (
+            {activity.events.slice(0, 25).map((ev, idx, rows) => (
               <View key={ev.id}>
                 <LiveEventRow event={ev} onPress={onOpenLink} />
-                {idx < Math.min(events.length, 25) - 1 ? (
+                {idx < rows.length - 1 ? (
                   <Hairline insetLeft={54} />
                 ) : null}
               </View>
@@ -212,7 +228,9 @@ export function LiveTrafficView({
             ]}
           />
           <Text style={[styles.statusLabel, { color: colors.fg }]}>
-            {live.paused ? "Paused" : "Live · 10s"}
+            {live.paused
+              ? t("analytics.live_paused")
+              : t("analytics.live_polling")}
           </Text>
         </View>
 
@@ -227,6 +245,9 @@ export function LiveTrafficView({
               const active = opt === live.windowPreset;
               return (
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  hitSlop={8}
                   key={opt}
                   onPress={() => {
                     Haptics.selectionAsync().catch(() => {});
@@ -255,7 +276,13 @@ export function LiveTrafficView({
           </View>
 
           <Pressable
-            accessibilityLabel={live.paused ? "Resume live updates" : "Pause live updates"}
+            accessibilityLabel={
+              live.paused
+                ? t("analytics.live_resume_a11y")
+                : t("analytics.live_pause_a11y")
+            }
+            accessibilityRole="button"
+            hitSlop={8}
             onPress={() => {
               Haptics.selectionAsync().catch(() => {});
               live.togglePaused();
@@ -301,6 +328,7 @@ function LiveEventRow({
   onPress: (slug: string) => void;
 }) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const location = [
     event.city,
     event.country ? formatDimensionName(event.country, "country") : "",
@@ -310,8 +338,8 @@ function LiveEventRow({
   const client = [event.browser, event.os].filter(Boolean).join(" · ");
   const refLabel = event.referer
     ? formatDimensionName(event.referer, "referer")
-    : "Direct";
-  const detailLine = [location || "Unknown", refLabel, client]
+    : t("common.direct");
+  const detailLine = [location || t("common.unknown"), refLabel, client]
     .filter(Boolean)
     .join(" · ");
 
@@ -349,7 +377,9 @@ function LiveEventRow({
       </View>
 
       <Text style={[styles.eventTime, { color: colors.subtle }]}>
-        {event.timestamp > 0 ? formatRelativeTime(event.timestamp) : "now"}
+        {event.timestamp > 0
+          ? formatRelativeTime(event.timestamp)
+          : t("analytics.live_now")}
       </Text>
     </Pressable>
   );
@@ -443,6 +473,18 @@ const styles = StyleSheet.create({
   },
   emptyEventsText: {
     fontSize: 13,
+  },
+  eventsErrorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: BKLIT_SPACING.cardPad,
+    paddingVertical: 10,
+  },
+  eventsErrorText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: "500",
   },
   eventsList: { paddingBottom: 4 },
   eventRow: {

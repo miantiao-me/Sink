@@ -71,6 +71,10 @@
         "action": "清除结果"
       }
     },
-    "duration_ms": "{duration} 毫秒"
+    "duration_ms": "{duration} 毫秒",
+    "batch": {
+      "select_all": "全选当前列表中的短链",
+      "select_row": "选择 {slug}"
+    }
   }
 }

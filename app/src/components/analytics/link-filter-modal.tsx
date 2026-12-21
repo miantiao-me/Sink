@@ -18,6 +18,7 @@ import {
   SearchInput,
 } from "@/components/ui";
 import { APIError, isAbortError } from "@/lib/api/types";
+import { useI18n } from "@/lib/i18n/provider";
 import { useLinksStore } from "@/lib/links/provider";
 import { useSession } from "@/lib/session/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
@@ -57,6 +58,7 @@ function LinkFilterContent({
   onClose,
 }: LinkFilterModalProps) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
   const { api, handleAuthFailure } = useSession();
   const { pages } = useLinksStore();
@@ -152,7 +154,10 @@ function LinkFilterContent({
 
   return (
     <>
-      <ModalSheetHeader onClose={onClose} title="Filter by Link" />
+      <ModalSheetHeader
+        onClose={onClose}
+        title={t("analytics.filter_by_link")}
+      />
 
       <View
         style={[
@@ -165,14 +170,14 @@ function LinkFilterContent({
       >
         <SearchInput
           onChangeText={setQuery}
-          placeholder="Search any slug or URL..."
+          placeholder={t("analytics.filter_modal.search")}
           value={query}
         />
         {searching ? (
           <View style={styles.searchingRow}>
             <ActivityIndicator color={colors.muted} size="small" />
             <Text style={[styles.searchingText, { color: colors.muted }]}>
-              Searching server...
+              {t("analytics.filter_modal.searching")}
             </Text>
           </View>
         ) : null}
@@ -193,7 +198,7 @@ function LinkFilterContent({
         ListEmptyComponent={
           <BklitCard padded>
             <Text style={[styles.empty, { color: colors.muted }]}>
-              No matching slugs
+              {t("analytics.filter_modal.empty")}
             </Text>
           </BklitCard>
         }
@@ -225,7 +230,7 @@ function LinkFilterContent({
                     { color: colors.fg, fontWeight: active ? "600" : "400" },
                   ]}
                 >
-                  {isAll ? "All Links" : `/${item}`}
+                  {isAll ? t("analytics.filter_modal.all_links") : `/${item}`}
                 </Text>
                 {active ? (
                   <Check color={colors.fg} size={16} strokeWidth={2.3} />

@@ -25,6 +25,21 @@ describe("Stats range & visualization transforms", () => {
     const last7 = computeRangeWindow("last7d", now, now, now);
     expect(last7.unit).toBe("day");
 
+    const last24h = computeRangeWindow("last24h", now, now, now);
+    expect(last24h.unit).toBe("hour");
+    expect(last24h.end - last24h.start).toBe(86_400);
+
+    const thisWeek = computeRangeWindow("thisWeek", now, now, now);
+    expect(thisWeek.start).toBe(new Date(2026, 9, 19).getTime() / 1000);
+
+    const thisMonth = computeRangeWindow("thisMonth", now, now, now);
+    expect(thisMonth.unit).toBe("day");
+    expect(thisMonth.start).toBe(new Date(2026, 9, 1).getTime() / 1000);
+
+    const last90d = computeRangeWindow("last90d", now, now, now);
+    expect(last90d.unit).toBe("day");
+    expect(last90d.end - last90d.start).toBeGreaterThan(80 * 86_400);
+
     const prev7 = computePreviousRange(last7, "last7d");
     expect(prev7.end).toBe(last7.start - 1);
     expect(prev7.end - prev7.start).toBe(last7.end - last7.start);
@@ -35,7 +50,7 @@ describe("Stats range & visualization transforms", () => {
       new Date(2026, 9, 10),
       now
     );
-    expect(customInverted.end).toBeGreaterThan(customInverted.start);
+    expect(customInverted).toEqual(today);
   });
 
   it("computes rounded percent deltas and omits meaningless baselines", () => {
@@ -78,6 +93,16 @@ describe("Stats range & visualization transforms", () => {
     expect(maxCount).toBe(40);
     expect(totalVisits).toBe(52);
 
+    const visitorGrid = buildHeatmapGrid(
+      [
+        { weekday: 1, hour: 9, visits: 12, visitors: 8 },
+        { weekday: 7, hour: 23, visits: 40, visitors: 20 },
+      ],
+      "visitors"
+    );
+    expect(visitorGrid.maxCount).toBe(20);
+    expect(visitorGrid.totalVisits).toBe(28);
+
     const level = createHeatmapLevelMapper(maxCount);
     expect(level(0)).toBe(0);
     expect(level(5)).toBe(1);
@@ -106,12 +131,18 @@ describe("Stats range & visualization transforms", () => {
       country: "US",
       referer: "direct",
       utm_source: "newsletter",
+      device: "iPhone",
+      browserType: "mobile",
+      timezone: "Asia/Tokyo",
     });
     expect(chips).toEqual([
       { key: "slug", label: "/bklit" },
       { key: "country", label: "Country: United States" },
       { key: "referer", label: "Referrer: Direct" },
+      { key: "device", label: "Device: iPhone" },
+      { key: "browserType", label: "Browser Type: mobile" },
       { key: "utm_source", label: "UTM Source: newsletter" },
+      { key: "timezone", label: "Timezone: Asia/Tokyo" },
     ]);
   });
 });

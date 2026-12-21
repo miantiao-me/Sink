@@ -14,6 +14,7 @@ import {
   SafeAreaProvider,
   SafeAreaView,
 } from "react-native-safe-area-context";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS } from "@/lib/theme/tokens";
@@ -80,12 +81,13 @@ export function ModalSheetHeader({
   showGrabber = Platform.OS === "ios",
 }: ModalSheetHeaderProps) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
   const placement = closePlacement ?? (primaryAction ? "left" : "right");
 
   const closeButton = (
     <Pressable
-      accessibilityLabel="Close"
+      accessibilityLabel={t("common.close")}
       accessibilityRole="button"
       disabled={closeDisabled}
       hitSlop={8}
@@ -147,6 +149,7 @@ export function ModalSheetHeader({
           />
         ) : (
           <Text
+            maxFontSizeMultiplier={1.35}
             style={[
               styles.primaryLabel,
               {
@@ -186,11 +189,16 @@ export function ModalSheetHeader({
         </View>
 
         <View style={styles.center}>
-          <Text numberOfLines={1} style={[styles.title, { color: colors.fg }]}>
+          <Text
+            maxFontSizeMultiplier={1.35}
+            numberOfLines={1}
+            style={[styles.title, { color: colors.fg }]}
+          >
             {title}
           </Text>
           {subtitle ? (
             <Text
+              maxFontSizeMultiplier={1.35}
               numberOfLines={1}
               style={[styles.subtitle, { color: colors.muted }]}
             >

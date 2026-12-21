@@ -26,6 +26,7 @@ import {
   formatExpirationStatus,
   formatRelativeTime,
 } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
 
@@ -66,6 +67,7 @@ export const LinkRow = memo(function LinkRow({
   onSwipeOpen,
 }: LinkRowProps) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   const [justCopied, setJustCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -156,7 +158,7 @@ export const LinkRow = memo(function LinkRow({
     <View style={[styles.container, { backgroundColor: colors.card }]}>
       <Animated.View style={[styles.actionsBackdrop, actionsStyle]}>
         <Pressable
-          accessibilityLabel={`Edit ${link.slug}`}
+          accessibilityLabel={t("links.a11y_edit_slug", { slug: link.slug })}
           onPress={() => {
             closeRow();
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
@@ -167,11 +169,13 @@ export const LinkRow = memo(function LinkRow({
           style={[styles.swipeBtn, { backgroundColor: colors.cardPressed }]}
         >
           <Pencil color={colors.fg} size={17} strokeWidth={2} />
-          <Text style={[styles.swipeLabel, { color: colors.fg }]}>Edit</Text>
+          <Text style={[styles.swipeLabel, { color: colors.fg }]}>
+            {t("common.edit")}
+          </Text>
         </Pressable>
 
         <Pressable
-          accessibilityLabel={`Delete ${link.slug}`}
+          accessibilityLabel={t("links.a11y_delete_slug", { slug: link.slug })}
           onPress={() => {
             closeRow();
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(
@@ -182,7 +186,9 @@ export const LinkRow = memo(function LinkRow({
           style={[styles.swipeBtn, { backgroundColor: colors.negative }]}
         >
           <Trash2 color="#ffffff" size={17} strokeWidth={2} />
-          <Text style={[styles.swipeLabel, { color: "#ffffff" }]}>Delete</Text>
+          <Text style={[styles.swipeLabel, { color: "#ffffff" }]}>
+            {t("common.delete")}
+          </Text>
         </Pressable>
       </Animated.View>
 
@@ -195,7 +201,9 @@ export const LinkRow = memo(function LinkRow({
           ]}
         >
           <Pressable
-            accessibilityLabel={`Short link ${displayShortURL(shortURL)}`}
+            accessibilityLabel={t("links.a11y_short_link", {
+              url: displayShortURL(shortURL),
+            })}
             accessibilityState={{ selected }}
             onLongPress={() => {
               closeRow();
@@ -259,7 +267,7 @@ export const LinkRow = memo(function LinkRow({
                     <Text
                       style={[styles.expiredText, { color: colors.negative }]}
                     >
-                      Expired
+                      {t("common.expired")}
                     </Text>
                   </View>
                 ) : null}
@@ -325,7 +333,9 @@ export const LinkRow = memo(function LinkRow({
               </View>
 
               <Pressable
-                accessibilityLabel={`Copy ${displayShortURL(shortURL)}`}
+                accessibilityLabel={t("links.a11y_copy_link", {
+                  url: displayShortURL(shortURL),
+                })}
                 hitSlop={6}
                 onPress={(e) => {
                   e.stopPropagation();

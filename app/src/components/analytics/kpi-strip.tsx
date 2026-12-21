@@ -6,6 +6,7 @@ import { BklitCard } from "@/components/ui";
 import type { LinkCounters } from "@/lib/api/types";
 import { formatCompactNumber } from "@/lib/formatters";
 import { computePercentDelta } from "@/lib/stats";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAppTheme } from "@/lib/theme/provider";
 
 interface KpiStripProps {
@@ -18,25 +19,26 @@ export const KpiStrip = memo(function KpiStrip({
   previousCounters,
 }: KpiStripProps) {
   const { colors, chartTheme } = useAppTheme();
+  const { t } = useI18n();
 
   const items = [
     {
       key: "visits",
-      label: "Visits",
+      label: t("analytics.visits"),
       value: counters.visits,
       prev: previousCounters?.visits,
       dot: chartTheme.linePrimary,
     },
     {
       key: "visitors",
-      label: "Visitors",
+      label: t("analytics.visitors"),
       value: counters.visitors,
       prev: previousCounters?.visitors,
       dot: chartTheme.lineSecondary,
     },
     {
       key: "referers",
-      label: "Referrers",
+      label: t("analytics.referers"),
       value: counters.referers,
       prev: previousCounters?.referers,
       dot: chartTheme.chart3,
@@ -63,6 +65,7 @@ export const KpiStrip = memo(function KpiStrip({
             <View style={styles.labelRow}>
               <View style={[styles.dot, { backgroundColor: item.dot }]} />
               <Text
+                maxFontSizeMultiplier={1.35}
                 numberOfLines={1}
                 style={[styles.label, { color: colors.muted }]}
               >
@@ -95,12 +98,18 @@ export const KpiStrip = memo(function KpiStrip({
                       strokeWidth={2.3}
                     />
                   ) : null}
-                  <Text style={[styles.deltaText, { color: deltaColor }]}>
+                  <Text
+                    maxFontSizeMultiplier={1.35}
+                    style={[styles.deltaText, { color: deltaColor }]}
+                  >
                     {isUp ? `+${delta}%` : `${delta}%`}
                   </Text>
                 </>
               ) : (
-                <Text style={[styles.deltaText, { color: colors.subtle }]}>
+                <Text
+                  maxFontSizeMultiplier={1.35}
+                  style={[styles.deltaText, { color: colors.subtle }]}
+                >
                   —
                 </Text>
               )}

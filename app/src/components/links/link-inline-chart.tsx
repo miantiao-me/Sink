@@ -20,6 +20,8 @@ import {
   type ViewDataPoint,
 } from "@/lib/api/types";
 import { buildChartPoints, formatCompactNumber } from "@/lib/formatters";
+import { getActiveIntlLocale } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/provider";
 import { useSession } from "@/lib/session/provider";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS } from "@/lib/theme/tokens";
@@ -86,6 +88,7 @@ export const LinkInlineChart = memo(function LinkInlineChart({
 }: LinkInlineChartProps) {
   const { api, handleAuthFailure } = useSession();
   const { colors, chartTheme } = useAppTheme();
+  const { locale, t } = useI18n();
   const haptics = useChartHaptics();
   const [windowKey, setWindowKey] = useState<InlineWindow>("7d");
   const [state, setState] = useState<InlineChartState>({ status: "loading" });
@@ -144,10 +147,22 @@ export const LinkInlineChart = memo(function LinkInlineChart({
           handleAuthFailure();
           return;
         }
-        setState({ status: "error", message: "Unable to load link activity." });
+        setState({
+          status: "error",
+          message: t("detail.activity_load_error"),
+        });
       }
     },
-    [api, handleAuthFailure, range.end, range.start, range.unit, slug, stableId]
+    [
+      api,
+      handleAuthFailure,
+      range.end,
+      range.start,
+      range.unit,
+      slug,
+      stableId,
+      t,
+    ]
   );
 
   useEffect(() => {
@@ -169,27 +184,28 @@ export const LinkInlineChart = memo(function LinkInlineChart({
   const formatTooltipDate = useMemo(
     () => (date: Date) =>
       range.unit === "hour"
-        ? date.toLocaleString("en-US", {
+        ? date.toLocaleString(getActiveIntlLocale(), {
             month: "short",
             day: "numeric",
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
           })
-        : date.toLocaleDateString("en-US", {
+        : date.toLocaleDateString(getActiveIntlLocale(), {
             month: "short",
             day: "numeric",
             year: "numeric",
           }),
-    [range.unit]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale, range.unit]
   );
 
   return (
     <BklitCard
-      note="Drag chart to scrub"
+      note={t("detail.activity_note")}
       right={
         <Pressable
-          accessibilityLabel="Open full analytics"
+          accessibilityLabel={t("detail.open_full_analytics")}
           hitSlop={8}
           onPress={onOpenFullAnalytics}
           style={({ pressed }) => [
@@ -198,30 +214,30 @@ export const LinkInlineChart = memo(function LinkInlineChart({
           ]}
         >
           <Text style={[styles.fullBtnText, { color: colors.fg }]}>
-            Full Analytics
+            {t("detail.full_analytics")}
           </Text>
           <ArrowUpRight color={colors.muted} size={13} strokeWidth={2.2} />
         </Pressable>
       }
-      title="Activity"
+      title={t("detail.activity_title")}
       variant="chart"
     >
       <View style={styles.controlsRow}>
         <View style={styles.kpiRow}>
           <KpiMetric
             color={chartTheme.linePrimary}
-            label="Visits"
+            label={t("analytics.visits")}
             value={state.status === "ready" ? state.counters.visits : 0}
           />
           <KpiMetric
             color={chartTheme.lineSecondary}
-            label="Visitors"
+            label={t("analytics.visitors")}
             value={state.status === "ready" ? state.counters.visitors : 0}
           />
           {lifetimeVisits !== undefined ? (
             <KpiMetric
               color={colors.muted}
-              label="All-Time"
+              label={t("detail.all_time")}
               value={lifetimeVisits}
             />
           ) : null}
@@ -237,6 +253,9 @@ export const LinkInlineChart = memo(function LinkInlineChart({
             const active = opt.value === windowKey;
             return (
               <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                hitSlop={8}
                 key={opt.value}
                 onPress={() => {
                   if (active) return;
@@ -278,7 +297,7 @@ export const LinkInlineChart = memo(function LinkInlineChart({
         <Pressable onPress={() => load()} style={styles.errorBox}>
           <RotateCw color={colors.muted} size={16} strokeWidth={2} />
           <Text style={[styles.errorText, { color: colors.muted }]}>
-            {state.message} Tap to retry.
+            {t("detail.tap_to_retry", { message: state.message })}
           </Text>
         </Pressable>
       ) : (
@@ -300,11 +319,15 @@ export const LinkInlineChart = memo(function LinkInlineChart({
               fadeVerticalLength={24}
               pattern="dots"
             />
-            <Area dataKey="visits" fillOpacity={0.14} label="Visits" />
+            <Area
+              dataKey="visits"
+              fillOpacity={0.14}
+              label={t("analytics.visits")}
+            />
             <Area
               dataKey="visitors"
               fillOpacity={0.08}
-              label="Visitors"
+              label={t("analytics.visitors")}
               strokeWidth={1.5}
             />
             <XAxis />

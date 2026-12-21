@@ -113,6 +113,7 @@ export function PopupApp() {
               <QuickShortenForm
                 instance={activeInstance}
                 initialUrl={view.tabUrl}
+                initialTitle={view.tabTitle}
                 autoCopy={preferences.autoCopyOnCreate}
                 t={t}
                 onCreated={session.markCreated}
@@ -139,9 +140,8 @@ export function PopupApp() {
             comment={activeMatch.comment}
             tags={activeMatch.tags}
             matches={view.matches}
-            onSelectSlug={(slug) => {
-              void session.selectExistingSlug(slug)
-            }}
+            onSelectSlug={session.selectExistingSlug}
+            onUpdated={session.updateLink}
             onCreateAnother={() => session.setCreatingAnother(true)}
             locale={locale}
             t={t}
@@ -153,7 +153,7 @@ export function PopupApp() {
         if (!activeInstance) return null
         return (
           <div className="flex flex-col gap-3">
-            {view.unsupportedTab ? (
+            {view.tabUrl === null ? (
               <p className="rounded-md bg-muted/60 px-2.5 py-2 text-xs text-muted-foreground">
                 {t('popup.unsupported_tab')}
               </p>
@@ -161,6 +161,7 @@ export function PopupApp() {
             <QuickShortenForm
               instance={activeInstance}
               initialUrl={view.tabUrl ?? ''}
+              initialTitle={view.tabTitle}
               autoCopy={preferences.autoCopyOnCreate}
               t={t}
               onCreated={session.markCreated}
@@ -179,6 +180,7 @@ export function PopupApp() {
             targetUrl={view.link.url}
             link={view.link}
             copiedOnCreate={view.copied}
+            onUpdated={session.updateLink}
             onCreateAnother={session.resetToReady}
             locale={locale}
             t={t}

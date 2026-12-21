@@ -20,6 +20,7 @@ import {
 } from "../api/types";
 import { copyAppText } from "../clipboard";
 import { buildShortURL, extractHost } from "../formatters";
+import { t } from "../i18n";
 import { useSession } from "../session/provider";
 
 export type FilterLoadPhase =
@@ -228,7 +229,7 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
         };
       }
       return {
-        message: err instanceof Error ? err.message : "Something went wrong.",
+        message: err instanceof Error ? err.message : t("common.something_wrong"),
         storageNotReady: false,
         unauthorized: false,
       };

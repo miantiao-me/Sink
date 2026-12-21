@@ -1,4 +1,4 @@
-import { CloudUpload, Loader } from 'lucide-react'
+import { CloudUpload, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -43,7 +43,7 @@ export function MigrateBackup() {
           }}
         >
           {isBackingUp ? (
-            <Loader aria-hidden="true" className="mr-2 size-4 motion-safe:animate-spin" />
+            <LoaderCircle aria-hidden="true" className="mr-2 size-4 motion-safe:animate-spin" />
           ) : (
             <CloudUpload aria-hidden="true" className="mr-2 size-4" />
           )}

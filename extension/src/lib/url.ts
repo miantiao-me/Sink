@@ -56,7 +56,7 @@ export function buildShortUrl(instanceOrigin: string, slug: string, domain?: str
 }
 
 export function buildDashboardLinkUrl(instanceOrigin: string, slug: string): string {
-  return `${instanceOrigin.replace(/\/+$/, '')}/dashboard/link/${encodeURIComponent(slug)}`
+  return `${instanceOrigin.replace(/\/+$/, '')}/dashboard/link?slug=${encodeURIComponent(slug)}`
 }
 
 export function buildDashboardHomeUrl(instanceOrigin: string): string {

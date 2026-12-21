@@ -14,6 +14,8 @@ import {
 import { BklitCard, useChartHaptics } from "@/components/ui";
 import type { StatsBucket, ViewDataPoint } from "@/lib/api/types";
 import { buildChartPoints, formatCompactNumber } from "@/lib/formatters";
+import { getActiveIntlLocale } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAppTheme } from "@/lib/theme/provider";
 
 interface VisitTrendCardProps {
@@ -28,6 +30,7 @@ export const VisitTrendCard = memo(function VisitTrendCard({
   unit,
 }: VisitTrendCardProps) {
   const { chartTheme } = useAppTheme();
+  const { locale, t } = useI18n();
   const haptics = useChartHaptics();
 
   const data = useMemo(
@@ -38,31 +41,38 @@ export const VisitTrendCard = memo(function VisitTrendCard({
   const formatTooltipDate = useMemo(
     () => (date: Date) =>
       unit === "hour"
-        ? date.toLocaleString("en-US", {
+        ? date.toLocaleString(getActiveIntlLocale(), {
             month: "short",
             day: "numeric",
             hour: "2-digit",
             minute: "2-digit",
             hour12: false,
           })
-        : date.toLocaleDateString("en-US", {
+        : date.toLocaleDateString(getActiveIntlLocale(), {
             month: "short",
             day: "numeric",
             year: "numeric",
           }),
-    [unit]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale, unit]
   );
 
   return (
     <BklitCard
-      note="Scrub · 2-finger range"
+      note={t("analytics.trend.note")}
       right={
         <View style={styles.legend}>
-          <LegendChip color={chartTheme.linePrimary} label="Visits" />
-          <LegendChip color={chartTheme.lineSecondary} label="Visitors" />
+          <LegendChip
+            color={chartTheme.linePrimary}
+            label={t("analytics.visits")}
+          />
+          <LegendChip
+            color={chartTheme.lineSecondary}
+            label={t("analytics.visitors")}
+          />
         </View>
       }
-      title="Visit Trend"
+      title={t("analytics.trend.title")}
       variant="chart"
     >
       <AreaChart
@@ -78,11 +88,15 @@ export const VisitTrendCard = memo(function VisitTrendCard({
           pattern="dots"
         />
         <SegmentBackground trendKey="visits" />
-        <Area dataKey="visits" fillOpacity={0.14} label="Visits" />
+        <Area
+          dataKey="visits"
+          fillOpacity={0.14}
+          label={t("analytics.visits")}
+        />
         <Area
           dataKey="visitors"
           fillOpacity={0.08}
-          label="Visitors"
+          label={t("analytics.visitors")}
           strokeWidth={1.5}
         />
         <SegmentLineFrom trendKey="visits" />

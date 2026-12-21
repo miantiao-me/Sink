@@ -4,33 +4,36 @@ import type {
   StatsDimension,
   ViewDataPoint,
 } from "./api/types";
+import { getActiveIntlLocale, t } from "./i18n";
 
 const SLUG_ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz";
 const URL_IN_TEXT_RE = /https?:\/\/[^\s<>[\]{}"']+/i;
 const LOCAL_HOST_RE =
   /^(?:localhost|127(?:\.\d{1,3}){3}|10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|\[::1\]|[^/]+\.(?:local|lan))(?::\d+)?(?:\/|$)/i;
 
-const regionDisplayNames: Intl.DisplayNames | null = (() => {
+const regionDisplayNamesCache = new Map<string, Intl.DisplayNames | null>();
+const languageDisplayNamesCache = new Map<string, Intl.DisplayNames | null>();
+
+function getDisplayNames(
+  type: "region" | "language"
+): Intl.DisplayNames | null {
+  const locale = getActiveIntlLocale();
+  const cache =
+    type === "region" ? regionDisplayNamesCache : languageDisplayNamesCache;
+  if (cache.has(locale)) {
+    return cache.get(locale) ?? null;
+  }
+  let created: Intl.DisplayNames | null = null;
   try {
     if (typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function") {
-      return new Intl.DisplayNames(["en"], { type: "region" });
+      created = new Intl.DisplayNames([locale], { type });
     }
   } catch {
     // Hermes environments without Intl.DisplayNames fall back to raw codes.
   }
-  return null;
-})();
-
-const languageDisplayNames: Intl.DisplayNames | null = (() => {
-  try {
-    if (typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function") {
-      return new Intl.DisplayNames(["en"], { type: "language" });
-    }
-  } catch {
-    // Fallback to raw code when unsupported.
-  }
-  return null;
-})();
+  cache.set(locale, created);
+  return created;
+}
 
 export function normalizeServerURL(input: string): string | null {
   let s = input.trim();
@@ -289,20 +292,20 @@ export function validateNewTag(
   const tag = raw.trim().toLowerCase();
   if (!tag) return { ok: true, tag: null };
   if (tag.length > 32) {
-    return { ok: false, error: "Keep each tag under 32 characters." };
+    return { ok: false, error: t("validation.tag_too_long") };
   }
   if (existing.includes(tag)) {
     return { ok: true, tag: null };
   }
   if (existing.length >= 10) {
-    return { ok: false, error: "Add up to 10 tags." };
+    return { ok: false, error: t("validation.tags_max") };
   }
   return { ok: true, tag };
 }
 
 export function formatCompactNumber(value: number): string {
   const abs = Math.abs(value);
-  if (abs < 1000) return Math.round(value).toLocaleString("en-US");
+  if (abs < 1000) return Math.round(value).toLocaleString(getActiveIntlLocale());
   if (abs < 1_000_000) {
     const n = value / 1000;
     return `${trimTrailingZero(n.toFixed(abs < 100_000 ? 1 : 0))}K`;
@@ -319,7 +322,9 @@ function trimTrailingZero(s: string): string {
 }
 
 export function formatVisitCount(visits: number): string {
-  return visits === 1 ? "1 visit" : `${formatCompactNumber(visits)} visits`;
+  return visits === 1
+    ? t("time.visit_one")
+    : t("time.visit_many", { count: formatCompactNumber(visits) });
 }
 
 export function formatRowDate(unixSeconds: number): string {
@@ -335,14 +340,14 @@ export function formatRelativeTime(
   nowMs = Date.now()
 ): string {
   const diffSec = Math.max(0, Math.floor(nowMs / 1000) - unixSeconds);
-  if (diffSec < 10) return "just now";
-  if (diffSec < 60) return `${diffSec}s ago`;
+  if (diffSec < 10) return t("time.just_now");
+  if (diffSec < 60) return t("time.seconds_ago", { count: diffSec });
   const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return t("time.minutes_ago", { count: mins });
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return t("time.hours_ago", { count: hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d ago`;
+  if (days < 7) return t("time.days_ago", { count: days });
   return formatRowDate(unixSeconds);
 }
 
@@ -353,25 +358,36 @@ export function formatExpirationStatus(
   if (!expiration || expiration <= 0) return null;
   const nowSec = Math.floor(nowMs / 1000);
   if (expiration <= nowSec) {
-    return { expired: true, label: "Expired" };
+    return { expired: true, label: t("common.expired") };
   }
   const remainSec = expiration - nowSec;
   if (remainSec < 3600) {
-    return { expired: false, label: `${Math.max(1, Math.ceil(remainSec / 60))}m left` };
+    return {
+      expired: false,
+      label: t("time.minutes_left", {
+        count: Math.max(1, Math.ceil(remainSec / 60)),
+      }),
+    };
   }
   if (remainSec < 86_400) {
-    return { expired: false, label: `${Math.ceil(remainSec / 3600)}h left` };
+    return {
+      expired: false,
+      label: t("time.hours_left", { count: Math.ceil(remainSec / 3600) }),
+    };
   }
   const days = Math.ceil(remainSec / 86_400);
   if (days <= 30) {
-    return { expired: false, label: `${days}d left` };
+    return { expired: false, label: t("time.days_left", { count: days }) };
   }
-  return { expired: false, label: `Expires ${formatRowDate(expiration)}` };
+  return {
+    expired: false,
+    label: t("time.expires_on", { date: formatRowDate(expiration) }),
+  };
 }
 
 export function formatDetailTimestamp(unixSeconds: number): string {
   const d = new Date(unixSeconds * 1000);
-  return d.toLocaleString("en-US", {
+  return d.toLocaleString(getActiveIntlLocale(), {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -382,7 +398,7 @@ export function formatDetailTimestamp(unixSeconds: number): string {
 
 export function formatCapsuleDate(date: Date, sameYear: boolean): string {
   return date.toLocaleDateString(
-    "en-US",
+    getActiveIntlLocale(),
     sameYear
       ? { month: "short", day: "numeric" }
       : { month: "short", day: "numeric", year: "numeric" }
@@ -472,18 +488,20 @@ export function formatDimensionName(
 ): string {
   const trimmed = rawName.trim();
   if (dimension === "slug") {
-    return trimmed ? `/${trimmed.replace(/^\/+/, "")}` : "Unknown";
+    return trimmed ? `/${trimmed.replace(/^\/+/, "")}` : t("common.unknown");
   }
   if (dimension === "referer") {
-    if (!trimmed || trimmed === "direct" || trimmed === "none") return "Direct";
+    if (!trimmed || trimmed === "direct" || trimmed === "none") {
+      return t("common.direct");
+    }
     return trimmed;
   }
   if (dimension === "country") {
-    if (!trimmed) return "Unknown";
+    if (!trimmed) return t("common.unknown");
     if (/^[A-Za-z]{2}$/.test(trimmed)) {
       const code = trimmed.toUpperCase();
       try {
-        return regionDisplayNames?.of(code) ?? code;
+        return getDisplayNames("region")?.of(code) ?? code;
       } catch {
         return code;
       }
@@ -491,18 +509,18 @@ export function formatDimensionName(
     return trimmed;
   }
   if (dimension === "language") {
-    if (!trimmed) return "Unknown";
+    if (!trimmed) return t("common.unknown");
     try {
-      return languageDisplayNames?.of(trimmed) ?? trimmed;
+      return getDisplayNames("language")?.of(trimmed) ?? trimmed;
     } catch {
       return trimmed;
     }
   }
   if (dimension === "deviceType") {
-    if (!trimmed) return "Unknown";
+    if (!trimmed) return t("common.unknown");
     return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
   }
-  return trimmed || "Unknown";
+  return trimmed || t("common.unknown");
 }
 
 export function getClientTimeZone(): string {

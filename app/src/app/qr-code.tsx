@@ -2,7 +2,7 @@ import { File, Paths } from "expo-file-system";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
 import { Copy, Share2 } from "lucide-react-native";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   Platform,
   Pressable,
@@ -24,16 +24,12 @@ import {
 } from "@/components/ui";
 import { copyAppText } from "@/lib/clipboard";
 import { displayShortURL } from "@/lib/formatters";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAdaptiveLayout } from "@/lib/theme/layout";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS, getPaletteDefinition } from "@/lib/theme/tokens";
 
 type QRStyleMode = "classic" | "tinted";
-
-const STYLE_OPTIONS: readonly SegmentOption<QRStyleMode>[] = [
-  { value: "classic", label: "Classic" },
-  { value: "tinted", label: "Palette" },
-];
 
 type QRCodeHandle = {
   toDataURL: (callback: (data: string) => void) => void;
@@ -54,11 +50,20 @@ function QRCodeContent() {
   }>();
 
   const { colors, paletteId } = useAppTheme();
+  const { t } = useI18n();
   const layout = useAdaptiveLayout();
   const toast = useToast();
   const qrRef = useRef<QRCodeHandle | null>(null);
   const [sharing, setSharing] = useState(false);
   const [qrStyle, setQrStyle] = useState<QRStyleMode>("classic");
+
+  const styleOptions = useMemo<readonly SegmentOption<QRStyleMode>[]>(
+    () => [
+      { value: "classic", label: t("qr.style_classic") },
+      { value: "tinted", label: t("qr.style_palette") },
+    ],
+    [t]
+  );
 
   // Always use the light-mode primary swatch against the white QR quiet zone so
   // Dark Monochrome (#fafafa) and bright dark-mode hues stay high-contrast and scannable.
@@ -74,7 +79,7 @@ function QRCodeContent() {
   const handleCopy = async () => {
     if (!shortURL) return;
     await copyAppText(shortURL);
-    toast.show("Link copied");
+    toast.show(t("links.copied"));
   };
 
   const handleShareQR = async () => {
@@ -83,7 +88,7 @@ function QRCodeContent() {
     try {
       const available = await Sharing.isAvailableAsync();
       if (!available) {
-        toast.show("Sharing is not available on this device", "error");
+        toast.show(t("qr.sharing_unavailable"), "error");
         return;
       }
       const base64 = await new Promise<string>((resolve) => {
@@ -95,10 +100,10 @@ function QRCodeContent() {
       await Sharing.shareAsync(file.uri, {
         mimeType: "image/png",
         UTI: "public.png",
-        dialogTitle: "Share or Save QR Code",
+        dialogTitle: t("qr.share_dialog_title"),
       });
     } catch {
-      toast.show("Unable to export QR code", "error");
+      toast.show(t("qr.export_failed"), "error");
     } finally {
       setSharing(false);
     }
@@ -150,19 +155,19 @@ function QRCodeContent() {
     <>
       {Platform.OS === "ios" ? (
         <>
-          <Stack.Title>QR Code</Stack.Title>
+          <Stack.Title>{t("qr.title")}</Stack.Title>
           <Stack.Toolbar placement="left">
             <Stack.Toolbar.Button
-              accessibilityLabel="Close"
+              accessibilityLabel={t("common.close")}
               icon="xmark"
               onPress={handleClose}
             >
-              Close
+              {t("common.close")}
             </Stack.Toolbar.Button>
           </Stack.Toolbar>
         </>
       ) : (
-        <ModalSheetHeader onClose={handleClose} title="QR Code" />
+        <ModalSheetHeader onClose={handleClose} title={t("qr.title")} />
       )}
 
       <ScrollView
@@ -184,7 +189,7 @@ function QRCodeContent() {
             <View style={styles.splitControls}>
               <SlidingSegmentedControl
                 onChange={setQrStyle}
-                options={STYLE_OPTIONS}
+                options={styleOptions}
                 size="sm"
                 value={qrStyle}
               />
@@ -215,7 +220,7 @@ function QRCodeContent() {
                 icon={
                   <Share2 color={colors.primaryFg} size={16} strokeWidth={2.2} />
                 }
-                label="Share / Save QR Code"
+                label={t("qr.share_or_save")}
                 loading={sharing}
                 onPress={handleShareQR}
                 size="lg"
@@ -226,7 +231,7 @@ function QRCodeContent() {
           <>
             <SlidingSegmentedControl
               onChange={setQrStyle}
-              options={STYLE_OPTIONS}
+              options={styleOptions}
               size="sm"
               style={styles.styleSwitch}
               value={qrStyle}
@@ -239,7 +244,7 @@ function QRCodeContent() {
                 icon={
                   <Share2 color={colors.primaryFg} size={16} strokeWidth={2.2} />
                 }
-                label="Share / Save QR Code"
+                label={t("qr.share_or_save")}
                 loading={sharing}
                 onPress={handleShareQR}
                 size="lg"

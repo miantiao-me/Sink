@@ -1,4 +1,5 @@
 import { getClientTimeZone } from "../formatters";
+import { t } from "../i18n";
 import {
   extractDataRows,
   extractErrorDetail,
@@ -59,6 +60,8 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 export interface SinkAPIOptions {
   fetchImpl?: FetchLike;
   sleepImpl?: SleepLike;
+  cfAccessClientId?: string;
+  cfAccessClientSecret?: string;
 }
 
 /**
@@ -68,6 +71,8 @@ export interface SinkAPIOptions {
 export class SinkAPI {
   readonly baseURL: string;
   readonly token: string;
+  readonly cfAccessClientId?: string;
+  readonly cfAccessClientSecret?: string;
   private readonly fetchImpl: FetchLike;
   private readonly sleepImpl: SleepLike;
   private readonly inFlightGets = new Map<string, Promise<unknown>>();
@@ -75,8 +80,25 @@ export class SinkAPI {
   constructor(baseURL: string, token: string, options?: SinkAPIOptions) {
     this.baseURL = baseURL.replace(/\/+$/, "");
     this.token = token;
+    this.cfAccessClientId = options?.cfAccessClientId?.trim() || undefined;
+    this.cfAccessClientSecret =
+      options?.cfAccessClientSecret?.trim() || undefined;
     this.fetchImpl = options?.fetchImpl ?? fetch;
     this.sleepImpl = options?.sleepImpl ?? sleep;
+  }
+
+  private buildAuthHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+    };
+    if (this.token) {
+      headers.Authorization = `Bearer ${this.token}`;
+    }
+    if (this.cfAccessClientId && this.cfAccessClientSecret) {
+      headers["CF-Access-Client-Id"] = this.cfAccessClientId;
+      headers["CF-Access-Client-Secret"] = this.cfAccessClientSecret;
+    }
+    return headers;
   }
 
   private buildURL(
@@ -123,10 +145,7 @@ export class SinkAPI {
     body?: unknown,
     signal?: AbortSignal
   ): Promise<unknown> {
-    const headers: Record<string, string> = {
-      Authorization: `Bearer ${this.token}`,
-      Accept: "application/json",
-    };
+    const headers = this.buildAuthHeaders();
     const serializedBody =
       body !== undefined ? JSON.stringify(body) : undefined;
     if (serializedBody !== undefined) {
@@ -159,8 +178,7 @@ export class SinkAPI {
           /^\s*<(?:!doctype|html)\b/i.test(text)
         ) {
           throw new APIError("decoding", {
-            detail:
-              "Received HTML instead of JSON. Check the instance URL or Cloudflare Access policy.",
+            detail: t("errors.html_response"),
           });
         }
         try {
@@ -447,10 +465,7 @@ export class SinkAPI {
     try {
       response = await this.fetchImpl(url, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.token}`,
-          Accept: "application/json",
-        },
+        headers: this.buildAuthHeaders(),
         body: form,
         signal: params.signal,
       });

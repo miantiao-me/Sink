@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
@@ -127,7 +127,7 @@ export function LoginForm() {
         {(isSubmitting) => (
           <Button className="w-full" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting ? (
-              <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />
+              <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
             ) : null}
             {t(isSubmitting ? 'login.logging_in' : 'login.submit')}
           </Button>

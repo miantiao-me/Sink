@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { AlertTriangle, RotateCw } from "lucide-react-native";
+import { useI18n } from "@/lib/i18n/provider";
 import { useAppTheme } from "@/lib/theme/provider";
 import { BKLIT_RADIUS } from "@/lib/theme/tokens";
 import { BklitButton } from "./button";
@@ -59,6 +60,7 @@ export function ErrorBanner({
   onRetry?: () => void;
 }) {
   const { colors } = useAppTheme();
+  const { t } = useI18n();
   return (
     <View
       style={[
@@ -73,7 +75,7 @@ export function ErrorBanner({
       <Text style={[styles.bannerText, { color: colors.fg }]}>{message}</Text>
       {onRetry ? (
         <Pressable
-          accessibilityLabel="Retry"
+          accessibilityLabel={t("common.retry")}
           hitSlop={8}
           onPress={onRetry}
           style={styles.retryBtn}

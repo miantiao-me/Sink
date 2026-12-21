@@ -1,4 +1,3 @@
-import * as SecureStore from "expo-secure-store";
 import {
   createContext,
   type ReactNode,
@@ -17,65 +16,22 @@ import {
   type VerifyResponse,
 } from "../api/types";
 import { extractInstanceDisplay, normalizeServerURL } from "../formatters";
+import {
+  deleteCredentials,
+  loadInstances,
+  persistMetaList,
+  resolveInstanceId,
+  saveActiveId,
+  saveCredentials,
+} from "./storage";
 
-// Legacy single-instance keys (migrated automatically on first launch).
-const LEGACY_SERVER_URL_KEY = "sink.auth.serverURL";
-const LEGACY_SITE_TOKEN_KEY = "sink.auth.siteToken";
-
-const INSTANCES_META_KEY = "sink.instances.v1";
-const ACTIVE_INSTANCE_KEY = "sink.instances.activeId";
-
-interface StoredInstanceMeta {
-  id: string;
-  serverURL: string;
-  serverDisplay: string;
-  name?: string;
-  verifiedUser?: string;
-  isAdmin?: boolean;
-  disableOg?: boolean;
-  redirectWithQuery?: boolean;
+function createClientForInstance(inst: SavedInstance): SinkAPI {
+  return new SinkAPI(inst.serverURL, inst.token, {
+    cfAccessClientId: inst.cfAccessClientId,
+    cfAccessClientSecret: inst.cfAccessClientSecret,
+  });
 }
 
-function tokenKeyFor(id: string): string {
-  const safe = id.replace(/[^a-zA-Z0-9._-]/g, "_");
-  return `sink.instance.tok.${safe}`;
-}
-
-function shortHash(value: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < value.length; i += 1) {
-    hash = Math.imul(hash ^ value.charCodeAt(i), 0x01000193);
-  }
-  return (hash >>> 0).toString(36);
-}
-
-function makeInstanceId(serverURL: string): string {
-  // Deterministic safe id preserving scheme + full path via hash so
-  // http vs https and sibling subpaths never collide.
-  const schemePrefix = serverURL.toLowerCase().startsWith("http://") ? "h_" : "";
-  const clean = serverURL
-    .replace(/^https?:\/\//i, "")
-    .replace(/[^a-zA-Z0-9.-]/g, "_")
-    .slice(0, 48);
-  const hash = shortHash(serverURL.toLowerCase());
-  return `${schemePrefix}${clean || "inst"}_${hash}`;
-}
-
-async function persistMetaList(list: SavedInstance[]): Promise<void> {
-  const meta: StoredInstanceMeta[] = list.map((inst) => ({
-    id: inst.id,
-    serverURL: inst.serverURL,
-    serverDisplay: inst.serverDisplay,
-    name: inst.name,
-    verifiedUser: inst.verifiedUser,
-    isAdmin: inst.isAdmin,
-    disableOg: inst.disableOg,
-    redirectWithQuery: inst.redirectWithQuery,
-  }));
-  await SecureStore.setItemAsync(INSTANCES_META_KEY, JSON.stringify(meta));
-}
-
-/** Explicit discriminated union eliminates disconnected-with-api impossible states. */
 export type SessionState =
   | { status: "hydrating" }
   | { status: "disconnected"; instances: SavedInstance[] }
@@ -89,6 +45,13 @@ export type SessionState =
     };
 
 export type SessionStatus = SessionState["status"];
+
+export interface ConnectInstanceOptions {
+  instanceId?: string;
+  label?: string;
+  cfAccessClientId?: string;
+  cfAccessClientSecret?: string;
+}
 
 interface SessionContextValue {
   status: SessionStatus;
@@ -104,7 +67,11 @@ interface SessionContextValue {
   disableOg: boolean;
   redirectWithQuery: boolean;
   reauthRequired: boolean;
-  connect: (rawServer: string, rawToken: string) => Promise<void>;
+  connect: (
+    rawServer: string,
+    rawToken: string,
+    options?: ConnectInstanceOptions
+  ) => Promise<void>;
   switchInstance: (id: string) => Promise<void>;
   removeInstance: (id: string) => Promise<void>;
   disconnect: () => Promise<void>;
@@ -179,61 +146,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     let active = true;
     (async () => {
       try {
-        const [rawMeta, savedActiveId] = await Promise.all([
-          SecureStore.getItemAsync(INSTANCES_META_KEY),
-          SecureStore.getItemAsync(ACTIVE_INSTANCE_KEY),
-        ]);
-
-        let hydrated: SavedInstance[] = [];
-
-        if (rawMeta) {
-          const parsed = JSON.parse(rawMeta) as StoredInstanceMeta[];
-          if (Array.isArray(parsed)) {
-            const loaded = await Promise.all(
-              parsed.map(async (item) => {
-                const token = await SecureStore.getItemAsync(
-                  tokenKeyFor(item.id)
-                );
-                const normalized = normalizeServerURL(item.serverURL);
-                if (!normalized || !token) return null;
-                return {
-                  ...item,
-                  serverURL: normalized,
-                  serverDisplay: extractInstanceDisplay(normalized),
-                  token,
-                } as SavedInstance;
-              })
-            );
-            hydrated = loaded.filter(
-              (item): item is SavedInstance => item !== null
-            );
-          }
-        } else {
-          // Seamless one-time migration from v2.0.0 single-instance keys.
-          const [legacyServer, legacyToken] = await Promise.all([
-            SecureStore.getItemAsync(LEGACY_SERVER_URL_KEY),
-            SecureStore.getItemAsync(LEGACY_SITE_TOKEN_KEY),
-          ]);
-          const normalized = legacyServer
-            ? normalizeServerURL(legacyServer)
-            : null;
-          if (normalized && legacyToken) {
-            const id = makeInstanceId(normalized);
-            const migrated: SavedInstance = {
-              id,
-              serverURL: normalized,
-              serverDisplay: extractInstanceDisplay(normalized),
-              token: legacyToken,
-            };
-            hydrated = [migrated];
-            await Promise.all([
-              persistMetaList(hydrated),
-              SecureStore.setItemAsync(tokenKeyFor(id), legacyToken),
-              SecureStore.setItemAsync(ACTIVE_INSTANCE_KEY, id),
-            ]);
-          }
-        }
-
+        const { hydrated, savedActiveId } = await loadInstances();
         if (!active) return;
 
         if (hydrated.length === 0) {
@@ -243,7 +156,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
         const current =
           hydrated.find((i) => i.id === savedActiveId) ?? hydrated[0];
-        const client = new SinkAPI(current.serverURL, current.token);
+        const client = createClientForInstance(current);
         commitState({
           status: "connected",
           api: client,
@@ -263,12 +176,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [commitState, verifyClient]);
 
   const connect = useCallback(
-    async (rawServer: string, rawToken: string) => {
+    async (
+      rawServer: string,
+      rawToken: string,
+      options?: ConnectInstanceOptions
+    ) => {
       const normalized = normalizeServerURL(rawServer);
       if (!normalized) throw new APIError("invalidServerURL");
 
       const token = rawToken.trim();
-      const client = new SinkAPI(normalized, token);
+      const cfAccessClientId = options?.cfAccessClientId?.trim() || undefined;
+      const cfAccessClientSecret =
+        options?.cfAccessClientSecret?.trim() || undefined;
+      const label = options?.label?.trim() || undefined;
+
+      const client = new SinkAPI(normalized, token, {
+        cfAccessClientId,
+        cfAccessClientSecret,
+      });
       const [info, instanceConfig] = await Promise.all([
         client.verify(),
         client.publicConfig().catch(() => null),
@@ -277,11 +202,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const opSeq = ++opSeqRef.current;
       const current = stateRef.current;
       const existing = current.status === "hydrating" ? [] : current.instances;
-      // Match existing instance by normalized serverURL first so legacy IDs update in-place.
-      const existingByUrl = existing.find(
-        (i) => i.serverURL.toLowerCase() === normalized.toLowerCase()
-      );
-      const id = existingByUrl?.id ?? makeInstanceId(normalized);
+      const id = resolveInstanceId(existing, normalized, options?.instanceId);
 
       const saved = applyVerifyInfo(
         {
@@ -289,23 +210,35 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           serverURL: normalized,
           serverDisplay: extractInstanceDisplay(normalized),
           token,
+          label,
+          cfAccessClientId,
+          cfAccessClientSecret,
         },
         info
       );
 
-      const idx = existing.findIndex((i) => i.id === id);
-      const nextInstances =
-        idx >= 0
-          ? existing.map((item, i) => (i === idx ? saved : item))
-          : [...existing, saved];
+      const nextInstances = existing.some((item) => item.id === id)
+        ? existing.map((item) => (item.id === id ? saved : item))
+        : [...existing, saved];
 
-      await Promise.all([
-        SecureStore.setItemAsync(tokenKeyFor(id), token),
-        SecureStore.setItemAsync(ACTIVE_INSTANCE_KEY, id),
-        persistMetaList(nextInstances),
-      ]);
+      const isEditingInactive =
+        Boolean(options?.instanceId) &&
+        current.status === "connected" &&
+        current.activeId !== id;
+
+      await saveCredentials(saved);
+      await persistMetaList(nextInstances);
+      if (!isEditingInactive) await saveActiveId(id);
 
       if (opSeq !== opSeqRef.current) return;
+
+      if (isEditingInactive && current.status === "connected") {
+        commitState({
+          ...current,
+          instances: nextInstances,
+        });
+        return;
+      }
 
       commitState({
         status: "connected",
@@ -328,7 +261,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (!target) return;
 
       const opSeq = ++opSeqRef.current;
-      const createdClient = new SinkAPI(target.serverURL, target.token);
+      const createdClient = createClientForInstance(target);
       commitState({
         status: "connected",
         api: createdClient,
@@ -338,9 +271,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         reauthRequired: false,
       });
 
-      await SecureStore.setItemAsync(ACTIVE_INSTANCE_KEY, target.id).catch(
-        () => {}
-      );
+      await saveActiveId(target.id).catch(() => {});
       if (opSeq !== opSeqRef.current) return;
       void verifyClient(createdClient, target.id);
     },
@@ -357,15 +288,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const removingActive =
         current.status === "connected" && current.activeId === id;
 
-      await SecureStore.deleteItemAsync(tokenKeyFor(id)).catch(() => {});
-
+      await deleteCredentials(id);
       if (remaining.length === 0) {
-        await Promise.all([
-          persistMetaList([]).catch(() => {}),
-          SecureStore.deleteItemAsync(ACTIVE_INSTANCE_KEY).catch(() => {}),
-          SecureStore.deleteItemAsync(LEGACY_SERVER_URL_KEY).catch(() => {}),
-          SecureStore.deleteItemAsync(LEGACY_SITE_TOKEN_KEY).catch(() => {}),
-        ]);
+        await Promise.allSettled([persistMetaList([]), saveActiveId(null)]);
         if (opSeq === opSeqRef.current) {
           commitState({ status: "disconnected", instances: [] });
         }
@@ -381,12 +306,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
 
       const nextActive = remaining[0];
-      const nextClient = new SinkAPI(nextActive.serverURL, nextActive.token);
+      const nextClient = createClientForInstance(nextActive);
       await Promise.all([
         persistMetaList(remaining).catch(() => {}),
-        SecureStore.setItemAsync(ACTIVE_INSTANCE_KEY, nextActive.id).catch(
-          () => {}
-        ),
+        saveActiveId(nextActive.id).catch(() => {}),
       ]);
 
       if (opSeq !== opSeqRef.current) return;

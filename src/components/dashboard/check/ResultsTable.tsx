@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
   TableBody,
@@ -16,6 +17,10 @@ import type { LinkCheckResult } from '@/types'
 export interface CheckResultsTableProps {
   results: LinkCheckResult[]
   emptyMessage: string
+  selectedSlugs?: Set<string>
+  selectionDisabled?: boolean
+  onToggleSlug?: (slug: string) => void
+  onToggleAll?: (slugs: string[], checked: boolean) => void
 }
 
 function getResultLabel(result: LinkCheckResult): string {
@@ -27,14 +32,38 @@ function getResultVariant(result: LinkCheckResult): 'secondary' | 'destructive' 
   return result.status === 0 || !result.ok ? 'destructive' : 'secondary'
 }
 
-export function CheckResultsTable({ results, emptyMessage }: CheckResultsTableProps) {
+export function CheckResultsTable({
+  results,
+  emptyMessage,
+  selectedSlugs,
+  selectionDisabled = false,
+  onToggleSlug,
+  onToggleAll,
+}: CheckResultsTableProps) {
   const { t } = useTranslation()
+  const selectable = Boolean(selectedSlugs && onToggleSlug && onToggleAll)
+  const visibleSlugs = results.map((item) => item.slug)
+  const allVisibleSelected =
+    selectable && visibleSlugs.length > 0 && visibleSlugs.every((slug) => selectedSlugs!.has(slug))
+  const someVisibleSelected =
+    selectable && visibleSlugs.some((slug) => selectedSlugs!.has(slug)) && !allVisibleSelected
 
   return (
     <div className="overflow-x-auto">
       <Table className="min-w-6xl table-fixed">
         <TableHeader>
           <TableRow>
+            {selectable ? (
+              <TableHead className="w-10">
+                <Checkbox
+                  checked={allVisibleSelected}
+                  indeterminate={someVisibleSelected}
+                  disabled={selectionDisabled || visibleSlugs.length === 0}
+                  aria-label={t('check.batch.select_all')}
+                  onCheckedChange={(checked) => onToggleAll?.(visibleSlugs, checked === true)}
+                />
+              </TableHead>
+            ) : null}
             <TableHead className="w-40">{t('check.table.slug')}</TableHead>
             <TableHead className="w-96">{t('check.table.url')}</TableHead>
             <TableHead className="w-24">{t('check.table.status')}</TableHead>
@@ -47,7 +76,10 @@ export function CheckResultsTable({ results, emptyMessage }: CheckResultsTablePr
         <TableBody>
           {results.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+              <TableCell
+                colSpan={selectable ? 8 : 7}
+                className="h-24 text-center text-muted-foreground"
+              >
                 {emptyMessage}
               </TableCell>
             </TableRow>
@@ -55,8 +87,22 @@ export function CheckResultsTable({ results, emptyMessage }: CheckResultsTablePr
             results.map((result, index) => {
               const variant = getResultVariant(result)
               const detailHref = `/dashboard/link?slug=${encodeURIComponent(result.slug)}`
+              const isSelected = Boolean(selectedSlugs?.has(result.slug))
               return (
-                <TableRow key={`${result.slug}-${result.status}-${result.checkedAt}-${index}`}>
+                <TableRow
+                  key={`${result.slug}-${result.status}-${result.checkedAt}-${index}`}
+                  data-state={isSelected ? 'selected' : undefined}
+                >
+                  {selectable ? (
+                    <TableCell>
+                      <Checkbox
+                        checked={isSelected}
+                        disabled={selectionDisabled}
+                        aria-label={t('check.batch.select_row', { slug: result.slug })}
+                        onCheckedChange={() => onToggleSlug?.(result.slug)}
+                      />
+                    </TableCell>
+                  ) : null}
                   <TableCell className="font-medium">
                     <div className="truncate" title={result.slug}>
                       {result.slug}

@@ -3,10 +3,16 @@ import type { z } from 'zod'
 
 import type { PublicRuntimeConfig } from '#shared/config/app'
 import { DEFAULT_PUBLIC_RUNTIME_CONFIG } from '#shared/config/app'
-import type { Link, ListLinksQuerySchema, SearchLinksQuerySchema } from '#shared/schemas/link'
+import type {
+  EditLink,
+  Link,
+  ListLinksQuerySchema,
+  SearchLinksQuerySchema,
+} from '#shared/schemas/link'
 import type { FilterQuery } from '#shared/schemas/query'
 import type { LinkListResponse, LinkSearchItem } from '#shared/types/link'
 import type { CounterData, ViewDataPoint } from '#shared/types/metrics'
+import { LINK_PASSWORD_MASK_PREFIX } from '#shared/utils/link-password'
 
 import type { Translator } from './i18n'
 import type { InstanceProfile } from './storage'
@@ -45,9 +51,12 @@ export interface VerifyResponse {
   redirectWithQuery: boolean
 }
 
-export type InstanceAuth = Pick<InstanceProfile, 'origin' | 'siteToken'>
+export type InstanceAuth = Pick<
+  InstanceProfile,
+  'origin' | 'siteToken' | 'cfAccessClientId' | 'cfAccessClientSecret'
+>
 export type CreateLinkPayload = Pick<Link, 'url'> &
-  Partial<Pick<Link, 'slug' | 'domain' | 'comment' | 'expiration' | 'tags'>>
+  Partial<Pick<Link, 'slug' | 'domain' | 'comment' | 'expiration' | 'tags' | 'password'>>
 export type ListLinksParams = Partial<
   Pick<
     z.infer<typeof ListLinksQuerySchema>,
@@ -121,8 +130,7 @@ function compactQuery(
 }
 
 async function requestJson<T>(
-  origin: string,
-  siteToken: string | undefined,
+  auth: Omit<InstanceAuth, 'siteToken'> & { siteToken?: string },
   path: string,
   options: {
     method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
@@ -135,11 +143,15 @@ async function requestJson<T>(
     Accept: 'application/json',
     'X-Requested-With': 'XMLHttpRequest',
   }
-  if (siteToken) headers.Authorization = `Bearer ${siteToken}`
+  if (auth.siteToken) headers.Authorization = `Bearer ${auth.siteToken}`
+  if (auth.cfAccessClientId && auth.cfAccessClientSecret) {
+    headers['CF-Access-Client-Id'] = auth.cfAccessClientId
+    headers['CF-Access-Client-Secret'] = auth.cfAccessClientSecret
+  }
 
   try {
     return await ofetch<T>(path, {
-      baseURL: origin.replace(/\/+$/, ''),
+      baseURL: auth.origin.replace(/\/+$/, ''),
       method: options.method ?? 'GET',
       headers,
       query: compactQuery(options.query),
@@ -180,15 +192,17 @@ export function formatSinkError(error: unknown, t: Translator): string {
 }
 
 export async function verifyInstance(
-  origin: string,
-  siteToken: string,
+  auth: InstanceAuth,
   signal?: AbortSignal,
 ): Promise<{ verify: VerifyResponse; config: PublicRuntimeConfig }> {
+  const { origin, cfAccessClientId, cfAccessClientSecret } = auth
   const [verify, rawConfig] = await Promise.all([
-    requestJson<VerifyResponse>(origin, siteToken, '/api/verify', { signal }),
-    requestJson<Partial<PublicRuntimeConfig>>(origin, undefined, '/api/config', { signal }).catch(
-      () => ({}),
-    ),
+    requestJson<VerifyResponse>(auth, '/api/verify', { signal }),
+    requestJson<Partial<PublicRuntimeConfig>>(
+      { origin, cfAccessClientId, cfAccessClientSecret },
+      '/api/config',
+      { signal },
+    ).catch(() => ({})),
   ])
 
   return {
@@ -203,12 +217,11 @@ export async function searchLinksByExactUrl(
   limit = 5,
   signal?: AbortSignal,
 ): Promise<LinkSearchItem[]> {
-  return await requestJson<LinkSearchItem[]>(
-    profile.origin,
-    profile.siteToken,
-    '/api/link/search',
-    { method: 'POST', body: { url, limit }, signal },
-  )
+  return await requestJson<LinkSearchItem[]>(profile, '/api/link/search', {
+    method: 'POST',
+    body: { url, limit },
+    signal,
+  })
 }
 
 export async function queryLinkBySlug(
@@ -216,7 +229,7 @@ export async function queryLinkBySlug(
   slug: string,
   signal?: AbortSignal,
 ): Promise<Link> {
-  return await requestJson<Link>(profile.origin, profile.siteToken, '/api/link/query', {
+  return await requestJson<Link>(profile, '/api/link/query', {
     query: { slug },
     signal,
   })
@@ -227,12 +240,10 @@ export async function searchLinks(
   params: SearchLinksParams,
   signal?: AbortSignal,
 ): Promise<LinkSearchItem[]> {
-  return await requestJson<LinkSearchItem[]>(
-    profile.origin,
-    profile.siteToken,
-    '/api/link/search',
-    { query: { ...params }, signal },
-  )
+  return await requestJson<LinkSearchItem[]>(profile, '/api/link/search', {
+    query: { ...params },
+    signal,
+  })
 }
 
 export async function listLinks(
@@ -240,7 +251,7 @@ export async function listLinks(
   params: ListLinksParams = {},
   signal?: AbortSignal,
 ): Promise<LinkListResponse> {
-  return await requestJson<LinkListResponse>(profile.origin, profile.siteToken, '/api/link/list', {
+  return await requestJson<LinkListResponse>(profile, '/api/link/list', {
     query: {
       limit: params.limit ?? 30,
       cursor: params.cursor,
@@ -258,12 +269,32 @@ export async function createLink(
   payload: CreateLinkPayload,
   signal?: AbortSignal,
 ): Promise<CreateLinkResponse> {
-  return await requestJson<CreateLinkResponse>(
-    profile.origin,
-    profile.siteToken,
-    '/api/link/create',
-    { method: 'POST', body: payload, signal },
-  )
+  return await requestJson<CreateLinkResponse>(profile, '/api/link/create', {
+    method: 'POST',
+    body: payload,
+    signal,
+  })
+}
+
+/**
+ * Updates an existing link via PUT /api/link/edit.
+ * Callers must pass all preserved optional fields from the authoritative record
+ * (excluding any masked password value) because the endpoint replaces optional fields.
+ */
+export async function editLink(
+  profile: InstanceAuth,
+  payload: EditLink,
+  signal?: AbortSignal,
+): Promise<CreateLinkResponse> {
+  const body: Record<string, unknown> = { ...payload }
+  if (typeof body.password === 'string' && body.password.startsWith(LINK_PASSWORD_MASK_PREFIX)) {
+    delete body.password
+  }
+  return await requestJson<CreateLinkResponse>(profile, '/api/link/edit', {
+    method: 'PUT',
+    body,
+    signal,
+  })
 }
 
 export async function deleteLink(
@@ -271,7 +302,7 @@ export async function deleteLink(
   slug: string,
   signal?: AbortSignal,
 ): Promise<void> {
-  await requestJson<void>(profile.origin, profile.siteToken, '/api/link/delete', {
+  await requestJson<void>(profile, '/api/link/delete', {
     method: 'POST',
     body: { slug, deleteAssets: false },
     signal,
@@ -283,19 +314,14 @@ export async function generateAiSlug(
   url: string,
   signal?: AbortSignal,
 ): Promise<{ slug: string }> {
-  return await requestJson<{ slug: string }>(profile.origin, profile.siteToken, '/api/link/ai', {
+  return await requestJson<{ slug: string }>(profile, '/api/link/ai', {
     query: { url },
     signal,
   })
 }
 
 export async function listTags(profile: InstanceAuth, signal?: AbortSignal): Promise<TagCount[]> {
-  const rows = await requestJson<Array<TagCount | string>>(
-    profile.origin,
-    profile.siteToken,
-    '/api/link/tags',
-    { signal },
-  )
+  const rows = await requestJson<Array<TagCount | string>>(profile, '/api/link/tags', { signal })
   return rows.map((row) =>
     typeof row === 'string'
       ? { name: row, count: 0 }
@@ -308,12 +334,10 @@ export async function getLinkCounters(
   params: CountersQueryParams,
   signal?: AbortSignal,
 ): Promise<CounterRow[]> {
-  const response = await requestJson<{ data?: CounterRow[] }>(
-    profile.origin,
-    profile.siteToken,
-    '/api/stats/counters',
-    { query: { ...params }, signal },
-  )
+  const response = await requestJson<{ data?: CounterRow[] }>(profile, '/api/stats/counters', {
+    query: { ...params },
+    signal,
+  })
   return (response.data ?? []).map((row) => ({
     ...row,
     visits: Number(row.visits) || 0,
@@ -327,12 +351,10 @@ export async function getLinkViews(
   params: ViewsQueryParams,
   signal?: AbortSignal,
 ): Promise<ViewDataPoint[]> {
-  const response = await requestJson<{ data?: ViewDataPoint[] }>(
-    profile.origin,
-    profile.siteToken,
-    '/api/stats/views',
-    { query: { ...params }, signal },
-  )
+  const response = await requestJson<{ data?: ViewDataPoint[] }>(profile, '/api/stats/views', {
+    query: { ...params },
+    signal,
+  })
   return (response.data ?? []).map((row) => ({
     time: row.time,
     visits: Number(row.visits) || 0,

@@ -42,7 +42,7 @@ description: 与 .env.example 一一对应的全部 Sink 环境变量说明与 C
 
 ## 公开运行时配置
 
-在 Worker 运行时变量中配置一次即可生效（通过 `/api/config` 提供给仪表盘，其中 `SINK_OUTBOUND_TRUSTED_ORIGINS` 仅在服务端使用，不对外暴露）：
+在 **Settings → Build → Variables and secrets** 中配置（由 `cloudflare.config.ts` 自动写入部署后 Worker 的运行时 `vars`，并通过 `/api/config` 提供给仪表盘，其中 `SINK_OUTBOUND_TRUSTED_ORIGINS` 仅在服务端使用，不对外暴露）：
 
 | 变量                            | 默认值  | 说明                                                                               |
 | ------------------------------- | ------- | ---------------------------------------------------------------------------------- |
@@ -65,14 +65,14 @@ description: 与 .env.example 一一对应的全部 Sink 环境变量说明与 C
 
 ## 可选运行时配置
 
-| 变量                                                | 配置位置       | 说明                                                               |
-| --------------------------------------------------- | -------------- | ------------------------------------------------------------------ |
-| `SINK_NOT_FOUND_REDIRECT`                           | 运行时         | 未知短码的跳转目标（固定 HTTP `302`）                              |
-| `SINK_CF_ACCESS_TEAM_DOMAIN` + `SINK_CF_ACCESS_AUD` | 运行时         | 开启 [Cloudflare Access](/zh-CN/configuration/cloudflare-access) 登录 |
-| `SINK_ADMIN_EMAILS`                                 | 运行时         | 逗号分隔的管理员邮箱列表（配合 Cloudflare Access 生效）            |
-| `SINK_SAFE_BROWSING_DOH`                            | 运行时         | 安全浏览 DNS-over-HTTPS 端点，用于自动检测不安全域名               |
-| `SINK_WEBHOOK_URL`                                  | 运行时         | [点击 Webhook](/zh-CN/configuration/webhooks) 接收地址（HTTP/HTTPS） |
-| `SINK_WEBHOOK_SECRET`                               | 运行时（密钥） | 可选 Webhook 签名密钥，须以 `whsec_` 开头                          |
+| 变量                                                | 配置位置             | 说明                                                               |
+| --------------------------------------------------- | -------------------- | ------------------------------------------------------------------ |
+| `SINK_NOT_FOUND_REDIRECT`                           | 构建变量 → Worker vars | 未知短码的跳转目标（固定 HTTP `302`）                              |
+| `SINK_CF_ACCESS_TEAM_DOMAIN` + `SINK_CF_ACCESS_AUD` | 构建变量 → Worker vars | 开启 [Cloudflare Access](/zh-CN/configuration/cloudflare-access) 登录 |
+| `SINK_ADMIN_EMAILS`                                 | 构建变量 → Worker vars | 逗号分隔的管理员邮箱列表（配合 Cloudflare Access 生效）            |
+| `SINK_SAFE_BROWSING_DOH`                            | 构建变量 → Worker vars | 安全浏览 DNS-over-HTTPS 端点，用于自动检测不安全域名               |
+| `SINK_WEBHOOK_URL`                                  | 构建变量 → Worker vars | [点击 Webhook](/zh-CN/configuration/webhooks) 接收地址（HTTP/HTTPS） |
+| `SINK_WEBHOOK_SECRET`                               | Worker 运行时（密钥） | 可选 Webhook 签名密钥，须以 `whsec_` 开头                          |
 
 ## 高级运行时默认值
 

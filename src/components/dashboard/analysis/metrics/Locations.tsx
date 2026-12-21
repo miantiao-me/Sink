@@ -20,6 +20,11 @@ import { formatNumber } from '@/lib/number'
 import { cn } from '@/lib/utils'
 import { useAnalysisStore } from '@/stores/useAnalysisStore'
 
+interface RawMetricData {
+  name: string
+  count: number
+}
+
 const SCALE_COLORS = [
   'var(--chart-scale-01)',
   'var(--chart-scale-02)',
@@ -42,30 +47,40 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
   const summaryId = `locations-summary-${useId()}`
 
   const geoQuery = useWorldGeoJson()
+  // Share exact queryKey with MetricCard(type="country") to avoid duplicate API requests.
   const metricsQuery = useQuery({
-    queryKey: ['stats-country-map', linkId ?? null, dateRange.startAt, dateRange.endAt, filters],
+    queryKey: [
+      'stats-metrics',
+      'country',
+      linkId ?? null,
+      dateRange.startAt,
+      dateRange.endAt,
+      filters,
+    ],
     placeholderData: keepPreviousData,
     queryFn: async ({ signal }) => {
-      const result = await apiFetch<{ data: Array<{ name: string; count: number }> }>(
-        '/api/stats/metrics',
-        {
-          signal,
-          query: {
-            ...filters,
-            type: 'country',
-            ...(linkId ? { id: linkId } : {}),
-            startAt: dateRange.startAt,
-            endAt: dateRange.endAt,
-          },
+      const result = await apiFetch<{ data: RawMetricData[] }>('/api/stats/metrics', {
+        signal,
+        query: {
+          ...filters,
+          type: 'country',
+          ...(linkId ? { id: linkId } : {}),
+          startAt: dateRange.startAt,
+          endAt: dateRange.endAt,
         },
-      )
-      return Array.isArray(result.data)
-        ? result.data.map((item) => ({ code: item.name.toUpperCase(), count: Number(item.count) }))
-        : []
+      })
+      return Array.isArray(result.data) ? result.data : []
     },
   })
 
-  const areaData = useMemo(() => metricsQuery.data ?? [], [metricsQuery.data])
+  const areaData = useMemo(
+    () =>
+      (metricsQuery.data ?? []).map((item) => ({
+        code: item.name.toUpperCase(),
+        count: Number(item.count),
+      })),
+    [metricsQuery.data],
+  )
 
   const { countByCode, maxCount, totalVisits, topAreas } = useMemo(() => {
     const map = new Map<string, number>()
@@ -127,10 +142,25 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
 
   return (
     <Card className={cn('flex flex-col lg:h-[500px]', className)}>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle>
           <h2>{t('dashboard.locations')}</h2>
         </CardTitle>
+        {areaData.length > 0 ? (
+          <div className="flex items-center gap-1.5 text-[11px] text-chart-label">
+            <span>0</span>
+            <div className="flex items-center gap-0.5" aria-hidden="true">
+              {SCALE_COLORS.map((color) => (
+                <span
+                  key={color}
+                  className="size-2.5 rounded-[2px]"
+                  style={{ backgroundColor: color }}
+                />
+              ))}
+            </div>
+            <span className="font-mono tabular-nums">{formatValue(maxCount)}</span>
+          </div>
+        ) : null}
       </CardHeader>
       <CardContent
         className="relative min-h-64 flex-1 overflow-hidden"
