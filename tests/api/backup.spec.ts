@@ -1,16 +1,22 @@
-import type { BackupData } from '../../server/utils/backup'
-import type { Link } from '../../shared/schemas/link'
 import { env } from 'cloudflare:workers'
 import { eq } from 'drizzle-orm'
-import { describe, expect, it } from 'vitest'
+
 import { links, linkTags, tags } from '../../server/database/schema'
+import type { BackupData } from '../../server/utils/backup'
 import { createBackupJsonStream, uploadBackupParts } from '../../server/utils/backup-json-stream'
-import { clearLinkMigrationState, db, deleteStoredLinks, postJson, runScheduledTasks, setLinkStoreD1Mode } from '../utils'
+import type { Link } from '../../shared/schemas/link'
+import {
+  clearLinkMigrationState,
+  db,
+  deleteStoredLinks,
+  postJson,
+  runScheduledTasks,
+  setLinkStoreD1Mode,
+} from '../utils'
 
 function getManualBackupDate(key: string) {
   const match = key.match(/^backups\/manual-links-(.+)\.json$/)
-  if (!match)
-    return undefined
+  if (!match) return undefined
 
   return new Date(match[1].replace(/T(\d{2})-(\d{2})-(\d{2})/, 'T$1:$2:$3'))
 }
@@ -23,15 +29,18 @@ describe('/api/backup', { concurrent: false }, () => {
 
   it('skips scheduled backups and locks manual backups before migration', async () => {
     await clearLinkMigrationState()
-    const before = new Set((await env.R2.list({ prefix: 'backups/' })).objects.map(object => object.key))
+    const before = new Set(
+      (await env.R2!.list({ prefix: 'backups/' })).objects.map((object) => object.key),
+    )
 
     try {
       await runScheduledTasks()
       expect((await postJson('/api/backup', {})).status).toBe(423)
-      const after = new Set((await env.R2.list({ prefix: 'backups/' })).objects.map(object => object.key))
+      const after = new Set(
+        (await env.R2!.list({ prefix: 'backups/' })).objects.map((object) => object.key),
+      )
       expect(after).toEqual(before)
-    }
-    finally {
+    } finally {
       await clearLinkMigrationState()
     }
   })
@@ -45,28 +54,51 @@ describe('/api/backup', { concurrent: false }, () => {
     }
     const tag = `backup-tag-${crypto.randomUUID()}`
     const pagePrefix = `backup-page-${crypto.randomUUID()}-`
-    const pageSlugs = Array.from({ length: 105 }, (_, index) => `${pagePrefix}${String(index).padStart(3, '0')}`)
-    const existingObjects = new Set((await env.R2.list({ prefix: 'backups/manual-links-' })).objects.map(object => object.key))
+    const pageSlugs = Array.from(
+      { length: 105 },
+      (_, index) => `${pagePrefix}${String(index).padStart(3, '0')}`,
+    )
+    const existingObjects = new Set(
+      (await env.R2!.list({ prefix: 'backups/manual-links-' })).objects.map((object) => object.key),
+    )
     let backupKey: string | undefined
 
     try {
       await setLinkStoreD1Mode()
       await db.batch([
-        db.insert(links).values({ slug: slugs.active, id: crypto.randomUUID(), url: 'https://example.com/active', createdAt: now, updatedAt: now, normalizedUrl: 'https://example.com/active', effectiveExpiresAt: null }),
-        db.insert(links).values({ slug: slugs.expired, id: crypto.randomUUID(), url: 'https://example.com/expired', createdAt: now, updatedAt: now, normalizedUrl: 'https://example.com/expired', effectiveExpiresAt: now - 60 }),
+        db.insert(links).values({
+          slug: slugs.active,
+          id: crypto.randomUUID(),
+          url: 'https://example.com/active',
+          createdAt: now,
+          updatedAt: now,
+          normalizedUrl: 'https://example.com/active',
+          effectiveExpiresAt: null,
+        }),
+        db.insert(links).values({
+          slug: slugs.expired,
+          id: crypto.randomUUID(),
+          url: 'https://example.com/expired',
+          createdAt: now,
+          updatedAt: now,
+          normalizedUrl: 'https://example.com/expired',
+          effectiveExpiresAt: now - 60,
+        }),
         db.insert(tags).values({ name: tag }),
         db.insert(linkTags).values({ linkSlug: slugs.active, tagName: tag }),
       ])
       for (let offset = 0; offset < pageSlugs.length; offset += 10) {
-        await db.insert(links).values(pageSlugs.slice(offset, offset + 10).map(slug => ({
-          slug,
-          id: crypto.randomUUID(),
-          url: `https://example.com/${slug}`,
-          createdAt: now,
-          updatedAt: now,
-          normalizedUrl: `https://example.com/${slug}`,
-          effectiveExpiresAt: null,
-        })))
+        await db.insert(links).values(
+          pageSlugs.slice(offset, offset + 10).map((slug) => ({
+            slug,
+            id: crypto.randomUUID(),
+            url: `https://example.com/${slug}`,
+            createdAt: now,
+            updatedAt: now,
+            normalizedUrl: `https://example.com/${slug}`,
+            effectiveExpiresAt: null,
+          })),
+        )
       }
       const legacyLink = (slug: string, url: string, tags: string[] = []): Link => ({
         id: crypto.randomUUID().slice(0, 10),
@@ -77,38 +109,54 @@ describe('/api/backup', { concurrent: false }, () => {
         tags,
       })
       await Promise.all([
-        env.KV.put(`link:${slugs.active}`, JSON.stringify(legacyLink(slugs.active, 'https://stale.example.com'))),
-        env.KV.put(`link:${slugs.legacy}`, JSON.stringify(legacyLink(slugs.legacy, 'https://example.com/legacy'))),
+        env.KV.put(
+          `link:${slugs.active}`,
+          JSON.stringify(legacyLink(slugs.active, 'https://stale.example.com')),
+        ),
+        env.KV.put(
+          `link:${slugs.legacy}`,
+          JSON.stringify(legacyLink(slugs.legacy, 'https://example.com/legacy')),
+        ),
       ])
 
       const backupResponse = await postJson('/api/backup', {})
       expect(backupResponse.status).toBe(200)
-      expect(await backupResponse.json()).toEqual({ success: true, message: 'Backup completed successfully' })
+      expect(await backupResponse.json()).toEqual({
+        success: true,
+        message: 'Backup completed successfully',
+      })
 
-      const list = await env.R2.list({ prefix: 'backups/manual-links-' })
+      const list = await env.R2!.list({ prefix: 'backups/manual-links-' })
       backupKey = list.objects
-        .filter(object => !existingObjects.has(object.key) && getManualBackupDate(object.key))
+        .filter((object) => !existingObjects.has(object.key) && getManualBackupDate(object.key))
         .toSorted((a, b) => a.key.localeCompare(b.key))
-        .at(-1)
-        ?.key
+        .at(-1)?.key
       expect(backupKey).toBeDefined()
 
-      const backupObject = backupKey ? await env.R2.get(backupKey) : null
-      const backupData = await backupObject?.json() as BackupData | undefined
+      const backupObject = backupKey ? await env.R2!.get(backupKey) : null
+      const backupData = (await backupObject?.json()) as BackupData | undefined
       expect(backupData?.count).toBe(backupData?.links.length)
       expect(backupObject?.customMetadata?.count).toBe(String(backupData?.count))
       expect(backupObject?.customMetadata?.exportedAt).toBe(backupData?.exportedAt)
       expect(backupObject?.httpMetadata?.contentType).toBe('application/json')
-      expect(backupData?.links).toEqual(expect.arrayContaining([
-        expect.objectContaining({ slug: slugs.active, url: 'https://example.com/active', tags: [tag] }),
-        expect.objectContaining({ slug: slugs.expired, expiration: now - 60 }),
-      ] satisfies Partial<Link>[]))
-      expect(backupData?.links.filter(link => link.slug.startsWith(pagePrefix)).map(link => link.slug)).toEqual(pageSlugs)
-      expect(backupData?.links.some(link => link.slug === slugs.legacy)).toBe(false)
-    }
-    finally {
-      if (backupKey)
-        await env.R2.delete(backupKey)
+      expect(backupData?.links).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            slug: slugs.active,
+            url: 'https://example.com/active',
+            tags: [tag],
+          }),
+          expect.objectContaining({ slug: slugs.expired, expiration: now - 60 }),
+        ] satisfies Partial<Link>[]),
+      )
+      expect(
+        backupData?.links
+          .filter((link) => link.slug.startsWith(pagePrefix))
+          .map((link) => link.slug),
+      ).toEqual(pageSlugs)
+      expect(backupData?.links.some((link) => link.slug === slugs.legacy)).toBe(false)
+    } finally {
+      if (backupKey) await env.R2!.delete(backupKey)
       await deleteStoredLinks([...Object.values(slugs), ...pageSlugs])
       await db.delete(tags).where(eq(tags.name, tag))
       await clearLinkMigrationState()
@@ -152,9 +200,11 @@ describe('/api/backup', { concurrent: false }, () => {
     ]
     const uploadedSizes: number[] = []
     const upload = {
-      async uploadPart(partNumber: number, value: ArrayBuffer | ArrayBufferView | Blob | ReadableStream) {
-        if (!(value instanceof Uint8Array))
-          throw new TypeError('Expected a byte array part')
+      async uploadPart(
+        partNumber: number,
+        value: ArrayBuffer | ArrayBufferView | Blob | ReadableStream,
+      ) {
+        if (!(value instanceof Uint8Array)) throw new TypeError('Expected a byte array part')
         uploadedSizes.push(value.byteLength)
         return { partNumber, etag: `part-${partNumber}` }
       },
@@ -163,16 +213,14 @@ describe('/api/backup', { concurrent: false }, () => {
     const stream = new ReadableStream<Uint8Array>({
       pull(controller) {
         const chunk = chunks[index++]
-        if (chunk)
-          controller.enqueue(chunk)
-        else
-          controller.close()
+        if (chunk) controller.enqueue(chunk)
+        else controller.close()
       },
     })
 
     await expect(uploadBackupParts(upload, stream)).resolves.toHaveLength(3)
     expect(uploadedSizes).toEqual([partSize, partSize, 123])
-    expect(uploadedSizes.slice(0, -1).every(size => size === partSize)).toBe(true)
+    expect(uploadedSizes.slice(0, -1).every((size) => size === partSize)).toBe(true)
   })
 
   it('cancels the backup stream when a multipart upload fails', async () => {
@@ -189,8 +237,7 @@ describe('/api/backup', { concurrent: false }, () => {
           updatedAt: now,
           tags: [],
         } satisfies Link
-      }
-      finally {
+      } finally {
         iteratorReturned = true
       }
     }
@@ -198,12 +245,12 @@ describe('/api/backup', { concurrent: false }, () => {
       version: '1.0',
       exportedAt: new Date().toISOString(),
     })
-    const countError = backup.count.catch(error => error)
+    const countError = backup.count.catch((error) => error)
     const upload = {
       async uploadPart() {
         throw new Error('upload failed')
       },
-    } as R2MultipartUpload
+    } as unknown as R2MultipartUpload
 
     await expect(uploadBackupParts(upload, backup.stream)).rejects.toThrow('upload failed')
     expect(iteratorReturned).toBe(true)

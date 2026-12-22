@@ -1,0 +1,83 @@
+---
+title: 导入、导出与备份
+description: 通过 JSON 在实例间导入导出短链、从其他短链工具迁移，以及配置 R2 定时快照备份。
+---
+
+Sink 提供两种面向不同场景的数据工具：
+
+- **导入与导出：** 在 **Dashboard → Migrate** 或通过 API 以 JSON 迁移链接（适用于实例迁移或从其他短链服务导入）。
+- **R2 备份：** 将全量链接定时或手动快照保存到 Cloudflare R2。
+
+两者均不包含完整数据库结构与访问日志；如需数据库级时间点恢复，请使用 [Cloudflare D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)。
+
+---
+
+## 导出链接（JSON）
+
+导出会从 D1 分页读取全部链接（按游标翻页直至 `list_complete` 为 `true`），每页条数由 `SINK_KV_BATCH_LIMIT` 控制（默认 `50`）。
+
+每条记录包含短码、目标链接、时间戳、路由规则、标签、社交预览字段、状态标记以及**受保护的密码哈希**（绝不包含明文密码）。
+
+## 导入链接（JSON）
+
+- **单次上限：** 仪表盘前端默认按 `floor(SINK_KV_BATCH_LIMIT / 2)` 分批提交；服务端 `POST /api/link/import` 接口单次最多接受 `SINK_IMPORT_REQUEST_LIMIT` 条（默认 `100`）。
+- **校验与冲突规则：** 先校验整体结构，再逐条返回 `success` / `skipped` / `failed`：
+  - 允许导入已过期链接，以便保留历史记录；
+  - 已存在的有效短码会被**跳过**（不会覆盖）；
+  - 短码大小写遵循目标实例的 `SINK_CASE_SENSITIVE` 设置；
+  - 可直接导入 Sink 导出的受保护密码哈希；从界面复制的掩码占位符不会被接受。
+
+### 极简 JSON 格式（从其他短链服务迁移）
+
+导入既支持完整的 Sink 导出格式（`{ "links": [...] }`），也支持纯 JSON 数组。每条记录只需 **`url`** 和 **`slug`**，`id`、`createdAt`、`updatedAt` 等字段均可省略并由系统自动补全：
+
+```json
+[
+  { "url": "https://example.com/docs", "slug": "docs" },
+  {
+    "url": "https://example.com/launch",
+    "slug": "launch",
+    "comment": "新品发布活动",
+    "tags": ["marketing", "2026"]
+  }
+]
+```
+
+常用可选字段：`comment`、`domain`、`tags`（最多 10 个小写字符串）、`title`、`description`、`expiration`（Unix 秒）、`createdAt`（Unix 秒）、`updatedAt`（Unix 秒）、`cloaking`、`redirectWithQuery`、`unsafe`、`disableOg`、`apple`、`google`、`geo`。
+
+从 Shlink、Bitly、YOURLS 或 CSV 迁移时，可将原导出内容贴给 AI 助手并附如下提示词转换：
+
+> 将这份导出数据转换为 Sink 可导入的 JSON 数组。仅输出合法 JSON：每项必须包含 `url`（合法的 http/https 链接）和 `slug`（仅含小写字母、数字和单个连字符，满足 `^[a-z0-9]+(?:-[a-z0-9]+)*$`）。将备注或标题映射到 `comment` 或 `title`，标签拆分为小写字符串数组 `tags`（最多 10 个），时间转为 Unix 秒放入 `createdAt` / `expiration`，省略空字段。
+
+<Callout type="info" title="并非全库还原">
+  JSON 导入仅写入链接记录，不会重建删除标记、迁移历史或访问统计数据。
+</Callout>
+
+---
+
+## R2 备份
+
+Sink 备份会将 D1 中的全部链接生成 **JSON 快照** 保存到 Cloudflare R2。
+
+### 开启与使用
+
+1. 通过构建变量 `DEPLOY_R2_BUCKET_NAME` 绑定 R2 存储桶。
+2. 确保已完成首次部署后的存储初始化（打开一次 **Dashboard → Links**，否则备份会返回 HTTP 423）。
+3. 在 **Dashboard → Migrate → Backup** 或调用 `POST /api/backup` 手动创建快照。
+
+每日自动备份默认在 **UTC 00:00** 由 Workers 定时任务执行，可通过 `SINK_DISABLE_AUTO_BACKUP=true` 关闭。
+
+R2 存储路径：
+
+- 自动备份：`backups/links-<timestamp>.json`
+- 手动备份：`backups/manual-links-<timestamp>.json`
+
+### 快照内容与恢复
+
+快照包含 D1 中所有链接记录（含已过期记录与密码哈希），不包含访问分析、删除标记和迁移历史。
+
+<Callout type="warn" title="妥善保护快照文件">
+  请严格限制 R2 存储桶的读取权限。快照文件包含完整目标 URL 与密码哈希。
+</Callout>
+
+Sink 不会自动清理旧快照，也不提供一键全库还原。如需恢复链接，可直接将快照文件导入到 **导入链接**；如需整库回滚，请使用 [Cloudflare D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)。

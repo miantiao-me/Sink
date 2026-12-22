@@ -1,4 +1,10 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { setResponseStatus } from 'nitro/h3'
+
 import { EditLinkSchema } from '#shared/schemas/link'
+
+import { assertLinkWritesAllowed, replaceLink } from '../../utils/link-processing'
+import { parseValidatedBody } from '../../utils/validation'
 
 defineRouteMeta({
   openAPI: {
@@ -11,9 +17,9 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   assertLinkWritesAllowed(event, 'edit')
-  const link = await readValidatedBody(event, EditLinkSchema.parse)
+  const link = await parseValidatedBody(event, EditLinkSchema)
   const response = await replaceLink(event, link)
 
   setResponseStatus(event, 201)

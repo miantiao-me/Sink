@@ -1,0 +1,157 @@
+import { Search, X } from 'lucide-react'
+
+import type { LinkSortBy, LinkStatus } from '#shared/types/link'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import type { TagCount } from '~/lib/client'
+import type { MessageKey, Translator } from '~/lib/i18n'
+
+const ALL_TAGS_VALUE = '__all__'
+
+const SORT_LABEL_KEYS: Record<LinkSortBy, MessageKey> = {
+  newest: 'sidepanel.sort.newest',
+  oldest: 'sidepanel.sort.oldest',
+  az: 'sidepanel.sort.az',
+  za: 'sidepanel.sort.za',
+}
+
+interface SidePanelFiltersProps {
+  searchText: string
+  onSearchChange: (value: string) => void
+  status: LinkStatus
+  onStatusChange: (status: LinkStatus) => void
+  sort: LinkSortBy
+  onSortChange: (sort: LinkSortBy) => void
+  tag: string
+  onTagChange: (tag: string) => void
+  availableTags: TagCount[]
+  isSearching: boolean
+  t: Translator
+}
+
+export function SidePanelFilters({
+  searchText,
+  onSearchChange,
+  status,
+  onStatusChange,
+  sort,
+  onSortChange,
+  tag,
+  onTagChange,
+  availableTags,
+  isSearching,
+  t,
+}: SidePanelFiltersProps) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <Input
+          type="search"
+          value={searchText}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder={t('sidepanel.search_placeholder')}
+          aria-label={t('sidepanel.search_placeholder')}
+          className="h-8 pr-7 pl-8 text-xs"
+        />
+        {searchText ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={t('sidepanel.clear_search')}
+            className="absolute top-1/2 right-1 -translate-y-1/2"
+            onClick={() => onSearchChange('')}
+          >
+            <X className="size-3" aria-hidden="true" />
+          </Button>
+        ) : null}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Tabs
+          value={status}
+          onValueChange={(value) => {
+            if (value) onStatusChange(value as LinkStatus)
+          }}
+        >
+          <TabsList className="h-7">
+            <TabsTrigger value="active" className="px-2 text-xs">
+              {t('common.active')}
+            </TabsTrigger>
+            <TabsTrigger value="expired" className="px-2 text-xs">
+              {t('common.expired')}
+            </TabsTrigger>
+            <TabsTrigger value="all" className="px-2 text-xs">
+              {t('common.all')}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        <div className="flex items-center gap-1.5">
+          {availableTags.length > 0 ? (
+            <Select
+              value={tag || ALL_TAGS_VALUE}
+              onValueChange={(value) =>
+                onTagChange(!value || value === ALL_TAGS_VALUE ? '' : value)
+              }
+            >
+              <SelectTrigger size="sm" className="h-7 max-w-[130px] text-xs">
+                <SelectValue>
+                  <span className="truncate">{tag ? `#${tag}` : `#${t('common.all')}`}</span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_TAGS_VALUE}>#{t('common.all')}</SelectItem>
+                {availableTags.map((item) => (
+                  <SelectItem key={item.name} value={item.name}>
+                    <span className="flex w-full items-center justify-between gap-3">
+                      <span className="truncate">#{item.name}</span>
+                      {item.count > 0 ? (
+                        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                          {item.count}
+                        </span>
+                      ) : null}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
+
+          {!isSearching ? (
+            <Select
+              value={sort}
+              onValueChange={(value) => {
+                if (value) onSortChange(value as LinkSortBy)
+              }}
+            >
+              <SelectTrigger size="sm" className="h-7 text-xs">
+                <SelectValue>
+                  <span className="truncate">{t(SORT_LABEL_KEYS[sort])}</span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">{t('sidepanel.sort.newest')}</SelectItem>
+                <SelectItem value="oldest">{t('sidepanel.sort.oldest')}</SelectItem>
+                <SelectItem value="az">{t('sidepanel.sort.az')}</SelectItem>
+                <SelectItem value="za">{t('sidepanel.sort.za')}</SelectItem>
+              </SelectContent>
+            </Select>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  )
+}

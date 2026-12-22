@@ -1,4 +1,3 @@
-import { describe, expect, it } from 'vitest'
 import { normalizeDomain, parseConfiguredDomains } from '#shared/utils/domain'
 
 describe('domain utilities', () => {
@@ -24,9 +23,10 @@ describe('domain utilities', () => {
   it('parses comma-separated NUXT_PUBLIC_DOMAINS with deduplication and normalization', () => {
     expect(parseConfiguredDomains('')).toEqual([])
     expect(parseConfiguredDomains(undefined)).toEqual([])
-    expect(parseConfiguredDomains(' https://Go.Example.com/ , s.example.com, go.example.com, invalid/path ')).toEqual([
-      'go.example.com',
-      's.example.com',
-    ])
+    expect(
+      parseConfiguredDomains(
+        ' https://Go.Example.com/ , s.example.com, go.example.com, invalid/path ',
+      ),
+    ).toEqual(['go.example.com', 's.example.com'])
   })
 })

@@ -1,95 +1,58 @@
-import type { CounterData } from '../../app/types'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useLinkCounters } from '../../app/composables/useLinkCounters'
+import { useAnalysisStore } from '../../src/stores/useAnalysisStore'
 
-const { useAPIMock } = vi.hoisted(() => ({
-  useAPIMock: vi.fn(),
-}))
-
-vi.mock('@/utils/api', () => ({ useAPI: useAPIMock }))
-
-interface CountersResponse {
-  data: (CounterData & { id: string })[]
-}
-
-function createDeferred<T>() {
-  let resolve!: (value: T) => void
-  let reject!: (reason: unknown) => void
-  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise
-    reject = rejectPromise
-  })
-  return { promise, resolve, reject }
-}
-
-describe('useLinkCounters', () => {
+describe('useAnalysisStore', () => {
   beforeEach(() => {
-    useAPIMock.mockReset()
-  })
-
-  it('does not request the same pending ID twice', async () => {
-    const request = createDeferred<CountersResponse>()
-    useAPIMock.mockReturnValue(request.promise)
-    const { fetchCounters } = useLinkCounters()
-
-    const firstFetch = fetchCounters(['first', 'first'])
-    await fetchCounters(['first'])
-
-    expect(useAPIMock).toHaveBeenCalledTimes(1)
-    expect(useAPIMock).toHaveBeenCalledWith('/api/stats/counters', {
-      query: { id: 'first' },
-    })
-
-    request.resolve({ data: [] })
-    await firstFetch
-  })
-
-  it('does not write a stale response after reset', async () => {
-    const request = createDeferred<CountersResponse>()
-    useAPIMock.mockReturnValue(request.promise)
-    const { countersMap, fetchCounters, resetCounters } = useLinkCounters()
-
-    const fetching = fetchCounters(['first'])
-    resetCounters()
-    request.resolve({
-      data: [{ id: 'first', visits: 3, visitors: 2, referers: 1 }],
-    })
-    await fetching
-
-    expect(countersMap.value).toEqual({})
-  })
-
-  it('writes zero counters when the response has no matching data', async () => {
-    useAPIMock.mockResolvedValue({ data: [] })
-    const { countersMap, fetchCounters } = useLinkCounters()
-
-    await fetchCounters(['first'])
-
-    expect(countersMap.value.first).toEqual({
-      visits: 0,
-      visitors: 0,
-      referers: 0,
+    useAnalysisStore.getState().syncFromQuery({
+      datePreset: 'last-7d',
+      slugs: [],
+      view: 'trend',
+      metric: 'visits',
     })
   })
 
-  it('marks failed IDs and clears the failure when retrying', async () => {
-    const error = new Error('Request failed')
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    useAPIMock
-      .mockRejectedValueOnce(error)
-      .mockResolvedValueOnce({
-        data: [{ id: 'first', visits: 3, visitors: 2, referers: 1 }],
-      })
-    const { countersMap, counterErrorIds, fetchCounters } = useLinkCounters()
+  it('switches between preset and custom date ranges', () => {
+    useAnalysisStore.getState().setCustomDateRange(1000, 2000)
+    expect(useAnalysisStore.getState().datePreset).toBeNull()
+    expect(useAnalysisStore.getState().dateRange).toEqual({ startAt: 1000, endAt: 2000 })
 
-    await fetchCounters(['first'])
-    expect(counterErrorIds.value.has('first')).toBe(true)
-    expect(consoleError).toHaveBeenCalledWith('Failed to fetch counters:', error)
+    useAnalysisStore.getState().selectPreset('today')
+    expect(useAnalysisStore.getState().datePreset).toBe('today')
+    expect(useAnalysisStore.getState().dateRange.endAt).toBeGreaterThanOrEqual(
+      useAnalysisStore.getState().dateRange.startAt,
+    )
+  })
 
-    await fetchCounters(['first'])
-    expect(counterErrorIds.value.has('first')).toBe(false)
-    expect(countersMap.value.first).toEqual({ visits: 3, visitors: 2, referers: 1 })
+  it('preserves empty string UTM filter values and clears them explicitly', () => {
+    useAnalysisStore.getState().updateFilter('utm_source', '')
+    expect(useAnalysisStore.getState().filters.utm_source).toBe('')
 
-    consoleError.mockRestore()
+    useAnalysisStore.getState().updateFilter('domain', '')
+    expect(useAnalysisStore.getState().filters.domain).toBeUndefined()
+
+    useAnalysisStore.getState().clearUtmFilter('utm_source')
+    expect(useAnalysisStore.getState().filters).not.toHaveProperty('utm_source')
+  })
+
+  it('syncs query state including view mode, heatmap metric, and slugs', () => {
+    useAnalysisStore.getState().syncFromQuery({
+      datePreset: null,
+      dateRange: [100, 200],
+      slugs: ['alpha', 'beta'],
+      domain: 'go.example.com',
+      utm_campaign: 'spring',
+      view: 'heatmap',
+      metric: 'visitors',
+    })
+
+    const state = useAnalysisStore.getState()
+    expect(state.datePreset).toBeNull()
+    expect(state.dateRange).toEqual({ startAt: 100, endAt: 200 })
+    expect(state.filters).toEqual({
+      slug: 'alpha,beta',
+      domain: 'go.example.com',
+      utm_campaign: 'spring',
+    })
+    expect(state.viewMode).toBe('heatmap')
+    expect(state.heatmapMetric).toBe('visitors')
   })
 })

@@ -1,0 +1,22 @@
+{
+  "title": "Sink",
+  "pages": [
+    "index",
+    "---Get Started---",
+    "deployment/workers",
+    "deployment/upgrading",
+    "---Features---",
+    "features/links",
+    "features/analytics",
+    "features/data",
+    "features/ai",
+    "---Configuration & Integrations---",
+    "configuration/index",
+    "configuration/cloudflare-access",
+    "configuration/webhooks",
+    "integrations/index",
+    "api/index",
+    "---Support---",
+    "faqs"
+  ]
+}

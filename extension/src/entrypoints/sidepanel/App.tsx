@@ -1,0 +1,298 @@
+import { ChevronDown, ExternalLink, LoaderCircle, RefreshCw, Settings } from 'lucide-react'
+import { useCallback, useState } from 'react'
+
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
+import { ConfirmDeleteDialog } from '~/components/ConfirmDeleteDialog'
+import { ExtensionHeader } from '~/components/ExtensionHeader'
+import { ExtensionShell } from '~/components/ExtensionShell'
+import { InstanceForm } from '~/components/InstanceForm'
+import { LinkStatsCard } from '~/components/LinkStatsCard'
+import { PermissionCard } from '~/components/PermissionCard'
+import { SidePanelFilters } from '~/components/SidePanelFilters'
+import { SidePanelLinkItem } from '~/components/SidePanelLinkItem'
+import { useOriginPermission } from '~/hooks/useOriginPermission'
+import { useSidePanelLinks } from '~/hooks/useSidePanelLinks'
+import { formatSinkError } from '~/lib/client'
+import { type Translator, useI18n } from '~/lib/i18n'
+import { type InstanceProfile, useExtensionStorage } from '~/lib/storage'
+import { buildDashboardHomeUrl } from '~/lib/url'
+
+function SidePanelWorkspace({
+  instance,
+  locale,
+  t,
+}: {
+  instance: InstanceProfile
+  locale: string
+  t: Translator
+}) {
+  const data = useSidePanelLinks(instance, t)
+  const [overviewOpen, setOverviewOpen] = useState(true)
+  const [expandedSlug, setExpandedSlug] = useState<string | null>(null)
+  const [deleteTargetSlug, setDeleteTargetSlug] = useState<string | null>(null)
+
+  async function handleConfirmDelete(): Promise<void> {
+    if (!deleteTargetSlug) return
+    await data.removeLink(deleteTargetSlug)
+    if (expandedSlug === deleteTargetSlug) setExpandedSlug(null)
+  }
+
+  function renderList() {
+    if (data.isLoading) {
+      return (
+        <div className="flex flex-col gap-2" aria-busy="true">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton key={index} className="h-[84px] w-full rounded-xl" />
+          ))}
+        </div>
+      )
+    }
+
+    if (data.items.length === 0) {
+      return (
+        <div className="flex flex-1 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border p-8 text-center">
+          <p className="text-sm font-medium text-foreground">{t('sidepanel.empty.title')}</p>
+          <p className="max-w-[240px] text-xs text-pretty text-muted-foreground">
+            {t('sidepanel.empty.desc')}
+          </p>
+        </div>
+      )
+    }
+
+    return (
+      <div className="flex flex-col gap-2">
+        {data.items.map((item) => (
+          <SidePanelLinkItem
+            key={item.id ?? item.slug}
+            instance={instance}
+            item={item}
+            visits={item.id ? data.visitsById.get(item.id) : undefined}
+            expanded={expandedSlug === item.slug}
+            onToggleExpand={() =>
+              setExpandedSlug((prev) => (prev === item.slug ? null : item.slug))
+            }
+            onRequestDelete={setDeleteTargetSlug}
+            locale={locale}
+            t={t}
+          />
+        ))}
+
+        {data.hasNextPage ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-1 w-full"
+            disabled={data.isFetchingNextPage}
+            onClick={() => {
+              void data.fetchNextPage()
+            }}
+          >
+            {data.isFetchingNextPage ? (
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+            ) : null}
+            {t('common.load_more')}
+          </Button>
+        ) : null}
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-1 flex-col gap-3 p-3.5">
+      <Collapsible open={overviewOpen} onOpenChange={setOverviewOpen}>
+        <div className="flex items-center justify-between">
+          <CollapsibleTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className="px-1 text-xs font-medium text-muted-foreground"
+              />
+            }
+          >
+            <span>{t('sidepanel.overview.title')}</span>
+            <ChevronDown
+              className={cn(
+                'size-3.5 transition-transform duration-150',
+                overviewOpen && 'rotate-180',
+              )}
+              aria-hidden="true"
+            />
+          </CollapsibleTrigger>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={t('common.refresh')}
+            title={t('common.refresh')}
+            onClick={data.refresh}
+          >
+            <RefreshCw className="size-3.5" aria-hidden="true" />
+          </Button>
+        </div>
+        <CollapsibleContent className="pt-1.5">
+          <LinkStatsCard instance={instance} locale={locale} t={t} compact />
+        </CollapsibleContent>
+      </Collapsible>
+
+      <SidePanelFilters
+        searchText={data.searchText}
+        onSearchChange={data.setSearchText}
+        status={data.status}
+        onStatusChange={data.setStatus}
+        sort={data.sort}
+        onSortChange={data.setSort}
+        tag={data.tag}
+        onTagChange={data.setTag}
+        availableTags={data.availableTags}
+        isSearching={data.isSearching}
+        t={t}
+      />
+
+      {data.error ? (
+        <Alert variant="destructive">
+          <AlertDescription className="flex items-center justify-between gap-2 text-xs">
+            <span>{formatSinkError(data.error, t)}</span>
+            <Button type="button" variant="outline" size="xs" onClick={data.refresh}>
+              {t('common.retry')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {renderList()}
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTargetSlug)}
+        title={deleteTargetSlug ? t('sidepanel.delete.title', { slug: deleteTargetSlug }) : ''}
+        description={t('sidepanel.delete.desc')}
+        cancelLabel={t('common.cancel')}
+        confirmLabel={t('sidepanel.delete.confirm')}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTargetSlug(null)
+        }}
+        onConfirm={handleConfirmDelete}
+      />
+    </div>
+  )
+}
+
+export function SidePanelApp() {
+  const { ready, instances, activeInstance, preferences } = useExtensionStorage()
+  const { locale, t } = useI18n(preferences.locale)
+  const permission = useOriginPermission(activeInstance?.origin ?? null)
+
+  const openOptions = useCallback(() => {
+    void browser.runtime.openOptionsPage()
+  }, [])
+
+  function renderMain() {
+    if (!ready || (activeInstance && permission.status === 'checking')) {
+      return (
+        <div className="flex flex-col gap-3 p-3.5" aria-busy="true">
+          <Skeleton className="h-[140px] w-full rounded-lg" />
+          <Skeleton className="h-[84px] w-full rounded-xl" />
+          <Skeleton className="h-[84px] w-full rounded-xl" />
+        </div>
+      )
+    }
+
+    if (!activeInstance) {
+      return (
+        <div className="p-4">
+          <Card size="sm">
+            <CardHeader>
+              <CardTitle>{t('popup.unconfigured.title')}</CardTitle>
+              <CardDescription className="text-xs">{t('popup.unconfigured.desc')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <InstanceForm compact t={t} onSaved={() => {}} />
+            </CardContent>
+          </Card>
+        </div>
+      )
+    }
+
+    if (permission.status === 'denied') {
+      return (
+        <div className="p-4">
+          <PermissionCard
+            origin={activeInstance.origin}
+            t={t}
+            onGrant={() => {
+              void permission.grant()
+            }}
+          />
+        </div>
+      )
+    }
+
+    return <SidePanelWorkspace instance={activeInstance} locale={locale} t={t} />
+  }
+
+  return (
+    <ExtensionShell preferences={preferences}>
+      <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <ExtensionHeader
+          sticky
+          title={t('sidepanel.title')}
+          instances={instances}
+          activeInstance={activeInstance}
+          t={t}
+          onOpenSettings={openOptions}
+          actions={
+            <>
+              {activeInstance ? (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t('common.dashboard')}
+                        onClick={() => {
+                          void browser.tabs.create({
+                            url: buildDashboardHomeUrl(activeInstance.origin),
+                          })
+                        }}
+                      />
+                    }
+                  >
+                    <ExternalLink className="size-4" aria-hidden="true" />
+                  </TooltipTrigger>
+                  <TooltipContent>{t('common.dashboard')}</TooltipContent>
+                </Tooltip>
+              ) : null}
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t('common.settings')}
+                      onClick={openOptions}
+                    />
+                  }
+                >
+                  <Settings className="size-4" aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent>{t('common.settings')}</TooltipContent>
+              </Tooltip>
+            </>
+          }
+        />
+        {renderMain()}
+      </div>
+    </ExtensionShell>
+  )
+}

@@ -1,0 +1,93 @@
+---
+title: Integrations & MCP
+description: Connect Sink to AI assistants via its built-in MCP server, AI Skills, browser extensions, Raycast, Apple Shortcuts, and iOS.
+---
+
+Automate Sink from AI coding tools, browser extensions, launchers, and mobile shortcuts using your instance URL and `SINK_SITE_TOKEN`.
+
+## AI Skills
+
+Install Sink's AI Skills package:
+
+```sh
+npx skills add miantiao-me/sink
+```
+
+## MCP Server
+
+Sink includes a built-in Model Context Protocol (MCP) server at `POST /api/mcp`. It uses the same `SINK_SITE_TOKEN` bearer token as the [REST API](/api#authentication) — no extra credentials or server setup required.
+
+### Connect with Claude Code
+
+```sh
+claude mcp add --transport http sink https://your-domain/api/mcp --header "Authorization: Bearer YOUR_SITE_TOKEN"
+```
+
+### Connect from any HTTP MCP client
+
+```json
+{
+  "mcpServers": {
+    "sink": {
+      "type": "http",
+      "url": "https://your-domain/api/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_SITE_TOKEN"
+      }
+    }
+  }
+}
+```
+
+### Available tools
+
+| Tool                     | Description                                                     |
+| ------------------------ | --------------------------------------------------------------- |
+| `list_links`             | List links newest first with cursor pagination                  |
+| `search_links`           | Search links by keyword, exact slug, or exact destination URL   |
+| `get_link`               | Read a single link by slug                                      |
+| `count_links`            | Count links matching a keyword, URL, tag, or status             |
+| `list_tags`              | List tags in use and link counts per tag                        |
+| `create_link`            | Create a link (generates a slug if omitted)                     |
+| `update_link`            | Replace writable fields on an existing link                     |
+| `upsert_link`            | Return the existing link for a slug, or create it               |
+| `delete_link`            | Permanently delete a link (optional `deleteAssets`)             |
+| `check_links`            | Check stored link targets, paginated by slug                    |
+| `get_analytics_counters` | Total visits, visitors, and referers                            |
+| `get_analytics_views`    | Visits and visitors bucketed by minute, hour, or day            |
+| `get_analytics_metrics`  | Top values for one analytics dimension                          |
+| `get_analytics_heatmap`  | Visits and visitors by weekday and hour                         |
+
+Write tools follow the same preview-mode and storage-readiness rules as the REST API. In `update_link`, passing an empty `password` removes password protection while omitting it keeps the existing password.
+
+### Stdio-only clients (OpenAPI proxy)
+
+If your MCP client only supports local stdio servers, you can bridge Sink's OpenAPI spec with [`uv`](https://github.com/astral-sh/uv):
+
+```json
+{
+  "mcpServers": {
+    "sink": {
+      "command": "uvx",
+      "args": ["mcp-openapi-proxy"],
+      "env": {
+        "OPENAPI_SPEC_URL": "https://your-domain/_docs/openapi.json",
+        "API_KEY": "YOUR_SITE_TOKEN",
+        "TOOL_WHITELIST": "/api/link"
+      }
+    }
+  }
+}
+```
+
+Restrict `TOOL_WHITELIST` to the routes your client needs and keep your config file private.
+
+## Community apps & extensions
+
+- [Sink Tool browser extension](https://github.com/zhuzhuyule/sink-extension)
+- [Sink Quick Shorten for Chrome](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
+- [Raycast-Sink](https://github.com/foru17/raycast-sink)
+- [Sink Apple Shortcuts](https://s.search1api.com/sink001)
+- [Sink Link Shortener for iOS](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
+
+These projects are maintained independently. Review third-party credential handling and verify compatibility against your instance's [OpenAPI reference](/api).

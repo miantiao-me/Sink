@@ -1,0 +1,80 @@
+---
+title: Link Management
+description: Custom slugs, multiple domains, expiration, passwords, safety checks, smart routing, social previews, cloaking, reverse proxying, and health checks.
+---
+
+Create and manage links from **Dashboard → Links** or via the [REST API](/api). Only a destination URL is required — every other option is optional.
+
+## Short codes and tags
+
+- **Slugs:** Leave empty to generate a random lowercase code (default length `6`, configurable via `SINK_SLUG_DEFAULT_LENGTH`). Enabling `SINK_CASE_SENSITIVE=true` preserves letter casing on **custom** slugs (`Docs` ≠ `docs`), while auto-generated slugs stay lowercase.
+- **Tags:** Stored in lowercase. Each link supports up to 10 tags (1–32 characters each).
+
+## Multiple domains
+
+Attach multiple custom domains to your Sink Worker in the Cloudflare dashboard, then list them in `SINK_DOMAINS` (comma-separated, e.g. `go.example.com,s.example.com`).
+
+- **Optional domain binding:** Leave a link's domain unset to serve it on all attached domains, or bind it to one specific domain (requests on other hosts return `404` or `SINK_NOT_FOUND_REDIRECT`).
+- **Globally unique slugs:** Short codes stay unique across the deployment, avoiding conflicts when moving links between domains.
+- **Per-domain filtering:** Visits record the request host so you can filter links, analytics, and realtime traffic by domain.
+
+## Expiration and preview mode
+
+- Set an expiration time in the future to automatically stop a link from resolving once expired. (JSON import allows already-expired records so you can keep historical data.)
+- To automatically purge old expired links on the daily cron schedule, configure `SINK_EXPIRED_LINK_RETENTION_DAYS`.
+
+<Callout type="warn" title="Preview mode">
+  `SINK_PREVIEW_MODE=true` is a site-wide demo switch: new links expire after 5 minutes and cannot be edited or deleted. Use it only on public demo instances.
+</Callout>
+
+## Passwords and unsafe warnings
+
+- **Password protection:** Visitors enter a password in the browser; API clients can pass it via the `x-link-password` header. Passwords are stored as PBKDF2 hashes.
+- **Unsafe warnings:** Control the interstitial warning manually with `unsafe`, or configure `SINK_SAFE_BROWSING_DOH` to automatically check domains via DNS-over-HTTPS when creating or editing a link with `unsafe` unset.
+  - Safe browsing **fails open**: if the DNS lookup fails, the link is allowed.
+  - API clients confirm unsafe links via `POST` with `confirm=true` (or send both `x-link-password` and `x-link-confirm: true` for password-protected unsafe links).
+
+## Smart routing
+
+- **Query forwarding:** Forward the visitor's query parameters to the destination URL per link or globally via `SINK_REDIRECT_WITH_QUERY=true`.
+- **Geo routing:** Map country codes (such as `US`, `JP`) to separate target URLs.
+- **Device routing:** Set dedicated targets for iOS mobile devices (iPhone, iPad, iPod — not macOS) and Android. Device rules take priority over country and default targets.
+
+## Social previews (OpenGraph) and cloaking
+
+Customize title, description, preview image, and favicon to control how links appear when shared on social apps or rendered on interstitial pages (password prompts, unsafe warnings, and cloaked pages).
+
+- **R2 uploads:** With R2 configured, upload preview images (JPEG/PNG/WebP/GIF, up to 5 MB) and favicons (PNG/JPEG/WebP/ICO, up to 1 MB). Uploaded files are stored under `images/<slug>/` and **kept by default** on edit or delete so backups and external references do not break. To delete uploaded images along with a link, check the option in the delete dialog (or pass `deleteAssets: true` in the API).
+- **Disabling social previews:** Set `SINK_DISABLE_OG=true` globally or override **Social Preview (OpenGraph)** per link (`disableOg: true` / `false`) to return a minimal `noindex` page to social preview bots while keeping normal redirects for browsers.
+
+<Callout type="warn" title="Cloaking is not privacy">
+  Cloaking embeds the destination inside an iframe while keeping the short link in the address bar. Browsers and developer tools can still inspect the real URL, and sites that disallow framing (including most OAuth and payment pages) will not load.
+</Callout>
+
+## Reverse proxy mode
+
+When reverse proxy mode is enabled on a link, Sink fetches the destination URL from the Worker and streams the response directly on `/:slug` without redirecting.
+
+### Good fits vs. limitations
+
+- **Works well for:** API/webhook forwarding (custom headers and `Authorization` pass through), shell install scripts (`curl -fsSL https://sink.example/install | bash`), raw text/JSON/config files, and single-file downloads.
+- **Not meant for multi-asset websites:** Sink proxies only the single request to `/:slug`. It does not rewrite relative HTML/CSS asset paths, route `/:slug/subpath`, or proxy client-side `fetch()` / WebSocket calls.
+
+### Enabling and security guardrails
+
+Reverse proxy mode is **off by default**:
+
+1. Set `SINK_LINK_PROXY_ENABLED=true` in Worker runtime variables (disabling it falls back existing proxy links to standard redirects).
+2. Set `SINK_OUTBOUND_TRUSTED_ORIGINS` to a comma-separated list of exact trusted origins (for example `https://example.com`). Both reverse proxy hops and link health checks require an exact origin match and follow at most 5 redirects.
+
+Additional built-in protections:
+
+- Only **administrators** can enable or retain proxy mode on a link.
+- Proxied responses strip upstream `Set-Cookie`, enforce `X-Content-Type-Options: nosniff`, and apply a CSP `sandbox` policy.
+- Client `Cookie`, `Host`, `cf-*`, `x-forwarded-*`, `x-real-ip`, and `x-link-*` headers are stripped before forwarding; cross-origin redirects forward only `Accept`, `Accept-Language`, and `User-Agent`.
+- For password-protected or unsafe links, browser form confirmations issue a bodyless GET upstream so credentials are never leaked, and responses are marked `Cache-Control: private, no-store`.
+
+## Health check and site-wide redirects
+
+- **Link health check:** **Dashboard → Check** probes target URLs from the server (up to 10 at a time, 1–30s timeout) and blocks private/local addresses.
+- **Site-wide redirects:** Configure default status code (`SINK_REDIRECT_STATUS_CODE`, default `301`), cache control (`SINK_REDIRECT_NO_STORE`), root redirect (`SINK_HOME_URL`, `302`), and missing-slug redirect (`SINK_NOT_FOUND_REDIRECT`, always `302`) in the [Configuration Reference](/configuration).

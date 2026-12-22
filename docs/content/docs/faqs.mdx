@@ -1,0 +1,68 @@
+---
+title: Troubleshooting
+description: Quick fixes for common deployment, login, analytics, redirect, import, and backup issues.
+---
+
+## Cannot create or open short links (or HTTP 423)
+
+1. Confirm `DEPLOY_D1_DATABASE_ID` and `DEPLOY_KV_NAMESPACE_ID` are set under **Settings → Build → Variables and secrets** (not only in runtime variables).
+2. Redeploy the latest `master` branch so `pnpm deploy` applies D1 migrations and binds `DB` and `KV`.
+3. Open **Dashboard → Links** once to complete the one-time storage check.
+
+If you see **HTTP 423**, step 3 has not finished yet. Upgrading from a legacy KV-only install? See [Upgrading & Migration](/deployment/upgrading#migrating-from-kv-only-installs).
+
+## Dashboard runtime variables disappeared after deploy
+
+`cf deploy` preserves encrypted **Secrets**, but clears plain-text (**Text**) variables added in the Cloudflare dashboard.
+
+- **Recover previous values:** Open your Worker's **Deployments** tab in Cloudflare, inspect the previous version's variables (or roll back to it), or export them via `pnpm exec cf workers versions list` and `pnpm exec cf workers versions get <version-id>`.
+- **Prevent future wipes:** Keep sensitive tokens (`SINK_SITE_TOKEN`, `SINK_WEBHOOK_SECRET`) as **Secret** under **Settings → Variables and Secrets**, and place all non-secret `SINK_*` settings in **Settings → Build → Variables and secrets** so `cloudflare.config.ts` writes them on every deploy.
+
+## Cannot sign in or API returns 401
+
+- Verify `SINK_SITE_TOKEN` is set in Worker **Settings → Variables and Secrets** with at least 8 characters and no whitespace, and redeploy if you just added it.
+- If `SINK_SITE_TOKEN` is unset, Sink generates a temporary random token on each runtime instance, preventing reliable logins.
+- When using [Cloudflare Access](/configuration/cloudflare-access):
+  - Confirm **both** `SINK_CF_ACCESS_TEAM_DOMAIN` and `SINK_CF_ACCESS_AUD` are set.
+  - Leave **Cookie Path** empty in your Access app so the Access cookie is sent to `/api`.
+
+## Analytics is empty
+
+1. Confirm an Analytics Engine dataset exists in the same Cloudflare account (`sink` by default, or matching both `DEPLOY_ANALYTICS_DATASET` and `SINK_DATASET`).
+2. Confirm the Worker was deployed via `pnpm deploy` (which wires `ANALYTICS` and `ANALYTICS_SQL`).
+3. Check whether dashboard filters or `SINK_DISABLE_BOT_ACCESS_LOG=true` are hiding your test clicks.
+
+## Realtime events arrive in bursts or feel delayed
+
+Expected behavior. The realtime view polls analytics roughly every 10 seconds and replays events at about one per second (it is not a WebSocket stream). Make sure the page is not paused and stays in the active tab.
+
+## Custom short codes turn lowercase
+
+Set `SINK_CASE_SENSITIVE=true` in Worker runtime variables. This applies to newly created **custom** slugs only; auto-generated slugs remain lowercase and existing slugs are not renamed.
+
+## Cloaked page is blank or refuses to load
+
+The destination site blocks iframe embedding (most OAuth, banking, and payment sites do). Turn off cloaking on that link.
+
+## Safe browsing did not flag an unsafe link
+
+Automatic DoH checks run only when creating or editing a link with `unsafe` left unset — an explicit `true` or `false` always takes priority. Safe browsing also fails open if the DNS lookup itself fails.
+
+## Import skips or rejects records
+
+- Active short-code conflicts are skipped rather than overwritten.
+- Expired records are accepted intentionally to preserve history.
+- Keep each `POST /api/link/import` request within `SINK_IMPORT_REQUEST_LIMIT` (default `100`).
+- Use protected password hashes from a Sink JSON export — masked placeholders copied from the dashboard UI are invalid.
+
+## Backup was not created
+
+1. Confirm `DEPLOY_R2_BUCKET_NAME` is configured in **Build variables** and redeployed.
+2. Open **Dashboard → Links** once if storage is not ready yet (backups return HTTP 423 until then).
+3. For automatic daily backups, verify `SINK_DISABLE_AUTO_BACKUP` is not `true` and the daily cron trigger is active in your Worker settings.
+
+## Redirect still serves an old destination
+
+Browser cache, CDN cache, or KV edge cache (`SINK_LINK_CACHE_TTL`, default `60` seconds) can briefly serve previous targets. Confirm the link in the dashboard, wait for the TTL to expire, or enable `SINK_REDIRECT_NO_STORE=true` if you want browsers not to cache redirects.
+
+Note that unknown short codes (`SINK_NOT_FOUND_REDIRECT`) always use HTTP **302**, regardless of `SINK_REDIRECT_STATUS_CODE`.

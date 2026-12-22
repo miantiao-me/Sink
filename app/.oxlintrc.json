@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "promise", "import", "vitest"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react/immutability": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "vitest/require-mock-type-parameters": "off",
+    "import/no-cycle": "error",
+    "react/exhaustive-deps": "warn"
+  },
+  "ignorePatterns": [
+    "ios/**",
+    "android/**",
+    ".expo/**",
+    "dist/**",
+    "node_modules/**",
+    "src/components/charts/**"
+  ]
+}

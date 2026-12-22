@@ -1,0 +1,68 @@
+---
+title: 常见问题与排障
+description: 快速排查部署、登录、访问分析、重定向、导入与备份中的常见问题。
+---
+
+## 无法创建或打开短链（或提示 HTTP 423）
+
+1. 确认 `DEPLOY_D1_DATABASE_ID` 与 `DEPLOY_KV_NAMESPACE_ID` 已配置在 **Settings → Build → Variables and secrets**（而非仅写在运行时变量中）。
+2. 重新部署最新 `master` 分支，让 `pnpm deploy` 自动执行 D1 迁移并绑定 `DB` 与 `KV`。
+3. 在浏览器打开一次 **Dashboard → Links** 完成一次性存储初始化检查。
+
+若接口返回 **HTTP 423**，说明第 3 步尚未完成。如从旧版纯 KV 实例升级，请查看 [升级与数据迁移](/zh-CN/deployment/upgrading#从旧版纯-kv-实例迁移)。
+
+## 重新部署后控制台里的环境变量不见了
+
+`cf deploy` 每次部署会自动保留 **Secret（加密密钥）**，但会清空在 Cloudflare 控制台手动添加的 **Text（明文）** 变量。
+
+- **找回原有变量**：进入 Worker 的 **Deployments（部署历史）**，打开本次部署前的上一个版本查看变量值（或直接回滚），也可运行 `pnpm exec cf workers versions list` 与 `pnpm exec cf workers versions get <version-id>` 导出。
+- **避免再次被清空**：将敏感密钥（`SINK_SITE_TOKEN`、`SINK_WEBHOOK_SECRET`）保存在 Worker **Settings → Variables and Secrets** 的 **Secret** 类型中；其余所有非敏感 `SINK_*` 配置统一放到 **Settings → Build → Variables and secrets**，由 `cloudflare.config.ts` 在每次部署时自动写入。
+
+## 无法登录或 API 返回 401
+
+- 确认已在 Worker **Settings → Variables and Secrets** 设置了 `SINK_SITE_TOKEN`（至少 8 位，不含空格或换行）；刚添加后请重新部署。
+- 如果从未设置 `SINK_SITE_TOKEN`，运行时会生成临时随机密码，导致无法稳定登录。
+- 若启用了 [Cloudflare Access](/zh-CN/configuration/cloudflare-access)：
+  - 确认 `SINK_CF_ACCESS_TEAM_DOMAIN` 与 `SINK_CF_ACCESS_AUD` 两个变量都已配置；
+  - 确认 Access 应用中的 **Cookie Path** 留空，以便浏览器请求 `/api` 时携带 Access Cookie。
+
+## 访问分析页面为空
+
+1. 确认同账号下存在对应的 Analytics Engine 数据集（默认 `sink`，自定义名称时 `DEPLOY_ANALYTICS_DATASET` 与 `SINK_DATASET` 必须一致）。
+2. 确认通过 `pnpm deploy` 部署（自动配置 `ANALYTICS` 与 `ANALYTICS_SQL`）。
+3. 检查仪表盘筛选条件或 `SINK_DISABLE_BOT_ACCESS_LOG=true` 是否过滤掉了测试访问。
+
+## 近实时事件分批出现或有延迟
+
+属于正常机制。近实时视图约每 10 秒轮询一次并以每秒约 1 条的节奏播放，并非 WebSocket 实时推送。请确认页面未暂停且处于前台标签页。
+
+## 自定义短码中的大写字母被转成小写
+
+在 Worker 运行时变量中设置 `SINK_CASE_SENSITIVE=true`。该选项仅对新创建的**自定义短码**生效，自动生成的短码仍为小写，也不会重命名已有短码。
+
+## 伪装页面空白或无法加载
+
+目标网站禁止被 iframe 嵌入（大多数 OAuth、银行和支付页面都会禁止）。请关闭该链接的页面伪装选项。
+
+## 安全浏览未标记不安全链接
+
+自动 DoH 检测仅在创建或编辑链接且未显式设置 `unsafe` 时触发；手动设置的 `true` 或 `false` 优先级更高。此外，如果 DNS 查询失败，系统会默认放行以免误拦。
+
+## 导入时部分记录被跳过或拒绝
+
+- 已存在的有效短码会被跳过，不会覆盖。
+- 允许导入已过期链接，用于保留历史数据。
+- 单次 `POST /api/link/import` 请求条数不要超过 `SINK_IMPORT_REQUEST_LIMIT`（默认 `100`）。
+- 密码字段需使用 Sink JSON 导出的受保护哈希值，从界面复制的掩码占位符无效。
+
+## 备份未生成
+
+1. 确认 `DEPLOY_R2_BUCKET_NAME` 已设置在**构建变量**中并重新部署。
+2. 如存储初始化尚未完成，请先打开一次 **Dashboard → Links**（此前备份会返回 HTTP 423）。
+3. 定时自动备份请检查 `SINK_DISABLE_AUTO_BACKUP` 未设为 `true`，且 Worker 的每日定时任务已生效。
+
+## 重定向仍然指向旧目标
+
+浏览器缓存、CDN 或 KV 边缘缓存（`SINK_LINK_CACHE_TTL`，默认 `60` 秒）可能导致短暂延迟。请先在仪表盘确认目标已保存并等待缓存过期；如不希望浏览器缓存重定向，可开启 `SINK_REDIRECT_NO_STORE=true`。
+
+另外，未知短码跳转（`SINK_NOT_FOUND_REDIRECT`）始终使用 HTTP **302**，不受 `SINK_REDIRECT_STATUS_CODE` 影响。

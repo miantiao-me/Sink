@@ -1,10 +1,30 @@
-import type { Link } from '../../shared/schemas/link'
-import type { LinkMigrationRunResult, LinkMigrationStatus } from '../../shared/schemas/link-migration'
 import { env } from 'cloudflare:workers'
 import { count, eq } from 'drizzle-orm'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { linkMigrationRuns, links, linkTags, linkTombstones, tags } from '../../server/database/schema'
-import { clearLinkMigrationState, db, deleteStoredLinks, fetch, fetchWithAuth, getD1Link, getStoredLink, postJson, putJson, setLinkStoreD1Mode } from '../utils'
+
+import {
+  linkMigrationRuns,
+  links,
+  linkTags,
+  linkTombstones,
+  tags,
+} from '../../server/database/schema'
+import type { Link } from '../../shared/schemas/link'
+import type {
+  LinkMigrationRunResult,
+  LinkMigrationStatus,
+} from '../../shared/schemas/link-migration'
+import {
+  clearLinkMigrationState,
+  db,
+  deleteStoredLinks,
+  fetch,
+  fetchWithAuth,
+  getD1Link,
+  getStoredLink,
+  postJson,
+  putJson,
+  setLinkStoreD1Mode,
+} from '../utils'
 
 const createdSlugs = new Set<string>()
 
@@ -57,11 +77,10 @@ async function runMigration(force: boolean) {
   do {
     const response = await postJson('/api/link/migration/run', { force, cursor })
     expect(response.status).toBe(200)
-    const page = await response.json() as LinkMigrationRunResult
+    const page = (await response.json()) as LinkMigrationRunResult
     pages.push(page)
     cursor = page.cursor
-    if (page.completed)
-      break
+    if (page.completed) break
   } while (cursor)
   return pages
 }
@@ -94,7 +113,10 @@ describe('d1 link integration', () => {
     const redirect = await fetch(`/${link.slug}`, { redirect: 'manual' })
     expect(redirect.status).toBe(301)
     expect(redirect.headers.get('Location')).toBe('https://tampered.example/')
-    expect(await getStoredLink(link.slug)).toMatchObject({ slug: link.slug, url: 'https://tampered.example/' })
+    expect(await getStoredLink(link.slug)).toMatchObject({
+      slug: link.slug,
+      url: 'https://tampered.example/',
+    })
   })
 
   it('defaults list ordering to newest', async () => {
@@ -104,8 +126,8 @@ describe('d1 link integration', () => {
     expect((await postJson('/api/link/create', older)).status).toBe(201)
     expect((await postJson('/api/link/create', newer)).status).toBe(201)
     const response = await fetchWithAuth(`/api/link/list?tag=${tag}`)
-    const data = await response.json() as { links: Link[] }
-    expect(data.links.map(link => link.slug)).toEqual([newer.slug, older.slug])
+    const data = (await response.json()) as { links: Link[] }
+    expect(data.links.map((link) => link.slug)).toEqual([newer.slug, older.slug])
   })
 
   it('normalizes tags and supports create, edit, query, list, search, tag counts, and export/import', async () => {
@@ -121,9 +143,15 @@ describe('d1 link integration', () => {
     const query = await fetchWithAuth(`/api/link/query?slug=${slug}`)
     expect(await query.json()).toMatchObject({ slug, tags: ['second', tag] })
     const filtered = await fetchWithAuth(`/api/link/list?tag=${encodeURIComponent(tag)}`)
-    expect(await filtered.json()).toMatchObject({ links: [expect.objectContaining({ slug, tags: ['second', tag] })] })
-    const search = await fetchWithAuth(`/api/link/search?q=${encodeURIComponent(tag.toUpperCase())}`)
-    expect(await search.json()).toContainEqual(expect.objectContaining({ slug, tags: ['second', tag] }))
+    expect(await filtered.json()).toMatchObject({
+      links: [expect.objectContaining({ slug, tags: ['second', tag] })],
+    })
+    const search = await fetchWithAuth(
+      `/api/link/search?q=${encodeURIComponent(tag.toUpperCase())}`,
+    )
+    expect(await search.json()).toContainEqual(
+      expect.objectContaining({ slug, tags: ['second', tag] }),
+    )
     const tagList = await fetchWithAuth('/api/link/tags')
     expect(await tagList.json()).toContainEqual({ name: tag, count: 1 })
 
@@ -134,21 +162,30 @@ describe('d1 link integration', () => {
     })
     expect(edit.status).toBe(201)
     expect(await edit.json()).toMatchObject({ link: { tags: ['replacement'] } })
-    await expect((await fetchWithAuth(`/api/link/list?tag=${encodeURIComponent(tag)}`)).json()).resolves.toMatchObject({ links: [] })
+    await expect(
+      (await fetchWithAuth(`/api/link/list?tag=${encodeURIComponent(tag)}`)).json(),
+    ).resolves.toMatchObject({ links: [] })
 
     const exportedResponse = await fetchWithAuth('/api/link/export')
-    const exported = await exportedResponse.json() as { links: Link[] }
-    const exportedLink = exported.links.find(link => link.slug === slug)
+    const exported = (await exportedResponse.json()) as { links: Link[] }
+    const exportedLink = exported.links.find((link) => link.slug === slug)
     expect(exportedLink?.tags).toEqual(['replacement'])
     expect((await postJson('/api/link/delete', { slug })).status).toBe(204)
     const imported = await postJson('/api/link/import', { version: '1.0', links: [exportedLink] })
     expect(await imported.json()).toMatchObject({ success: 1 })
-    expect(await (await fetchWithAuth(`/api/link/query?slug=${slug}`)).json()).toMatchObject({ tags: ['replacement'] })
+    expect(await (await fetchWithAuth(`/api/link/query?slug=${slug}`)).json()).toMatchObject({
+      tags: ['replacement'],
+    })
 
     const legacySlug = trackSlug(`legacy-import-${crypto.randomUUID()}`)
-    const legacy = await postJson('/api/link/import', { version: '1.0', links: [{ slug: legacySlug, url: 'https://example.com/legacy' }] })
+    const legacy = await postJson('/api/link/import', {
+      version: '1.0',
+      links: [{ slug: legacySlug, url: 'https://example.com/legacy' }],
+    })
     expect(await legacy.json()).toMatchObject({ success: 1 })
-    expect(await (await fetchWithAuth(`/api/link/query?slug=${legacySlug}`)).json()).toMatchObject({ tags: [] })
+    expect(await (await fetchWithAuth(`/api/link/query?slug=${legacySlug}`)).json()).toMatchObject({
+      tags: [],
+    })
   })
 
   it('lists expiration statuses and reactivates an expired link without changing its id', async () => {
@@ -158,12 +195,15 @@ describe('d1 link integration', () => {
     const expired = makeLink(undefined, { expiration: now + 3600, tags: [tag] })
     expect((await postJson('/api/link/create', active)).status).toBe(201)
     expect((await postJson('/api/link/create', expired)).status).toBe(201)
-    await db.update(links).set({ expiration: now - 1, effectiveExpiresAt: now - 1 }).where(eq(links.slug, expired.slug))
+    await db
+      .update(links)
+      .set({ expiration: now - 1, effectiveExpiresAt: now - 1 })
+      .where(eq(links.slug, expired.slug))
     await env.KV.delete(`link:${expired.slug}`)
     const list = async (status?: string) => {
       const suffix = status ? `&status=${status}` : ''
       const response = await fetchWithAuth(`/api/link/list?tag=${tag}${suffix}`)
-      return (await response.json() as { links: Link[] }).links.map(link => link.slug)
+      return ((await response.json()) as { links: Link[] }).links.map((link) => link.slug)
     }
     expect(await list()).toEqual([active.slug])
     expect(await list('active')).toEqual([active.slug])
@@ -171,7 +211,9 @@ describe('d1 link integration', () => {
     expect(new Set(await list('all'))).toEqual(new Set([active.slug, expired.slug]))
     expect((await fetch(`/${expired.slug}`, { redirect: 'manual' })).status).toBe(404)
 
-    const queried = await (await fetchWithAuth(`/api/link/query?slug=${expired.slug}`)).json() as Link
+    const queried = (await (
+      await fetchWithAuth(`/api/link/query?slug=${expired.slug}`)
+    ).json()) as Link
     expect(queried.id).toBe(expired.id)
     const edit = await putJson('/api/link/edit', {
       slug: expired.slug,
@@ -180,7 +222,7 @@ describe('d1 link integration', () => {
       tags: [tag],
     })
     expect(edit.status).toBe(201)
-    const restored = await edit.json() as { link: Link }
+    const restored = (await edit.json()) as { link: Link }
     expect(restored.link.id).toBe(expired.id)
     const redirect = await fetch(`/${expired.slug}`, { redirect: 'manual' })
     expect(redirect.status).toBeGreaterThanOrEqual(300)
@@ -303,7 +345,10 @@ describe('d1 link integration', () => {
     const query = await fetchWithAuth(`/api/link/query?slug=${link.slug}`)
     expect(query.status).toBe(200)
 
-    const edit = await putJson('/api/link/edit', { slug: link.slug, url: 'https://example.com/reserved-edit' })
+    const edit = await putJson('/api/link/edit', {
+      slug: link.slug,
+      url: 'https://example.com/reserved-edit',
+    })
     expect(edit.status).toBe(201)
     expect(await getD1Link(link.slug)).toMatchObject({ url: 'https://example.com/reserved-edit' })
   })
@@ -316,19 +361,23 @@ describe('d1 link integration', () => {
       { slug: link.slug, url: link.url, tags: ['a-one', 'a-two'] },
       { slug: link.slug, url: link.url, tags: ['b-one', 'b-two'] },
     ]
-    const responses = await Promise.all(edits.map(edit => putJson('/api/link/edit', edit)))
-    expect(responses.every(response => response.status === 201 || response.status === 409)).toBe(true)
-    expect(responses.some(response => response.status === 201)).toBe(true)
-    const successfulTags = await Promise.all(responses.map(async (response) => {
-      if (response.status !== 201)
-        return null
-      return ((await response.json()) as { link: Link }).link.tags
-    }))
-    const stored = await (await fetchWithAuth(`/api/link/query?slug=${link.slug}`)).json() as Link
+    const responses = await Promise.all(edits.map((edit) => putJson('/api/link/edit', edit)))
+    expect(responses.every((response) => response.status === 201 || response.status === 409)).toBe(
+      true,
+    )
+    expect(responses.some((response) => response.status === 201)).toBe(true)
+    const successfulTags = await Promise.all(
+      responses.map(async (response) => {
+        if (response.status !== 201) return null
+        return ((await response.json()) as { link: Link }).link.tags
+      }),
+    )
+    const stored = (await (await fetchWithAuth(`/api/link/query?slug=${link.slug}`)).json()) as Link
     expect(successfulTags).toContainEqual(stored.tags)
-    const failedIndex = responses.findIndex(response => response.status === 409)
-    if (failedIndex >= 0)
-      expect(stored.tags).not.toEqual(edits[failedIndex]!.tags)
+    const failedTags = responses.flatMap((response, index) =>
+      response.status === 409 ? [edits[index]!.tags] : [],
+    )
+    expect(failedTags).not.toContainEqual(stored.tags)
   })
 
   it('does not apply stale KV tags when force migration skips an existing D1 link', async () => {
@@ -345,11 +394,18 @@ describe('d1 link integration', () => {
 
     const pages = await runMigration(true)
     expect(pages.reduce((sum, page) => sum + page.skipped, 0)).toBeGreaterThanOrEqual(1)
-    const stored = await (await fetchWithAuth(`/api/link/query?slug=${link.slug}`)).json() as Link
+    const stored = (await (await fetchWithAuth(`/api/link/query?slug=${link.slug}`)).json()) as Link
     expect(stored.tags).toEqual([existingTag])
-    expect((await db.select({ name: tags.name }).from(tags).where(eq(tags.name, staleTag)).limit(1))[0] ?? null).toBeNull()
-    const tagList = await (await fetchWithAuth('/api/link/tags')).json() as { name: string, count: number }[]
-    expect(tagList.some(tag => tag.name === staleTag)).toBe(false)
+    expect(
+      (
+        await db.select({ name: tags.name }).from(tags).where(eq(tags.name, staleTag)).limit(1)
+      )[0] ?? null,
+    ).toBeNull()
+    const tagList = (await (await fetchWithAuth('/api/link/tags')).json()) as {
+      name: string
+      count: number
+    }[]
+    expect(tagList.some((tag) => tag.name === staleTag)).toBe(false)
   })
 
   it('protects migration endpoints and rejects raw or forged cursors', async () => {
@@ -364,20 +420,27 @@ describe('d1 link integration', () => {
   it('paginates auto and force migrations, aggregates the completed run, and skips existing D1 rows', async () => {
     await clearLinkMigrationState()
     const prefix = `paged-${crypto.randomUUID()}-`
-    const links = Array.from({ length: 105 }, (_, index) => makeLink(`${prefix}${String(index).padStart(3, '0')}`))
-    await Promise.all(links.map(link => putKvLink(link)))
+    const links = Array.from({ length: 105 }, (_, index) =>
+      makeLink(`${prefix}${String(index).padStart(3, '0')}`),
+    )
+    await Promise.all(links.map((link) => putKvLink(link)))
     await insertD1Link(links[0]!)
 
     const pages = await runMigration(false)
     expect(pages.length).toBeGreaterThan(1)
     expect(pages[0]?.scanned).toBeLessThanOrEqual(40)
-    const totals = pages.reduce((sum, page) => ({
-      scanned: sum.scanned + page.scanned,
-      inserted: sum.inserted + page.inserted,
-      skipped: sum.skipped + page.skipped,
-      expired: sum.expired + page.expired,
-    }), { scanned: 0, inserted: 0, skipped: 0, expired: 0 })
-    const status = await (await fetchWithAuth('/api/link/migration/status')).json() as LinkMigrationStatus
+    const totals = pages.reduce(
+      (sum, page) => ({
+        scanned: sum.scanned + page.scanned,
+        inserted: sum.inserted + page.inserted,
+        skipped: sum.skipped + page.skipped,
+        expired: sum.expired + page.expired,
+      }),
+      { scanned: 0, inserted: 0, skipped: 0, expired: 0 },
+    )
+    const status = (await (
+      await fetchWithAuth('/api/link/migration/status')
+    ).json()) as LinkMigrationStatus
     expect(status.marker).toMatchObject(totals)
     expect(await getD1Link(links.at(-1)!.slug)).not.toBeNull()
 
@@ -388,7 +451,9 @@ describe('d1 link integration', () => {
 
   it('does not restore a tombstoned link to D1 during migration', async () => {
     const link = makeLink()
-    expect((await postJson('/api/link/create', { slug: link.slug, url: link.url })).status).toBe(201)
+    expect((await postJson('/api/link/create', { slug: link.slug, url: link.url })).status).toBe(
+      201,
+    )
     expect((await postJson('/api/link/delete', { slug: link.slug })).status).toBe(204)
     await putKvLink(link)
     await runMigration(true)
@@ -398,7 +463,15 @@ describe('d1 link integration', () => {
     expect(redirect.headers.get('Location')).toBe(link.url)
     expect(await getStoredLink(link.slug)).toMatchObject({ slug: link.slug })
     expect(await getD1Link(link.slug)).toBeNull()
-    expect((await db.select({ slug: linkTombstones.slug }).from(linkTombstones).where(eq(linkTombstones.slug, link.slug)).limit(1))[0] ?? null).not.toBeNull()
+    expect(
+      (
+        await db
+          .select({ slug: linkTombstones.slug })
+          .from(linkTombstones)
+          .where(eq(linkTombstones.slug, link.slug))
+          .limit(1)
+      )[0] ?? null,
+    ).not.toBeNull()
   })
 
   it('counts expired KV migration entries and imports expired links', async () => {
@@ -413,7 +486,10 @@ describe('d1 link integration', () => {
     const response = await postJson('/api/link/import', { version: '1.0', links: [imported] })
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ success: 1, failed: 0 })
-    expect(await getD1Link(imported.slug)).toMatchObject({ id: imported.id, effectiveExpiresAt: imported.expiration })
+    expect(await getD1Link(imported.slug)).toMatchObject({
+      id: imported.id,
+      effectiveExpiresAt: imported.expiration,
+    })
     expect(await getStoredLink(imported.slug)).toBeNull()
   })
 
@@ -422,18 +498,27 @@ describe('d1 link integration', () => {
     const tag = `archive-${crypto.randomUUID().slice(0, 8)}`
     const link = makeLink(undefined, { expiration: now + 3600, tags: [tag] })
     expect((await postJson('/api/link/create', link)).status).toBe(201)
-    await db.update(links).set({ expiration: now - 60, effectiveExpiresAt: now - 60 }).where(eq(links.slug, link.slug))
+    await db
+      .update(links)
+      .set({ expiration: now - 60, effectiveExpiresAt: now - 60 })
+      .where(eq(links.slug, link.slug))
     await env.KV.delete(`link:${link.slug}`)
-    const exported = await (await fetchWithAuth('/api/link/export')).json() as { links: Link[] }
-    const archived = exported.links.find(item => item.slug === link.slug)
+    const exported = (await (await fetchWithAuth('/api/link/export')).json()) as { links: Link[] }
+    const archived = exported.links.find((item) => item.slug === link.slug)
     expect(archived).toMatchObject({ id: link.id, tags: [tag], expiration: now - 60 })
     expect((await postJson('/api/link/delete', { slug: link.slug })).status).toBe(204)
     const imported = await postJson('/api/link/import', { version: '1.0', links: [archived] })
     expect(await imported.json()).toMatchObject({ success: 1, failed: 0 })
 
-    const expiredList = await (await fetchWithAuth(`/api/link/list?status=expired&tag=${tag}`)).json() as { links: Link[] }
-    expect(expiredList.links).toContainEqual(expect.objectContaining({ slug: link.slug, id: link.id, tags: [tag] }))
-    const activeList = await (await fetchWithAuth(`/api/link/list?status=active&tag=${tag}`)).json() as { links: Link[] }
+    const expiredList = (await (
+      await fetchWithAuth(`/api/link/list?status=expired&tag=${tag}`)
+    ).json()) as { links: Link[] }
+    expect(expiredList.links).toContainEqual(
+      expect.objectContaining({ slug: link.slug, id: link.id, tags: [tag] }),
+    )
+    const activeList = (await (
+      await fetchWithAuth(`/api/link/list?status=active&tag=${tag}`)
+    ).json()) as { links: Link[] }
     expect(activeList.links).toEqual([])
     expect((await fetch(`/${link.slug}`, { redirect: 'manual' })).status).toBe(404)
     expect(await getStoredLink(link.slug)).toBeNull()
@@ -444,8 +529,8 @@ describe('d1 link integration', () => {
     const link = makeLink()
     await insertD1Link(link, now - 60)
 
-    const exported = await (await fetchWithAuth('/api/link/export')).json() as { links: Link[] }
-    expect(exported.links.find(item => item.slug === link.slug)?.expiration).toBe(now - 60)
+    const exported = (await (await fetchWithAuth('/api/link/export')).json()) as { links: Link[] }
+    expect(exported.links.find((item) => item.slug === link.slug)?.expiration).toBe(now - 60)
   })
 
   it('exports links filtered by expiration status', async () => {
@@ -455,13 +540,17 @@ describe('d1 link integration', () => {
     await insertD1Link(active, null)
     await insertD1Link(expired, now - 60)
 
-    const activeExport = await (await fetchWithAuth('/api/link/export?status=active')).json() as { links: Link[] }
-    const activeSlugs = activeExport.links.map(item => item.slug)
+    const activeExport = (await (await fetchWithAuth('/api/link/export?status=active')).json()) as {
+      links: Link[]
+    }
+    const activeSlugs = activeExport.links.map((item) => item.slug)
     expect(activeSlugs).toContain(active.slug)
     expect(activeSlugs).not.toContain(expired.slug)
 
-    const expiredExport = await (await fetchWithAuth('/api/link/export?status=expired')).json() as { links: Link[] }
-    const expiredSlugs = expiredExport.links.map(item => item.slug)
+    const expiredExport = (await (
+      await fetchWithAuth('/api/link/export?status=expired')
+    ).json()) as { links: Link[] }
+    const expiredSlugs = expiredExport.links.map((item) => item.slug)
     expect(expiredSlugs).toContain(expired.slug)
     expect(expiredSlugs).not.toContain(active.slug)
   })
@@ -483,14 +572,23 @@ describe('d1 link integration', () => {
     await insertD1Link(expired, now - 1)
     const replacement = makeLink(expired.slug, { url: 'https://example.com/replacement' })
 
-    const replacedResponse = await postJson('/api/link/import', { version: '1.0', links: [replacement] })
+    const replacedResponse = await postJson('/api/link/import', {
+      version: '1.0',
+      links: [replacement],
+    })
     expect(await replacedResponse.json()).toMatchObject({ success: 1, skipped: 0 })
-    expect(await getD1Link(expired.slug)).toMatchObject({ id: replacement.id, url: replacement.url })
+    expect(await getD1Link(expired.slug)).toMatchObject({
+      id: replacement.id,
+      url: replacement.url,
+    })
 
     const active = makeLink()
     await insertD1Link(active)
     const conflicting = makeLink(active.slug, { url: 'https://example.com/conflict' })
-    const skippedResponse = await postJson('/api/link/import', { version: '1.0', links: [conflicting] })
+    const skippedResponse = await postJson('/api/link/import', {
+      version: '1.0',
+      links: [conflicting],
+    })
     expect(await skippedResponse.json()).toMatchObject({ success: 0, skipped: 1 })
     expect(await getD1Link(active.slug)).toMatchObject({ id: active.id, url: active.url })
   })
@@ -502,12 +600,28 @@ describe('d1 link integration', () => {
     expect((await postJson('/api/link/create', link)).status).toBe(201)
     await db.insert(linkTombstones).values({ slug: link.slug, deletedAt: link.createdAt })
 
-    const response = await postJson('/api/link/import', { version: '1.0', links: [{ ...link, tags: [newTag] }] })
+    const response = await postJson('/api/link/import', {
+      version: '1.0',
+      links: [{ ...link, tags: [newTag] }],
+    })
 
     expect(await response.json()).toMatchObject({ success: 0, skipped: 1 })
-    expect((await (await fetchWithAuth(`/api/link/query?slug=${link.slug}`)).json() as Link).tags).toEqual([oldTag])
-    expect((await db.select({ slug: linkTombstones.slug }).from(linkTombstones).where(eq(linkTombstones.slug, link.slug)).limit(1))[0] ?? null).not.toBeNull()
-    expect((await db.select({ name: tags.name }).from(tags).where(eq(tags.name, newTag)).limit(1))[0] ?? null).toBeNull()
+    expect(
+      ((await (await fetchWithAuth(`/api/link/query?slug=${link.slug}`)).json()) as Link).tags,
+    ).toEqual([oldTag])
+    expect(
+      (
+        await db
+          .select({ slug: linkTombstones.slug })
+          .from(linkTombstones)
+          .where(eq(linkTombstones.slug, link.slug))
+          .limit(1)
+      )[0] ?? null,
+    ).not.toBeNull()
+    expect(
+      (await db.select({ name: tags.name }).from(tags).where(eq(tags.name, newTag)).limit(1))[0] ??
+        null,
+    ).toBeNull()
   })
 
   it('uses the mixed-direction newest index', async () => {
@@ -518,19 +632,33 @@ describe('d1 link integration', () => {
         AND (created_at < ? OR (created_at = ? AND slug > ?))
       ORDER BY created_at DESC, slug ASC
       LIMIT 10
-    `).bind(Math.floor(Date.now() / 1000), 100, 100, 'cursor-slug').all<{ detail: string }>()
-    expect(plan.results.some(row => row.detail.includes('links_created_at_desc_slug_idx'))).toBe(true)
+    `)
+      .bind(Math.floor(Date.now() / 1000), 100, 100, 'cursor-slug')
+      .all<{ detail: string }>()
+    expect(plan.results.some((row) => row.detail.includes('links_created_at_desc_slug_idx'))).toBe(
+      true,
+    )
   })
 
   it('recreates a deleted link by JSON import and clears its tombstone', async () => {
     const link = makeLink()
-    expect((await postJson('/api/link/create', { slug: link.slug, url: link.url })).status).toBe(201)
+    expect((await postJson('/api/link/create', { slug: link.slug, url: link.url })).status).toBe(
+      201,
+    )
     expect((await postJson('/api/link/delete', { slug: link.slug })).status).toBe(204)
 
     const response = await postJson('/api/link/import', { version: '1.0', links: [link] })
     expect(await response.json()).toMatchObject({ success: 1, skipped: 0 })
     expect(await getD1Link(link.slug)).toMatchObject({ slug: link.slug, url: link.url })
-    expect((await db.select({ slug: linkTombstones.slug }).from(linkTombstones).where(eq(linkTombstones.slug, link.slug)).limit(1))[0] ?? null).toBeNull()
+    expect(
+      (
+        await db
+          .select({ slug: linkTombstones.slug })
+          .from(linkTombstones)
+          .where(eq(linkTombstones.slug, link.slug))
+          .limit(1)
+      )[0] ?? null,
+    ).toBeNull()
   })
 
   it('removes a failed migration run without recording completion', async () => {
@@ -542,13 +670,15 @@ describe('d1 link integration', () => {
     let result: LinkMigrationRunResult
     do {
       const response = await postJson('/api/link/migration/run', { force: true, cursor })
-      result = await response.json() as LinkMigrationRunResult
+      result = (await response.json()) as LinkMigrationRunResult
       cursor = result.cursor
     } while (result.failed === 0 && cursor)
 
     expect(result.failed).toBeGreaterThanOrEqual(1)
     expect(result.cursor).toBeUndefined()
-    expect((await db.select({ id: linkMigrationRuns.id }).from(linkMigrationRuns).limit(1))[0] ?? null).toBeNull()
+    expect(
+      (await db.select({ id: linkMigrationRuns.id }).from(linkMigrationRuns).limit(1))[0] ?? null,
+    ).toBeNull()
 
     await env.KV.delete(invalidKey)
     const retry = await runMigration(true)
@@ -559,8 +689,20 @@ describe('d1 link integration', () => {
     await clearLinkMigrationState()
     const publicSlug = trackSlug(`legacy-public-${crypto.randomUUID()}`)
     const migrationSlug = trackSlug(`legacy-force-${crypto.randomUUID()}`)
-    await env.KV.put(`link:${publicSlug}`, JSON.stringify({ url: 'https://example.com/public', tags: [] }))
-    await env.KV.put(`link:${migrationSlug}`, JSON.stringify({ id: '  ', url: 'https://example.com/force', createdAt: '', updatedAt: null, tags: [] }))
+    await env.KV.put(
+      `link:${publicSlug}`,
+      JSON.stringify({ url: 'https://example.com/public', tags: [] }),
+    )
+    await env.KV.put(
+      `link:${migrationSlug}`,
+      JSON.stringify({
+        id: '  ',
+        url: 'https://example.com/force',
+        createdAt: '',
+        updatedAt: null,
+        tags: [],
+      }),
+    )
 
     const redirect = await fetch(`/${publicSlug}`, { redirect: 'manual' })
     expect(redirect.status).toBe(301)
@@ -569,7 +711,10 @@ describe('d1 link integration', () => {
 
     const pages = await runMigration(true)
     expect(pages.reduce((sum, page) => sum + page.failed, 0)).toBe(0)
-    expect(await getD1Link(publicSlug)).toMatchObject({ slug: publicSlug, url: 'https://example.com/public' })
+    expect(await getD1Link(publicSlug)).toMatchObject({
+      slug: publicSlug,
+      url: 'https://example.com/public',
+    })
     const migrated = await getD1Link(migrationSlug)
     expect(migrated).toMatchObject({ slug: migrationSlug, url: 'https://example.com/force' })
     expect(migrated?.id).not.toBe('')
@@ -585,7 +730,7 @@ describe('d1 link integration', () => {
     expect((await fetch(`/${slug}`, { redirect: 'manual' })).status).toBe(404)
     expect(await env.KV.get(`link:${slug}`)).not.toBeNull()
     const response = await postJson('/api/link/migration/run', { force: true })
-    const result = await response.json() as LinkMigrationRunResult
+    const result = (await response.json()) as LinkMigrationRunResult
     expect(result.failed).toBeGreaterThanOrEqual(1)
   })
 
@@ -596,7 +741,7 @@ describe('d1 link integration', () => {
       makeLink(`${prefix}a`, { createdAt: 10, updatedAt: 10 }),
       makeLink(`${prefix}c`, { createdAt: 20, updatedAt: 20 }),
     ]
-    await Promise.all(links.map(link => insertD1Link(link)))
+    await Promise.all(links.map((link) => insertD1Link(link)))
     const expected = {
       az: [`${prefix}a`, `${prefix}b`, `${prefix}c`],
       za: [`${prefix}c`, `${prefix}b`, `${prefix}a`],
@@ -605,28 +750,41 @@ describe('d1 link integration', () => {
     }
     for (const [sort, order] of Object.entries(expected)) {
       const response = await fetchWithAuth(`/api/link/list?limit=1000&sort=${sort}`)
-      const data = await response.json() as { links: Link[] }
-      expect(data.links.filter(link => link.slug.startsWith(prefix)).map(link => link.slug)).toEqual(order)
+      const data = (await response.json()) as { links: Link[] }
+      expect(
+        data.links.filter((link) => link.slug.startsWith(prefix)).map((link) => link.slug),
+      ).toEqual(order)
     }
 
     const seen = new Set<string>()
     let cursor: string | undefined
     do {
-      const response = await fetchWithAuth(`/api/link/list?limit=2&sort=az${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
-      const page = await response.json() as { links: Link[], cursor?: string, list_complete: boolean }
+      const response = await fetchWithAuth(
+        `/api/link/list?limit=2&sort=az${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+      )
+      const page = (await response.json()) as {
+        links: Link[]
+        cursor?: string
+        list_complete: boolean
+      }
       for (const link of page.links) {
         expect(seen.has(link.slug)).toBe(false)
         seen.add(link.slug)
       }
       cursor = page.cursor
-      if (page.list_complete)
-        break
+      if (page.list_complete) break
     } while (cursor)
-    expect(links.every(link => seen.has(link.slug))).toBe(true)
+    expect(links.every((link) => seen.has(link.slug))).toBe(true)
 
     const first = await fetchWithAuth('/api/link/list?limit=1&sort=az')
-    const firstPage = await first.json() as { cursor: string }
-    expect((await fetchWithAuth(`/api/link/list?limit=1&sort=za&cursor=${encodeURIComponent(firstPage.cursor)}`)).status).toBe(400)
+    const firstPage = (await first.json()) as { cursor: string }
+    expect(
+      (
+        await fetchWithAuth(
+          `/api/link/list?limit=1&sort=za&cursor=${encodeURIComponent(firstPage.cursor)}`,
+        )
+      ).status,
+    ).toBe(400)
   })
 
   it('paginates links with a Unicode tag filter', async () => {
@@ -640,13 +798,13 @@ describe('d1 link integration', () => {
     const path = `/api/link/list?limit=1&sort=az&tag=${encodeURIComponent(tag)}`
     const firstResponse = await fetchWithAuth(path)
     expect(firstResponse.status).toBe(200)
-    const first = await firstResponse.json() as { links: Link[], cursor: string }
-    expect(first.links.map(link => link.slug)).toEqual([firstLink.slug])
+    const first = (await firstResponse.json()) as { links: Link[]; cursor: string }
+    expect(first.links.map((link) => link.slug)).toEqual([firstLink.slug])
 
     const secondResponse = await fetchWithAuth(`${path}&cursor=${encodeURIComponent(first.cursor)}`)
     expect(secondResponse.status).toBe(200)
-    const second = await secondResponse.json() as { links: Link[], list_complete: boolean }
-    expect(second.links.map(link => link.slug)).toEqual([secondLink.slug])
+    const second = (await secondResponse.json()) as { links: Link[]; list_complete: boolean }
+    expect(second.links.map((link) => link.slug)).toEqual([secondLink.slug])
     expect(second.list_complete).toBe(true)
   })
 
@@ -668,19 +826,25 @@ describe('d1 link integration', () => {
 
   it('searches D1 case-insensitively with normalized exact URLs and limits results', async () => {
     const prefix = `Search-${crypto.randomUUID()}`
-    const matches = Array.from({ length: 21 }, (_, index) => makeLink(`${prefix}-${index.toString().padStart(2, '0')}`, {
-      comment: index === 0 ? 'Mixed Needle' : `mixed needle ${index}`,
-    }))
-    await Promise.all(matches.map(link => insertD1Link(link)))
+    const matches = Array.from({ length: 21 }, (_, index) =>
+      makeLink(`${prefix}-${index.toString().padStart(2, '0')}`, {
+        comment: index === 0 ? 'Mixed Needle' : `mixed needle ${index}`,
+      }),
+    )
+    await Promise.all(matches.map((link) => insertD1Link(link)))
     const query = await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('mIxEd nEeDlE')}`)
-    const queryData = await query.json() as Link[]
+    const queryData = (await query.json()) as Link[]
     expect(queryData).toHaveLength(20)
     expect(queryData).toContainEqual(expect.objectContaining({ slug: matches[0].slug }))
-    expect(queryData.every(link => link.slug.startsWith(prefix))).toBe(true)
+    expect(queryData.every((link) => link.slug.startsWith(prefix))).toBe(true)
 
-    const exactLink = makeLink(undefined, { url: `https://exact.example/${crypto.randomUUID()}?stored=1` })
+    const exactLink = makeLink(undefined, {
+      url: `https://exact.example/${crypto.randomUUID()}?stored=1`,
+    })
     await insertD1Link(exactLink)
-    const exact = await fetchWithAuth(`/api/link/search?url=${encodeURIComponent(exactLink.url.replace('stored=1', 'ignored=1'))}`)
+    const exact = await fetchWithAuth(
+      `/api/link/search?url=${encodeURIComponent(exactLink.url.replace('stored=1', 'ignored=1'))}`,
+    )
     expect(await exact.json()).toEqual([expect.objectContaining({ slug: exactLink.slug })])
   })
 
@@ -693,11 +857,15 @@ describe('d1 link integration', () => {
     const link = makeLink(longSlug, { tags: [tag], domain })
     expect((await postJson('/api/link/create', link)).status).toBe(201)
 
-    const exact = await fetchWithAuth(`/api/link/search?slug=${encodeURIComponent(longSlug.toUpperCase())}`)
+    const exact = await fetchWithAuth(
+      `/api/link/search?slug=${encodeURIComponent(longSlug.toUpperCase())}`,
+    )
     expect(exact.status).toBe(200)
     expect(await exact.json()).toEqual([expect.objectContaining({ slug: longSlug, domain })])
 
-    const partial = await fetchWithAuth(`/api/link/search?slug=${encodeURIComponent(longSlug.slice(0, -1))}`)
+    const partial = await fetchWithAuth(
+      `/api/link/search?slug=${encodeURIComponent(longSlug.slice(0, -1))}`,
+    )
     expect(partial.status).toBe(200)
     expect(await partial.json()).toEqual([])
 
@@ -724,12 +892,17 @@ describe('d1 link integration', () => {
     const expired = makeLink(undefined, { comment: query, expiration: now + 3600, tags: [tag] })
     expect((await postJson('/api/link/create', active)).status).toBe(201)
     expect((await postJson('/api/link/create', expired)).status).toBe(201)
-    await db.update(links).set({ expiration: now - 1, effectiveExpiresAt: now - 1 }).where(eq(links.slug, expired.slug))
+    await db
+      .update(links)
+      .set({ expiration: now - 1, effectiveExpiresAt: now - 1 })
+      .where(eq(links.slug, expired.slug))
     await env.KV.delete(`link:${expired.slug}`)
     const search = async (status?: string, requestedTag = tag.toUpperCase()) => {
       const statusQuery = status ? `&status=${status}` : ''
-      const response = await fetchWithAuth(`/api/link/search?q=${query}&tag=${requestedTag}${statusQuery}`)
-      return (await response.json() as Link[]).map(link => link.slug)
+      const response = await fetchWithAuth(
+        `/api/link/search?q=${query}&tag=${requestedTag}${statusQuery}`,
+      )
+      return ((await response.json()) as Link[]).map((link) => link.slug)
     }
     expect(await search()).toEqual([active.slug])
     expect(await search('active')).toEqual([active.slug])
@@ -739,12 +912,24 @@ describe('d1 link integration', () => {
   })
 
   it('rejects search patterns longer than 48 UTF-8 bytes', async () => {
-    expect((await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('a'.repeat(48))}`)).status).toBe(200)
-    expect((await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('%'.repeat(24))}`)).status).toBe(200)
-    expect((await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('%'.repeat(25))}`)).status).toBe(400)
-    expect((await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('界'.repeat(17))}`)).status).toBe(400)
-    expect((await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('İ'.repeat(16))}`)).status).toBe(200)
-    expect((await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('İ'.repeat(17))}`)).status).toBe(400)
+    expect(
+      (await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('a'.repeat(48))}`)).status,
+    ).toBe(200)
+    expect(
+      (await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('%'.repeat(24))}`)).status,
+    ).toBe(200)
+    expect(
+      (await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('%'.repeat(25))}`)).status,
+    ).toBe(400)
+    expect(
+      (await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('界'.repeat(17))}`)).status,
+    ).toBe(400)
+    expect(
+      (await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('İ'.repeat(16))}`)).status,
+    ).toBe(200)
+    expect(
+      (await fetchWithAuth(`/api/link/search?q=${encodeURIComponent('İ'.repeat(17))}`)).status,
+    ).toBe(400)
   })
 
   it('fills KV from a D1 redirect miss without leaking internal fields', async () => {
@@ -768,9 +953,11 @@ describe('d1 link integration', () => {
   it('binds a continuation cursor to the original force mode even after a completed run appears', async () => {
     await clearLinkMigrationState()
     const prefix = `mode-${crypto.randomUUID()}-`
-    await Promise.all(Array.from({ length: 101 }, (_, index) => putKvLink(makeLink(`${prefix}${index}`))))
+    await Promise.all(
+      Array.from({ length: 101 }, (_, index) => putKvLink(makeLink(`${prefix}${index}`))),
+    )
     const firstResponse = await postJson('/api/link/migration/run', { force: true })
-    const first = await firstResponse.json() as LinkMigrationRunResult
+    const first = (await firstResponse.json()) as LinkMigrationRunResult
     expect(first.cursor).toBeDefined()
     const now = Math.floor(Date.now() / 1000)
     await db.insert(linkMigrationRuns).values({
@@ -786,7 +973,11 @@ describe('d1 link integration', () => {
       updatedAt: now,
     })
 
-    expect((await postJson('/api/link/migration/run', { cursor: first.cursor, force: false })).status).toBe(400)
-    expect((await postJson('/api/link/migration/run', { cursor: first.cursor, force: true })).status).toBe(200)
+    expect(
+      (await postJson('/api/link/migration/run', { cursor: first.cursor, force: false })).status,
+    ).toBe(400)
+    expect(
+      (await postJson('/api/link/migration/run', { cursor: first.cursor, force: true })).status,
+    ).toBe(200)
   }, 20_000)
 })

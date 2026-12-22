@@ -1,0 +1,42 @@
+---
+title: Analytics & Realtime
+description: Track clicks, filter by UTM parameters, view the near-realtime globe, exclude bots, and export CSV reports.
+---
+
+Analytics is **optional**. Without it, short links and the dashboard work normally while charts, logs, and the realtime view remain empty.
+
+## Setup
+
+On Cloudflare Workers, analytics works automatically once you create an Analytics Engine dataset named `sink` (bound as `ANALYTICS`). The Worker reads click data from the same Cloudflare account using the built-in `ANALYTICS_SQL` binding — no extra API token is needed.
+
+- **Custom dataset name:** Set both `DEPLOY_ANALYTICS_DATASET` (build variable) and `SINK_DATASET` (runtime variable) to the same name.
+
+## Exploring traffic
+
+Every successful visit feeds summary counters, trend charts, 7×24 activity heatmaps, top dimensions, and geographic views. You can filter by link, domain, time range, country, browser, OS, device, referrer, and UTM tags.
+
+- **Sampling:** High-traffic numbers may be approximate because Cloudflare Analytics Engine samples traffic.
+- **Exclude bots:** Set `SINK_DISABLE_BOT_ACCESS_LOG=true` to omit detected bots from both analytics and [click webhooks](/configuration/webhooks).
+
+## UTM attribution
+
+Append `utm_source` and `utm_campaign` directly to your short link to compare channels or posters without changing the link itself:
+
+```txt
+https://your-domain/event?utm_source=wechat&utm_campaign=spring
+https://your-domain/event?utm_source=xhs&utm_campaign=spring
+```
+
+- Sink records these two parameters from the **incoming short link** even when query forwarding is off (UTM parameters embedded in the destination URL are not tracked here).
+- Filter by **UTM Source** and **UTM Campaign** in the dashboard; **(None)** shows untagged visits and visits recorded before UTM tracking was introduced.
+- Matching is case-sensitive and preserves commas; Sink uses the first occurrence of each parameter, trims whitespace, and keeps up to 128 characters.
+
+## Near-realtime view
+
+<Callout type="info" title="Near-realtime playback">
+  The realtime page does not open a WebSocket stream. It polls analytics roughly every 10 seconds and replays newly discovered visits at about one event per second. Pausing the view or switching to a background tab pauses playback.
+</Callout>
+
+## CSV export
+
+Export filtered analytics as CSV from the dashboard (slug, URL, visitors, views, referers). To export or import link records themselves, see [Import, Export & Backups](/features/data).

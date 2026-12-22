@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — Shorten & Track Links"
+  },
+  "extDescription": {
+    "message": "Shorten the current page, browse links, and inspect click stats with your self-hosted Sink instance."
+  },
+  "commandQuickShorten": {
+    "message": "Shorten current tab and copy short link"
+  },
+  "commandOpenSidepanel": {
+    "message": "Open Sink side panel"
+  }
+}

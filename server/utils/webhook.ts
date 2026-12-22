@@ -1,7 +1,11 @@
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
+
 import type { Link } from '#shared/schemas/link'
 import type { LinkClickedWebhook } from '#shared/schemas/webhook'
+
+import { getRuntimeConfig } from '../config/runtime'
 import type { WebhookClickContext } from './access-log'
+import { getCloudflareContext } from './bindings'
 
 const WEBHOOK_TIMEOUT_MS = 10_000
 const WEBHOOK_SECRET_PREFIX = 'whsec_'
@@ -25,7 +29,10 @@ interface CreateWebhookDeliveryOptions {
 }
 
 export class WebhookDeliveryError extends Error {
-  constructor(public code: string, public status?: number) {
+  constructor(
+    public code: string,
+    public status?: number,
+  ) {
     super(code)
     this.name = 'WebhookDeliveryError'
   }
@@ -35,7 +42,10 @@ export function isWebhookConfigured(url: string): boolean {
   return Boolean(url.trim())
 }
 
-export function createLinkClickedWebhook(click: WebhookClickContext, link: Pick<Link, 'id' | 'slug'>): LinkClickedWebhook {
+export function createLinkClickedWebhook(
+  click: WebhookClickContext,
+  link: Pick<Link, 'id' | 'slug'>,
+): LinkClickedWebhook {
   const createdAt = new Date().toISOString()
 
   return {
@@ -63,24 +73,25 @@ export function createLinkClickedWebhook(click: WebhookClickContext, link: Pick<
 }
 
 function decodeWebhookSecret(secret: string): Uint8Array<ArrayBuffer> {
-  if (!secret.startsWith(WEBHOOK_SECRET_PREFIX))
-    throw new WebhookDeliveryError('invalid_secret')
+  if (!secret.startsWith(WEBHOOK_SECRET_PREFIX)) throw new WebhookDeliveryError('invalid_secret')
 
   try {
     const decoded = atob(secret.slice(WEBHOOK_SECRET_PREFIX.length))
-    if (decoded.length < 24 || decoded.length > 64)
-      throw new Error('Invalid secret length')
+    if (decoded.length < 24 || decoded.length > 64) throw new Error('Invalid secret length')
     const bytes = new Uint8Array(decoded.length)
-    for (let index = 0; index < decoded.length; index++)
-      bytes[index] = decoded.charCodeAt(index)
+    for (let index = 0; index < decoded.length; index++) bytes[index] = decoded.charCodeAt(index)
     return bytes
-  }
-  catch {
+  } catch {
     throw new WebhookDeliveryError('invalid_secret')
   }
 }
 
-export async function signWebhook(id: string, deliveryTimestamp: number, rawBody: string, secret: string): Promise<string> {
+export async function signWebhook(
+  id: string,
+  deliveryTimestamp: number,
+  rawBody: string,
+  secret: string,
+): Promise<string> {
   const key = await crypto.subtle.importKey(
     'raw',
     decodeWebhookSecret(secret),
@@ -107,7 +118,10 @@ export async function deliverWebhook(options: DeliverWebhookOptions): Promise<vo
     'webhook-timestamp': String(deliveryTimestamp),
   })
   if (options.secret)
-    headers.set('webhook-signature', await signWebhook(options.payload.id, deliveryTimestamp, rawBody, options.secret))
+    headers.set(
+      'webhook-signature',
+      await signWebhook(options.payload.id, deliveryTimestamp, rawBody, options.secret),
+    )
 
   const response = await (options.fetcher || fetch)(url, {
     method: 'POST',
@@ -118,15 +132,13 @@ export async function deliverWebhook(options: DeliverWebhookOptions): Promise<vo
   })
 
   await response.body?.cancel()
-  if (!response.ok)
-    throw new WebhookDeliveryError('unexpected_status', response.status)
+  if (!response.ok) throw new WebhookDeliveryError('unexpected_status', response.status)
 }
 
 export async function handleWebhookDelivery(delivery: Promise<void>): Promise<void> {
   try {
     await delivery
-  }
-  catch (error) {
+  } catch (error) {
     console.error({
       event: 'webhook.delivery.failed',
       code: error instanceof WebhookDeliveryError ? error.code : 'request_failed',
@@ -135,9 +147,10 @@ export async function handleWebhookDelivery(delivery: Promise<void>): Promise<vo
   }
 }
 
-export function createWebhookDelivery(options: CreateWebhookDeliveryOptions): Promise<void> | undefined {
-  if (!isWebhookConfigured(options.url))
-    return
+export function createWebhookDelivery(
+  options: CreateWebhookDeliveryOptions,
+): Promise<void> | undefined {
+  if (!isWebhookConfigured(options.url)) return
 
   return deliverWebhook({
     url: options.url,
@@ -147,18 +160,25 @@ export function createWebhookDelivery(options: CreateWebhookDeliveryOptions): Pr
   })
 }
 
-export function scheduleWebhookDelivery(context: Pick<ExecutionContext, 'waitUntil'>, delivery: Promise<void> | undefined): void {
-  if (delivery)
-    context.waitUntil(handleWebhookDelivery(delivery))
+export function scheduleWebhookDelivery(
+  context: Pick<ExecutionContext, 'waitUntil'>,
+  delivery: Promise<void> | undefined,
+): void {
+  if (delivery) context.waitUntil(handleWebhookDelivery(delivery))
 }
 
-export function queueLinkClickedWebhook(event: H3Event, click: WebhookClickContext, link: Pick<Link, 'id' | 'slug'>): void {
-  const { webhookUrl, webhookSecret } = useRuntimeConfig(event)
+export function queueLinkClickedWebhook(
+  event: H3Event,
+  click: WebhookClickContext,
+  link: Pick<Link, 'id' | 'slug'>,
+): void {
+  const { webhookUrl, webhookSecret } = getRuntimeConfig(event)
   const delivery = createWebhookDelivery({
     url: webhookUrl,
     secret: webhookSecret,
     click,
     link,
   })
-  scheduleWebhookDelivery(event.context.cloudflare.context, delivery)
+  const cfContext = getCloudflareContext(event)?.context
+  if (cfContext) scheduleWebhookDelivery(cfContext, delivery)
 }

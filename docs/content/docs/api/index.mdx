@@ -1,0 +1,55 @@
+---
+title: REST API
+description: OpenAPI interactive docs, bearer authentication, CORS, and endpoint overview for Sink.
+---
+
+## Interactive API docs
+
+Every Sink deployment publishes live API documentation directly on your domain:
+
+- `https://your-domain/_docs/scalar` — interactive Scalar UI
+- `https://your-domain/_docs/swagger` — classic Swagger UI
+- `https://your-domain/_docs/openapi.json` — OpenAPI JSON specification
+
+Public demo reference: [https://sink.cool/_docs/scalar](https://sink.cool/_docs/scalar).
+
+## Authentication
+
+Pass your site token in the `Authorization` header on all `/api/**` requests (except the unauthenticated `GET /api/config`):
+
+```http
+Authorization: Bearer YOUR_SITE_TOKEN
+```
+
+- Must match `SINK_SITE_TOKEN` exactly (at least 8 characters).
+- When [Cloudflare Access](/configuration/cloudflare-access) is enabled, browser requests can also authenticate via a verified Access session.
+- The built-in [MCP server](/integrations#mcp-server) at `/api/mcp` uses the same token.
+
+## CORS
+
+To call `/api/**` from browser apps hosted on other origins, set `SINK_API_CORS=true` in your **build** variables and redeploy. Authentication is still required.
+
+## Key behaviors
+
+<Callout type="warn" title="Complete storage setup first">
+  After your first deploy, open **Dashboard → Links** once so Sink finishes its one-time storage check. Until then, link writes and backups return **HTTP 423**. See [Upgrading & Migration](/deployment/upgrading#migrating-from-kv-only-installs).
+</Callout>
+
+- **`upsert`:** Creates the link when the slug is free; if it already exists, returns it with `status: "existing"` without overwriting.
+- **`delete`:** Permanently deletes the link; pass `deleteAssets: true` to also remove uploaded R2 images for that slug.
+- **`search`:** Matches slug, URL, comment, and tags, or performs exact `slug` / destination `url` lookup.
+- **`upload/image`:** `multipart/form-data` requiring `file` and `slug` (needs R2; JPEG/PNG/WebP/GIF up to 5 MB; ICO supported for favicons up to 1 MB).
+
+## Endpoint overview
+
+Open `/_docs/scalar` on your instance for full request/response schemas.
+
+| Group          | Routes                                                                                                                |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Links          | `/api/link/create`, `edit`, `upsert`, `delete`, `query`, `search`, `list`, `count`, `check`, `tags`, `owner`, `owners` |
+| Import/export  | `/api/link/import`, `/api/link/export` — [Import, Export & Backups](/features/data)                                   |
+| Storage setup  | `/api/link/migration/status`, `/api/link/migration/run` — [Upgrading & Migration](/deployment/upgrading)              |
+| AI             | `/api/link/ai`, `/api/link/og-ai` — [Workers AI](/features/ai)                                                        |
+| Analytics      | `/api/stats/**`, `/api/logs/**` — [Analytics & Realtime](/features/analytics)                                         |
+| Utilities      | `/api/config`, `/api/verify`, `/api/location`, `/api/upload/image`, `/api/backup`                                     |
+| MCP            | `/api/mcp` — [Integrations & MCP](/integrations#mcp-server)                                                           |

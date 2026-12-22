@@ -17,7 +17,7 @@ All endpoints require Bearer token authentication:
 Authorization: Bearer YOUR_SITE_TOKEN
 ```
 
-Token = `NUXT_SITE_TOKEN` environment variable.
+Token = `SINK_SITE_TOKEN` environment variable (or legacy `NUXT_SITE_TOKEN`).
 
 ## Base URL
 
@@ -53,7 +53,7 @@ Content-Type: application/json
 **Required**: `url`
 **Optional**: `slug` (auto-generated if omitted), `comment`, `expiration` (unix timestamp), `apple` (Apple device redirect), `google` (Android redirect), `geo` (country-specific routing map), `password`, `unsafe`, `title`, `description`, `image`, `cloaking`, `redirectWithQuery`, `proxy`
 
-> If `NUXT_SAFE_BROWSING_DOH` is configured and `unsafe` is not explicitly set, the server auto-detects via DoH and marks unsafe links automatically.
+> If `SINK_SAFE_BROWSING_DOH` (or legacy `NUXT_SAFE_BROWSING_DOH`) is configured and `unsafe` is not explicitly set, the server auto-detects via DoH and marks unsafe links automatically.
 
 **Response** (201):
 
@@ -249,7 +249,7 @@ Verify if the site token is valid.
 | `description`       | string  | No       | Custom description                                                                   |
 | `image`             | string  | No       | Custom image path                                                                    |
 | `cloaking`          | boolean | No       | Enable link cloaking                                                                 |
-| `redirectWithQuery` | boolean | No       | Append query params to destination URL (overrides global `NUXT_REDIRECT_WITH_QUERY`) |
+| `redirectWithQuery` | boolean | No       | Append query params to destination URL (overrides global `SINK_REDIRECT_WITH_QUERY`) |
 | `proxy`             | boolean | No       | Enable reverse proxy mode                                                            |
 | `password`          | string  | No       | Password protection for the link                                                     |
 | `unsafe`            | boolean | No       | Mark as unsafe (shows warning page before redirect)                                  |

@@ -38,10 +38,11 @@
 </a>
 
 [<img src="https://devin.ai/assets/deepwiki-badge.png" alt="DeepWiki" height="20"/>](https://deepwiki.com/miantiao-me/Sink)
-![Cloudflare](https://img.shields.io/badge/Cloudflare-F69652?style=flat&logo=cloudflare&logoColor=white)
-![Nuxt](https://img.shields.io/badge/Nuxt-00DC82?style=flat&logo=nuxtdotjs&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-F69652?style=flat&logo=cloudflareworkers&logoColor=white)
+![React](https://img.shields.io/badge/React%2019-61DAFB?style=flat&logo=react&logoColor=black)
+![TanStack](https://img.shields.io/badge/TanStack%20Start-000000?style=flat)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
-![shadcn/ui](https://img.shields.io/badge/shadcn/ui-000000?style=flat&logo=shadcnui&logoColor=white)
+![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000000?style=flat&logo=shadcnui&logoColor=white)
 ![License](https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat)
 
 ![Hero](./public/image.png)
@@ -58,10 +59,10 @@
 - **⏰ Link Control:** Set expirations, passwords, and unsafe-link warning pages.
 - **📱 Smart Routing:** Redirect visitors by device or country.
 - **🖼️ Social Preview:** Customize social previews with titles, descriptions, and images.
-- **📊 Near-real-time Analytics:** Display a live 3D globe and event logs using 10-second analytics polling and client-side replay, not SSE or WebSocket.
+- **📊 Near-real-time Analytics:** Display an interactive 3D/2D globe with live city pulses and event logs using 10-second analytics polling and client-side replay, not SSE or WebSocket.
 - **🔲 QR Code:** Generate QR codes for your short links.
 - **📦 Import/Export:** Transfer links via JSON and export access analytics via CSV.
-- **🌍 Multi-language:** Full i18n support for dashboard and redirect pages.
+- **🌍 Multi-language:** Full i18n support across 11 locales for dashboard and redirect pages.
 
 > [!TIP]
 > **Who is Sink for?**
@@ -80,10 +81,10 @@ Site Token: SinkCool
 
 <details>
   <summary><b>Screenshots</b></summary>
-  <img alt="Analytics" src="./docs/images/sink.cool_dashboard.png"/>
-  <img alt="Links" src="./docs/images/sink.cool_dashboard_links.png"/>
-  <img alt="Link Analytics" src="./docs/images/sink.cool_dashboard_link_slug.png"/>
-  <img alt="Realtime" src="./docs/images/sink.cool_dashboard_realtime.png"/>
+  <img alt="Analytics" src="./docs/public/images/sink.cool_dashboard.png"/>
+  <img alt="Links" src="./docs/public/images/sink.cool_dashboard_links.png"/>
+  <img alt="Link Analytics" src="./docs/public/images/sink.cool_dashboard_link_slug.png"/>
+  <img alt="Realtime" src="./docs/public/images/sink.cool_dashboard_realtime.png"/>
 </details>
 
 ## 🔀 Sibling versions
@@ -92,15 +93,15 @@ Sink and [Slite](https://github.com/miantiao-me/Slite) are sibling versions of t
 
 ## 🧱 Technologies Used
 
-- **Framework**: [Nuxt 4](https://nuxt.com/)
+- **Server**: [Nitro v3](https://v3.nitro.build/) on [Cloudflare Workers](https://workers.cloudflare.com/) (deployed with [`cf`](https://developers.cloudflare.com/))
+- **Frontend**: [React 19](https://react.dev/), [TanStack Start](https://tanstack.com/start), [TanStack Router](https://tanstack.com/router), [TanStack Query](https://tanstack.com/query), and [Zustand](https://zustand-demo.pmnd.rs/)
+- **UI & Charts**: [shadcn/ui](https://ui.shadcn.com/) (Base UI), [Bklit UI](https://github.com/bklit/bklit-ui) charts & GlobeChart, and [Tailwind CSS v4](https://tailwindcss.com/)
 - **Database**: [Cloudflare D1](https://developers.cloudflare.com/d1/) is the authoritative link store; [Workers KV](https://developers.cloudflare.com/kv/) is a write-through read cache
 - **ORM**: [Drizzle ORM](https://orm.drizzle.team/)
 - **Analytics Engine**: [Cloudflare Workers Analytics Engine](https://developers.cloudflare.com/analytics/)
-- **Object Storage**: [Cloudflare R2](https://developers.cloudflare.com/r2/) for optional logical JSON snapshots
+- **Object Storage**: [Cloudflare R2](https://developers.cloudflare.com/r2/) for optional logical JSON snapshots and uploaded assets
 - **AI**: Optional [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/)
-- **UI Components**: [shadcn-vue](https://www.shadcn-vue.com/)
-- **Styling:** [Tailwind CSS](https://tailwindcss.com/)
-- **Deployment**: [Cloudflare](https://www.cloudflare.com/)
+- **Toolchain & Docs**: [Vite+](https://viteplus.dev/) and [Fumadocs](https://fumadocs.dev/)
 
 ## 🚗 Roadmap [WIP]
 
@@ -110,7 +111,7 @@ We welcome your contributions and PRs.
 - [x] Chrome Extension - [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
 - [x] Raycast Extension - [Raycast-Sink](https://github.com/foru17/raycast-sink)
 - [x] Apple Shortcuts - [Sink Shortcuts](https://s.search1api.com/sink001)
-- [x] iOS App - [Sink Link Shortener](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
+- [x] Mobile App (iOS & Android) - [Source (`./app`)](./app) · [App Store](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
 - [x] Enhanced Link Management (with Cloudflare D1)
 - [x] Analytics Enhancements (Multi-link filtering)
 - [x] Dashboard Performance Optimization (Infinite loading)
@@ -120,7 +121,7 @@ We welcome your contributions and PRs.
 
 > Video tutorial: [Watch here](https://www.youtube.com/watch?v=MkU23U2VE9E)
 
-We currently support deployment to [Cloudflare Workers](https://docs.sink.cool/deployment/workers) (recommended) and [Cloudflare Pages](https://docs.sink.cool/deployment/pages) (deprecated).
+Deploy directly to [Cloudflare Workers](https://docs.sink.cool/deployment/workers) with Static Assets using `cloudflare.config.ts` and `cf`.
 
 ## ⚒️ Configuration
 
@@ -142,7 +143,7 @@ npx skills add miantiao-me/sink
 
 Sink serves a built-in MCP endpoint at `POST /api/mcp`, using the official `@modelcontextprotocol/server` SDK v2, serving modern clients over the per-request transport and 2025-era clients over a stateless fallback with JSON responses.
 
-> Replace the domain below with your own instance, and use the `NUXT_SITE_TOKEN` from your instance's environment variables as the bearer token.
+> Replace the domain below with your own instance, and use the `SINK_SITE_TOKEN` (or legacy `NUXT_SITE_TOKEN`) from your instance's environment variables as the bearer token.
 
 ```sh
 claude mcp add --transport http sink https://sink.cool/api/mcp --header "Authorization: Bearer SinkCool"
@@ -173,7 +174,7 @@ It exposes tools for managing links (list, search, read, count, tag, create, upd
 ## 💖 Credits
 
 1. [**Cloudflare**](https://www.cloudflare.com/)
-2. [**NuxtHub**](https://hub.nuxt.com/)
+2. [**Bklit UI**](https://github.com/bklit/bklit-ui)
 3. [**Astroship**](https://astroship.web3templates.com/)
 4. [**Tailark**](https://tailark.com/)
 

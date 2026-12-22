@@ -1,0 +1,80 @@
+---
+title: 短链管理
+description: 自定义短码、多域名、过期与密码保护、安全检测、智能路由、社交预览、页面伪装、反向代理与健康检查。
+---
+
+你可以在 **Dashboard → Links** 或通过 [REST API](/zh-CN/api) 创建和管理短链。只需要填写目标链接，其余选项均为按需配置。
+
+## 短码与标签
+
+- **短码（Slug）：** 留空时自动生成小写随机短码（默认 6 位，可通过 `SINK_SLUG_DEFAULT_LENGTH` 调整）。开启 `SINK_CASE_SENSITIVE=true` 后，**自定义短码**会区分大小写（`Docs` ≠ `docs`），自动生成的短码仍保持小写。
+- **标签（Tags）：** 统一按小写存储，每条链接最多 10 个标签，每个标签 1–32 个字符。
+
+## 多域名支持
+
+在 Cloudflare 控制台为同一个 Sink Worker 绑定多个自定义域名，并在 `SINK_DOMAINS` 中用逗号列出（如 `go.example.com,s.example.com`）：
+
+- **可选域名绑定：** 链接不指定域名时，所有已绑定域名均可访问；指定域名后，从其他域名访问会返回 `404`（或跳转到 `SINK_NOT_FOUND_REDIRECT`）。
+- **全局唯一短码：** 短码在实例内保持唯一，方便在不同域名间迁移而不产生冲突。
+- **按域名筛选与统计：** 每次访问都会记录请求域名，支持在列表、访问分析与近实时视图中按域名筛选和分组查看。
+
+## 过期时间与演示模式
+
+- 设置未来的过期时间后，链接到期会自动失效（通过 JSON 导入历史数据时允许导入已过期记录）。
+- 如需定期清理已过期链接，可配置 `SINK_EXPIRED_LINK_RETENTION_DAYS`，系统会在每日定时任务中自动清理。
+
+<Callout type="warn" title="演示模式（Preview Mode）">
+  `SINK_PREVIEW_MODE=true` 是全站演示开关：新建短链仅保留 5 分钟且无法编辑或删除，仅适用于公开演示站。
+</Callout>
+
+## 访问密码与不安全提示
+
+- **访问密码：** 浏览器访问会展示密码输入页；API 调用方可通过 `x-link-password` 请求头传入密码。密码使用 PBKDF2 哈希存储。
+- **安全警告页：** 可手动设置 `unsafe` 强制开启或关闭警告页；若配置了 `SINK_SAFE_BROWSING_DOH` 且创建/编辑时未显式设置 `unsafe`，Sink 会通过安全 DNS 自动检测目标域名。
+  - 安全检测遵循**失败放行（fail open）**：若 DNS 查询失败，不会误拦正常链接。
+  - 无密码的不安全链接通过 `POST` + `confirm=true` 确认访问；同时设置密码与不安全标记时，API 需同时传入 `x-link-password` 与 `x-link-confirm: true`。
+
+## 智能路由
+
+- **查询参数透传：** 可按单条链接开启，或通过 `SINK_REDIRECT_WITH_QUERY=true` 全局开启，将访客的 `?…` 参数附加到目标链接。
+- **按国家/地区分流：** 为指定国家代码（如 `US`、`JP`）配置不同目标链接。
+- **按移动设备分流：** 为 iOS 移动设备（iPhone、iPad、iPod，不含 macOS）和 Android 设置专属跳转地址；设备规则优先级高于国家与默认地址。
+
+## 社交预览（OpenGraph）与页面伪装
+
+自定义标题、描述、预览图和 Favicon 可控制短链在社交平台分享时的预览卡片，以及密码页、警告页和伪装页的展示效果。
+
+- **R2 图片上传：** 绑定 R2 后可上传预览图（JPEG/PNG/WebP/GIF，最大 5 MB）和 Favicon（PNG/JPEG/WebP/ICO，最大 1 MB）。文件保存在 `images/<slug>/` 下，编辑或删除链接时**默认保留**以免破坏备份或外部引用；如需同步清理图片，在删除确认框中勾选对应选项（或 API 传 `deleteAssets: true`）。
+- **关闭社交预览：** 可通过 `SINK_DISABLE_OG=true` 全局关闭，或按单条链接覆盖 **社交预览（OpenGraph）**（API 字段 `disableOg: true` / `false`）。关闭后，社交平台抓取器只会收到无元数据的最小 `noindex` 页面，普通浏览器仍正常跳转。
+
+<Callout type="warn" title="页面伪装不等于隐藏来源">
+  页面伪装会用 iframe 加载目标网站以保持地址栏显示短链，但浏览器和开发者工具仍能看到真实地址；禁止被嵌入的网站（及大多数 OAuth、支付页）将无法正常加载。
+</Callout>
+
+## 反向代理模式
+
+开启反向代理模式后，访问 `/:slug` 时由 Worker 直接请求目标地址并将响应流式返回给客户端，而不返回 HTTP 301/302 重定向。
+
+### 适用场景与限制
+
+- **适合：** API / Webhook 转发（透传 `Authorization` 与自定义请求头）、一键安装脚本（`curl -fsSL https://sink.example/install | bash`）、纯文本/JSON/远程配置分发、单文件下载。
+- **不适合多资源网页：** 仅代理对 `/:slug` 的单次请求，不会改写 HTML/CSS 中的相对资源路径，不路由 `/:slug/subpath`，也不代理页面内的 `fetch()` 或 WebSocket 请求。
+
+### 开启方式与安全保护
+
+反向代理模式**默认关闭**：
+
+1. 在 Worker 运行时变量中设置 `SINK_LINK_PROXY_ENABLED=true`（关闭后，已配置代理的链接会自动回退为普通重定向）。
+2. 在 `SINK_OUTBOUND_TRUSTED_ORIGINS` 中配置逗号分隔的精确受信任源站（如 `https://example.com`）。反向代理的每一跳重定向与链接健康检查都要求精确匹配白名单，且最多跟随 5 次重定向。
+
+内置安全防护包括：
+
+- 仅**管理员**可启用或保留链接的反向代理模式。
+- 代理响应自动移除上游 `Set-Cookie`、附加 `X-Content-Type-Options: nosniff` 并启用 CSP `sandbox`。
+- 转发请求时自动过滤客户端 `Cookie`、`Host`、`cf-*`、`x-forwarded-*`、`x-real-ip`、`x-link-*`；跨域重定向仅保留 `Accept`、`Accept-Language`、`User-Agent`。
+- 受密码保护或不安全链接在浏览器表单确认后，上游以无请求体的 GET 发出，避免密码泄露，且响应固定带 `Cache-Control: private, no-store`。
+
+## 健康检查与全站跳转规则
+
+- **链接健康检查：** **Dashboard → Check** 由服务端批量探测目标链接可用性（每次最多 10 条、超时 1–30 秒），自动拦截内网与本机地址。
+- **全站跳转设置：** 默认跳转状态码（`SINK_REDIRECT_STATUS_CODE`，默认 `301`）、禁止浏览器缓存（`SINK_REDIRECT_NO_STORE`）、首页重定向（`SINK_HOME_URL`，`302`）与未知短码重定向（`SINK_NOT_FOUND_REDIRECT`，固定 `302`）均可在 [配置参考](/zh-CN/configuration) 中调整。

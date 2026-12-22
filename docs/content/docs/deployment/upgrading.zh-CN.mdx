@@ -1,0 +1,72 @@
+---
+title: 升级与数据迁移
+description: 更新已部署的 Sink、从旧版 NUXT_* 环境变量平滑过渡，以及将旧版纯 KV 数据迁移到 D1。
+---
+
+## 常规升级
+
+### 升级前准备
+
+1. 浏览上游 Release Notes，确认是否有变更注意事项。
+2. 不要删除已有的 Cloudflare 资源绑定、密钥或环境变量。
+3. 如已配置 R2，建议先创建一次手动 [R2 备份](/zh-CN/features/data#r2-备份)。
+
+### 升级步骤
+
+1. 在 GitHub 打开你的 Fork，点击 **Sync fork** 拉取最新 `master` 分支（如修改过仓库文件请先解决冲突）。
+2. 在 Cloudflare Workers Builds 重新部署 `master` 分支（`pnpm build` + `pnpm deploy`）。
+3. 等待发布完成——D1 数据库迁移会在 `pnpm deploy` 期间自动执行。
+
+### 从 v0.3 升级的注意事项
+
+- **仅支持 Cloudflare Workers**：已不再支持 Cloudflare Pages，请按 [快速开始与部署](/zh-CN/deployment/workers) 改用 Workers Builds（`pnpm build` + `pnpm deploy`，旧部署命令 `pnpm run deploy:worker` 也已保留为兼容别名）。
+- **控制台明文变量迁移到构建变量**：与旧版 `wrangler` 的 `keep_vars` 不同，`cf deploy` 会保留 **Secret（加密密钥）**（`SINK_SITE_TOKEN`、`SINK_WEBHOOK_SECRET`），但会清空在 Worker 运行时设置里手动添加的 **Text（明文）** 变量。请将非敏感 `SINK_*`（或旧 `NUXT_*`）变量移到 **Settings → Build → Variables and secrets**，`cloudflare.config.ts` 会在每次部署时自动写入。若升级后发现原有明文变量被清空，可在 Worker 的 **Deployments（部署历史）** 中查看上一个版本详情或回滚恢复（也可用 `pnpm exec cf workers versions list` / `versions get` 导出）。
+- **旧环境变量自动兼容**：原有的 `NUXT_*` 与 `NUXT_PUBLIC_*` 变量在运行时仍可自动回退生效，可按自己节奏逐步改为 `SINK_*`。
+- **无需重复配置前端变量**：公开界面配置现由 `/api/config` 在运行时统一下发，只需在 Worker 运行时变量中维护一份。
+
+### 升级后快速检查
+
+- 登录 `/dashboard` 并打开一次 **Dashboard → Links**。
+- 新建、访问、编辑并删除一条测试短链。
+- 如启用了访问分析，确认图表正常加载。
+
+---
+
+## 从旧版纯 KV 实例迁移
+
+<Callout type="info" title="谁需要做 KV 迁移？">
+  **全新部署**无需迁移数据：首次部署后打开一次 **Dashboard → Links**，Sink 会自动完成空库检查并标记就绪。只有当你的旧版 Sink 仅使用 KV 存储链接时，才需要按以下步骤迁移。
+</Callout>
+
+<Callout type="warn" title="存储就绪之前">
+  在一次性检查或迁移完成前，链接写入 API 与备份会返回 **HTTP 423**。打开 **Dashboard → Links** 会自动开始或继续该流程。
+</Callout>
+
+### 迁移前准备
+
+- 保留 Cloudflare 中原有的 KV 命名空间及数据。
+- 在升级后的部署中同时绑定原有的 KV（`DEPLOY_KV_NAMESPACE_ID`）与新的 D1 数据库（`DEPLOY_D1_DATABASE_ID`）。
+- 迁移完成前暂停编辑链接。
+- 如需额外保险，可先通过 Cloudflare 控制台或 [Wrangler](https://developers.cloudflare.com/kv/api/read-key-value-pairs/) 导出原始 KV 数据。
+
+### 迁移步骤
+
+1. 同时绑定 `DB`（D1）与原有 `KV`，部署最新 `master` 分支。
+2. 登录并打开 **Dashboard → Links**，迁移会自动开始或续跑。
+3. 打开 **Dashboard → Migrate → D1** 查看迁移进度与结果。
+4. 完成后，随机测试几条原有短链再恢复日常编辑。
+
+### 迁移处理规则
+
+迁移过程中，Sink 会：
+
+- 跳过已过期的链接；
+- 保留 D1 中已存在的链接（绝不覆盖）；
+- 不会恢复已删除的链接；
+- 单条记录失败时，已成功迁移的链接不受影响。
+
+### 遇到失败如何处理
+
+迁移可安全重试：在原始 KV 中修复或移除异常记录后，重新打开 **Dashboard → Links** 即可继续。
+
+**Dashboard → Migrate → D1** 面板用于查看失败详情与恢复工具；**强制重扫（Force rescan）** 仅用于正常迁移结束后的受控补扫，同样不会覆盖 D1 中已有或已删除的记录。

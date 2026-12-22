@@ -1,0 +1,55 @@
+---
+title: REST API
+description: 在线 OpenAPI 文档、Bearer 身份认证、CORS 开关与接口分组总览。
+---
+
+## 交互式 API 文档
+
+每个 Sink 实例都会在自有域名下自动提供实时 API 文档：
+
+- `https://你的域名/_docs/scalar` — 交互式 Scalar 界面
+- `https://你的域名/_docs/swagger` — 经典 Swagger 界面
+- `https://你的域名/_docs/openapi.json` — OpenAPI JSON 规范文件
+
+公开演示参考：[https://sink.cool/_docs/scalar](https://sink.cool/_docs/scalar)。
+
+## 身份认证
+
+除公开的 `GET /api/config` 外，调用所有 `/api/**` 接口均需在请求头携带 Bearer 令牌：
+
+```http
+Authorization: Bearer YOUR_SITE_TOKEN
+```
+
+- 令牌必须与 `SINK_SITE_TOKEN` 完全一致（至少 8 个字符）。
+- 启用 [Cloudflare Access](/zh-CN/configuration/cloudflare-access) 后，浏览器请求也可以使用已验证的 Access 会话认证。
+- 内置 [MCP 服务](/zh-CN/integrations#内置-mcp-server)（`/api/mcp`）复用同一令牌。
+
+## CORS 跨域支持
+
+如需从其他域名的前端应用直接调用 `/api/**`，请在**构建变量**中设置 `SINK_API_CORS=true` 并重新部署（仍需身份认证）。
+
+## 接口要点
+
+<Callout type="warn" title="先完成一次性存储检查">
+  首次部署后，请先打开一次 **Dashboard → Links** 完成存储初始化。在此之前，链接写入与备份接口会返回 **HTTP 423**。详见 [升级与数据迁移](/zh-CN/deployment/upgrading#从旧版纯-kv-实例迁移)。
+</Callout>
+
+- **`upsert`：** 短码空闲时创建；若已存在则返回现有记录与 `status: "existing"`，不会覆盖。
+- **`delete`：** 永久删除短链；传入 `deleteAssets: true` 可一并删除该短码在 R2 中上传的图片。
+- **`search`：** 支持按短码、URL、备注和标签模糊搜索，也支持按 `slug` 或目标 `url` 精确匹配。
+- **`upload/image`：** 使用 `multipart/form-data`，必传 `file` 与 `slug`（需绑定 R2；预览图支持 JPEG/PNG/WebP/GIF 最大 5 MB，Favicon 支持 ICO 等格式最大 1 MB）。
+
+## 接口分组总览
+
+完整请求与响应字段请在你的实例 `/_docs/scalar` 中查看：
+
+| 分组       | 路由                                                                                                                   |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 短链管理   | `/api/link/create`、`edit`、`upsert`、`delete`、`query`、`search`、`list`、`count`、`check`、`tags`、`owner`、`owners` |
+| 导入/导出  | `/api/link/import`、`/api/link/export` — [导入、导出与备份](/zh-CN/features/data)                                      |
+| 存储初始化 | `/api/link/migration/status`、`/api/link/migration/run` — [升级与数据迁移](/zh-CN/deployment/upgrading)                |
+| AI 助手    | `/api/link/ai`、`/api/link/og-ai` — [Workers AI 助手](/zh-CN/features/ai)                                              |
+| 访问分析   | `/api/stats/**`、`/api/logs/**` — [访问分析与近实时视图](/zh-CN/features/analytics)                                    |
+| 工具接口   | `/api/config`、`/api/verify`、`/api/location`、`/api/upload/image`、`/api/backup`                                      |
+| MCP        | `/api/mcp` — [集成与 MCP](/zh-CN/integrations#内置-mcp-server)                                                         |

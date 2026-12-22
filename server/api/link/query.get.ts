@@ -1,4 +1,10 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { createError, getValidatedQuery } from 'nitro/h3'
+
 import { LinkSlugQuerySchema } from '#shared/schemas/link'
+
+import { sanitizeLinkPassword } from '../../utils/link-password'
+import { getLinkWithMetadata, normalizeSlug } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {
@@ -16,7 +22,7 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const query = await getValidatedQuery(event, LinkSlugQuerySchema.parse)
   const slug = normalizeSlug(event, query.slug)
 

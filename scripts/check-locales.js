@@ -8,10 +8,8 @@ const placeholderPattern = /\{([^{}]+)\}/g
 const errors = []
 
 function valueType(value) {
-  if (value === null)
-    return 'null'
-  if (Array.isArray(value))
-    return 'array'
+  if (value === null) return 'null'
+  if (Array.isArray(value)) return 'array'
   return typeof value
 }
 
@@ -39,7 +37,7 @@ function getLeafValues(value, filePath, prefix = '', leaves = new Map()) {
 
 function getPlaceholders(value) {
   return [...value.matchAll(placeholderPattern)]
-    .map(match => match[1])
+    .map((match) => match[1])
     .filter((name, index, names) => names.indexOf(name) === index)
     .sort()
 }
@@ -53,8 +51,7 @@ function findDuplicates(values) {
   const duplicates = new Set()
 
   for (const value of values) {
-    if (seen.has(value))
-      duplicates.add(value)
+    if (seen.has(value)) duplicates.add(value)
     seen.add(value)
   }
 
@@ -65,8 +62,7 @@ let config
 
 try {
   config = JSON.parse(await readFile(configPath, 'utf8'))
-}
-catch (error) {
+} catch (error) {
   errors.push(`i18n/config.json: invalid JSON (${error.message})`)
 }
 
@@ -76,11 +72,9 @@ let configuredLocales = []
 if (config) {
   if (!Array.isArray(config.modules)) {
     errors.push('i18n/config.json: modules must be an array')
-  }
-  else {
+  } else {
     configuredModules = config.modules.filter((module, index) => {
-      if (typeof module === 'string' && module.length > 0)
-        return true
+      if (typeof module === 'string' && module.length > 0) return true
       errors.push(`i18n/config.json:modules.${index}: module must be a non-empty string`)
       return false
     })
@@ -91,8 +85,7 @@ if (config) {
 
   if (!Array.isArray(config.locales)) {
     errors.push('i18n/config.json: locales must be an array')
-  }
-  else {
+  } else {
     configuredLocales = config.locales.flatMap((locale, index) => {
       if (!locale || typeof locale !== 'object' || Array.isArray(locale)) {
         errors.push(`i18n/config.json:locales.${index}: locale must be an object`)
@@ -117,8 +110,8 @@ if (!configuredLocales.includes(referenceLocale))
 
 const localeEntries = await readdir(localesDir, { withFileTypes: true })
 const localeNames = localeEntries
-  .filter(entry => entry.isDirectory())
-  .map(entry => entry.name)
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
   .sort()
 const localeNameSet = new Set(localeNames)
 const configuredLocaleSet = new Set(configuredLocales)
@@ -133,15 +126,15 @@ for (const locale of localeNames) {
     errors.push(`i18n/locales/${locale}: unexpected locale directory`)
 }
 
-const expectedModuleNames = configuredModules.map(module => `${module}.json`)
+const expectedModuleNames = configuredModules.map((module) => `${module}.json`)
 const expectedModuleNameSet = new Set(expectedModuleNames)
 const locales = new Map()
 
 for (const locale of localeNames) {
   const localeDir = new URL(`${locale}/`, localesDir)
   const moduleNames = (await readdir(localeDir, { withFileTypes: true }))
-    .filter(entry => entry.isFile() && entry.name.endsWith('.json'))
-    .map(entry => entry.name)
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
+    .map((entry) => entry.name)
     .sort()
   const moduleNameSet = new Set(moduleNames)
   const modules = new Map()
@@ -162,8 +155,7 @@ for (const locale of localeNames) {
     try {
       const value = JSON.parse(await readFile(new URL(moduleName, localeDir), 'utf8'))
       modules.set(moduleName, getLeafValues(value, filePath))
-    }
-    catch (error) {
+    } catch (error) {
       errors.push(`${filePath}: invalid JSON (${error.message})`)
     }
   }
@@ -175,15 +167,13 @@ const reference = locales.get(referenceLocale)
 
 if (reference) {
   for (const [locale, modules] of locales) {
-    if (locale === referenceLocale)
-      continue
+    if (locale === referenceLocale) continue
 
     for (const moduleName of expectedModuleNames) {
       const referenceLeaves = reference.get(moduleName)
       const leaves = modules.get(moduleName)
 
-      if (!referenceLeaves || !leaves)
-        continue
+      if (!referenceLeaves || !leaves) continue
 
       for (const key of referenceLeaves.keys()) {
         const keyPath = `i18n/locales/${locale}/${moduleName}:${key}`
@@ -213,11 +203,9 @@ if (reference) {
 
 if (errors.length > 0) {
   console.error(`Locale contract check failed with ${errors.length} error(s):`)
-  for (const error of errors)
-    console.error(`- ${error}`)
+  for (const error of errors) console.error(`- ${error}`)
   process.exitCode = 1
-}
-else {
+} else {
   console.log(
     `Locale contracts valid: ${configuredLocales.length} locales, ${configuredModules.length} modules.`,
   )

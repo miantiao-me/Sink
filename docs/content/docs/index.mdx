@@ -1,0 +1,28 @@
+---
+title: Sink Documentation
+description: A simple, speedy, secure link shortener with built-in analytics that runs entirely on Cloudflare Workers.
+---
+
+Shorten URLs under your own domain, inspect click analytics, and automate link workflows — with zero servers to maintain.
+
+<Cards>
+  <Card title="Quick Start & Deploy" href="/deployment/workers">
+    Create Cloudflare resources, deploy your own Sink instance, and shorten your first link.
+  </Card>
+  <Card title="Link Management" href="/features/links">
+    Custom slugs, multiple domains, expiration, passwords, smart routing, social previews, and health checks.
+  </Card>
+  <Card title="Configuration" href="/configuration">
+    Set your login token, custom domains, redirects, webhooks, and runtime options.
+  </Card>
+  <Card title="API & MCP" href="/integrations">
+    Connect AI assistants via MCP, browser extensions, Raycast, Apple Shortcuts, or the REST API.
+  </Card>
+</Cards>
+
+## What you can do with Sink
+
+- **Run on Cloudflare without a VPS**: Store links reliably in D1, serve edge-cached redirects via KV, track visits with Analytics Engine, and optionally store backups and preview images in R2.
+- **Control how every link behaves**: Configure custom short codes, expiration times, passwords, unsafe-domain checks, country and mobile routing, OpenGraph preview cards, cloaking, and optional reverse proxying.
+- **Understand your traffic**: View click trends, 7×24 activity heatmaps, UTM attribution, country maps, a near-realtime globe, and CSV exports.
+- **Work solo or with a team**: Protect the dashboard with a private token or Cloudflare Access SSO with per-user link isolation and admin roles.

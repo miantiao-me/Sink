@@ -1,7 +1,9 @@
 import { z } from 'zod'
+
+import { resolveConfiguredListQueryLimit } from '../config/app'
 import { UtmValueSchema } from './analytics'
 
-const listQueryLimit = +useRuntimeConfig().listQueryLimit
+const listQueryLimit = resolveConfiguredListQueryLimit()
 
 /** The access-log filters every analytics query shares. */
 export const FilterQuerySchema = z.object({
@@ -12,8 +14,12 @@ export const FilterQuerySchema = z.object({
   slug: z.string().optional(),
   domain: z.string().optional(),
   referer: z.string().optional(),
-  utm_source: UtmValueSchema.optional().describe('Exact incoming UTM source; an empty string selects untagged visits.'),
-  utm_campaign: UtmValueSchema.optional().describe('Exact incoming UTM campaign. An empty string selects untagged visits.'),
+  utm_source: UtmValueSchema.optional().describe(
+    'Exact incoming UTM source; an empty string selects untagged visits.',
+  ),
+  utm_campaign: UtmValueSchema.optional().describe(
+    'Exact incoming UTM campaign. An empty string selects untagged visits.',
+  ),
   country: z.string().optional(),
   region: z.string().optional(),
   city: z.string().optional(),

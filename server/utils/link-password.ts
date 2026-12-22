@@ -23,16 +23,13 @@ function bytesToBase64Url(bytes: Uint8Array): string {
   for (const byte of bytes) {
     binary += String.fromCharCode(byte)
   }
-  return btoa(binary)
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '')
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 }
 
 function base64UrlToBytes(value: string): Uint8Array {
   const base64 = value.replaceAll('-', '+').replaceAll('_', '/')
   const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
-  return Uint8Array.from(atob(padded), char => char.charCodeAt(0))
+  return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0))
 }
 
 function encodeText(value: string): Uint8Array {
@@ -43,7 +40,11 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
 }
 
-async function deriveLinkPasswordHash(password: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
+async function deriveLinkPasswordHash(
+  password: string,
+  salt: Uint8Array,
+  iterations: number,
+): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey(
     'raw',
     toArrayBuffer(encodeText(password)),
@@ -67,10 +68,11 @@ async function deriveLinkPasswordHash(password: string, salt: Uint8Array, iterat
 }
 
 function parseStoredLinkPassword(password: string): StoredLinkPassword | undefined {
-  if (!isHashedLinkPassword(password))
-    return undefined
+  if (!isHashedLinkPassword(password)) return undefined
 
-  const [iterationsValue, saltValue, hashValue] = password.slice(LINK_PASSWORD_HASH_PREFIX.length).split(':')
+  const [iterationsValue, saltValue, hashValue] = password
+    .slice(LINK_PASSWORD_HASH_PREFIX.length)
+    .split(':')
   const iterations = Number(iterationsValue)
 
   if (!Number.isSafeInteger(iterations) || iterations < 1 || !saltValue || !hashValue)
@@ -82,8 +84,7 @@ function parseStoredLinkPassword(password: string): StoredLinkPassword | undefin
       salt: base64UrlToBytes(saltValue),
       hash: base64UrlToBytes(hashValue),
     }
-  }
-  catch {
+  } catch {
     return undefined
   }
 }
@@ -103,35 +104,32 @@ export async function hashLinkPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(LINK_PASSWORD_SALT_BYTES))
   const hash = await deriveLinkPasswordHash(password, salt, LINK_PASSWORD_ITERATIONS)
   const chars = [...password]
-  const tail = chars.length >= LINK_PASSWORD_MIN_TAIL_LENGTH
-    ? bytesToBase64Url(encodeText(chars.slice(-3).join('')))
-    : LINK_PASSWORD_NO_TAIL_MARKER
+  const tail =
+    chars.length >= LINK_PASSWORD_MIN_TAIL_LENGTH
+      ? bytesToBase64Url(encodeText(chars.slice(-3).join('')))
+      : LINK_PASSWORD_NO_TAIL_MARKER
 
   return `${LINK_PASSWORD_HASH_PREFIX}${LINK_PASSWORD_ITERATIONS}:${bytesToBase64Url(salt)}:${bytesToBase64Url(hash)}:${tail}`
 }
 
 export async function normalizeLinkPasswordForStorage(password: string): Promise<string> {
-  if (isMaskedLinkPassword(password))
-    throw new Error('Masked password cannot be stored')
+  if (isMaskedLinkPassword(password)) throw new Error('Masked password cannot be stored')
 
-  if (parseStoredLinkPassword(password))
-    return password
+  if (parseStoredLinkPassword(password)) return password
 
   return await hashLinkPassword(password)
 }
 
 export async function verifyLinkPassword(input: string, stored: string): Promise<boolean> {
   const parsed = parseStoredLinkPassword(stored)
-  if (!parsed)
-    return input === stored
+  if (!parsed) return input === stored
 
   const inputHash = await deriveLinkPasswordHash(input, parsed.salt, parsed.iterations)
   return timingSafeEqual(inputHash, parsed.hash)
 }
 
 export function sanitizeLinkPassword<T extends { password?: string } | null>(link: T): T {
-  if (!link?.password)
-    return link
+  if (!link?.password) return link
 
   return {
     ...link,
@@ -140,12 +138,11 @@ export function sanitizeLinkPassword<T extends { password?: string } | null>(lin
 }
 
 export function sanitizeLinksPassword<T extends { password?: string } | null>(links: T[]): T[] {
-  return links.map(link => sanitizeLinkPassword(link))
+  return links.map((link) => sanitizeLinkPassword(link))
 }
 
 export async function protectLinkPasswordForExport(link: Link): Promise<Link> {
-  if (!link.password)
-    return link
+  if (!link.password) return link
 
   return {
     ...link,

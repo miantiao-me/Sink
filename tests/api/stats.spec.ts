@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers'
-import { describe, expect, it, vi } from 'vitest'
+
 import { fetchWithAuth } from '../utils'
 
 describe('/api/stats/counters', () => {
@@ -23,20 +23,33 @@ describe('/api/stats/metrics', () => {
     expect(data).toHaveProperty('data')
   })
 
-  it.each(['os', 'device', 'country', 'referer', 'utm_source', 'utm_campaign'])('accepts the %s metric type', async (type) => {
-    const response = await fetchWithAuth(`/api/stats/metrics?slug=0&type=${type}`)
-    expect(response.status).toBe(200)
-  })
+  it.each(['os', 'device', 'country', 'referer', 'utm_source', 'utm_campaign'])(
+    'accepts the %s metric type',
+    async (type) => {
+      const response = await fetchWithAuth(`/api/stats/metrics?slug=0&type=${type}`)
+      expect(response.status).toBe(200)
+    },
+  )
 
-  it.each(['wechat', '', 'posters,print'])('accepts an exact UTM source filter: %s', async (source) => {
-    const response = await fetchWithAuth(`/api/stats/metrics?type=utm_campaign&utm_campaign=Spring&utm_source=${encodeURIComponent(source)}`)
-    expect(response.status).toBe(200)
-  })
+  it.each(['wechat', '', 'posters,print'])(
+    'accepts an exact UTM source filter: %s',
+    async (source) => {
+      const response = await fetchWithAuth(
+        `/api/stats/metrics?type=utm_campaign&utm_campaign=Spring&utm_source=${encodeURIComponent(source)}`,
+      )
+      expect(response.status).toBe(200)
+    },
+  )
 
-  it.each(['bad\nsource', 'x'.repeat(129)])('rejects invalid UTM source filters', async (source) => {
-    const response = await fetchWithAuth(`/api/stats/metrics?type=utm_campaign&utm_campaign=Spring&utm_source=${encodeURIComponent(source)}`)
-    expect(response.status).toBe(400)
-  })
+  it.each(['bad\nsource', 'x'.repeat(129)])(
+    'rejects invalid UTM source filters',
+    async (source) => {
+      const response = await fetchWithAuth(
+        `/api/stats/metrics?type=utm_campaign&utm_campaign=Spring&utm_source=${encodeURIComponent(source)}`,
+      )
+      expect(response.status).toBe(400)
+    },
+  )
 
   it('returns 400 for invalid metric type', async () => {
     const response = await fetchWithAuth('/api/stats/metrics?slug=0&type=invalid')
@@ -67,12 +80,16 @@ describe('/api/stats/views', () => {
   })
 
   it('accepts an offset-style timezone', async () => {
-    const response = await fetchWithAuth('/api/stats/views?slug=0&unit=day&clientTimezone=Etc/GMT-8')
+    const response = await fetchWithAuth(
+      '/api/stats/views?slug=0&unit=day&clientTimezone=Etc/GMT-8',
+    )
     expect(response.status).toBe(200)
   })
 
   it('returns 400 for invalid clientTimezone format', async () => {
-    const response = await fetchWithAuth('/api/stats/views?slug=0&unit=day&clientTimezone=invalid<>timezone')
+    const response = await fetchWithAuth(
+      '/api/stats/views?slug=0&unit=day&clientTimezone=invalid<>timezone',
+    )
 
     expect(response.status).toBe(400)
   })

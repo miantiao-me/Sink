@@ -1,7 +1,13 @@
-import type { CallToolResult, McpServer, StandardSchemaWithJSON, ToolAnnotations } from '@modelcontextprotocol/server'
-import type { H3Event } from 'h3'
-import { createError, isError } from 'h3'
+import type {
+  CallToolResult,
+  McpServer,
+  StandardSchemaWithJSON,
+  ToolAnnotations,
+} from '@modelcontextprotocol/server'
+import type { H3Event } from 'nitro/h3'
+import { createError, isError } from 'nitro/h3'
 import { z } from 'zod'
+
 import {
   CreateLinkSchema,
   DeleteLinkSchema,
@@ -13,6 +19,7 @@ import {
 } from '#shared/schemas/link'
 import { LinkCheckRequestSchema } from '#shared/schemas/link-check'
 import { FilterQuerySchema } from '#shared/schemas/query'
+
 import {
   buildCountersQuery,
   buildHeatmapQuery,
@@ -26,7 +33,14 @@ import { useWAE } from '../../utils/cloudflare'
 import { checkLinksPage } from '../../utils/link-check'
 import { sanitizeLinkPassword, sanitizeLinksPassword } from '../../utils/link-password'
 import { removeLink, replaceLink, saveNewLink, upsertLink } from '../../utils/link-processing'
-import { countLinks, getLinkWithMetadata, listLinks, listTags, normalizeSlug, searchLinks } from '../../utils/link-store'
+import {
+  countLinks,
+  getLinkWithMetadata,
+  listLinks,
+  listTags,
+  normalizeSlug,
+  searchLinks,
+} from '../../utils/link-store'
 import { assertLinkStoreReady } from '../link-store/migration'
 
 interface McpToolDefinition {
@@ -47,11 +61,16 @@ interface McpToolDefinition {
  * SDK has already validated the value against that schema when it is passed
  * through, so the single cast is sound.
  */
-function defineTool<S extends StandardSchemaWithJSON>(tool: Omit<McpToolDefinition, 'inputSchema' | 'handler'> & {
-  inputSchema: S
-  handler: (event: H3Event, args: StandardSchemaWithJSON.InferOutput<S>) => Promise<unknown>
-}): McpToolDefinition {
-  return { ...tool, handler: (event, args) => tool.handler(event, args as StandardSchemaWithJSON.InferOutput<S>) }
+function defineTool<S extends StandardSchemaWithJSON>(
+  tool: Omit<McpToolDefinition, 'inputSchema' | 'handler'> & {
+    inputSchema: S
+    handler: (event: H3Event, args: StandardSchemaWithJSON.InferOutput<S>) => Promise<unknown>
+  },
+): McpToolDefinition {
+  return {
+    ...tool,
+    handler: (event, args) => tool.handler(event, args as StandardSchemaWithJSON.InferOutput<S>),
+  }
 }
 
 const FILTER_NOTE = 'Every filter accepts a comma-separated list of values.'
@@ -60,7 +79,8 @@ const FILTER_NOTE = 'Every filter accepts a comma-separated list of values.'
 const linkTools: McpToolDefinition[] = [
   defineTool({
     name: 'list_links',
-    description: 'List short links newest first, with cursor pagination. Use search_links when looking for a specific link.',
+    description:
+      'List short links newest first, with cursor pagination. Use search_links when looking for a specific link.',
     inputSchema: ListLinksQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
@@ -70,7 +90,8 @@ const linkTools: McpToolDefinition[] = [
   }),
   defineTool({
     name: 'search_links',
-    description: 'Search links by keyword, exact slug, or exact destination URL. One of `q`, `slug`, or `url` is required; without any the result is empty.',
+    description:
+      'Search links by keyword, exact slug, or exact destination URL. One of `q`, `slug`, or `url` is required; without any the result is empty.',
     inputSchema: SearchLinksQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
@@ -85,15 +106,15 @@ const linkTools: McpToolDefinition[] = [
     annotations: { readOnlyHint: true },
     async handler(event, args) {
       const { link, metadata } = await getLinkWithMetadata(event, normalizeSlug(event, args.slug))
-      if (!link)
-        throw createError({ status: 404, statusText: 'Link not found' })
+      if (!link) throw createError({ status: 404, statusText: 'Link not found' })
 
       return sanitizeLinkPassword({ ...metadata, ...link })
     },
   }),
   defineTool({
     name: 'count_links',
-    description: 'Count links matching an optional keyword, exact slug, URL, tag, or expiration status.',
+    description:
+      'Count links matching an optional keyword, exact slug, URL, tag, or expiration status.',
     inputSchema: LinkFilterQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
@@ -111,7 +132,8 @@ const linkTools: McpToolDefinition[] = [
   }),
   defineTool({
     name: 'check_links',
-    description: 'Fetch the target URL of each stored link, alphabetically by slug with cursor pagination, and report its HTTP status. URLs that are not public HTTP(S) are skipped with an error.',
+    description:
+      'Fetch the target URL of each stored link, alphabetically by slug with cursor pagination, and report its HTTP status. URLs that are not public HTTP(S) are skipped with an error.',
     inputSchema: LinkCheckRequestSchema,
     annotations: { readOnlyHint: true, openWorldHint: true },
     handler(event, args) {
@@ -120,7 +142,8 @@ const linkTools: McpToolDefinition[] = [
   }),
   defineTool({
     name: 'create_link',
-    description: 'Create a short link. Fails when the slug is already taken; use upsert_link to reuse an existing link instead.',
+    description:
+      'Create a short link. Fails when the slug is already taken; use upsert_link to reuse an existing link instead.',
     inputSchema: CreateLinkSchema,
     annotations: { destructiveHint: false, idempotentHint: false },
     handler(event, args) {
@@ -129,7 +152,8 @@ const linkTools: McpToolDefinition[] = [
   }),
   defineTool({
     name: 'update_link',
-    description: 'Replace an existing link identified by slug. Every writable field is overwritten and any omitted optional field is cleared, so read the link with get_link first and send it back complete. An empty password clears protection while an omitted one keeps it.',
+    description:
+      'Replace an existing link identified by slug. Every writable field is overwritten and any omitted optional field is cleared, so read the link with get_link first and send it back complete. An empty password clears protection while an omitted one keeps it.',
     inputSchema: EditLinkSchema,
     annotations: { destructiveHint: true, idempotentHint: true },
     handler(event, args) {
@@ -138,7 +162,8 @@ const linkTools: McpToolDefinition[] = [
   }),
   defineTool({
     name: 'upsert_link',
-    description: 'Return the existing link for a slug, or create it when absent. The result reports whether it was `created` or `existing`.',
+    description:
+      'Return the existing link for a slug, or create it when absent. The result reports whether it was `created` or `existing`.',
     inputSchema: CreateLinkSchema,
     annotations: { destructiveHint: false, idempotentHint: true },
     handler(event, args) {
@@ -147,7 +172,8 @@ const linkTools: McpToolDefinition[] = [
   }),
   defineTool({
     name: 'delete_link',
-    description: 'Permanently delete a short link. Existing traffic to the slug stops resolving immediately.',
+    description:
+      'Permanently delete a short link. Existing traffic to the slug stops resolving immediately.',
     inputSchema: DeleteLinkSchema,
     annotations: { destructiveHint: true, idempotentHint: true },
     async handler(event, args) {
@@ -196,14 +222,14 @@ const analyticsTools: McpToolDefinition[] = [
   }),
 ]
 
-const linkToolNames = new Set(linkTools.map(tool => tool.name))
+const linkToolNames = new Set(linkTools.map((tool) => tool.name))
 
 /** Explicit 4xx business errors reach the model verbatim; anything else is logged once and reported generically. */
 function toolErrorText(toolName: string, error: unknown): string {
   if (isError(error)) {
-    const statusCode = error.statusCode ?? 500
+    const statusCode = error.status ?? error.statusCode ?? 500
     if (statusCode < 500)
-      return `${toolName} failed: ${statusCode} ${error.statusMessage || error.message}`
+      return `${toolName} failed: ${statusCode} ${error.statusText || error.statusMessage || error.message}`
   }
   console.error(`MCP tool ${toolName} failed`, error)
   return `${toolName} failed: internal error`
@@ -218,26 +244,34 @@ function toolErrorText(toolName: string, error: unknown): string {
  */
 export function registerMcpTools(server: McpServer, event: H3Event): void {
   for (const tool of [...linkTools, ...analyticsTools]) {
-    server.registerTool(tool.name, {
-      // Titles are the display form of the name (`list_links` → `List links`),
-      // and annotations fall back to the hints every Sink tool shares.
-      title: tool.name.replace(/_/g, ' ').replace(/^./, character => character.toUpperCase()),
-      description: tool.description,
-      inputSchema: tool.inputSchema,
-      annotations: { readOnlyHint: false, openWorldHint: false, ...tool.annotations },
-    }, async (args): Promise<CallToolResult> => {
-      try {
-        if (linkToolNames.has(tool.name))
-          await assertLinkStoreReady(event)
+    server.registerTool(
+      tool.name,
+      {
+        // Titles are the display form of the name (`list_links` → `List links`),
+        // and annotations fall back to the hints every Sink tool shares.
+        title: tool.name.replace(/_/g, ' ').replace(/^./, (character) => character.toUpperCase()),
+        description: tool.description,
+        inputSchema: tool.inputSchema,
+        annotations: { readOnlyHint: false, openWorldHint: false, ...tool.annotations },
+      },
+      async (args): Promise<CallToolResult> => {
+        try {
+          if (linkToolNames.has(tool.name)) await assertLinkStoreReady(event)
 
-        const data = await tool.handler(event, args)
-        // The payload also ships as `structuredContent`, so the text block stays
-        // compact; it exists for clients that predate structured results.
-        return { content: [{ type: 'text', text: JSON.stringify(data) }], structuredContent: data }
-      }
-      catch (error) {
-        return { content: [{ type: 'text', text: toolErrorText(tool.name, error) }], isError: true }
-      }
-    })
+          const data = await tool.handler(event, args)
+          // The payload also ships as `structuredContent`, so the text block stays
+          // compact; it exists for clients that predate structured results.
+          return {
+            content: [{ type: 'text', text: JSON.stringify(data) }],
+            structuredContent: data,
+          }
+        } catch (error) {
+          return {
+            content: [{ type: 'text', text: toolErrorText(tool.name, error) }],
+            isError: true,
+          }
+        }
+      },
+    )
   }
 }

@@ -1,5 +1,5 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
-import { beforeAll, describe, expect, it } from 'vitest'
+
 import {
   isCloudflareAccessConfigured,
   isCloudflareAccessRequestSafe,
@@ -21,12 +21,14 @@ beforeAll(async () => {
 
   const publicJwk = await exportJWK(keyPair.publicKey)
   localJwks = createLocalJWKSet({
-    keys: [{
-      ...publicJwk,
-      alg: 'RS256',
-      kid: keyId,
-      use: 'sig',
-    }],
+    keys: [
+      {
+        ...publicJwk,
+        alg: 'RS256',
+        kid: keyId,
+        use: 'sig',
+      },
+    ],
   })
 })
 
@@ -53,14 +55,11 @@ async function createToken(options: TokenOptions = {}) {
     .setIssuedAt(now)
     .setNotBefore(now)
 
-  if (!options.omitIssuer)
-    token = token.setIssuer(options.iss || issuer)
+  if (!options.omitIssuer) token = token.setIssuer(options.iss || issuer)
 
-  if (!options.omitAudience)
-    token = token.setAudience(options.aud || audience)
+  if (!options.omitAudience) token = token.setAudience(options.aud || audience)
 
-  if (!options.omitExp)
-    token = token.setExpirationTime(options.exp ?? now + 300)
+  if (!options.omitExp) token = token.setExpirationTime(options.exp ?? now + 300)
 
   return await token.sign(options.key || privateKey)
 }
@@ -68,7 +67,9 @@ async function createToken(options: TokenOptions = {}) {
 describe('cloudflare Access JWT validation', () => {
   it('accepts a valid user token', async () => {
     const token = await createToken()
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toEqual({
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toEqual({
       kind: 'user',
       userID: 'access-user-id',
       userEmail: 'alice@example.com',
@@ -87,7 +88,9 @@ describe('cloudflare Access JWT validation', () => {
     ['mixed user and service claims', { common_name: 'service-client-id' }],
   ])('rejects a user token with %s', async (_name, payload) => {
     const token = await createToken({ payload })
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toBeNull()
   })
 
   it('accepts an official-shape service token', async () => {
@@ -98,7 +101,9 @@ describe('cloudflare Access JWT validation', () => {
         common_name: 'service-client-id',
       },
     })
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toEqual({
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toEqual({
       kind: 'service',
     })
   })
@@ -111,57 +116,81 @@ describe('cloudflare Access JWT validation', () => {
         common_name: 'service-client-id',
       },
     })
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toBeNull()
   })
 
   it.each([
     ['missing common name', { sub: '', email: undefined, common_name: undefined }],
     ['blank common name', { sub: '', email: undefined, common_name: '' }],
     ['non-string common name', { sub: '', email: undefined, common_name: 123 }],
-    ['non-empty subject', { sub: 'access-user-id', email: undefined, common_name: 'service-client-id' }],
+    [
+      'non-empty subject',
+      { sub: 'access-user-id', email: undefined, common_name: 'service-client-id' },
+    ],
     ['email claim', { sub: '', email: 'alice@example.com', common_name: 'service-client-id' }],
-    ['incorrect type', { type: 'service', sub: '', email: undefined, common_name: 'service-client-id' }],
+    [
+      'incorrect type',
+      { type: 'service', sub: '', email: undefined, common_name: 'service-client-id' },
+    ],
     ['missing subject', { sub: undefined, email: undefined, common_name: 'service-client-id' }],
     ['ambiguous blank claims', { sub: '', email: '', common_name: '' }],
   ])('rejects a service token with %s', async (_name, payload) => {
     const token = await createToken({ payload })
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toBeNull()
   })
 
   it('rejects an invalid audience', async () => {
     const token = await createToken({ aud: 'other-audience' })
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toBeNull()
   })
 
   it('rejects an invalid issuer', async () => {
     const token = await createToken({ iss: 'https://other.cloudflareaccess.com' })
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toBeNull()
   })
 
   it('rejects a token without an issuer', async () => {
     const token = await createToken({ omitIssuer: true })
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toBeNull()
   })
 
   it('rejects a token without an audience', async () => {
     const token = await createToken({ omitAudience: true })
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toBeNull()
   })
 
   it('rejects an expired token', async () => {
     const token = await createToken({ exp: Math.floor(Date.now() / 1000) - 60 })
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toBeNull()
   })
 
   it('rejects a token without an expiration claim', async () => {
     const token = await createToken({ omitExp: true })
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toBeNull()
   })
 
   it('rejects a token with an invalid signature', async () => {
     const otherKeyPair = await generateKeyPair('RS256')
     const token = await createToken({ key: otherKeyPair.privateKey })
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, localJwks)).resolves.toBeNull()
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, localJwks),
+    ).resolves.toBeNull()
   })
 
   it('fails closed when the key source is unavailable', async () => {
@@ -169,7 +198,9 @@ describe('cloudflare Access JWT validation', () => {
     const unavailableJwks = async () => {
       throw new Error('JWKS unavailable')
     }
-    await expect(verifyCloudflareAccessToken(token, { issuer, audience }, unavailableJwks)).resolves.toBeNull()
+    await expect(
+      verifyCloudflareAccessToken(token, { issuer, audience }, unavailableJwks),
+    ).resolves.toBeNull()
   })
 })
 
@@ -194,41 +225,51 @@ describe('cloudflare Access configuration', () => {
 
 describe('cloudflare Access CSRF protection', () => {
   it('rejects cross-site browser requests', () => {
-    expect(isCloudflareAccessRequestSafe({
-      method: 'GET',
-      requestOrigin: 'https://sink.example.com',
-      secFetchSite: 'cross-site',
-    })).toBe(false)
+    expect(
+      isCloudflareAccessRequestSafe({
+        method: 'GET',
+        requestOrigin: 'https://sink.example.com',
+        secFetchSite: 'cross-site',
+      }),
+    ).toBe(false)
   })
 
   it('rejects unsafe requests from another origin', () => {
-    expect(isCloudflareAccessRequestSafe({
-      method: 'POST',
-      origin: 'https://attacker.example.com',
-      requestOrigin: 'https://sink.example.com',
-      secFetchSite: 'same-site',
-    })).toBe(false)
+    expect(
+      isCloudflareAccessRequestSafe({
+        method: 'POST',
+        origin: 'https://attacker.example.com',
+        requestOrigin: 'https://sink.example.com',
+        secFetchSite: 'same-site',
+      }),
+    ).toBe(false)
   })
 
   it('accepts same-origin unsafe requests and non-browser clients', () => {
-    expect(isCloudflareAccessRequestSafe({
-      method: 'POST',
-      origin: 'https://sink.example.com',
-      requestOrigin: 'https://sink.example.com',
-      secFetchSite: 'same-origin',
-    })).toBe(true)
-    expect(isCloudflareAccessRequestSafe({
-      method: 'POST',
-      requestOrigin: 'https://sink.example.com',
-    })).toBe(true)
+    expect(
+      isCloudflareAccessRequestSafe({
+        method: 'POST',
+        origin: 'https://sink.example.com',
+        requestOrigin: 'https://sink.example.com',
+        secFetchSite: 'same-origin',
+      }),
+    ).toBe(true)
+    expect(
+      isCloudflareAccessRequestSafe({
+        method: 'POST',
+        requestOrigin: 'https://sink.example.com',
+      }),
+    ).toBe(true)
   })
 
   it('rejects cookie-authenticated unsafe requests without an origin', () => {
-    expect(isCloudflareAccessRequestSafe({
-      method: 'POST',
-      hasAccessCookie: true,
-      requestOrigin: 'https://sink.example.com',
-    })).toBe(false)
+    expect(
+      isCloudflareAccessRequestSafe({
+        method: 'POST',
+        hasAccessCookie: true,
+        requestOrigin: 'https://sink.example.com',
+      }),
+    ).toBe(false)
   })
 })
 
@@ -240,8 +281,8 @@ describe('cloudflare Access request authentication', () => {
       body: '{}',
       headers: {
         'Content-Type': 'application/json',
-        'Cookie': 'CF_Authorization=access-cookie',
-        'Origin': 'https://attacker.example.com',
+        Cookie: 'CF_Authorization=access-cookie',
+        Origin: 'https://attacker.example.com',
         'Sec-Fetch-Site': 'cross-site',
       },
     })

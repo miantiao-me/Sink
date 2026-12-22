@@ -1,9 +1,15 @@
+import { defineHandler } from 'nitro'
+import { createError, getRouterParam, setHeader } from 'nitro/h3'
+
 import { SlugSchema } from '#shared/schemas/link'
+
+import { requireCloudflareEnv } from '../../utils/bindings'
+import { requireR2Bucket } from '../../utils/r2'
 
 const slugValidator = SlugSchema
 
-export default eventHandler(async (event) => {
-  const R2 = requireR2Bucket(event.context.cloudflare.env)
+export default defineHandler(async (event) => {
+  const R2 = requireR2Bucket(requireCloudflareEnv(event))
   const key = getRouterParam(event, 'key')
 
   if (!key) {

@@ -1,8 +1,14 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+import { getValidatedQuery } from 'nitro/h3'
+
 import { LinkFilterQuerySchema } from '#shared/schemas/link'
+
+import { countLinks } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {
-    description: 'Count links matching keyword, exact slug, URL, tag, and expiration status filters',
+    description:
+      'Count links matching keyword, exact slug, URL, tag, and expiration status filters',
     security: [{ bearerAuth: [] }],
     parameters: [
       {
@@ -45,7 +51,8 @@ defineRouteMeta({
         in: 'query',
         required: false,
         schema: { type: 'string' },
-        description: 'Admin-only: restrict to one owner email, or "__unassigned__" for links with no owner. Ignored for non-admins.',
+        description:
+          'Admin-only: restrict to one owner email, or "__unassigned__" for links with no owner. Ignored for non-admins.',
       },
       {
         name: 'status',
@@ -58,7 +65,7 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
+export default defineHandler(async (event) => {
   const query = await getValidatedQuery(event, LinkFilterQuerySchema.parse)
   return { count: await countLinks(event, query) }
 })

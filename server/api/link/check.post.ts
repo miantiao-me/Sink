@@ -1,4 +1,9 @@
+import { defineHandler, defineRouteMeta } from 'nitro'
+
 import { LinkCheckRequestSchema } from '#shared/schemas/link-check'
+
+import { checkLinksPage } from '../../utils/link-check'
+import { parseValidatedBody } from '../../utils/validation'
 
 defineRouteMeta({
   openAPI: {
@@ -11,9 +16,24 @@ defineRouteMeta({
           schema: {
             type: 'object',
             properties: {
-              cursor: { type: 'string', description: 'Pagination cursor from the previous response' },
-              limit: { type: 'integer', default: 6, minimum: 1, maximum: 10, description: 'Maximum number of links to check' },
-              timeout: { type: 'integer', default: 6, minimum: 1, maximum: 30, description: 'Timeout in seconds for each link' },
+              cursor: {
+                type: 'string',
+                description: 'Pagination cursor from the previous response',
+              },
+              limit: {
+                type: 'integer',
+                default: 6,
+                minimum: 1,
+                maximum: 10,
+                description: 'Maximum number of links to check',
+              },
+              timeout: {
+                type: 'integer',
+                default: 6,
+                minimum: 1,
+                maximum: 30,
+                description: 'Timeout in seconds for each link',
+              },
             },
           },
         },
@@ -22,7 +42,7 @@ defineRouteMeta({
   },
 })
 
-export default eventHandler(async (event) => {
-  const request = await readValidatedBody(event, LinkCheckRequestSchema.parse)
+export default defineHandler(async (event) => {
+  const request = await parseValidatedBody(event, LinkCheckRequestSchema)
   return checkLinksPage(event, request)
 })

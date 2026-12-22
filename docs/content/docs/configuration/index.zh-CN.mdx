@@ -1,0 +1,107 @@
+---
+title: 配置参考
+description: 与 .env.example 一一对应的全部 Sink 环境变量说明与 Cloudflare Workers 配置位置。
+---
+
+所有环境变量值均为字符串，布尔开关统一使用 `true` / `false`。下方分组与 [`.env.example`](https://github.com/miantiao-me/Sink/blob/master/.env.example) 保持一致，便于对照填写。
+
+## 配置位置说明
+
+| 类型               | 包含变量                                                      | Cloudflare Workers 配置位置                              |
+| ------------------ | ------------------------------------------------------------- | -------------------------------------------------------- |
+| **敏感密钥（加密）** | `SINK_SITE_TOKEN`、`SINK_WEBHOOK_SECRET`                      | **Settings → Variables and Secrets**（**Secret** 类型）  |
+| **其余所有配置**   | `DEPLOY_*`、`SINK_API_CORS` 及所有非敏感 `SINK_*` 变量        | **Settings → Build → Variables and secrets**             |
+
+`cloudflare.config.ts` 会自动将 **Settings → Build → Variables and secrets** 中配置的非敏感 `SINK_*` 变量写入部署后 Worker 的明文 `vars`（敏感密钥不会被明文透传），前端公开配置再由 Worker 通过 `GET /api/config` 动态下发给仪表盘。
+
+<Callout type="warn" title="不要在 Worker 运行时设置中添加明文 Text 变量">
+  `cf deploy` 以 `cloudflare.config.ts` 作为明文 `vars` 的唯一来源，会清空你在 Worker **Settings → Variables and Secrets** 中手动添加的明文 **Text** 变量。请将密钥保存为 Worker **Secret**，其余非敏感 `SINK_*` 统一放在 **Settings → Build → Variables and secrets**（修改后重新部署生效）。
+</Callout>
+
+---
+
+## 必填认证
+
+<Callout type="warn" title="请将 SINK_SITE_TOKEN 设为加密密钥（Secret）">
+  请使用至少 8 位且不含空白字符的强随机字符串，并保持长期稳定——修改后会使当前登录会话失效，并需要同步更新 API 客户端密钥。
+</Callout>
+
+| 变量              | 配置位置         | 说明                                   |
+| ----------------- | ---------------- | -------------------------------------- |
+| `SINK_SITE_TOKEN` | 运行时（密钥）   | 仪表盘登录密码与 API Bearer Token      |
+
+## 必填部署配置
+
+在 `pnpm build` 与 `pnpm deploy` 阶段由 `cloudflare.config.ts` 读取：
+
+| 变量                             | 是否必需 | 说明                                                          |
+| -------------------------------- | -------- | ------------------------------------------------------------- |
+| `DEPLOY_D1_DATABASE_ID`          | 必需     | D1 数据库 ID（`DB` 绑定）                                     |
+| `DEPLOY_KV_NAMESPACE_ID`         | 必需     | KV 命名空间 ID（`KV` 绑定）                                   |
+| `DEPLOY_KV_PREVIEW_NAMESPACE_ID` | 可选     | 预览环境 KV 命名空间 ID（默认复用 `DEPLOY_KV_NAMESPACE_ID`）  |
+
+## 公开运行时配置
+
+在 Worker 运行时变量中配置一次即可生效（通过 `/api/config` 提供给仪表盘，其中 `SINK_OUTBOUND_TRUSTED_ORIGINS` 仅在服务端使用，不对外暴露）：
+
+| 变量                            | 默认值  | 说明                                                                               |
+| ------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `SINK_PREVIEW_MODE`             | `false` | `true` 开启演示模式（新建短链 5 分钟后过期，且不可编辑或删除）                     |
+| `SINK_SLUG_DEFAULT_LENGTH`      | `6`     | 自动生成短码的默认长度                                                             |
+| `SINK_KV_BATCH_LIMIT`           | `50`    | 导出分页大小；仪表盘导入默认每次发送 `floor(该值 / 2)` 条                          |
+| `SINK_MAX_URL_LENGTH`           | `16384` | 目标链接最大长度，范围 `256`–`24000` 字符                                          |
+| `SINK_HOME_URL`                 | 空      | 非空时访问 `/` 将 302 跳转至该地址；为空时显示内置 Sink 首页                       |
+| `SINK_DOMAINS`                  | 空      | 逗号分隔的自定义域名列表（如 `go.example.com,s.example.org`）；留空为单域名模式    |
+| `SINK_LINK_PROXY_ENABLED`       | `false` | `true` 允许管理员为短链开启反向代理；关闭时已有代理短链自动回退为普通跳转          |
+| `SINK_OUTBOUND_TRUSTED_ORIGINS` | 空      | 仅服务端生效，逗号分隔的精确受信任源站白名单（用于反向代理与链接健康检查）         |
+
+## 可选构建配置与 R2 存储
+
+| 变量                            | 配置位置    | 说明                                                         |
+| ------------------------------- | ----------- | ------------------------------------------------------------ |
+| `SINK_API_CORS`                 | 构建期      | `true` 开启 `/api/**` 的 CORS 跨域支持                       |
+| `DEPLOY_R2_BUCKET_NAME`         | 构建 / 部署 | R2 存储桶名称，用于定时备份与图片/Favicon 上传（`R2` 绑定）  |
+| `DEPLOY_R2_PREVIEW_BUCKET_NAME` | 构建 / 部署 | 可选预览环境 R2 桶名（默认复用 `DEPLOY_R2_BUCKET_NAME`）     |
+
+## 可选运行时配置
+
+| 变量                                                | 配置位置       | 说明                                                               |
+| --------------------------------------------------- | -------------- | ------------------------------------------------------------------ |
+| `SINK_NOT_FOUND_REDIRECT`                           | 运行时         | 未知短码的跳转目标（固定 HTTP `302`）                              |
+| `SINK_CF_ACCESS_TEAM_DOMAIN` + `SINK_CF_ACCESS_AUD` | 运行时         | 开启 [Cloudflare Access](/zh-CN/configuration/cloudflare-access) 登录 |
+| `SINK_ADMIN_EMAILS`                                 | 运行时         | 逗号分隔的管理员邮箱列表（配合 Cloudflare Access 生效）            |
+| `SINK_SAFE_BROWSING_DOH`                            | 运行时         | 安全浏览 DNS-over-HTTPS 端点，用于自动检测不安全域名               |
+| `SINK_WEBHOOK_URL`                                  | 运行时         | [点击 Webhook](/zh-CN/configuration/webhooks) 接收地址（HTTP/HTTPS） |
+| `SINK_WEBHOOK_SECRET`                               | 运行时（密钥） | 可选 Webhook 签名密钥，须以 `whsec_` 开头                          |
+
+## 高级运行时默认值
+
+| 变量                               | 默认值                       | 说明                                                                 |
+| ---------------------------------- | ---------------------------- | -------------------------------------------------------------------- |
+| `SINK_REDIRECT_STATUS_CODE`        | `301`                        | 默认跳转状态码（支持 `301` / `302` / `307` / `308`）                 |
+| `SINK_LINK_CACHE_TTL`              | `60`                         | KV 边缘读缓存 TTL（秒）                                              |
+| `SINK_REDIRECT_WITH_QUERY`         | `false`                      | `true` 全局将访客查询参数附加到目标链接                              |
+| `SINK_REDIRECT_NO_STORE`           | `false`                      | `true` 在重定向响应中返回 `Cache-Control: no-store`                  |
+| `SINK_CASE_SENSITIVE`              | `false`                      | `true` 保留自定义短码大小写（`Docs` ≠ `docs`）                       |
+| `SINK_DATASET`                     | `sink`                       | 分析数据集名称（需与 `DEPLOY_ANALYTICS_DATASET` 一致）               |
+| `SINK_IMPORT_REQUEST_LIMIT`        | `100`                        | 单次 `POST /api/link/import` 请求允许的最大导入条数                  |
+| `SINK_LIST_QUERY_LIMIT`            | `500`                        | 访问分析列表查询返回的最大行数                                       |
+| `SINK_DISABLE_BOT_ACCESS_LOG`      | `false`                      | `true` 在访问分析与点击 Webhook 中排除识别到的机器人                 |
+| `SINK_DISABLE_AUTO_BACKUP`         | `false`                      | `true` 关闭每日自动 R2 备份（`UTC 00:00`）                           |
+| `SINK_DISABLE_OG`                  | `false`                      | `true` 全局关闭社交 OpenGraph 预览卡片（仍可按单条链接覆盖）         |
+| `SINK_EXPIRED_LINK_RETENTION_DAYS` | 空                           | 过期链接保留天数，到期后由每日定时任务清理；留空不清理，`0` 下次立即清理 |
+| `SINK_AI_MODEL`                    | `@cf/qwen/qwen3.8-27b`       | Workers AI 使用的模型名称                                            |
+| `SINK_AI_PROMPT`                   | 内置                         | 自定义短码生成提示词（必须保留 `{slugRegex}` 占位符）                |
+| `SINK_AI_OG_PROMPT`                | 内置                         | 自定义 OpenGraph 标题与描述提示词                                    |
+
+## 高级构建与部署默认值
+
+| 变量                       | 默认值 | 说明                                                             |
+| -------------------------- | ------ | ---------------------------------------------------------------- |
+| `DEPLOY_WORKER_NAME`       | `sink` | 覆盖构建与部署使用的 Cloudflare Worker 名称                        |
+| `DEPLOY_D1_DATABASE_NAME`  | `sink` | 覆盖 D1 数据库绑定名称                                           |
+| `DEPLOY_ANALYTICS_DATASET` | `sink` | 覆盖 Analytics Engine 数据集名称（改动时需与 `SINK_DATASET` 同步） |
+
+## 旧版环境变量兼容
+
+从旧版本升级时，所有 `SINK_*` 运行时变量均会自动回退读取旧的 `NITRO_*`、`NUXT_PUBLIC_*` 与 `NUXT_*` 变量名（例如 `NUXT_SITE_TOKEN`），`SINK_API_CORS` 也会回退读取 `NUXT_API_CORS`，已有部署无需立刻重命名即可平滑运行。

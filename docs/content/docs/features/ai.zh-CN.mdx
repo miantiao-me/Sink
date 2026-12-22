@@ -1,0 +1,26 @@
+---
+title: Workers AI 助手
+description: 可选启用 Cloudflare Workers AI，在编辑短链时自动推荐易读短码与社交预览标题描述。
+---
+
+Sink 支持调用 Cloudflare **Workers AI**，在新建或编辑链接时自动生成易读的短码与社交分享预览文案。此功能为可选项，不启用也不影响正常使用。
+
+## 启用与自定义
+
+`cloudflare.config.ts` 默认已绑定 Workers AI（`AI`）。如需更换模型或提示词，可在 [配置参考](/zh-CN/configuration#高级运行时默认值) 中设置 `SINK_AI_MODEL`、`SINK_AI_PROMPT` 或 `SINK_AI_OG_PROMPT`。
+
+- 自定义 `SINK_AI_PROMPT` 时必须保留 `{slugRegex}` 占位符。
+- 若未绑定 `AI`，相关接口会返回 **HTTP 501**。
+
+## 使用方式
+
+Sink 会将目标链接发送给模型以获取结构化推荐结果：
+
+- **推荐短码**（`GET /api/link/ai?url=...`）：根据 URL 生成简洁易读的短码。
+- **推荐社交预览文案**（`GET /api/link/og-ai?url=...&locale=...`）：生成标题与描述，并支持通过 `locale` 指定期望语言。
+
+若模型调用失败，Sink 会自动回退到基于 URL 的简单建议。保存前请先核对生成内容。
+
+<Callout type="warn" title="目标链接将发送至 Workers AI">
+  点击 AI 生成时，目标 URL 会发送到 Cloudflare Workers AI 处理。涉及敏感或内部私密链接时请谨慎使用。
+</Callout>

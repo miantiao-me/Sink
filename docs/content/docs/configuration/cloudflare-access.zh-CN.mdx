@@ -1,0 +1,55 @@
+---
+title: Cloudflare Access
+description: 为 Sink 仪表盘启用零信任 SSO 登录与多用户隔离，同时保持短链公开访问与 API 令牌可用。
+---
+
+Cloudflare Access 为**可选功能**。如果你希望团队成员通过 Google、邮箱验证码或企业 SSO 登录，而不是共享同一个 `SINK_SITE_TOKEN`，可以按本指南启用。无论是否启用，短链接本身始终对外公开。
+
+## 推荐配置方案
+
+用 Cloudflare Access 保护 `/dashboard`，同时让 `/api` 交由 Sink 自身鉴权（同时接受**已验证的 Access JWT** 或 `Authorization: Bearer <SINK_SITE_TOKEN>`）。这样浏览器用户走 SSO 登录，而脚本、浏览器扩展和 MCP 工具仍可直接使用站内令牌。
+
+| 路径        | 是否由 Access 保护 | 效果                                             |
+| ----------- | ------------------ | ------------------------------------------------ |
+| `/dashboard` | **是**             | 浏览器用户必须先通过 Cloudflare Access 登录      |
+| `/api`      | **否（推荐）**     | 支持已验证的 Access 会话，也支持 `SINK_SITE_TOKEN` |
+| 短链路径    | **否**             | 访客可自由打开短链接                             |
+| `/_docs`    | 可选               | 如不希望公开 OpenAPI 文档可一并保护              |
+
+### 配置步骤
+
+1. **创建 Access 应用：** 在 Cloudflare Zero Trust 中为你的 Sink 域名（如 `links.example.com`）创建 **Self-hosted** 应用，路径覆盖 `/dashboard`（按需包含 `/_docs`）。
+2. **不要限制 Cookie Path：** 保持 Access 应用中的 **Cookie Path** 为空/禁用，确保浏览器从仪表盘请求 `/api` 时会携带已签名的 Access Cookie。若限制为 `/dashboard`，界面请求 API 会报 `401`。
+3. **配置运行时环境变量**并重新部署（两个变量必须同时配置才会生效）：
+
+```ini
+SINK_CF_ACCESS_TEAM_DOMAIN=https://your-team.cloudflareaccess.com
+SINK_CF_ACCESS_AUD=paste-application-aud-here
+```
+
+- `SINK_CF_ACCESS_TEAM_DOMAIN`：Zero Trust 团队完整源站地址，不含路径。
+- `SINK_CF_ACCESS_AUD`：在 Access 应用详情页的 **Application Audience (AUD) Tag** 中获取。
+
+4. **保留强密钥 `SINK_SITE_TOKEN`：** API 客户端与自动化工具继续使用它，同时它也拥有管理员权限。
+
+## 多用户隔离与管理员权限
+
+启用 Cloudflare Access 后，Sink 会自动按登录邮箱隔离数据：
+
+- **普通用户：** 仅能查看、编辑、删除、导入/导出和统计自己创建的短链；访问他人短链会返回 `404`。
+- **管理员（`SINK_ADMIN_EMAILS`）：** 用逗号列出管理员邮箱（如 `alice@example.com,bob@example.com`）。管理员、`SINK_SITE_TOKEN` 与 Access Service Token 可查看全部链接（含无归属的历史链接）、按归属人筛选或转移所有权、开启反向代理，以及执行全站备份和 D1 迁移。
+- **未启用 Access：** 保持单管理员模式，行为不变。
+
+## 更严格方案：同时保护 `/api`
+
+你也可以将 `/dashboard` 和 `/api` 一起纳入 Access 保护，由 Cloudflare 在边缘拦截未认证请求。此时仅使用 `SINK_SITE_TOKEN` 的自动化客户端需配合 Access Service Token，或使用单独的未受保护域名调用。
+
+## 安全提示
+
+<Callout type="warn" title="覆盖所有指向该 Worker 的域名">
+  如果仍有其他域名指向同一个 Sink Worker 且未配置 Access 策略，该域名仍可通过 `SINK_SITE_TOKEN` 登录。请为所有入口域名配置保护。
+</Callout>
+
+<Callout type="info" title="合理设置会话有效期">
+  Sink 在本地校验 Access JWT（签名、签发者、受众与过期时间）。吊销会话后，旧 JWT 在过期前仍可能有效，请按安全要求设置合适的会话时长。
+</Callout>

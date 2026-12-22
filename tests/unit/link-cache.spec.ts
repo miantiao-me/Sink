@@ -1,8 +1,12 @@
-import type { H3Event } from 'h3'
-import type { Link } from '../../shared/schemas/link'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { H3Event } from 'nitro/h3'
+
 import { putLinkCache, readLegacyKvLink } from '../../server/services/link-store/kv'
-import { requireCloudflareEnv, requireD1Database, requireKvNamespace } from '../../server/utils/bindings'
+import {
+  requireCloudflareEnv,
+  requireD1Database,
+  requireKvNamespace,
+} from '../../server/utils/bindings'
+import type { Link } from '../../shared/schemas/link'
 
 // The real schema module reads useAppConfig() and useRuntimeConfig() while it
 // loads, which only exist inside the Nuxt build. None of the paths below reach
@@ -32,28 +36,52 @@ describe('link cache degradation', () => {
   it('reads as a cache miss when the KV binding is absent', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    await expect(readLegacyKvLink(stubEvent({}), link.slug)).resolves.toEqual({ link: null, metadata: null })
-    expect(consoleError).toHaveBeenCalledWith({ event: 'link_cache.binding.missing', operation: 'read', slug: link.slug })
+    await expect(readLegacyKvLink(stubEvent({}), link.slug)).resolves.toEqual({
+      link: null,
+      metadata: null,
+    })
+    expect(consoleError).toHaveBeenCalledWith({
+      event: 'link_cache.binding.missing',
+      operation: 'read',
+      slug: link.slug,
+    })
   })
 
   it('reads as a cache miss when KV throws', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const KV = { getWithMetadata: vi.fn().mockRejectedValue(new Error('kv unavailable')) } as unknown as KVNamespace
+    const KV = {
+      getWithMetadata: vi.fn().mockRejectedValue(new Error('kv unavailable')),
+    } as unknown as KVNamespace
 
-    await expect(readLegacyKvLink(stubEvent({ KV }), link.slug)).resolves.toEqual({ link: null, metadata: null })
-    expect(consoleError).toHaveBeenCalledWith(expect.objectContaining({ operation: 'read', slug: link.slug }))
+    await expect(readLegacyKvLink(stubEvent({ KV }), link.slug)).resolves.toEqual({
+      link: null,
+      metadata: null,
+    })
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.objectContaining({ operation: 'read', slug: link.slug }),
+    )
   })
 
   it('reports a failed cache write when the KV binding is absent', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     await expect(putLinkCache(stubEvent({}), link, null)).resolves.toBe(false)
-    expect(consoleError).toHaveBeenCalledWith({ event: 'link_cache.binding.missing', operation: 'put', slug: link.slug })
+    expect(consoleError).toHaveBeenCalledWith({
+      event: 'link_cache.binding.missing',
+      operation: 'put',
+      slug: link.slug,
+    })
   })
 
   it('throws 503 when required Cloudflare bindings are absent', () => {
-    expect(() => requireCloudflareEnv({ context: {} } as unknown as H3Event)).toThrow(expect.objectContaining({ statusCode: 503 }))
-    expect(() => requireD1Database({} as Cloudflare.Env)).toThrow(expect.objectContaining({ statusCode: 503 }))
-    expect(() => requireKvNamespace({} as Cloudflare.Env)).toThrow(expect.objectContaining({ statusCode: 503 }))
+    expect(() => requireCloudflareEnv({ context: {} } as unknown as H3Event)).toThrow(
+      expect.objectContaining({ statusCode: 503 }),
+    )
+    expect(() => requireD1Database({} as Cloudflare.Env)).toThrow(
+      expect.objectContaining({ statusCode: 503 }),
+    )
+    expect(() => requireKvNamespace({} as Cloudflare.Env)).toThrow(
+      expect.objectContaining({ statusCode: 503 }),
+    )
   })
 })

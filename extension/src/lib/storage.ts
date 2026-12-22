@@ -1,0 +1,170 @@
+import { nanoid } from 'nanoid'
+import { useEffect, useState } from 'react'
+import { storage } from 'wxt/utils/storage'
+
+import type { PublicRuntimeConfig } from '#shared/config/app'
+
+export type ThemePreference = 'system' | 'light' | 'dark'
+export type LocalePreference = 'auto' | 'en' | 'zh-CN'
+
+export interface InstanceProfile {
+  id: string
+  origin: string
+  siteToken: string
+  defaultDomain?: string
+  cachedConfig?: PublicRuntimeConfig
+  lastVerifiedAt?: number
+}
+
+export interface ExtensionPreferences {
+  theme: ThemePreference
+  locale: LocalePreference
+  autoCopyOnCreate: boolean
+}
+
+export const DEFAULT_PREFERENCES: ExtensionPreferences = {
+  theme: 'system',
+  locale: 'auto',
+  autoCopyOnCreate: true,
+}
+
+// Keep tokens strictly in `local:` storage so secrets never sync across browsers in plaintext.
+export const instancesStorage = storage.defineItem<InstanceProfile[]>('local:sink.instances', {
+  fallback: [],
+})
+
+export const activeInstanceIdStorage = storage.defineItem<string | null>(
+  'local:sink.activeInstanceId',
+  {
+    fallback: null,
+  },
+)
+
+export const preferencesStorage = storage.defineItem<ExtensionPreferences>(
+  'local:sink.preferences',
+  {
+    fallback: DEFAULT_PREFERENCES,
+  },
+)
+
+export async function getActiveInstance(): Promise<InstanceProfile | null> {
+  const [instances, activeId] = await Promise.all([
+    instancesStorage.getValue(),
+    activeInstanceIdStorage.getValue(),
+  ])
+  if (!instances.length) return null
+  return instances.find((item) => item.id === activeId) ?? instances[0] ?? null
+}
+
+export async function setActiveInstanceId(id: string | null): Promise<void> {
+  await activeInstanceIdStorage.setValue(id)
+}
+
+export async function upsertInstanceProfile(
+  input: Omit<InstanceProfile, 'id'> & { id?: string },
+): Promise<InstanceProfile> {
+  const current = await instancesStorage.getValue()
+  const existing = input.id ? current.find((item) => item.id === input.id) : undefined
+  const profile: InstanceProfile = {
+    ...existing,
+    ...input,
+    id: existing?.id ?? input.id ?? nanoid(10),
+  }
+
+  const next = existing
+    ? current.map((item) => (item.id === profile.id ? profile : item))
+    : [...current, profile]
+
+  await instancesStorage.setValue(next)
+  const activeId = await activeInstanceIdStorage.getValue()
+  if (!activeId || !next.some((item) => item.id === activeId)) {
+    await activeInstanceIdStorage.setValue(profile.id)
+  }
+  return profile
+}
+
+export async function deleteInstanceProfile(id: string): Promise<{
+  removedOrigin?: string
+  remainingUseOrigin: boolean
+}> {
+  const current = await instancesStorage.getValue()
+  const removed = current.find((item) => item.id === id)
+  const next = current.filter((item) => item.id !== id)
+  await instancesStorage.setValue(next)
+
+  const activeId = await activeInstanceIdStorage.getValue()
+  if (activeId === id) {
+    await activeInstanceIdStorage.setValue(next[0]?.id ?? null)
+  }
+
+  return {
+    removedOrigin: removed?.origin,
+    remainingUseOrigin: removed ? next.some((item) => item.origin === removed.origin) : false,
+  }
+}
+
+export async function updatePreferences(
+  patch: Partial<ExtensionPreferences>,
+): Promise<ExtensionPreferences> {
+  const current = await preferencesStorage.getValue()
+  const next: ExtensionPreferences = { ...current, ...patch }
+  await preferencesStorage.setValue(next)
+  return next
+}
+
+export interface ExtensionStorageSnapshot {
+  ready: boolean
+  instances: InstanceProfile[]
+  activeInstance: InstanceProfile | null
+  preferences: ExtensionPreferences
+}
+
+export function useExtensionStorage(): ExtensionStorageSnapshot {
+  const [state, setState] = useState<ExtensionStorageSnapshot>({
+    ready: false,
+    instances: [],
+    activeInstance: null,
+    preferences: DEFAULT_PREFERENCES,
+  })
+
+  useEffect(() => {
+    let active = true
+
+    const sync = async () => {
+      const [instances, activeId, preferences] = await Promise.all([
+        instancesStorage.getValue(),
+        activeInstanceIdStorage.getValue(),
+        preferencesStorage.getValue(),
+      ])
+      if (!active) return
+      const activeInstance = instances.find((item) => item.id === activeId) ?? instances[0] ?? null
+      setState({
+        ready: true,
+        instances,
+        activeInstance,
+        preferences: { ...DEFAULT_PREFERENCES, ...preferences },
+      })
+    }
+
+    void sync()
+
+    const unwatchInstances = instancesStorage.watch(() => {
+      void sync()
+    })
+    const unwatchActive = activeInstanceIdStorage.watch(() => {
+      void sync()
+    })
+    const unwatchPrefs = preferencesStorage.watch(() => {
+      void sync()
+    })
+
+    return () => {
+      active = false
+      unwatchInstances()
+      unwatchActive()
+      unwatchPrefs()
+    }
+  }, [])
+
+  return state
+}

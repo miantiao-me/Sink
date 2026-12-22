@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const LinkMigrationRunSchema = z.object({
   cursor: z.string().trim().max(2048).optional(),
-  force: z.preprocess(value => value === true || value === 'true', z.boolean()).default(false),
+  force: z.preprocess((value) => value === true || value === 'true', z.boolean()).default(false),
 })
 
 export const LinkMigrationMarkerSchema = z.object({

@@ -1,18 +1,32 @@
 {
-  "references": [
-    {
-      "path": "./.nuxt/tsconfig.app.json"
+  "compilerOptions": {
+    "target": "ES2024",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "#shared/*": ["./shared/*"]
     },
-    {
-      "path": "./.nuxt/tsconfig.server.json"
-    },
-    {
-      "path": "./.nuxt/tsconfig.shared.json"
-    },
-    {
-      "path": "./.nuxt/tsconfig.node.json"
-    }
+    "types": ["node", "vite-plus/client"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "server/**/*.ts",
+    "shared/**/*.ts",
+    "i18n/**/*.ts",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "cloudflare.config.ts",
+    ".cloudflare/types/index.d.ts"
   ],
-  // https://nuxt.com/docs/guide/concepts/typescript
-  "files": []
+  "exclude": ["node_modules", ".output", ".cloudflare/output", "app", "docs", "extension", "tests"]
 }

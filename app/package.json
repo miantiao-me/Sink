@@ -1,0 +1,71 @@
+{
+  "name": "@sink/app",
+  "version": "2.0.0",
+  "main": "expo-router/entry",
+  "dependencies": {
+    "@react-native-community/datetimepicker": "^9.2.1",
+    "@shopify/react-native-skia": "^2.14.0",
+    "d3-array": "^3.2.5",
+    "d3-scale": "^4.0.3",
+    "d3-shape": "^3.2.1",
+    "expo": "^58.1.4",
+    "expo-camera": "~58.0.15",
+    "expo-clipboard": "^58.0.4",
+    "expo-constants": "^58.0.16",
+    "expo-file-system": "^58.0.18",
+    "expo-font": "^58.0.12",
+    "expo-glass-effect": "~58.0.6",
+    "expo-haptics": "^58.0.8",
+    "expo-image": "^58.0.19",
+    "expo-image-picker": "~58.0.10",
+    "expo-linking": "^58.0.17",
+    "expo-router": "^58.1.1",
+    "expo-secure-store": "^58.0.4",
+    "expo-share-intent": "^9.0.0",
+    "expo-sharing": "^58.0.24",
+    "expo-splash-screen": "^58.0.15",
+    "expo-status-bar": "^58.0.6",
+    "expo-web-browser": "^58.1.0",
+    "lucide-react-native": "^1.94.0",
+    "react": "^19.3.0",
+    "react-native": "^0.88.2",
+    "react-native-gesture-handler": "^3.3.0",
+    "react-native-qrcode-svg": "^6.3.59",
+    "react-native-reanimated": "^4.7.1",
+    "react-native-safe-area-context": "^5.11.1",
+    "react-native-screens": "^4.31.0",
+    "react-native-svg": "^15.16.0",
+    "react-native-worklets": "^0.13.3"
+  },
+  "devDependencies": {
+    "@types/d3-array": "^3.2.2",
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.2.0",
+    "@types/react": "^19.3.4",
+    "oxlint": "^1.98.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "prebuild": "expo prebuild",
+    "prebuild:clean": "expo prebuild --clean",
+    "check-types": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings",
+    "test": "vitest run"
+  },
+  "expo": {
+    "install": {
+      "exclude": [
+        "typescript"
+      ]
+    }
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.30.1"
+}

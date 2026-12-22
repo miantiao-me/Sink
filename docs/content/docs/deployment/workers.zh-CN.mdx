@@ -1,0 +1,87 @@
+---
+title: 快速开始与部署
+description: 创建 Cloudflare 资源、将 Sink 部署到 Cloudflare Workers 并创建你的第一条短链接。
+---
+
+Sink 完全运行在 **Cloudflare Workers** 上。按以下步骤几分钟即可完成部署。
+
+## 1. Fork Sink
+
+在你的 GitHub 账户中 [Fork Sink 仓库](https://github.com/miantiao-me/Sink/fork)。
+
+## 2. 创建 Cloudflare 资源
+
+在 [Cloudflare 控制台](https://dash.cloudflare.com/) 中创建需要使用的资源：
+
+| 绑定名      | Cloudflare 产品            | 是否必需 | 用途                         |
+| ----------- | -------------------------- | -------- | ---------------------------- |
+| `DB`        | D1 数据库                  | 必需     | 短链主存储                   |
+| `KV`        | KV 命名空间                | 必需     | 边缘高速缓存，加速跳转       |
+| `ANALYTICS` | Analytics Engine 数据集    | 推荐     | 访问图表、热力图与访问日志   |
+| `R2`        | R2 存储桶                  | 可选     | 链接快照备份与社交预览图上传 |
+| `AI`        | Workers AI                 | 可选     | AI 推荐短码与社交预览文案    |
+
+创建完 **D1** 和 **KV** 后，进入各自详情页复制对应的 **ID**。`ANALYTICS`、`R2` 和 `AI` 可以稍后再按需补充。
+
+## 3. 连接 Git 部署（Workers Builds）
+
+在 Cloudflare 控制台新建 Worker，选择 **Git 集成** 并连接你的 Fork：
+
+- **生产分支：** `master`
+- **构建命令：** `pnpm build`
+- **部署命令：** `pnpm deploy`
+
+### 配置构建变量（关联资源）
+
+进入 **Settings → Build → Variables and secrets** 填写部署变量。请**不要**将生产环境资源 ID 直接写进 `cloudflare.config.ts` 并提交到仓库。
+
+<Callout type="warn" title="DEPLOY_* 必须配置在构建变量中">
+  所有 `DEPLOY_*` 变量在 `pnpm build` 和 `pnpm deploy` 阶段读取。如果只填在 Worker 运行时变量里，构建阶段无法读取，部署会失败。
+</Callout>
+
+| 变量                             | 说明                                                                 |
+| -------------------------------- | -------------------------------------------------------------------- |
+| `DEPLOY_D1_DATABASE_ID`          | 你的 D1 数据库 ID                                                    |
+| `DEPLOY_KV_NAMESPACE_ID`         | 你的 KV 命名空间 ID                                                  |
+| `DEPLOY_KV_PREVIEW_NAMESPACE_ID` | 可选，预览环境 KV ID（默认复用 `DEPLOY_KV_NAMESPACE_ID`）            |
+| `DEPLOY_R2_BUCKET_NAME`          | 你的 R2 存储桶名称（不使用 R2 时留空不填）                           |
+| `DEPLOY_R2_PREVIEW_BUCKET_NAME`  | 可选，预览环境 R2 桶名（默认复用 `DEPLOY_R2_BUCKET_NAME`）           |
+| `DEPLOY_WORKER_NAME`             | 可选，自定义 Worker 名称（默认 `sink`）                              |
+| `DEPLOY_D1_DATABASE_NAME`        | 可选，自定义 D1 名称（默认 `sink`）                                  |
+| `DEPLOY_ANALYTICS_DATASET`       | 可选，自定义分析数据集名称（默认 `sink`，改动时需与 `SINK_DATASET` 一致） |
+
+`pnpm deploy` 会自动执行 D1 数据库迁移并发布 Worker 与资源绑定。
+
+## 4. 设置登录密码
+
+进入 Worker 的 **Settings → Variables and Secrets**（运行时变量），添加一个**加密密钥（Secret）**：
+
+| 变量              | 用途                                                                   |
+| ----------------- | ---------------------------------------------------------------------- |
+| `SINK_SITE_TOKEN` | 仪表盘登录密码与 API Bearer Token（至少 8 个字符，不含空白字符，建议保持稳定） |
+
+<Callout type="warn" title="密钥放 Runtime Secret，非敏感配置放构建变量">
+  务必在 **Settings → Variables and Secrets** 中将 `SINK_SITE_TOKEN`（以及可选的 `SINK_WEBHOOK_SECRET`）添加为加密 **Secret**。若未设置 `SINK_SITE_TOKEN`，Sink 会在运行时生成临时随机密码导致无法稳定登录，修改密钥也会使已有会话失效。
+
+  其他所有**非敏感**的 `DEPLOY_*` 和 `SINK_*` 配置统一放在 **Settings → Build → Variables and secrets**。`cloudflare.config.ts` 会在每次部署时自动将它们写入 Worker 明文 `vars`，既可在控制台明文查看并随版本回滚，也不会被 `cf deploy` 清空。（请勿在 Worker 运行时设置里直接添加明文 **Text** 变量，`cf deploy` 下次部署会清空它们。）
+</Callout>
+
+默认部署无需额外申请 Cloudflare API Token 即可使用访问分析。更多自定义域名、跳转策略、Webhook 与团队登录选项请见 [配置参考](/zh-CN/configuration)。
+
+## 5. 发布并创建第一条短链
+
+从 `master` 分支触发部署并等待完成：
+
+1. 打开 `https://你的域名/dashboard`，使用 `SINK_SITE_TOKEN` 登录。
+2. 登录后会自动进入 **Dashboard → Links** 并完成一次性存储初始化检查。
+3. 创建第一条短链接并在新标签页打开验证。
+
+<Callout type="info" title="部署后准备直接调用 API？">
+  请先在浏览器打开一次 **Dashboard → Links** 完成存储初始化；在此之前，链接写入与备份 API 会返回 HTTP 423。如果你是从旧版纯 KV 实例升级，请查看 [升级与数据迁移](/zh-CN/deployment/upgrading#从旧版纯-kv-实例迁移)。
+</Callout>
+
+## 跳转与存储如何工作
+
+- **D1** 是链接的权威主库；**KV** 作为边缘缓存加速重定向，在你编辑或删除链接时自动刷新。
+- 访客打开短链时，Sink 解析目标地址并按配置直接跳转（或展示密码页、安全警告页、社交预览卡片，或执行反向代理）。
+- 若启用了访问分析，点击事件会异步写入，不会拖慢跳转速度。

@@ -1,0 +1,93 @@
+---
+title: 集成与 MCP
+description: 通过内置 MCP 服务、AI Skills、浏览器扩展、Raycast、Apple 快捷指令与 iOS 客户端接入 Sink。
+---
+
+你可以使用实例域名与 `SINK_SITE_TOKEN`，将 Sink 接入 AI 编程工具、浏览器扩展、效率启动器和移动端快捷指令。
+
+## AI Skills
+
+安装 Sink 的 AI Skills 包：
+
+```sh
+npx skills add miantiao-me/sink
+```
+
+## 内置 MCP Server
+
+Sink 内置了标准 Model Context Protocol（MCP）端点 `POST /api/mcp`，直接复用与 [REST API](/zh-CN/api#身份认证) 相同的 `SINK_SITE_TOKEN` Bearer 令牌，无需额外配置凭证或部署代理。
+
+### 接入 Claude Code
+
+```sh
+claude mcp add --transport http sink https://你的域名/api/mcp --header "Authorization: Bearer YOUR_SITE_TOKEN"
+```
+
+### 接入其他支持 HTTP 的 MCP 客户端
+
+```json
+{
+  "mcpServers": {
+    "sink": {
+      "type": "http",
+      "url": "https://你的域名/api/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_SITE_TOKEN"
+      }
+    }
+  }
+}
+```
+
+### 可用工具列表
+
+| 工具                     | 说明                                             |
+| ------------------------ | ------------------------------------------------ |
+| `list_links`             | 按创建时间倒序分页列出短链                       |
+| `search_links`           | 按关键词、精确短码或精确目标链接搜索             |
+| `get_link`               | 按短码查询单条短链                               |
+| `count_links`            | 统计匹配关键词、URL、标签或状态的短链数          |
+| `list_tags`              | 列出使用中的标签及对应短链数                     |
+| `create_link`            | 创建短链（未提供短码时自动生成）                 |
+| `update_link`            | 更新已有短链的可写字段                           |
+| `upsert_link`            | 若短码已存在则返回现有记录，否则创建新短链       |
+| `delete_link`            | 永久删除短链（可选 `deleteAssets` 清理 R2 图片） |
+| `check_links`            | 分页检查已存短链的目标可用性                     |
+| `get_analytics_counters` | 获取总访问量、访客数与来源数                     |
+| `get_analytics_views`    | 按分钟、小时或天聚合访问趋势                     |
+| `get_analytics_metrics`  | 获取单个维度的访问排行                           |
+| `get_analytics_heatmap`  | 获取按星期与小时分布的访问热力图                 |
+
+写入工具与 REST API 遵循相同的演示模式和存储就绪规则。调用 `update_link` 时，传空字符串 `password` 会移除密码保护，不传该字段则保留原密码。
+
+### 仅支持 stdio 的客户端（OpenAPI 代理）
+
+若客户端仅支持本地 stdio MCP 服务，可通过 [`uv`](https://github.com/astral-sh/uv) 桥接 Sink 的 OpenAPI 文档：
+
+```json
+{
+  "mcpServers": {
+    "sink": {
+      "command": "uvx",
+      "args": ["mcp-openapi-proxy"],
+      "env": {
+        "OPENAPI_SPEC_URL": "https://你的域名/_docs/openapi.json",
+        "API_KEY": "YOUR_SITE_TOKEN",
+        "TOOL_WHITELIST": "/api/link"
+      }
+    }
+  }
+}
+```
+
+请通过 `TOOL_WHITELIST` 仅暴露必需路径，并妥善保管本地配置文件中的密钥。
+
+## 社区应用与扩展
+
+- [Sink Tool 浏览器扩展](https://github.com/zhuzhuyule/sink-extension)
+- [Sink Quick Shorten（Chrome 商店）](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
+- [Raycast-Sink](https://github.com/foru17/raycast-sink)
+- [Sink Apple 快捷指令](https://s.search1api.com/sink001)
+- [Sink Link Shortener（iOS）](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
+
+以上项目由社区独立维护，使用前请确认其凭证处理方式，并结合你实例的 [OpenAPI 文档](/zh-CN/api) 核对接口兼容性。

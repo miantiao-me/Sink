@@ -35,7 +35,9 @@ const blobColumns = invert(blobsMap)
 const doubleColumns = invert(doublesMap)
 export const logsMap = { ...blobColumns, ...doubleColumns }
 
-export type AccessLogFields = Partial<Record<keyof typeof blobColumns, string> & Record<keyof typeof doubleColumns, number>>
+export type AccessLogFields = Partial<
+  Record<keyof typeof blobColumns, string> & Record<keyof typeof doubleColumns, number>
+>
 
 export interface AnalyticsRow {
   index1: string
@@ -46,7 +48,7 @@ export interface AnalyticsRow {
 
 export function readAccessLog(row: AnalyticsRow) {
   return {
-    ...mapValues(blobColumns, column => row[column] ?? ''),
-    ...mapValues(doubleColumns, column => Number(row[column] ?? 0)),
+    ...mapValues(blobColumns, (column) => row[column] ?? ''),
+    ...mapValues(doubleColumns, (column) => Number(row[column] ?? 0)),
   }
 }

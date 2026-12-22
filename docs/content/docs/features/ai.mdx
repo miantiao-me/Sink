@@ -1,0 +1,26 @@
+---
+title: Workers AI
+description: Use optional Cloudflare Workers AI to generate readable short codes and OpenGraph titles and descriptions.
+---
+
+Sink can use Cloudflare **Workers AI** to suggest human-readable short codes and social preview titles and descriptions directly inside the link editor. This feature is optional — normal link creation works without it.
+
+## Setup
+
+Workers AI (`AI`) is bound automatically by `cloudflare.config.ts`. To customize the model or prompts, set `SINK_AI_MODEL`, `SINK_AI_PROMPT`, or `SINK_AI_OG_PROMPT` in [Configuration](/configuration#advanced-runtime-defaults).
+
+- A custom `SINK_AI_PROMPT` must include the `{slugRegex}` placeholder.
+- If the `AI` binding is removed or unavailable, AI endpoints return **HTTP 501**.
+
+## How it works
+
+Sink sends the destination URL to the model and requests structured output:
+
+- **Short-code suggestion** (`GET /api/link/ai?url=...`) — generates a concise slug derived from the URL.
+- **Social preview suggestion** (`GET /api/link/og-ai?url=...&locale=...`) — generates a title and description, optionally honoring the requested `locale`.
+
+If the model request fails after starting, Sink falls back to a simple URL-based suggestion. Always review generated text before saving.
+
+<Callout type="warn" title="Destination URLs are sent to Workers AI">
+  When you trigger an AI suggestion, the destination URL is sent to Cloudflare Workers AI. Avoid using AI suggestions for sensitive or private URLs.
+</Callout>

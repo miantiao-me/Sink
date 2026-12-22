@@ -1,0 +1,92 @@
+import { createFileRoute, Outlet, redirect, useLocation } from '@tanstack/react-router'
+import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { DashboardHeaderActionsProvider } from '@/components/dashboard/DashboardHeaderActions'
+import { PageBreadcrumb } from '@/components/dashboard/PageBreadcrumb'
+import { AppSidebar } from '@/components/dashboard/sidebar/AppSidebar'
+import { Separator } from '@/components/ui/separator'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { useDashboardRoute } from '@/hooks/use-dashboard-route'
+import { apiFetch } from '@/lib/api'
+import { useAuthStore } from '@/stores/useAuthStore'
+import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
+import type { VerifyResponse } from '@/types'
+
+export const Route = createFileRoute('/dashboard')({
+  ssr: false,
+  head: () => ({
+    meta: [{ name: 'robots', content: 'noindex, nofollow' }],
+  }),
+  beforeLoad: async ({ location }) => {
+    if (typeof window === 'undefined') return
+
+    void useRuntimeConfigStore.getState().loadConfig()
+    const isLoginPath = location.pathname === '/dashboard/login'
+    const authStore = useAuthStore.getState()
+
+    try {
+      const response = await apiFetch<VerifyResponse>('/api/verify', { skipAuthRedirect: true })
+      authStore.setAuthSession(response)
+      if (isLoginPath) throw redirect({ to: '/dashboard/links' })
+    } catch (error) {
+      if (error && typeof error === 'object' && 'isRedirect' in error) throw error
+      authStore.clearAuthSession()
+      if (!isLoginPath) throw redirect({ to: '/dashboard/login' })
+    }
+  },
+  component: DashboardLayout,
+})
+
+function DashboardLayout() {
+  const { t } = useTranslation()
+  const { pathname, searchStr } = useLocation()
+  const { pageTitle } = useDashboardRoute()
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const [headerActionsEl, setHeaderActionsEl] = useState<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 })
+  }, [pathname, searchStr])
+
+  if (pathname === '/dashboard/login') return <Outlet />
+
+  return (
+    <SidebarProvider>
+      <a
+        href="#dashboard-main"
+        className="fixed top-4 left-4 z-50 -translate-y-24 rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {t('layouts.links.skip_to_content')}
+      </a>
+      <AppSidebar />
+      <SidebarInset className="max-h-svh overflow-hidden md:max-h-[calc(100svh-1rem)]">
+        <div className="flex h-full flex-col">
+          <header className="z-20 flex shrink-0 flex-col gap-2 border-b bg-background p-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:h-16 sm:flex-row sm:items-center sm:gap-2 sm:py-0">
+            <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+              <SidebarTrigger className="-ml-1" />
+              <Separator orientation="vertical" className="mr-2 h-4 data-vertical:self-center" />
+              <PageBreadcrumb title={t(pageTitle ?? 'dashboard.title')} />
+            </div>
+
+            <div
+              ref={setHeaderActionsEl}
+              className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:flex-1 sm:flex-nowrap sm:justify-end"
+            />
+          </header>
+
+          <div
+            id="dashboard-main"
+            ref={scrollRef}
+            tabIndex={-1}
+            className="flex-1 overflow-x-hidden overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+          >
+            <DashboardHeaderActionsProvider target={headerActionsEl}>
+              <Outlet />
+            </DashboardHeaderActionsProvider>
+          </div>
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
+  )
+}

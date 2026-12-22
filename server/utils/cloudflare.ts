@@ -1,40 +1,45 @@
-import type { H3Event } from 'h3'
-import type { Compilable } from 'kysely'
 import { retry } from 'es-toolkit/function'
-import { createError } from 'h3'
-import { compileAnalyticsQuery } from './analytics-sql'
+import type { Compilable } from 'kysely'
+import type { H3Event } from 'nitro/h3'
+import { createError } from 'nitro/h3'
 
-export async function useWAE<Row extends Record<string, unknown>>(event: H3Event, query: Compilable<Row>) {
-  const binding = event.context.cloudflare?.env.ANALYTICS_SQL
-  const { cfAccountId, cfApiToken } = useRuntimeConfig(event)
-  if (!binding && (!cfAccountId || !cfApiToken))
-    return { data: [] }
+import { compileAnalyticsQuery } from './analytics-sql'
+import { getCloudflareEnv } from './bindings'
+
+export async function useWAE<Row extends Record<string, unknown>>(
+  event: H3Event,
+  query: Compilable<Row>,
+) {
+  const binding = getCloudflareEnv(event)?.ANALYTICS_SQL
+  if (!binding) return { data: [] }
 
   const request = compileAnalyticsQuery(query)
   try {
-    if (binding) {
-      return await retry(() => binding.query<Row>(request), {
-        retries: 1,
-        delay: 100,
-        shouldRetry: (error, attempt) => attempt === 0
-          && typeof error === 'object' && error !== null && 'retryable' in error && error.retryable === true,
-      })
-    }
-
-    return await $fetch<AnalyticsSQLResult<Row>>('https://api.cloudflare.com/client/v4/analytics/sql', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${cfApiToken}` },
-      body: { ...request, scope: { accountTag: cfAccountId } },
-      retry: 1,
-      retryDelay: 100,
+    return await retry(() => binding.query<Row>(request), {
+      retries: 1,
+      delay: 100,
+      shouldRetry: (error, attempt) =>
+        attempt === 0 &&
+        typeof error === 'object' &&
+        error !== null &&
+        'retryable' in error &&
+        error.retryable === true,
     })
-  }
-  catch (error) {
-    // Both transports can echo private filter values in error messages.
-    console.error('[analytics] SQL request failed', {
-      transport: binding ? 'binding' : 'http',
-      status: error && typeof error === 'object' && 'status' in error ? error.status : undefined,
+  } catch (error) {
+    // Binding errors can echo private filter values in error messages.
+    const metadata =
+      error && typeof error === 'object'
+        ? {
+            status: 'status' in error ? error.status : undefined,
+            code: 'code' in error ? error.code : undefined,
+            retryable: 'retryable' in error ? error.retryable : undefined,
+          }
+        : {}
+    console.error('[analytics] ANALYTICS_SQL query failed', metadata)
+    throw createError({
+      status: 502,
+      statusText:
+        'Analytics query failed. Verify the ANALYTICS_SQL binding and dataset configuration.',
     })
-    throw createError({ status: 502, statusText: 'Analytics query failed' })
   }
 }

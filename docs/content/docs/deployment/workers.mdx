@@ -1,0 +1,87 @@
+---
+title: Quick Start & Deploy
+description: Create Cloudflare resources, deploy Sink on Cloudflare Workers, and create your first short link.
+---
+
+Sink runs entirely on **Cloudflare Workers**. Follow these steps to deploy your own instance in a few minutes.
+
+## 1. Fork Sink
+
+Create a [fork of the Sink repository](https://github.com/miantiao-me/Sink/fork) in your GitHub account.
+
+## 2. Create Cloudflare resources
+
+In the [Cloudflare dashboard](https://dash.cloudflare.com/), create the resources you want Sink to use:
+
+| Binding     | Cloudflare product       | Required?   | Purpose                                    |
+| ----------- | ------------------------ | ----------- | ------------------------------------------ |
+| `DB`        | D1 database              | Yes         | Primary storage for your links             |
+| `KV`        | KV namespace             | Yes         | Fast edge cache for redirects              |
+| `ANALYTICS` | Analytics Engine dataset | Recommended | Visit charts, heatmaps, and access logs    |
+| `R2`        | R2 bucket                | Optional    | Link snapshots and uploaded preview images |
+| `AI`        | Workers AI               | Optional    | AI short-code and OpenGraph suggestions    |
+
+After creating **D1** and **KV**, open each resource's detail page and copy its **ID**. You can skip `ANALYTICS`, `R2`, and `AI` for now and add them later.
+
+## 3. Connect Git in Cloudflare Workers
+
+In the Cloudflare dashboard, create a new Worker with **Git integration** and connect your fork:
+
+- **Production branch:** `master`
+- **Build command:** `pnpm build`
+- **Deploy command:** `pnpm deploy`
+
+### Build variables (connect your resources)
+
+Open **Settings → Build → Variables and secrets** and add your deployment variables. Do **not** commit production resource IDs into `cloudflare.config.ts`.
+
+<Callout type="warn" title="Set DEPLOY_* under Build variables">
+  Variables starting with `DEPLOY_*` are read during `pnpm build` and `pnpm deploy`. Putting them only in Worker runtime variables will cause deployment to fail.
+</Callout>
+
+| Variable                         | Value                                                                      |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| `DEPLOY_D1_DATABASE_ID`          | Your D1 database ID                                                        |
+| `DEPLOY_KV_NAMESPACE_ID`         | Your KV namespace ID                                                       |
+| `DEPLOY_KV_PREVIEW_NAMESPACE_ID` | Optional preview KV namespace ID (defaults to `DEPLOY_KV_NAMESPACE_ID`)    |
+| `DEPLOY_R2_BUCKET_NAME`          | Your R2 bucket name (omit if you do not use R2)                            |
+| `DEPLOY_R2_PREVIEW_BUCKET_NAME`  | Optional preview R2 bucket name (defaults to `DEPLOY_R2_BUCKET_NAME`)      |
+| `DEPLOY_WORKER_NAME`             | Optional Worker name override (default `sink`)                             |
+| `DEPLOY_D1_DATABASE_NAME`        | Optional D1 name override (default `sink`)                                 |
+| `DEPLOY_ANALYTICS_DATASET`       | Optional dataset name override (default `sink`; match with `SINK_DATASET`) |
+
+`pnpm deploy` automatically applies database migrations and deploys your Worker along with its bindings.
+
+## 4. Set your login password
+
+Open **Settings → Variables and Secrets** (runtime variables) and add an **encrypted secret**:
+
+| Variable          | Purpose                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `SINK_SITE_TOKEN` | Your dashboard login password and API bearer token (at least 8 characters, no whitespace, keep it stable) |
+
+<Callout type="warn" title="Where to put Secrets vs. other settings">
+  Always set `SINK_SITE_TOKEN` as an encrypted **Secret** under **Settings → Variables and Secrets** (along with optional `SINK_WEBHOOK_SECRET`). Without `SINK_SITE_TOKEN`, Sink generates a temporary random password at runtime, and changing it signs out active sessions.
+
+  Put all **non-secret** `DEPLOY_*` and `SINK_*` settings in **Settings → Build → Variables and secrets**. `cloudflare.config.ts` forwards them into Worker plain-text `vars` automatically on every deploy so they remain visible, versioned, and never cleared by `cf deploy`. (Avoid adding plain **Text** variables directly in Worker runtime settings — `cf deploy` clears dashboard plain-text variables.)
+</Callout>
+
+Analytics queries work out of the box on Cloudflare Workers without an extra API token. See the [Configuration Reference](/configuration) for custom domains, redirect behavior, webhooks, and Cloudflare Access.
+
+## 5. Deploy and create your first link
+
+Trigger a deploy from `master` and wait for it to finish.
+
+1. Open `https://your-domain/dashboard` and sign in with `SINK_SITE_TOKEN`.
+2. Sink opens **Dashboard → Links** automatically and finishes a one-time storage check.
+3. Create your first short link and open it in a new tab.
+
+<Callout type="info" title="Calling the API right after deploy?">
+  Open **Dashboard → Links** once before calling link or backup APIs. Until that quick storage check completes, link writes and backups return HTTP 423. Upgrading from an older KV-only version? See [Upgrading & Migration](/deployment/upgrading#migrating-from-kv-only-installs).
+</Callout>
+
+## How redirects and storage work
+
+- **D1** is the source of truth for your links; **KV** caches resolved links at the edge for fast redirects and updates automatically whenever you edit or delete a link.
+- When a visitor opens a short link, Sink resolves the link and redirects immediately (or shows a password prompt, unsafe warning, social preview card, or proxied response depending on link settings).
+- If analytics is enabled, visits are recorded asynchronously without slowing down redirects.

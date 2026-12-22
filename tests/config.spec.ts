@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:workers'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+
 import { deleteStoredLinks, fetch, postJson, setLinkStoreD1Mode } from './utils'
 
 const createdSlugs: string[] = []
@@ -31,7 +31,7 @@ describe('public runtime config overrides', () => {
       proxy: true,
     })
     expect(created.status).toBe(201)
-    const data = await created.json() as { link: { proxy?: boolean } }
+    const data = (await created.json()) as { link: { proxy?: boolean } }
     expect(data.link.proxy).toBe(true)
   })
 
@@ -50,8 +50,7 @@ describe('public runtime config overrides', () => {
       const response = await fetch('/', { redirect: 'manual' })
       expect(response.status).toBe(302)
       expect(response.headers.get('location')).toBe('https://legacy-home.example.com')
-    }
-    finally {
+    } finally {
       delete legacyEnv.NUXT_HOME_URL
     }
   })

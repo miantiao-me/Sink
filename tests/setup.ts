@@ -1,6 +1,5 @@
 import { applyD1Migrations } from 'cloudflare:test'
 import { env } from 'cloudflare:workers'
-import { beforeAll } from 'vitest'
 
 beforeAll(async () => {
   // Analytics SQL only runs remotely. Exercise the Worker path without querying a real account.

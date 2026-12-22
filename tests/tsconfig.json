@@ -1,11 +1,19 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "target": "esnext",
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "types": ["node", "vite/client", "@cloudflare/vitest-plugin/types"],
+    "types": [
+      "node",
+      "vite-plus/client",
+      "vite-plus/test/globals",
+      "@cloudflare/vitest-plugin/types"
+    ],
     "skipLibCheck": true
   },
-  "include": ["./**/*.ts", "../shared/types/cloudflare.d.ts", "../worker-configuration.d.ts"]
+  "include": [
+    "./**/*.ts",
+    "./**/*.tsx",
+    "../shared/types/cloudflare.d.ts",
+    "../.cloudflare/types/index.d.ts"
+  ],
+  "exclude": ["../node_modules", "../.output", "../.cloudflare/output", "../docs"]
 }

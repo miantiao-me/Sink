@@ -1,38 +1,48 @@
-import type { H3Event } from 'h3'
-import type { RawBuilder } from 'kysely'
-import type { FilterQuery } from '#shared/schemas/query'
 import { and, sql as d1Sql, eq, inArray } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
-import { createError } from 'h3'
+import type { RawBuilder } from 'kysely'
 import { sql } from 'kysely'
+import type { H3Event } from 'nitro/h3'
+import { createError } from 'nitro/h3'
+
+import type { FilterQuery } from '#shared/schemas/query'
+
 import { links } from '../database/schema'
 import { blobsMap, logsMap } from './analytics-fields'
 import { requireCloudflareEnv, requireD1Database } from './bindings'
 import { getOwnerScope } from './ownership'
 
 function queryValues(value: string): string[] {
-  // eslint-disable-next-line no-control-regex
+  // oxlint-disable-next-line no-control-regex
   if (/[\x00-\x1F\x7F]/.test(value))
     throw new Error('Analytics filters must not contain control characters')
   return value.split(',')
 }
 
-async function ownerFilter(event: H3Event, email: string, ids: string[]): Promise<RawBuilder<boolean>> {
+async function ownerFilter(
+  event: H3Event,
+  email: string,
+  ids: string[],
+): Promise<RawBuilder<boolean>> {
   const db = drizzle(requireD1Database(requireCloudflareEnv(event)))
   // Pass a single JSON parameter so large ID lists stay within D1's parameter limit.
-  const requested = ids.length ? inArray(links.id, d1Sql`(select value from json_each(${JSON.stringify(ids)}))`) : undefined
-  const owned = await db.select({
-    id: links.id,
-    // Pair IDs with slugs even when several owners share an ID. Hex keeps the separator unambiguous.
-    pair: d1Sql<string>`hex(${links.id}) || ':' || ${links.slug}`,
-  }).from(links).where(and(eq(links.ownerEmail, email), requested))
+  const requested = ids.length
+    ? inArray(links.id, d1Sql`(select value from json_each(${JSON.stringify(ids)}))`)
+    : undefined
+  const owned = await db
+    .select({
+      id: links.id,
+      // Pair IDs with slugs even when several owners share an ID. Hex keeps the separator unambiguous.
+      pair: d1Sql<string>`hex(${links.id}) || ':' || ${links.slug}`,
+    })
+    .from(links)
+    .where(and(eq(links.ownerEmail, email), requested))
 
-  if (ids.length && new Set(owned.map(link => link.id)).size !== ids.length)
+  if (ids.length && new Set(owned.map((link) => link.id)).size !== ids.length)
     throw createError({ status: 404, statusText: 'Not Found' })
-  if (!owned.length)
-    return sql<boolean>`1 = 0`
+  if (!owned.length) return sql<boolean>`1 = 0`
 
-  return sql<boolean>`format('{}:{}', hex(index1), ${sql.ref(logsMap.slug)}) in (${sql.join(owned.map(link => link.pair))})`
+  return sql<boolean>`format('{}:{}', hex(index1), ${sql.ref(logsMap.slug)}) in (${sql.join(owned.map((link) => link.pair))})`
 }
 
 function timestampParam(seconds: number): string {
@@ -42,11 +52,13 @@ function timestampParam(seconds: number): string {
   return date.toISOString()
 }
 
-export async function buildAnalyticsFilter(query: FilterQuery, event: H3Event): Promise<RawBuilder<boolean>> {
+export async function buildAnalyticsFilter(
+  query: FilterQuery,
+  event: H3Event,
+): Promise<RawBuilder<boolean>> {
   const filters: RawBuilder<boolean>[] = []
   const ids = query.id ? [...new Set(queryValues(query.id).filter(Boolean))] : []
-  if (ids.length)
-    filters.push(sql<boolean>`index1 in (${sql.join(ids)})`)
+  if (ids.length) filters.push(sql<boolean>`index1 in (${sql.join(ids)})`)
 
   for (const [column, field] of Object.entries(blobsMap)) {
     const value = query[field as keyof FilterQuery]
@@ -58,15 +70,16 @@ export async function buildAnalyticsFilter(query: FilterQuery, event: H3Event): 
   }
 
   // The SQL API requires a lower bound. Default to the full retention window.
-  filters.push(query.startAt === undefined
-    ? sql<boolean>`timestamp >= NOW() - INTERVAL '90' DAY`
-    : sql<boolean>`timestamp >= ${timestampParam(query.startAt)}`)
+  filters.push(
+    query.startAt === undefined
+      ? sql<boolean>`timestamp >= NOW() - INTERVAL '90' DAY`
+      : sql<boolean>`timestamp >= ${timestampParam(query.startAt)}`,
+  )
   if (query.endAt !== undefined)
     filters.push(sql<boolean>`timestamp <= ${timestampParam(query.endAt)}`)
 
   const scope = getOwnerScope(event)
-  if (!scope.admin)
-    filters.push(await ownerFilter(event, scope.email, ids))
+  if (!scope.admin) filters.push(await ownerFilter(event, scope.email, ids))
 
   return sql<boolean>`${sql.join(filters, sql` and `)}`
 }

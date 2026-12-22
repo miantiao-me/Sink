@@ -1,22 +1,18 @@
-import { describe, expect, it, vi } from 'vitest'
-import {
-  getDashboardLinkDetailLocation,
-  getDashboardLinkDetailUrl,
-} from '../../app/utils/link-check'
-
-vi.mock('@/utils/dashboard-query', async () => import('../../app/utils/dashboard-query'))
+import { getDashboardLinkDetailLocation, getDashboardLinkDetailUrl } from '../../src/lib/link-check'
 
 describe('dashboard link detail navigation', () => {
   it('keeps analysis time and view while removing list slugs', () => {
-    expect(getDashboardLinkDetailLocation('detail-slug', {
-      from: '100',
-      to: '200',
-      slugs: ['beta', 'alpha'],
-      view: 'heatmap',
-      metric: 'visitors',
-    })).toEqual({
-      path: '/dashboard/link',
-      query: {
+    expect(
+      getDashboardLinkDetailLocation('detail-slug', {
+        from: '100',
+        to: '200',
+        slugs: ['beta', 'alpha'],
+        view: 'heatmap',
+        metric: 'visitors',
+      }),
+    ).toEqual({
+      to: '/dashboard/link',
+      search: {
         slug: 'detail-slug',
         from: '100',
         to: '200',
@@ -27,19 +23,21 @@ describe('dashboard link detail navigation', () => {
   })
 
   it('keeps an analysis preset and drops legacy filter slugs', () => {
-    expect(getDashboardLinkDetailLocation('detail-slug', {
-      range: 'today',
-      filters: JSON.stringify({ slug: 'legacy-list-slug' }),
-    })).toEqual({
-      path: '/dashboard/link',
-      query: { slug: 'detail-slug', range: 'today' },
+    expect(
+      getDashboardLinkDetailLocation('detail-slug', {
+        range: 'today',
+        filters: JSON.stringify({ slug: 'legacy-list-slug' }),
+      }),
+    ).toEqual({
+      to: '/dashboard/link',
+      search: { slug: 'detail-slug', range: 'today' },
     })
   })
 
   it('returns only the slug when there is no source query', () => {
     expect(getDashboardLinkDetailLocation('detail-slug')).toEqual({
-      path: '/dashboard/link',
-      query: { slug: 'detail-slug' },
+      to: '/dashboard/link',
+      search: { slug: 'detail-slug' },
     })
   })
 

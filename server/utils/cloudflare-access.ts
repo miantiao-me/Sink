@@ -1,47 +1,52 @@
-import type { H3Event } from 'h3'
 import type { JWTVerifyGetKey } from 'jose'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
+import type { H3Event } from 'nitro/h3'
+import { getCookie, getHeader, getRequestURL } from 'nitro/h3'
+
+import { getRuntimeConfig } from '../config/runtime'
 
 interface CloudflareAccessConfig {
   audience: string
   issuer: string
 }
 
-export type CloudflareAccessIdentity
-  = | {
-    kind: 'user'
-    userID: string
-    userEmail: string
-  }
+export type CloudflareAccessIdentity =
   | {
-    kind: 'service'
-  }
+      kind: 'user'
+      userID: string
+      userEmail: string
+    }
+  | {
+      kind: 'service'
+    }
 
-export type CloudflareAccessAuth
-  = | {
-    authMethod: 'access-user'
-    userID: string
-    userEmail: string
-  }
+export type CloudflareAccessAuth =
   | {
-    authMethod: 'access-service'
-    userID: 'root'
-    userEmail: string
-  }
+      authMethod: 'access-user'
+      userID: string
+      userEmail: string
+    }
+  | {
+      authMethod: 'access-service'
+      userID: 'root'
+      userEmail: string
+    }
 
 const jwksByTeamDomain = new Map<string, ReturnType<typeof createRemoteJWKSet>>()
 
 function getAccessTokens(event: H3Event): string[] {
-  return [...new Set([
-    getHeader(event, 'Cf-Access-Jwt-Assertion'),
-    getCookie(event, 'CF_Authorization'),
-  ].filter((token): token is string => !!token))]
+  return [
+    ...new Set(
+      [getHeader(event, 'Cf-Access-Jwt-Assertion'), getCookie(event, 'CF_Authorization')].filter(
+        (token): token is string => !!token,
+      ),
+    ),
+  ]
 }
 
 function getJwks(teamDomain: string) {
   const cachedJwks = jwksByTeamDomain.get(teamDomain)
-  if (cachedJwks)
-    return cachedJwks
+  if (cachedJwks) return cachedJwks
 
   const certsUrl = new URL('/cdn-cgi/access/certs', `${teamDomain}/`)
   const jwks = createRemoteJWKSet(certsUrl)
@@ -62,8 +67,7 @@ export async function verifyCloudflareAccessToken(
       requiredClaims: ['exp'],
     })
 
-    if (payload.type !== 'app')
-      return null
+    if (payload.type !== 'app') return null
 
     const userID = typeof payload.sub === 'string' ? payload.sub.trim() : ''
     const userEmail = typeof payload.email === 'string' ? payload.email.trim() : ''
@@ -84,8 +88,7 @@ export async function verifyCloudflareAccessToken(
     }
 
     return null
-  }
-  catch {
+  } catch {
     return null
   }
 }
@@ -109,17 +112,17 @@ export function mapCloudflareAccessIdentity(
   }
 }
 
-export async function verifyCloudflareAccess(event: H3Event): Promise<CloudflareAccessIdentity | null> {
-  const { cfAccessTeamDomain, cfAccessAud } = useRuntimeConfig(event)
+export async function verifyCloudflareAccess(
+  event: H3Event,
+): Promise<CloudflareAccessIdentity | null> {
+  const { cfAccessTeamDomain, cfAccessAud } = getRuntimeConfig(event)
   const issuer = cfAccessTeamDomain.trim().replace(/\/+$/, '')
   const audience = cfAccessAud.trim()
-  if (!issuer || !audience)
-    return null
+  if (!issuer || !audience) return null
 
   for (const token of getAccessTokens(event)) {
     const identity = await verifyCloudflareAccessToken(token, { audience, issuer })
-    if (identity)
-      return identity
+    if (identity) return identity
   }
 
   return null
@@ -131,7 +134,7 @@ export function isCloudflareAccessConfigured(teamDomain: string, audience: strin
 
 export function isCloudflareAccessRequestAllowed(event: H3Event): boolean {
   return isCloudflareAccessRequestSafe({
-    method: event.method,
+    method: event.req.method,
     hasAccessCookie: !!getCookie(event, 'CF_Authorization'),
     origin: getHeader(event, 'Origin'),
     requestOrigin: getRequestURL(event).origin,
@@ -148,14 +151,11 @@ interface CloudflareAccessRequest {
 }
 
 export function isCloudflareAccessRequestSafe(request: CloudflareAccessRequest): boolean {
-  if (request.secFetchSite === 'cross-site')
-    return false
+  if (request.secFetchSite === 'cross-site') return false
 
-  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method))
-    return true
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return true
 
-  if (request.origin)
-    return request.origin === request.requestOrigin
+  if (request.origin) return request.origin === request.requestOrigin
 
   return !request.hasAccessCookie
 }

@@ -2,18 +2,36 @@
   "name": "@sink/docs",
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@11.11.0",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "dev": "vitepress dev .",
-    "build": "vitepress build .",
-    "preview": "vitepress preview .",
-    "deploy": "pnpm build && wrangler deploy --config ./wrangler.jsonc"
+    "dev": "vp dev --port 4321",
+    "build": "vp build",
+    "preview": "vp preview",
+    "deploy": "pnpm build && cf deploy ./dist/client"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "fumadocs-core": "^17.0.2",
+    "fumadocs-mdx": "^16.1.6",
+    "fumadocs-openapi": "^13.0.0",
+    "fumadocs-ui": "^17.0.2",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "vitepress": "^1.6.4",
-    "wrangler": "^4.110.0"
+    "@tailwindcss/vite": "^4.3.2",
+    "@types/node": "^25.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.2.0",
+    "tailwindcss": "^4.3.2",
+    "typescript": "^5.9.3",
+    "vite-plus": "^1.11.1"
   }
 }

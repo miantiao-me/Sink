@@ -1,0 +1,22 @@
+{
+  "title": "Sink",
+  "pages": [
+    "index",
+    "---开始使用---",
+    "deployment/workers",
+    "deployment/upgrading",
+    "---核心功能---",
+    "features/links",
+    "features/analytics",
+    "features/data",
+    "features/ai",
+    "---配置与集成---",
+    "configuration/index",
+    "configuration/cloudflare-access",
+    "configuration/webhooks",
+    "integrations/index",
+    "api/index",
+    "---支持---",
+    "faqs"
+  ]
+}

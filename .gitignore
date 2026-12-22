@@ -1,10 +1,21 @@
-# Nuxt dev/build outputs
+# Build & framework outputs
 .output
 .data
 .nuxt
 .nitro
 .cache
+.cloudflare
+.tanstack
+.wrangler
 dist
+src/routeTree.gen.ts
+docs/dist
+docs/.tanstack
+docs/.cloudflare
+docs/.source
+docs/src/routeTree.gen.ts
+extension/.wxt
+extension/.output
 
 # Node dependencies
 node_modules
@@ -22,13 +33,15 @@ node_modules
 .env
 .env.*
 !.env.example
-.wrangler
-wrangler.deploy.jsonc
+.dev.*
+
+# Generated assets & types
 /worker-configuration.d.ts
+wrangler.deploy.jsonc
+public/world.json
+public/countries.geojson
 site
 cache
-public/world.json
-.dev.*
 .kiro/steering/locale.md
 
 .claude

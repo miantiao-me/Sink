@@ -1,0 +1,36 @@
+---
+title: Click Webhooks
+description: Send real-time JSON notifications on link clicks and verify HMAC signatures.
+---
+
+Optional. When someone clicks a short link, Sink can send a `POST` request with a JSON payload to your endpoint. Set `SINK_WEBHOOK_URL` (and optionally `SINK_WEBHOOK_SECRET`) in [Configuration](/configuration#optional-runtime-configuration).
+
+Bot clicks excluded by `SINK_DISABLE_BOT_ACCESS_LOG=true` are also excluded from webhooks.
+
+## Signature verification (recommended)
+
+Set `SINK_WEBHOOK_SECRET` to a secret starting with `whsec_`. Generate one with OpenSSL:
+
+```sh
+printf 'whsec_%s\n' "$(openssl rand -base64 32)"
+```
+
+Every webhook includes `webhook-id` and `webhook-timestamp` headers. Signed requests also include `webhook-signature: v1,<base64>` computed with HMAC-SHA256 over:
+
+```txt
+<webhook-id>.<webhook-timestamp>.<raw-body>
+```
+
+Always verify the signature against the **raw request body** before parsing JSON. If a non-empty secret is malformed, Sink fails delivery instead of sending unsigned requests.
+
+## Event payload
+
+The `link.clicked` event contains the event ID/timestamp, link ID/slug, and click attributes (country, city, device, browser, OS, referrer).
+
+For privacy, it **never** includes IP addresses, coordinates, full user-agent strings, query strings, passwords, or destination URLs.
+
+## Delivery guarantees
+
+<Callout type="info" title="Best-effort async delivery">
+  Webhooks are delivered asynchronously and never slow down redirects. Failed deliveries are not retried. Your endpoint should return a `2xx` response within 10 seconds over HTTPS.
+</Callout>

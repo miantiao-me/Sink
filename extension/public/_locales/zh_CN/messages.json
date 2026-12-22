@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — 短链缩短与统计"
+  },
+  "extDescription": {
+    "message": "使用自托管 Sink 实例一键缩短当前网页、浏览历史短链并查看点击统计。"
+  },
+  "commandQuickShorten": {
+    "message": "一键缩短当前标签页并复制短链"
+  },
+  "commandOpenSidepanel": {
+    "message": "打开 Sink 侧边栏"
+  }
+}

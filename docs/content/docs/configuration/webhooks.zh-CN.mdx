@@ -1,0 +1,36 @@
+---
+title: 点击 Webhook
+description: 在短链被点击时异步推送 JSON 事件，并校验 HMAC 请求签名。
+---
+
+可选功能。配置 `SINK_WEBHOOK_URL`（以及可选的 `SINK_WEBHOOK_SECRET`）后，每当短链被访问，Sink 会向你的接口发送一条 JSON `POST` 通知。详见 [配置参考](/zh-CN/configuration#可选运行时配置)。
+
+若已通过 `SINK_DISABLE_BOT_ACCESS_LOG=true` 过滤机器人流量，机器人点击同样不会触发 Webhook。
+
+## 签名校验（推荐）
+
+如设置签名密钥，必须以 `whsec_` 开头。可使用 OpenSSL 生成：
+
+```sh
+printf 'whsec_%s\n' "$(openssl rand -base64 32)"
+```
+
+每次请求都会携带 `webhook-id` 与 `webhook-timestamp` 请求头；启用签名后会额外附带 `webhook-signature: v1,<base64>`，使用 HMAC-SHA256 对以下原文计算签名：
+
+```txt
+<webhook-id>.<webhook-timestamp>.<raw-body>
+```
+
+请在解析 JSON 之前直接对**原始请求体（raw body）**验签。如果配置了格式无效的非空密钥，Sink 会拒绝发送，不会降级为未签名请求。
+
+## 事件载荷
+
+事件类型 `link.clicked` 包含事件 ID/时间、短链 ID/短码以及访问属性（国家、城市、设备、浏览器、操作系统、来源）。
+
+出于隐私保护，载荷**不包含** IP 地址、经纬度、完整 User-Agent、查询参数、密码或目标 URL。
+
+## 投递机制
+
+<Callout type="info" title="尽力异步投递">
+  Webhook 异步发送，绝不阻塞短链跳转；失败后不会重试。接收端建议使用 HTTPS 并在 10 秒内返回 `2xx` 响应。
+</Callout>

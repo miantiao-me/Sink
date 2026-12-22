@@ -1,5 +1,3 @@
-import type { LinkClickedWebhook } from '../shared/schemas/webhook'
-import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createLinkClickedWebhook,
   createWebhookDelivery,
@@ -8,6 +6,7 @@ import {
   scheduleWebhookDelivery,
   signWebhook,
 } from '../server/utils/webhook'
+import type { LinkClickedWebhook } from '../shared/schemas/webhook'
 import { LinkClickedWebhookSchema } from '../shared/schemas/webhook'
 
 const secret = 'whsec_MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY='
@@ -73,22 +72,26 @@ describe('link clicked webhook payload', () => {
 
   it('rejects extra sensitive fields', () => {
     const payload = createPayload()
-    expect(() => LinkClickedWebhookSchema.parse({ ...payload, ip: '192.0.2.1' })).toThrow()
-    expect(() => LinkClickedWebhookSchema.parse({
-      ...payload,
-      data: {
-        ...payload.data,
-        link: { ...payload.data.link, url: 'https://example.com' },
-      },
-    })).toThrow()
+    expect(() => LinkClickedWebhookSchema.parse({ ...payload, ip: '192.0.2.1' })).toThrow(Error)
+    expect(() =>
+      LinkClickedWebhookSchema.parse({
+        ...payload,
+        data: {
+          ...payload.data,
+          link: { ...payload.data.link, url: 'https://example.com' },
+        },
+      }),
+    ).toThrow(Error)
   })
 
   it('requires non-empty link identifiers', () => {
     const payload = createPayload()
-    expect(() => LinkClickedWebhookSchema.parse({
-      ...payload,
-      data: { ...payload.data, link: { id: '', slug: '' } },
-    })).toThrow()
+    expect(() =>
+      LinkClickedWebhookSchema.parse({
+        ...payload,
+        data: { ...payload.data, link: { id: '', slug: '' } },
+      }),
+    ).toThrow(Error)
   })
 })
 
@@ -99,8 +102,12 @@ describe('standard webhook delivery', () => {
   })
 
   it('rejects short and invalid secrets', async () => {
-    await expect(signWebhook('evt_test', 1_700_000_000, '{}', 'whsec_c2hvcnQ=')).rejects.toMatchObject({ code: 'invalid_secret' })
-    await expect(signWebhook('evt_test', 1_700_000_000, '{}', 'whsec_not-base64!')).rejects.toMatchObject({ code: 'invalid_secret' })
+    await expect(
+      signWebhook('evt_test', 1_700_000_000, '{}', 'whsec_c2hvcnQ='),
+    ).rejects.toMatchObject({ code: 'invalid_secret' })
+    await expect(
+      signWebhook('evt_test', 1_700_000_000, '{}', 'whsec_not-base64!'),
+    ).rejects.toMatchObject({ code: 'invalid_secret' })
   })
 
   it('uses one raw body for the headers, signature, and request with manual redirects', async () => {
@@ -112,7 +119,9 @@ describe('standard webhook delivery', () => {
       expect(headers.get('content-type')).toBe('application/json')
       expect(headers.get('webhook-id')).toBe(payload.id)
       expect(headers.get('webhook-timestamp')).toBe('1700000000')
-      expect(headers.get('webhook-signature')).toBe(await signWebhook(payload.id, 1_700_000_000, rawBody, secret))
+      expect(headers.get('webhook-signature')).toBe(
+        await signWebhook(payload.id, 1_700_000_000, rawBody, secret),
+      )
       expect(headers.has('dub-signature')).toBe(false)
       expect(init?.redirect).toBe('manual')
       expect(init?.method).toBe('POST')
@@ -120,13 +129,15 @@ describe('standard webhook delivery', () => {
       return new Response(null, { status: 204 })
     })
 
-    await expect(deliverWebhook({
-      url: 'https://webhook.example.com/events',
-      secret,
-      payload,
-      deliveryTimestamp: 1_700_000_000,
-      fetcher,
-    })).resolves.toBeUndefined()
+    await expect(
+      deliverWebhook({
+        url: 'https://webhook.example.com/events',
+        secret,
+        payload,
+        deliveryTimestamp: 1_700_000_000,
+        fetcher,
+      }),
+    ).resolves.toBeUndefined()
     expect(fetcher).toHaveBeenCalledOnce()
   })
 
@@ -142,23 +153,27 @@ describe('standard webhook delivery', () => {
       return new Response(null, { status: 204 })
     })
 
-    await expect(deliverWebhook({
-      url: 'https://webhook.example.com/events',
-      payload,
-      deliveryTimestamp: 1_700_000_000,
-      fetcher,
-    })).resolves.toBeUndefined()
+    await expect(
+      deliverWebhook({
+        url: 'https://webhook.example.com/events',
+        payload,
+        deliveryTimestamp: 1_700_000_000,
+        fetcher,
+      }),
+    ).resolves.toBeUndefined()
     expect(fetcher).toHaveBeenCalledOnce()
   })
 
   it('rejects non-2xx responses', async () => {
     const fetcher = vi.fn(async () => new Response(null, { status: 302 }))
-    await expect(deliverWebhook({
-      url: 'https://webhook.example.com/events',
-      secret,
-      payload: createPayload(),
-      fetcher,
-    })).rejects.toMatchObject({ code: 'unexpected_status', status: 302 })
+    await expect(
+      deliverWebhook({
+        url: 'https://webhook.example.com/events',
+        secret,
+        payload: createPayload(),
+        fetcher,
+      }),
+    ).rejects.toMatchObject({ code: 'unexpected_status', status: 302 })
   })
 
   it('enables delivery from the URL and allows only HTTP URLs', async () => {
@@ -167,18 +182,22 @@ describe('standard webhook delivery', () => {
     expect(isWebhookConfigured('   ')).toBe(false)
 
     const fetcher = vi.fn(async () => new Response(null, { status: 204 }))
-    await expect(deliverWebhook({
-      url: 'ftp://example.com/events',
-      secret,
-      payload: createPayload(),
-      fetcher,
-    })).rejects.toMatchObject({ code: 'invalid_url' })
-    await expect(deliverWebhook({
-      url: 'https://user:password@webhook.example.com/events',
-      secret,
-      payload: createPayload(),
-      fetcher,
-    })).rejects.toMatchObject({ code: 'invalid_url' })
+    await expect(
+      deliverWebhook({
+        url: 'ftp://example.com/events',
+        secret,
+        payload: createPayload(),
+        fetcher,
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_url' })
+    await expect(
+      deliverWebhook({
+        url: 'https://user:password@webhook.example.com/events',
+        secret,
+        payload: createPayload(),
+        fetcher,
+      }),
+    ).rejects.toMatchObject({ code: 'invalid_url' })
     expect(fetcher).not.toHaveBeenCalled()
   })
 
@@ -205,8 +224,7 @@ describe('standard webhook delivery', () => {
       link: { id: 'link_test', slug: 'test' },
       fetcher,
     })
-    if (!delivery)
-      throw new Error('Expected configured webhook delivery')
+    if (!delivery) throw new Error('Expected configured webhook delivery')
 
     await expect(delivery).rejects.toMatchObject({ code: 'invalid_secret' })
     expect(fetcher).not.toHaveBeenCalled()
@@ -225,8 +243,7 @@ describe('standard webhook delivery', () => {
         link: { id: 'link_test', slug: 'test' },
         fetcher,
       })
-      if (!delivery)
-        throw new Error('Expected configured webhook delivery')
+      if (!delivery) throw new Error('Expected configured webhook delivery')
 
       let backgroundPromise: Promise<unknown> | undefined
       const context: Pick<ExecutionContext, 'waitUntil'> = {
@@ -236,8 +253,7 @@ describe('standard webhook delivery', () => {
       }
 
       expect(() => scheduleWebhookDelivery(context, delivery)).not.toThrow()
-      if (!backgroundPromise)
-        throw new Error('Expected a background promise')
+      if (!backgroundPromise) throw new Error('Expected a background promise')
       await expect(backgroundPromise).resolves.toBeUndefined()
       expect(fetcher).toHaveBeenCalledOnce()
       expect(consoleError).toHaveBeenCalledWith({
@@ -245,8 +261,7 @@ describe('standard webhook delivery', () => {
         code: 'request_failed',
         status: undefined,
       })
-    }
-    finally {
+    } finally {
       consoleError.mockRestore()
     }
   })

@@ -1,7 +1,15 @@
-import type { H3Event } from 'h3'
-import type { AiChatResponse } from '../../utils/ai'
+import { defineHandler, defineRouteMeta } from 'nitro'
+import type { H3Event } from 'nitro/h3'
+import { createError, getValidatedQuery } from 'nitro/h3'
 import { z } from 'zod'
+
+import { APP_CONFIG } from '#shared/config/app'
+
+import { getRuntimeConfig } from '../../config/runtime'
+import type { AiChatResponse } from '../../utils/ai'
 import { parseAiResponse } from '../../utils/ai'
+import { requireCloudflareEnv } from '../../utils/bindings'
+import { normalizeSlug } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {
@@ -26,32 +34,36 @@ function fallbackSlug(event: H3Event, url: string): string {
     const urlObj = new URL(url)
     const pathSegments = urlObj.pathname.split('/').filter(Boolean)
     source = pathSegments.at(-1) ?? urlObj.hostname
-  }
-  catch {
+  } catch {
     source = 'link'
   }
 
-  const sanitizedSlug = source
-    .replace(/[^A-Z0-9-]/gi, '-')
-    .slice(0, 50)
-    .replace(/^-+|-+$/g, '') || 'link'
+  const sanitizedSlug =
+    source
+      .replace(/[^A-Z0-9-]/gi, '-')
+      .slice(0, 50)
+      .replace(/^-+|-+$/g, '') || 'link'
 
   return normalizeSlug(event, sanitizedSlug)
 }
 
-export default eventHandler(async (event) => {
-  const url = (await getValidatedQuery(event, z.object({
-    url: z.url(),
-  }).parse)).url
-  const { cloudflare } = event.context
-  const { AI } = cloudflare.env
+export default defineHandler(async (event) => {
+  const url = (
+    await getValidatedQuery(
+      event,
+      z.object({
+        url: z.url(),
+      }).parse,
+    )
+  ).url
+  const { AI } = requireCloudflareEnv(event)
 
   if (!AI) {
     throw createError({ status: 501, statusText: 'AI not enabled' })
   }
 
-  const { aiPrompt, aiModel } = useRuntimeConfig(event)
-  const { slugRegex } = useAppConfig()
+  const { aiPrompt, aiModel } = getRuntimeConfig(event)
+  const { slugRegex } = APP_CONFIG
 
   const messages = [
     { role: 'system', content: aiPrompt.replace('{slugRegex}', slugRegex.toString()) },
@@ -74,15 +86,14 @@ export default eventHandler(async (event) => {
   let response: AiChatResponse
   try {
     // @ts-expect-error Workers AI supports model-specific chat template options at runtime.
-    response = await AI.run(aiModel as keyof AiModels, {
+    response = (await AI.run(aiModel as keyof AiModels, {
       messages,
       chat_template_kwargs: {
         enable_thinking: false,
         thinking: false,
       },
-    }) as AiChatResponse
-  }
-  catch (error) {
+    })) as AiChatResponse
+  } catch (error) {
     console.warn('Workers AI slug generation failed; using fallback.', error)
     return { slug: fallbackSlug(event, url) }
   }
