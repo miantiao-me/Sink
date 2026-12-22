@@ -1,3 +1,4 @@
+import { useDirection } from '@base-ui/react/direction-provider'
 import { SiGithub, SiTelegram, SiX } from '@icons-pack/react-simple-icons'
 import NumberFlow from '@number-flow/react'
 import { Link } from '@tanstack/react-router'
@@ -20,9 +21,11 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { useGithubStats } from '@/hooks/use-github-stats'
+import { getFormatLocale } from '@/lib/i18n'
 
 export function HomeLayout({ children }: { children: ReactNode }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const direction = useDirection()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { rawStats } = useGithubStats()
 
@@ -30,7 +33,7 @@ export function HomeLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-svh flex-col overflow-x-clip bg-background text-foreground">
       <a
         href="#main-content"
-        className="fixed top-4 left-4 z-50 -translate-y-24 rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring"
+        className="fixed start-4 top-4 z-50 -translate-y-24 rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring"
       >
         {t('layouts.links.skip_to_content')}
       </a>
@@ -117,7 +120,11 @@ export function HomeLayout({ children }: { children: ReactNode }) {
             >
               <SiGithub className="size-3.5" aria-hidden="true" />
               <Star className="size-3 fill-warning text-warning" aria-hidden="true" />
-              <NumberFlow className="font-mono text-xs tabular-nums" value={rawStats.stars} />
+              <NumberFlow
+                className="font-mono text-xs tabular-nums"
+                value={rawStats.stars}
+                locales={getFormatLocale(i18n.language)}
+              />
             </Button>
 
             <SwitchLanguage />
@@ -139,8 +146,8 @@ export function HomeLayout({ children }: { children: ReactNode }) {
               }
             />
             <SheetContent
-              side="right"
-              className="overscroll-contain p-0 **:data-[slot=sheet-close]:top-[calc(1rem+env(safe-area-inset-top))] **:data-[slot=sheet-close]:right-2 **:data-[slot=sheet-close]:size-10 md:hidden"
+              side={direction === 'rtl' ? 'left' : 'right'}
+              className="overscroll-contain p-0 **:data-[slot=sheet-close]:top-[calc(1rem+env(safe-area-inset-top))] **:data-[slot=sheet-close]:right-2 **:data-[slot=sheet-close]:size-10 md:hidden rtl:**:data-[slot=sheet-close]:right-auto rtl:**:data-[slot=sheet-close]:left-2"
             >
               <SheetHeader className="sr-only">
                 <SheetTitle>{t('layouts.header.toggle_menu_aria_label')}</SheetTitle>
@@ -200,7 +207,11 @@ export function HomeLayout({ children }: { children: ReactNode }) {
                   >
                     <SiGithub className="size-4" aria-hidden="true" />
                     <Star className="size-3 fill-warning text-warning" aria-hidden="true" />
-                    <NumberFlow className="font-mono text-xs tabular-nums" value={rawStats.stars} />
+                    <NumberFlow
+                      className="font-mono text-xs tabular-nums"
+                      value={rawStats.stars}
+                      locales={getFormatLocale(i18n.language)}
+                    />
                   </Button>
                   <div className="flex items-center justify-center gap-2">
                     <SwitchLanguage />

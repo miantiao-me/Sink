@@ -18,10 +18,10 @@ export function MetricsList({ metrics, type, viewportHeight = 342 }: MetricsList
   return (
     <div className="w-full text-sm">
       <div className="flex justify-between border-b leading-[48px] transition-colors hover:bg-muted/50 motion-reduce:transition-none">
-        <div className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
+        <div className="h-12 px-4 text-start align-middle font-medium text-muted-foreground">
           {t('dashboard.name')}
         </div>
-        <div className="h-12 px-4 text-right align-middle font-medium text-muted-foreground">
+        <div className="h-12 px-4 text-end align-middle font-medium text-muted-foreground">
           {t('dashboard.count')}
         </div>
       </div>
@@ -37,7 +37,7 @@ export function MetricsList({ metrics, type, viewportHeight = 342 }: MetricsList
                 <div className="min-w-0 flex-1 leading-5">
                   <MetricName name={metric.name} type={type} />
                 </div>
-                <div className="shrink-0 text-right tabular-nums">
+                <div className="shrink-0 text-end tabular-nums">
                   {formatNumber(metric.count, i18n.language)}{' '}
                   <span className="text-xs text-muted-foreground">({percent}%)</span>
                 </div>

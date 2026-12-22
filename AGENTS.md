@@ -11,7 +11,7 @@ Self-hosted URL shortener with analytics running on Cloudflare Workers (TanStack
 - Read `DESIGN.md` before UI work (`src/styles/globals.css`, `src/components/ui/**`, and `src/components/charts/**` are authoritative). Do not invent undocumented tokens or override primitive chrome (radius, border, shadow, background, typography, padding, height, interaction states) in feature classes; build app-owned wrappers outside `src/components/ui/**` for recurring exceptions. Use `DropdownMenu` for action lists, `Popover` for anchored content, and `SidebarMenu`/`SidebarMenuItem`/`SidebarMenuButton` for sidebar nav. Run `npx @google/design.md lint DESIGN.md` after changing tokens or `DESIGN.md`.
 - All imports in `src/`, `server/`, and `shared/` are explicit (zero framework auto-imports). Use `lucide-react` for Lucide icons and `@icons-pack/react-simple-icons` for brand icons.
 - Application forms live in dedicated `*Form.tsx` components (`@tanstack/react-form` + Zod). Business dialogs live in dedicated `*Dialog.tsx` / `*Modal.tsx` components (`AlertDialog` for confirmations, `ResponsiveModal` for adaptive task flows); do not inline them in unrelated components.
-- Locale JSON files live in `i18n/locales/<locale>/*.json` (declared in `i18n/config.json`, loaded in `src/lib/i18n.ts` with single-brace `{var}` interpolation). Group keys by owning product domain—never add cross-cutting `ux`, `ui`, or `messages` namespaces. Keep all 11 locales aligned on modules, keys, and placeholders, and run `pnpm locales:check` after edits.
+- Locale JSON files live in `i18n/locales/<locale>/*.json` (declared in `i18n/config.json`, loaded in `src/lib/i18n.ts` with single-brace `{var}` interpolation). Group keys by owning product domain—never add cross-cutting `ux`, `ui`, or `messages` namespaces. Keep all 12 locales aligned on modules, keys, and placeholders, and run `pnpm locales:check` after edits.
 
 ## Commands & verification
 
@@ -23,7 +23,7 @@ pnpm preview                              # local Worker preview via `cf dev`
 pnpm types:check                          # root fmt + lint (type-aware, deny warnings) + typecheck (`vp -C . check`)
 pnpm lint:fix                             # auto-fix root Oxlint issues
 pnpm fmt                                  # format root files with Oxfmt
-pnpm locales:check                        # verify all 11 locale packs stay aligned
+pnpm locales:check                        # verify all 12 locale packs stay aligned
 pnpm test --run                           # full root Vitest suite (non-watch)
 pnpm test --run tests/api/link.spec.ts    # single test file
 pnpm test --run -t 'creates new link'     # tests matching a name

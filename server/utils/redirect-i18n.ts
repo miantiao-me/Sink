@@ -14,6 +14,7 @@ interface RedirectTranslation {
 }
 
 const REDIRECT_LOCALES = [
+  'ar-SA',
   'de-DE',
   'en-US',
   'fr-FR',
@@ -32,6 +33,16 @@ const DEFAULT_REDIRECT_LOCALE = 'en-US' satisfies RedirectLocale
 const REDIRECT_LOCALE_COOKIE = 'sink_i18n_redirected'
 
 export const REDIRECT_TRANSLATIONS = {
+  'ar-SA': {
+    passwordTitle: 'كلمة المرور مطلوبة',
+    passwordLabel: 'كلمة المرور',
+    passwordPlaceholder: 'أدخل كلمة المرور',
+    passwordError: 'كلمة المرور غير صحيحة',
+    continue: 'متابعة',
+    unsafeTitle: 'رابط قد يكون غير آمن',
+    unsafeDesc: 'تم تمييز هذا الرابط بوصفه قد يكون غير آمن. تابع بحذر.',
+    goBack: 'رجوع',
+  },
   'de-DE': {
     passwordTitle: 'Passwort erforderlich',
     passwordLabel: 'Passwort',
@@ -138,6 +149,7 @@ export const REDIRECT_TRANSLATIONS = {
 const SUPPORTED_LOCALES = [...REDIRECT_LOCALES]
 
 const LOCALE_ALIASES: Record<string, RedirectLocale> = {
+  ar: 'ar-SA',
   de: 'de-DE',
   en: 'en-US',
   fr: 'fr-FR',
@@ -150,6 +162,12 @@ const LOCALE_ALIASES: Record<string, RedirectLocale> = {
   'zh-Hant': 'zh-TW',
   'zh-HK': 'zh-TW',
   'zh-MO': 'zh-TW',
+}
+
+const RTL_REDIRECT_LOCALES = new Set<RedirectLocale>(['ar-SA'])
+
+export function getRedirectDirection(locale: RedirectLocale): 'ltr' | 'rtl' {
+  return RTL_REDIRECT_LOCALES.has(locale) ? 'rtl' : 'ltr'
 }
 
 function normalizeLocaleCode(code: string): string {

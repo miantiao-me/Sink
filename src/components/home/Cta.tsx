@@ -43,7 +43,7 @@ export function HomeCta() {
               render={<Link to="/dashboard/links" title={t('dashboard.title')} />}
             >
               <span>{t('dashboard.title')}</span>
-              <ArrowRight aria-hidden="true" className="size-3.5" />
+              <ArrowRight aria-hidden="true" className="size-3.5 rtl:rotate-180" />
             </Button>
           </div>
         </CardContent>

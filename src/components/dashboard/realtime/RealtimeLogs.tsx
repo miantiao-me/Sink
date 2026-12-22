@@ -88,7 +88,9 @@ export function RealtimeLogs({ className }: RealtimeLogsProps) {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 items-center justify-between gap-2">
-                        <span className="truncate text-sm font-medium">{item.slug}</span>
+                        <span dir="ltr" className="truncate text-sm font-medium rtl:text-right">
+                          {item.slug}
+                        </span>
                         <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
                           {shortTime(item.timestamp, i18n.language)}
                         </span>

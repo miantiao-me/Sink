@@ -131,13 +131,13 @@ export function DashboardFilters({
     >
       <div
         className={cn(
-          'min-w-0 flex-1 truncate text-left',
+          'min-w-0 flex-1 truncate text-start',
           selectedLinks.length ? 'text-foreground' : 'text-muted-foreground',
         )}
       >
         {selectedLinks.length ? selectedLinks.join(', ') : t('dashboard.filter_placeholder')}
       </div>
-      <ChevronsUpDown aria-hidden="true" className="ml-2 size-4 shrink-0 opacity-50" />
+      <ChevronsUpDown aria-hidden="true" className="ms-2 size-4 shrink-0 opacity-50" />
     </Button>
   )
 
@@ -161,7 +161,9 @@ export function DashboardFilters({
               {t('dashboard.selected_count', { count: selectedLinks.length })}
             </span>
             <span aria-hidden="true">·</span>
-            <span className="min-w-0 truncate">{selectedLinks.join(', ')}</span>
+            <span dir="ltr" className="min-w-0 truncate rtl:text-right">
+              {selectedLinks.join(', ')}
+            </span>
           </p>
           <Button type="button" variant="ghost" size="xs" onClick={() => updateSelectedLinks([])}>
             {t('dashboard.clear_selection')}
@@ -204,12 +206,14 @@ export function DashboardFilters({
                   key={link.slug}
                   type="button"
                   onClick={() => toggleSlug(link.slug)}
-                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
+                  className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
                 >
                   <span className="flex size-4 shrink-0 items-center justify-center">
                     {checked ? <Check className="size-4" aria-hidden="true" /> : null}
                   </span>
-                  <span className="min-w-0 flex-1 truncate">{link.slug}</span>
+                  <span dir="ltr" className="min-w-0 flex-1 truncate rtl:text-right">
+                    {link.slug}
+                  </span>
                 </button>
               )
             })}

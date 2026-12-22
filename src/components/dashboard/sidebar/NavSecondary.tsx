@@ -29,7 +29,7 @@ export function NavSecondary({ className }: { className?: string }) {
 
   const isExpanded = isMobile || state === 'expanded'
   const menuAlign = isMobile ? 'end' : state === 'collapsed' ? 'start' : 'end'
-  const menuSide = isMobile ? 'top' : state === 'collapsed' ? 'right' : 'top'
+  const menuSide = isMobile ? 'top' : state === 'collapsed' ? 'inline-end' : 'top'
   const releaseLabel = t('sidebar.update', {
     current: currentVersion,
     version: latestVersion ?? '',
@@ -73,13 +73,13 @@ export function NavSecondary({ className }: { className?: string }) {
                 <ArrowUpCircle aria-hidden="true" />
                 <span
                   aria-hidden="true"
-                  className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-success motion-safe:animate-pulse"
+                  className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-success motion-safe:animate-pulse"
                 />
               </SidebarMenuButton>
             </SidebarMenuItem>
           ) : null}
 
-          <SidebarMenuItem className={cn(isExpanded && 'ml-auto')}>
+          <SidebarMenuItem className={cn(isExpanded && 'ms-auto')}>
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={

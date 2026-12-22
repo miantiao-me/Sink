@@ -20,7 +20,7 @@ export function LinksSort() {
       <DropdownMenuTrigger
         render={
           <Button variant="outline" aria-label={t(`links.sort.${sort}`)}>
-            <ArrowUpDown aria-hidden="true" className="size-4 sm:mr-2" />
+            <ArrowUpDown aria-hidden="true" className="size-4 sm:me-2" />
             <span className="hidden sm:inline">{t(`links.sort.${sort}`)}</span>
           </Button>
         }

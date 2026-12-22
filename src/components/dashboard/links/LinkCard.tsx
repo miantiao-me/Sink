@@ -96,6 +96,7 @@ export function LinkCard({ link }: { link: DashboardLink }) {
             <div className="min-w-0 flex-1 overflow-hidden">
               <div className="flex min-w-0 items-center">
                 <Link
+                  dir={noteText ? undefined : 'ltr'}
                   className="min-w-0 truncate rounded-md leading-5 font-bold outline-none group-hover:underline group-hover:underline-offset-4 after:absolute after:inset-0 after:z-10 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
                   to="/dashboard/link"
                   search={getDashboardLinkDetailSearch(link.slug)}
@@ -124,21 +125,21 @@ export function LinkCard({ link }: { link: DashboardLink }) {
                 {link.unsafe ? (
                   <span
                     title={t('links.unsafe')}
-                    className="ml-1 inline-flex shrink-0 text-destructive"
+                    className="ms-1 inline-flex shrink-0 text-destructive"
                   >
                     <ShieldAlert aria-hidden="true" className="size-4" />
                     <span className="sr-only">{t('links.unsafe')}</span>
                   </span>
                 ) : null}
                 {isExpired ? (
-                  <Badge variant="destructive" className="ml-1 shrink-0">
+                  <Badge variant="destructive" className="ms-1 shrink-0">
                     {t('links.expired')}
                   </Badge>
                 ) : null}
                 {ownerLabel ? (
                   <Badge
                     variant="outline"
-                    className="ml-1 max-w-32 min-w-0 shrink-0 truncate"
+                    className="ms-1 max-w-32 min-w-0 shrink-0 truncate"
                     title={ownerLabel}
                   >
                     {ownerLabel}
@@ -147,7 +148,7 @@ export function LinkCard({ link }: { link: DashboardLink }) {
               </div>
 
               {noteTitle ? (
-                <p className="truncate text-sm text-muted-foreground">
+                <p dir="ltr" className="truncate text-sm text-muted-foreground rtl:text-right">
                   <span className="sm:hidden">
                     {link.domain ? `${link.domain}/${link.slug}` : link.slug}
                   </span>
@@ -168,7 +169,11 @@ export function LinkCard({ link }: { link: DashboardLink }) {
           />
         </div>
 
-        <p className="truncate text-sm text-muted-foreground" title={link.url}>
+        <p
+          dir="ltr"
+          className="truncate text-sm text-muted-foreground rtl:text-right"
+          title={link.url}
+        >
           {link.url}
         </p>
 
@@ -230,7 +235,7 @@ export function LinkCard({ link }: { link: DashboardLink }) {
               </div>
             ) : null}
 
-            <div className="ml-auto flex shrink-0 items-center space-x-2 text-xs text-muted-foreground">
+            <div className="ms-auto flex shrink-0 items-center space-x-2 text-xs text-muted-foreground">
               <Tooltip>
                 <TooltipTrigger
                   render={
@@ -239,7 +244,7 @@ export function LinkCard({ link }: { link: DashboardLink }) {
                       className="relative z-20 inline-flex items-center rounded-sm leading-5 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                       aria-label={t('links.created_at')}
                     >
-                      <CalendarPlus2 aria-hidden="true" className="mr-1 size-3.5" />
+                      <CalendarPlus2 aria-hidden="true" className="me-1 size-3.5" />
                       <span className="tabular-nums">
                         {shortDate(link.createdAt, i18n.language)}
                       </span>
@@ -269,7 +274,7 @@ export function LinkCard({ link }: { link: DashboardLink }) {
                           className="relative z-20 inline-flex items-center rounded-sm leading-5 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                           aria-label={t('links.expires_at')}
                         >
-                          <Hourglass aria-hidden="true" className="mr-1 size-3.5" />
+                          <Hourglass aria-hidden="true" className="me-1 size-3.5" />
                           <span className="tabular-nums">
                             {shortDate(link.expiration, i18n.language)}
                           </span>

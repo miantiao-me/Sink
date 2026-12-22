@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
+import { getFormatLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useRealtimeStore } from '@/stores/useRealtimeStore'
 import type { CounterData } from '@/types'
@@ -15,7 +16,7 @@ import type { CounterData } from '@/types'
 const EMPTY_COUNTERS: CounterData = { visits: 0, visitors: 0, referers: 0 }
 
 export function RealtimeChart({ className }: { className?: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const timeRange = useRealtimeStore((state) => state.timeRange)
   const filters = useRealtimeStore((state) => state.filters)
   const isPaused = useRealtimeStore((state) => state.isPaused)
@@ -87,6 +88,7 @@ export function RealtimeChart({ className }: { className?: string }) {
             <NumberFlow
               className="text-2xl font-bold tabular-nums"
               value={visits}
+              locales={getFormatLocale(i18n.language)}
               aria-live="polite"
             />
           )}

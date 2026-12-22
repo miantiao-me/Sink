@@ -43,9 +43,9 @@ export function MigrateBackup() {
           }}
         >
           {isBackingUp ? (
-            <Loader aria-hidden="true" className="mr-2 size-4 motion-safe:animate-spin" />
+            <Loader aria-hidden="true" className="me-2 size-4 motion-safe:animate-spin" />
           ) : (
-            <CloudUpload aria-hidden="true" className="mr-2 size-4" />
+            <CloudUpload aria-hidden="true" className="me-2 size-4" />
           )}
           {t(isBackingUp ? 'migrate.backup.backing_up' : 'migrate.backup.button')}
         </Button>

@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useGithubStats } from '@/hooks/use-github-stats'
+import { getFormatLocale } from '@/lib/i18n'
 
 export function HomeStats() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { rawStats } = useGithubStats()
 
   const metrics = [
@@ -48,6 +49,7 @@ export function HomeStats() {
                 <NumberFlow
                   className="block text-2xl font-bold tabular-nums"
                   value={metric.value}
+                  locales={getFormatLocale(i18n.language)}
                 />
               </CardContent>
             </Card>

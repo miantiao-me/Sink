@@ -133,7 +133,11 @@ export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapPr
     <Card>
       <CardContent>
         {showInitialSkeleton ? (
-          <output aria-busy="true" className="block aspect-4/1 w-full overflow-x-auto rounded-sm">
+          <output
+            aria-busy="true"
+            dir="ltr"
+            className="block aspect-4/1 w-full overflow-x-auto rounded-sm"
+          >
             <span className="sr-only">{t('dashboard.loading')}</span>
             <div aria-hidden="true" className="flex h-full min-w-[600px] flex-col">
               <div className="mb-2 ml-12 grid flex-none grid-cols-12 gap-2">
@@ -175,6 +179,7 @@ export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapPr
           </output>
         ) : (
           <div
+            dir="ltr"
             className={cn(
               'aspect-4/1 w-full overflow-x-auto rounded-sm transition-opacity duration-500 ease-out motion-reduce:transition-none',
               query.isFetching ? 'opacity-60' : 'opacity-100',

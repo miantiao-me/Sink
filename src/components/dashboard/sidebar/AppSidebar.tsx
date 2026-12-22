@@ -1,3 +1,4 @@
+import { useDirection } from '@base-ui/react/direction-provider'
 import { Link } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -28,6 +29,7 @@ export interface SidebarNavItem {
 export function AppSidebar() {
   const { t } = useTranslation()
   const { isActive } = useDashboardRoute()
+  const direction = useDirection()
 
   const platformItems: SidebarNavItem[] = [
     {
@@ -66,7 +68,7 @@ export function AppSidebar() {
   ]
 
   return (
-    <Sidebar collapsible="icon" variant="inset">
+    <Sidebar side={direction === 'rtl' ? 'right' : 'left'} collapsible="icon" variant="inset">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -80,7 +82,7 @@ export function AppSidebar() {
                   className="size-8 rounded-full"
                 />
               </div>
-              <div className="grid flex-1 text-left text-sm/tight">
+              <div className="grid flex-1 text-start text-sm/tight">
                 <span className="truncate font-medium">{APP_CONFIG.title}</span>
                 <span className="truncate text-xs text-muted-foreground">
                   {t('sidebar.subtitle')}

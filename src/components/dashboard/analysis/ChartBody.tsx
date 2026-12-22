@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
 import type { DashboardSlugFilters } from '@/lib/dashboard-query'
+import { getFormatLocale } from '@/lib/i18n'
 import { formatNumber } from '@/lib/number'
 import { getTimeZone } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -97,7 +98,7 @@ export function AnalysisChartBody({
   const views = useMemo(() => query.data ?? [], [query.data])
   const chartData = useMemo(() => {
     const labelFormatter = new Intl.DateTimeFormat(
-      i18n.language,
+      getFormatLocale(i18n.language),
       unit === 'day' ? { month: 'short', day: 'numeric' } : { hour: '2-digit', minute: '2-digit' },
     )
     return views.map((item) => {
@@ -126,7 +127,7 @@ export function AnalysisChartBody({
     const peakDate = parseTimeToDate(peak.time)
     const peakTime = Number.isFinite(peakDate.getTime())
       ? new Intl.DateTimeFormat(
-          i18n.language,
+          getFormatLocale(i18n.language),
           unit === 'day' ? { dateStyle: 'medium' } : { dateStyle: 'short', timeStyle: 'short' },
         ).format(peakDate)
       : peak.time
@@ -167,7 +168,7 @@ export function AnalysisChartBody({
   }
 
   return (
-    <div className={className}>
+    <div dir="ltr" className={className}>
       {showInitialSkeleton ? (
         <output aria-busy="true" className={cn('relative block', aspectClass)}>
           <span className="sr-only">{t('dashboard.loading')}</span>

@@ -12,7 +12,7 @@ export function HomeHero() {
 
   return (
     <section className="flex flex-col items-center gap-10 py-4 lg:flex-row lg:justify-between lg:py-8">
-      <div className="flex max-w-lg flex-col items-center text-center lg:items-start lg:text-left">
+      <div className="flex max-w-lg flex-col items-center text-center lg:items-start lg:text-start">
         <a
           href={APP_CONFIG.twitter}
           target="_blank"
@@ -22,20 +22,23 @@ export function HomeHero() {
         >
           <SiX aria-hidden="true" className="size-3 text-foreground" />
           <span>{t('home.twitter.follow')}</span>
-          <ArrowRight aria-hidden="true" className="size-3" />
+          <ArrowRight aria-hidden="true" className="size-3 rtl:rotate-180" />
         </a>
 
         <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl">
           {APP_CONFIG.title}
         </h1>
-        <p className="mt-4 text-base text-pretty text-muted-foreground sm:text-lg">
+        <p
+          dir="auto"
+          className="mt-4 text-base text-pretty text-muted-foreground sm:text-lg rtl:lg:text-right"
+        >
           {APP_CONFIG.description}
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
           <Button nativeButton={false} render={<Link to="/dashboard/links" />}>
             <span>{t('dashboard.title')}</span>
-            <ArrowRight aria-hidden="true" className="size-4" />
+            <ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />
           </Button>
           <Button
             variant="outline"

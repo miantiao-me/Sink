@@ -110,13 +110,13 @@ export function LinksSearchDialog() {
       className="min-w-0 flex-1 justify-start text-muted-foreground sm:w-32 sm:flex-none md:w-48"
     >
       <SearchIcon className="size-4 shrink-0" aria-hidden="true" />
-      <span className="hidden min-w-0 flex-1 truncate text-left md:inline-flex">
+      <span className="hidden min-w-0 flex-1 truncate text-start md:inline-flex">
         {t('links.search_placeholder')}
       </span>
-      <span className="inline-flex min-w-0 flex-1 truncate text-left md:hidden">
+      <span className="inline-flex min-w-0 flex-1 truncate text-start md:hidden">
         {t('common.search')}
       </span>
-      <Kbd className="ml-auto hidden sm:flex">
+      <Kbd className="ms-auto hidden sm:flex">
         <span>⌘</span>K
       </Kbd>
     </Button>
@@ -173,7 +173,7 @@ export function LinksSearchDialog() {
                     key={link.slug}
                     type="button"
                     onClick={() => selectLink(link)}
-                    className="flex w-full items-start gap-2 rounded-md px-2 py-2 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent"
+                    className="flex w-full items-start gap-2 rounded-md px-2 py-2 text-start text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent"
                   >
                     <Link2
                       className="mt-0.5 size-4 shrink-0 text-muted-foreground"
@@ -181,7 +181,10 @@ export function LinksSearchDialog() {
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex min-w-0 items-baseline gap-2">
-                        <div className="min-w-0 flex-1 truncate font-medium">
+                        <div
+                          dir="ltr"
+                          className="min-w-0 flex-1 truncate font-medium rtl:text-right"
+                        >
                           {link.domain ? `${link.domain}/${link.slug}` : link.slug}
                         </div>
                         {link.comment ? (
@@ -190,7 +193,12 @@ export function LinksSearchDialog() {
                           </div>
                         ) : null}
                       </div>
-                      <div className="truncate text-xs text-muted-foreground">{link.url}</div>
+                      <div
+                        dir="ltr"
+                        className="truncate text-xs text-muted-foreground rtl:text-right"
+                      >
+                        {link.url}
+                      </div>
                       {tags.length > 0 ? (
                         <div className="flex min-w-0 flex-wrap gap-1">
                           {tags.map((tagName) => (

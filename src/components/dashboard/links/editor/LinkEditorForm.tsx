@@ -35,6 +35,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
 import { apiFetch } from '@/lib/api'
+import { getFormatLocale } from '@/lib/i18n'
 import {
   createLinkFormInitialValues,
   getInitialLinkAdvancedSections,
@@ -231,8 +232,9 @@ export function LinkEditorForm({
       const error = getLinkUrlValidationError(value, MAX_URL_LENGTH, optional)
       if (!error) return undefined
       return t(`links.form.url_${error.kind}`, {
-        length: 'length' in error ? error.length.toLocaleString(i18n.language) : '',
-        max: MAX_URL_LENGTH.toLocaleString(i18n.language),
+        length:
+          'length' in error ? error.length.toLocaleString(getFormatLocale(i18n.language)) : '',
+        max: MAX_URL_LENGTH.toLocaleString(getFormatLocale(i18n.language)),
       })
     }
 
@@ -390,7 +392,7 @@ export function LinkEditorForm({
                     ) : !invalid ? (
                       <FieldDescription>
                         {t('links.form.url_description', {
-                          max: MAX_URL_LENGTH.toLocaleString(i18n.language),
+                          max: MAX_URL_LENGTH.toLocaleString(getFormatLocale(i18n.language)),
                         })}
                       </FieldDescription>
                     ) : null}
@@ -501,7 +503,9 @@ export function LinkEditorForm({
                         </SelectItem>
                         {domainOptions.map((domain) => (
                           <SelectItem key={domain} value={domain}>
-                            <span className="truncate">{domain}</span>
+                            <span dir="ltr" className="truncate rtl:text-right">
+                              {domain}
+                            </span>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -639,13 +643,15 @@ export function LinkEditorForm({
                                   type="button"
                                   variant="outline"
                                   className={cn(
-                                    'w-full justify-start text-left',
+                                    'w-full justify-start text-start',
                                     !field.state.value && 'text-muted-foreground',
                                   )}
                                 >
-                                  <CalendarIcon aria-hidden="true" className="mr-2 size-4" />
+                                  <CalendarIcon aria-hidden="true" className="me-2 size-4" />
                                   {field.state.value
-                                    ? field.state.value.toLocaleDateString(i18n.language)
+                                    ? field.state.value.toLocaleDateString(
+                                        getFormatLocale(i18n.language),
+                                      )
                                     : t('links.form.pick_date')}
                                 </Button>
                               }
@@ -985,7 +991,7 @@ export function LinkEditorForm({
                             field.handleChange([...field.state.value, { country: '', url: '' }])
                           }
                         >
-                          <Plus aria-hidden="true" className="mr-2 size-4" />
+                          <Plus aria-hidden="true" className="me-2 size-4" />
                           {t('links.form.add_geo_route')}
                         </Button>
                       </div>

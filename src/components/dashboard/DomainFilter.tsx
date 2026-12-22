@@ -67,7 +67,9 @@ export function DomainFilter({
         <SelectItem value={ALL_DOMAINS_VALUE}>{resolvedAllLabel}</SelectItem>
         {domainOptions.map((domain) => (
           <SelectItem key={domain} value={domain}>
-            <span className="truncate">{domain}</span>
+            <span dir="ltr" className="truncate rtl:text-right">
+              {domain}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>

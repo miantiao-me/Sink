@@ -62,7 +62,7 @@
 - **📊 Near-real-time Analytics:** Display an interactive 3D/2D globe with live city pulses and event logs using 10-second analytics polling and client-side replay, not SSE or WebSocket.
 - **🔲 QR Code:** Generate QR codes for your short links.
 - **📦 Import/Export:** Transfer links via JSON and export access analytics via CSV.
-- **🌍 Multi-language:** Full i18n support across 11 locales for dashboard and redirect pages.
+- **🌍 Multi-language:** Full i18n support across 12 locales for dashboard and redirect pages.
 
 > [!TIP]
 > **Who is Sink for?**

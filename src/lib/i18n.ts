@@ -9,6 +9,28 @@ export const SUPPORTED_LOCALES = [...localeConfig.locales].sort((a, b) =>
   a.code.localeCompare(b.code),
 )
 const SUPPORTED_CODES = new Set(SUPPORTED_LOCALES.map((item) => item.code))
+const RTL_CODES = new Set(
+  SUPPORTED_LOCALES.filter((item) => 'dir' in item && item.dir === 'rtl').map((item) => item.code),
+)
+
+export type LocaleDirection = 'ltr' | 'rtl'
+
+export function getLocaleDirection(code?: string | null): LocaleDirection {
+  return code && RTL_CODES.has(code) ? 'rtl' : 'ltr'
+}
+
+// Arabic-Indic digits are not drawn by NumberFlow and mix with the Latin digits used elsewhere in the UI.
+export function getFormatLocale(code?: string): string | undefined {
+  return code && getLocaleDirection(code) === 'rtl' && code.startsWith('ar')
+    ? `${code}-u-nu-latn`
+    : code
+}
+
+export function applyDocumentLocale(code: string): void {
+  if (typeof document === 'undefined') return
+  document.documentElement.lang = code
+  document.documentElement.dir = getLocaleDirection(code)
+}
 
 // Eagerly bundle en-US so prerendered SSR HTML and first paint never flash raw keys.
 const enModules = import.meta.glob<Record<string, unknown>>('../../i18n/locales/en-US/*.json', {
@@ -90,7 +112,7 @@ export async function setAppLocale(code: string): Promise<void> {
   const target = await ensureLocaleLoaded(code)
   await i18n.changeLanguage(target)
   writeLocaleCookie(target)
-  if (typeof document !== 'undefined') document.documentElement.lang = target
+  applyDocumentLocale(target)
 }
 
 if (!i18n.isInitialized) {
@@ -104,7 +126,7 @@ if (!i18n.isInitialized) {
     fallbackLng: DEFAULT_LOCALE,
     interpolation: {
       escapeValue: false,
-      // Reuse existing single-brace `{count}` placeholders across all 11 locale packs.
+      // Reuse existing single-brace `{count}` placeholders across all locale packs.
       prefix: '{',
       suffix: '}',
     },

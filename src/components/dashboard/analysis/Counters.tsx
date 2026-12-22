@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { apiFetch } from '@/lib/api'
+import { getFormatLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAnalysisStore } from '@/stores/useAnalysisStore'
 import type { CounterData } from '@/types'
@@ -19,7 +20,7 @@ const DEFAULT_DATA: CounterData = {
 }
 
 export function AnalysisCounters({ linkId }: { linkId?: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const dateRange = useAnalysisStore((state) => state.dateRange)
   const filters = useAnalysisStore((state) => state.filters)
 
@@ -95,9 +96,10 @@ export function AnalysisCounters({ linkId }: { linkId?: string }) {
                     showInitialSkeleton && 'opacity-0',
                   )}
                   value={card.value}
+                  locales={getFormatLocale(i18n.language)}
                 />
                 {showInitialSkeleton ? (
-                  <Skeleton className="absolute inset-y-0 left-0 h-8 w-20" aria-hidden="true" />
+                  <Skeleton className="absolute inset-y-0 start-0 h-8 w-20" aria-hidden="true" />
                 ) : null}
               </div>
             </CardContent>
