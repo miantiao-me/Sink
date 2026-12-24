@@ -1,16 +1,11 @@
 import { useTranslation } from 'react-i18next'
 
+import { ANALYSIS_METRIC_GROUPS as TABS } from '@/hooks/use-analysis-queries'
+
 import { AnalysisLocations } from './Locations'
 import { MetricsGroup } from './MetricsGroup'
 
-const TABS = {
-  location: ['country', 'region', 'city'],
-  refererAll: ['referer', 'utm_source', 'utm_campaign', 'slug', 'domain'],
-  refererDetail: ['referer', 'utm_source', 'utm_campaign'],
-  time: ['language', 'timezone'],
-  device: ['deviceType', 'device'],
-  browser: ['os', 'browser', 'browserType'],
-} as const
+const OVERVIEW_REFERER_TABS = [...TABS.referer, 'slug', 'domain'] as const
 
 export function AnalysisMetricsSection({ linkId }: { linkId?: string }) {
   const { t } = useTranslation()
@@ -18,7 +13,7 @@ export function AnalysisMetricsSection({ linkId }: { linkId?: string }) {
   const translateTabs = (keys: readonly string[]) =>
     keys.map((tab) => t(`dashboard.metrics.${tab}`))
 
-  const refererTabs = linkId ? TABS.refererDetail : TABS.refererAll
+  const refererTabs = linkId ? TABS.referer : OVERVIEW_REFERER_TABS
 
   return (
     <section aria-label={t('dashboard.details')} className="grid gap-4 lg:grid-cols-12">

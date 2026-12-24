@@ -25,6 +25,7 @@ async function ownerFilter(
   event: H3Event,
   email: string,
   ids: string[],
+  slug?: string,
 ): Promise<RawBuilder<boolean>> {
   const db = getRequestDrizzle(event)
   // Pass a single JSON parameter so large ID lists stay within D1's parameter limit.
@@ -38,7 +39,7 @@ async function ownerFilter(
       pair: d1Sql<string>`hex(${links.id}) || ':' || ${links.slug}`,
     })
     .from(links)
-    .where(and(eq(links.ownerEmail, email), requested))
+    .where(and(eq(links.ownerEmail, email), requested, slug ? eq(links.slug, slug) : undefined))
 
   if (ids.length && new Set(owned.map((link) => link.id)).size !== ids.length)
     throw createError({ status: 404, statusText: 'Not Found' })
@@ -81,7 +82,11 @@ export async function buildAnalyticsFilter(
     filters.push(sql<boolean>`timestamp <= ${timestampParam(query.endAt)}`)
 
   const scope = getOwnerScope(event)
-  if (!scope.admin) filters.push(await ownerFilter(event, scope.email, ids))
+  if (!scope.admin) {
+    // Explicit IDs must be checked even if the slug filter excludes their rows.
+    const slug = !ids.length && !query.slug?.includes(',') ? query.slug : undefined
+    filters.push(await ownerFilter(event, scope.email, ids, slug))
+  }
 
   return sql<boolean>`${sql.join(filters, sql` and `)}`
 }

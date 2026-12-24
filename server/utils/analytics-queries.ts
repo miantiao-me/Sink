@@ -26,8 +26,18 @@ export const ViewsQuerySchema = FilterQuerySchema.extend({
   clientTimezone: ClientTimezoneSchema,
 })
 
+const MetricTypeSchema = z.enum([...blobFields, ...doubleFields])
+
 export const MetricsQuerySchema = QuerySchema.extend({
-  type: z.enum([...blobFields, ...doubleFields]).describe('The access-log dimension to group by.'),
+  type: MetricTypeSchema.describe('The access-log dimension to group by.'),
+})
+
+export const BatchMetricsQuerySchema = QuerySchema.extend({
+  types: z
+    .string()
+    .max(128)
+    .transform((types) => types.split(','))
+    .pipe(z.array(MetricTypeSchema).min(1).max(5)),
 })
 
 export const HeatmapQuerySchema = FilterQuerySchema.extend({
@@ -42,6 +52,7 @@ export const StatsExportQuerySchema = FilterQuerySchema.refine(
 
 export type ViewsQuery = z.infer<typeof ViewsQuerySchema>
 export type MetricsQuery = z.infer<typeof MetricsQuerySchema>
+type BatchMetricsQuery = z.infer<typeof BatchMetricsQuerySchema>
 export type HeatmapQuery = z.infer<typeof HeatmapQuerySchema>
 export type StatsExportQuery = z.infer<typeof StatsExportQuerySchema>
 
@@ -86,15 +97,28 @@ export async function buildViewsQuery(query: ViewsQuery, event: H3Event) {
     .orderBy('time')
 }
 
-export async function buildMetricsQuery(query: MetricsQuery, event: H3Event) {
-  return (await filteredQuery(query, event))
-    .select([
-      sql.ref<string | number>(logsMap[query.type]).as('name'),
-      sql<number>`COUNT(*)`.as('count'),
-    ])
+function selectMetrics(
+  statement: Awaited<ReturnType<typeof filteredQuery>>,
+  type: MetricsQuery['type'],
+  limit: number,
+) {
+  return statement
+    .select([sql.ref<string | number>(logsMap[type]).as('name'), sql<number>`COUNT(*)`.as('count')])
     .groupBy('name')
     .orderBy('count', 'desc')
-    .limit(sql.lit(query.limit))
+    .limit(sql.lit(limit))
+}
+
+export async function buildMetricsQuery(query: MetricsQuery, event: H3Event) {
+  return selectMetrics(await filteredQuery(query, event), query.type, query.limit)
+}
+
+export async function buildBatchMetricsQueries(query: BatchMetricsQuery, event: H3Event) {
+  const statement = await filteredQuery(query, event)
+  return Array.from(
+    new Set(query.types),
+    (type) => [type, selectMetrics(statement, type, query.limit)] as const,
+  )
 }
 
 export async function buildHeatmapQuery(query: HeatmapQuery, event: H3Event) {

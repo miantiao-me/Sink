@@ -64,6 +64,40 @@ describe('/api/stats/metrics', () => {
   })
 })
 
+describe('/api/stats/metrics/batch', () => {
+  it('shares filters and returns successful dimensions when another query fails', async ({
+    onTestFinished,
+  }) => {
+    const query = vi
+      .spyOn(env.ANALYTICS_SQL, 'query')
+      .mockResolvedValueOnce({
+        data: [{ name: 'SG', count: 12 }],
+        rows: 1,
+        statistics: { elapsed_ms: 1, rows_read: 1, bytes_read: 16 },
+      })
+      .mockRejectedValueOnce(new Error('Unavailable'))
+    onTestFinished(() => query.mockRestore())
+
+    const response = await fetchWithAuth(
+      '/api/stats/metrics/batch?types=country,country,os&slug=go&limit=10',
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      data: { country: [{ name: 'SG', count: 12 }], os: null },
+    })
+    expect(query).toHaveBeenCalledTimes(2)
+    expect(query.mock.calls.map(([request]) => request.params)).toEqual([['go'], ['go']])
+  })
+
+  it.each(['country,unknown', 'country,region,city,os,browser,device'])(
+    'rejects an invalid dimension list %s',
+    async (types) => {
+      expect((await fetchWithAuth(`/api/stats/metrics/batch?types=${types}`)).status).toBe(400)
+    },
+  )
+})
+
 describe('/api/stats/views', () => {
   it('returns views data with valid auth and unit', async () => {
     const response = await fetchWithAuth('/api/stats/views?slug=0&unit=day')

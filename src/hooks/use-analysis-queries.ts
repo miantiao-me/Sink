@@ -17,6 +17,19 @@ export interface RawMetricRow {
   count: number
 }
 
+export const ANALYSIS_METRIC_GROUPS = {
+  location: ['country', 'region', 'city'],
+  referer: ['referer', 'utm_source', 'utm_campaign'],
+  time: ['language', 'timezone'],
+  device: ['deviceType', 'device'],
+  browser: ['os', 'browser', 'browserType'],
+} as const
+
+const INITIAL_METRIC_TYPES = Object.values(ANALYSIS_METRIC_GROUPS).map(([type]) => type)
+const INITIAL_METRIC_QUERY = INITIAL_METRIC_TYPES.join(',')
+
+type MetricRowsByType = Record<string, RawMetricRow[] | null>
+
 export function useAnalysisViews(
   { startAt, endAt }: UnixRange,
   filters: AnalysisFilters,
@@ -111,22 +124,38 @@ export function useAnalysisMetrics(
   options: { linkId?: string; enabled?: boolean; queryKeyPrefix?: string } = {},
 ) {
   const { linkId, enabled = true, queryKeyPrefix = 'stats-metrics' } = options
+  const useBatch =
+    queryKeyPrefix === 'stats-metrics' && INITIAL_METRIC_TYPES.some((initial) => initial === type)
   return useQuery({
-    queryKey: [queryKeyPrefix, type, linkId ?? null, startAt, endAt, filters],
+    queryKey: [
+      queryKeyPrefix,
+      useBatch ? INITIAL_METRIC_QUERY : type,
+      linkId ?? null,
+      startAt,
+      endAt,
+      filters,
+    ],
     enabled: enabled && Boolean(startAt && endAt),
     placeholderData: keepPreviousData,
-    queryFn: async ({ signal }) => {
+    queryFn: async ({ signal }): Promise<MetricRowsByType> => {
+      const query = { ...filters, ...(linkId ? { id: linkId } : {}), startAt, endAt }
+      if (useBatch) {
+        const result = await apiFetch<{ data: MetricRowsByType }>('/api/stats/metrics/batch', {
+          signal,
+          query: { ...query, types: INITIAL_METRIC_QUERY },
+        })
+        return result.data
+      }
       const result = await apiFetch<{ data: RawMetricRow[] }>('/api/stats/metrics', {
         signal,
-        query: {
-          ...filters,
-          type,
-          ...(linkId ? { id: linkId } : {}),
-          startAt,
-          endAt,
-        },
+        query: { ...query, type },
       })
-      return Array.isArray(result.data) ? result.data : []
+      return { [type]: Array.isArray(result.data) ? result.data : [] }
+    },
+    select: (rows) => {
+      const result = rows[type]
+      if (result === null) throw new Error('Analytics query failed')
+      return result ?? []
     },
   })
 }

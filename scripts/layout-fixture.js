@@ -2,6 +2,7 @@
 const gate = new Promise((resolve) => {
   window.releaseLayout = resolve
 })
+window.metricRequests = []
 const links = Array.from({ length: 12 }, (_, index) => ({
   id: 'item' + index,
   slug: 'item' + index,
@@ -44,7 +45,7 @@ if (location.hostname === 'localhost') {
 
 const originalFetch = window.fetch.bind(window)
 window.fetch = async (input, ...args) => {
-  const path = new URL(input.url || input, location.href).pathname
+  const { pathname: path, searchParams } = new URL(input.url || input, location.href)
   if (!path.startsWith('/api/')) return originalFetch(input, ...args)
   if (path === '/api/verify') return Response.json({ isAdmin: true, authMethod: 'site-token' })
   if (path === '/api/link/migration/status') return Response.json({ completed: true })
@@ -61,6 +62,17 @@ window.fetch = async (input, ...args) => {
         visitors: 8,
       })),
     })
+  if (path.startsWith('/api/stats/metrics')) window.metricRequests.push(path)
+  if (path === '/api/stats/metrics/batch') {
+    return Response.json({
+      data: Object.fromEntries(
+        searchParams
+          .get('types')
+          .split(',')
+          .map((type) => [type, [{ name: 'US', count: 120 }]]),
+      ),
+    })
+  }
   if (path === '/api/stats/metrics') return Response.json({ data: [{ name: 'US', count: 120 }] })
   return Response.json([])
 }

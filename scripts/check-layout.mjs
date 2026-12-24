@@ -78,6 +78,7 @@ try {
       4,
       `document.body.innerText.includes('120') && !document.querySelector('${cards} [data-slot=skeleton]')`,
     )
+    assert.deepEqual(await browser('eval', 'window.metricRequests'), ['/api/stats/metrics/batch'])
   }
   await check(extension + '/popup.html', 396, 'main', 1, "!!document.querySelector('form input')")
   await check(
