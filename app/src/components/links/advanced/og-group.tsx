@@ -36,7 +36,7 @@ export function OgGroup({
   onUploadImage,
   onUploadFavicon,
 }: OgGroupProps) {
-  const { colors, chartTheme } = useAppTheme()
+  const { colors } = useAppTheme()
   const { t } = useI18n()
   const { serverURL } = useSession()
 
@@ -59,9 +59,9 @@ export function OgGroup({
           ]}
         >
           {busy === 'aiOg' ? (
-            <ActivityIndicator color={chartTheme.linePrimary} size="small" />
+            <ActivityIndicator color={colors.fg} size="small" />
           ) : (
-            <Sparkles color={chartTheme.linePrimary} size={14} strokeWidth={2} />
+            <Sparkles color={colors.fg} size={14} strokeWidth={2} />
           )}
           <Text style={[styles.toolPillText, { color: colors.fg }]}>
             {t('editor.ai_generate_meta')}

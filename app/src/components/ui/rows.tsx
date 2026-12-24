@@ -108,18 +108,7 @@ export function ActionRow({
   const body = (
     <View style={styles.row}>
       <View style={styles.actionLeft}>
-        {icon ? (
-          <View
-            style={[
-              styles.iconChip,
-              {
-                backgroundColor: destructive ? colors.negativeBg : colors.surfaceMuted,
-              },
-            ]}
-          >
-            {icon}
-          </View>
-        ) : null}
+        {icon ? <View style={styles.iconChip}>{icon}</View> : null}
         <View style={styles.actionText}>
           <Text
             numberOfLines={1}
@@ -220,15 +209,14 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   actionRight: {
+    maxWidth: '65%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
   iconChip: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    borderCurve: 'continuous',
+    width: 22,
+    height: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },

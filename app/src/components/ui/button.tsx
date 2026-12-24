@@ -5,6 +5,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  type GestureResponderEvent,
   type StyleProp,
   type ViewStyle,
 } from 'react-native'
@@ -106,7 +107,7 @@ export function BklitButton({
 }
 
 interface IconButtonProps {
-  onPress: () => void
+  onPress: (event: GestureResponderEvent) => void
   accessibilityLabel: string
   children: ReactNode
   variant?: 'surface' | 'ghost' | 'primary'
@@ -119,8 +120,8 @@ export function IconButton({
   onPress,
   accessibilityLabel,
   children,
-  variant = 'surface',
-  size = 40,
+  variant = 'ghost',
+  size = 36,
   disabled = false,
   style,
 }: IconButtonProps) {
@@ -134,10 +135,10 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       disabled={disabled}
-      hitSlop={6}
-      onPress={() => {
+      hitSlop={Math.max(0, (44 - size) / 2)}
+      onPress={(event) => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
-        onPress()
+        onPress(event)
       }}
       style={({ pressed }) => [
         styles.iconButton,

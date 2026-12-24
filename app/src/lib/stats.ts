@@ -29,7 +29,7 @@ export const ALL_DIMENSIONS: readonly StatsDimension[] = [
   'domain',
 ]
 
-const DIMENSION_LABEL_KEYS: Record<StatsDimension, AppMessageKey> = {
+export const DIMENSION_LABEL_KEYS: Record<StatsDimension, AppMessageKey> = {
   slug: 'analytics.dim.slug',
   country: 'analytics.dim.country',
   region: 'analytics.dim.region',
@@ -47,10 +47,6 @@ const DIMENSION_LABEL_KEYS: Record<StatsDimension, AppMessageKey> = {
   domain: 'analytics.dim.domain',
 }
 
-export function getDimensionLabel(dimension: StatsDimension): string {
-  return t(DIMENSION_LABEL_KEYS[dimension])
-}
-
 export interface FilterChipItem {
   key: keyof StatsFilters
   label: string
@@ -66,7 +62,7 @@ export function buildFilterChips(filters: StatsFilters): FilterChipItem[] {
     if (val !== undefined) {
       chips.push({
         key: dim,
-        label: `${getDimensionLabel(dim)}: ${formatDimensionName(val, dim)}`,
+        label: `${t(DIMENSION_LABEL_KEYS[dim])}: ${formatDimensionName(val, dim)}`,
       })
     }
   }

@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react-native'
 import { StyleSheet, View } from 'react-native'
 
 import { LinkInlineChart } from '@/components/links/link-inline-chart'
-import { ActionRow, BklitCard, useToast } from '@/components/ui'
+import { ActionRow, BklitCard, showToast } from '@/components/ui'
 import type { SinkLink } from '@/lib/api/types'
 import { copyAppText } from '@/lib/clipboard'
 import { buildShortURL } from '@/lib/formatters'
@@ -45,13 +45,12 @@ export function LinkDetailContent({
   const { serverURL, serverDisplay, instanceConfig } = useSession()
   const { deleteLink } = useLinksStore()
   const counter = useLinkCounter(link.id)
-  const toast = useToast()
 
   const shortURL = buildShortURL(serverURL, link.slug, link.domain)
 
   const handleCopy = async () => {
     await copyAppText(shortURL)
-    toast.show(t('links.copied'))
+    showToast(t('links.copied'))
   }
 
   const handleShare = () => {
@@ -64,7 +63,7 @@ export function LinkDetailContent({
 
   const handleEdit = () => {
     if (instanceConfig?.previewMode) {
-      toast.show(t('links.preview_no_edit'), 'error')
+      showToast(t('links.preview_no_edit'), 'error')
       return
     }
     openLinkEditor({ id: link.id, slug: link.slug })
@@ -72,7 +71,7 @@ export function LinkDetailContent({
 
   const handleDelete = () => {
     if (instanceConfig?.previewMode) {
-      toast.show(t('links.preview_no_delete'), 'error')
+      showToast(t('links.preview_no_delete'), 'error')
       return
     }
     confirmDeleteLink({
@@ -80,10 +79,10 @@ export function LinkDetailContent({
       serverDisplay,
       deleteLink,
       onSuccess: () => {
-        toast.show(t('links.deleted'))
+        showToast(t('links.deleted'))
         onDeleted?.()
       },
-      onError: (message) => toast.show(message || t('links.delete_failed'), 'error'),
+      onError: (message) => showToast(message || t('links.delete_failed'), 'error'),
     })
   }
 

@@ -1,9 +1,9 @@
 import * as Haptics from 'expo-haptics'
-import { Check, Languages } from 'lucide-react-native'
-import { StyleSheet, Text, View } from 'react-native'
+import { Check } from 'lucide-react-native'
+import { View } from 'react-native'
 
 import { ActionRow, BottomSheet, Hairline } from '@/components/ui'
-import { APP_LOCALES, getAppLocaleLabelWithFlag } from '@/lib/i18n'
+import { APP_LOCALES, getAppLocaleMeta } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
 
@@ -24,13 +24,12 @@ export function LanguageSheet({ visible, onClose }: LanguageSheetProps) {
       visible={visible}
     >
       <ActionRow
-        icon={<Languages color={colors.fg} size={15} strokeWidth={2} />}
         onPress={() => {
           Haptics.selectionAsync().catch(() => {})
           setPreference('auto')
           onClose()
         }}
-        subtitle={getAppLocaleLabelWithFlag(systemLocale)}
+        subtitle={getAppLocaleMeta(systemLocale).name}
         title={t('settings.language_system')}
         trailing={
           preference === 'auto' ? <Check color={colors.fg} size={16} strokeWidth={2.4} /> : null
@@ -40,7 +39,6 @@ export function LanguageSheet({ visible, onClose }: LanguageSheetProps) {
       {APP_LOCALES.map((item, idx) => (
         <View key={item.code}>
           <ActionRow
-            icon={<Text style={styles.localeFlag}>{item.emoji}</Text>}
             onPress={() => {
               Haptics.selectionAsync().catch(() => {})
               setPreference(item.code)
@@ -59,9 +57,3 @@ export function LanguageSheet({ visible, onClose }: LanguageSheetProps) {
     </BottomSheet>
   )
 }
-
-const styles = StyleSheet.create({
-  localeFlag: {
-    fontSize: 16,
-  },
-})

@@ -12,7 +12,7 @@ import {
   SlidingSegmentedControl,
   type SegmentOption,
 } from '@/components/ui'
-import { getAppLocaleLabelWithFlag } from '@/lib/i18n'
+import { getAppLocaleMeta } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
 import {
@@ -55,9 +55,9 @@ export function AppearanceSection({ onOpenLanguage }: AppearanceSectionProps) {
   const activeLanguageLabel =
     localePreference === 'auto'
       ? t('settings.language_system_current', {
-          name: getAppLocaleLabelWithFlag(systemLocale),
+          name: getAppLocaleMeta(systemLocale).name,
         })
-      : getAppLocaleLabelWithFlag(localePreference)
+      : getAppLocaleMeta(localePreference).name
 
   const activePaletteName = useMemo(
     () => BKLIT_PALETTES.find((p) => p.id === paletteId)?.name ?? 'Primary',

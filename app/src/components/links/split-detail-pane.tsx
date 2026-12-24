@@ -7,6 +7,7 @@ import type { SinkLink } from '@/lib/api/types'
 import { useI18n } from '@/lib/i18n/provider'
 import { useHydratedLink } from '@/lib/links/use-hydrated-link'
 import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_SPACING } from '@/lib/theme/tokens'
 
 import { LinkDetailContent } from './link-detail-content'
 
@@ -75,7 +76,7 @@ const styles = StyleSheet.create({
   },
   detailPaneContent: {
     paddingTop: 8,
-    paddingBottom: 40,
+    paddingBottom: BKLIT_SPACING.screen,
     flexGrow: 1,
   },
   detailEmpty: {

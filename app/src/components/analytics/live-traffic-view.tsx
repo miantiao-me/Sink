@@ -34,6 +34,8 @@ import { useAdaptiveLayout } from '@/lib/theme/layout'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
 
+import { needsChartFont } from './chart-text'
+
 const WINDOW_OPTIONS: readonly { value: LiveWindowPreset; label: string }[] = [
   { value: '15m', label: '15m' },
   { value: '30m', label: '30m' },
@@ -56,7 +58,8 @@ interface LiveTrafficViewProps {
 
 export function LiveTrafficView({ live, onOpenLink }: LiveTrafficViewProps) {
   const { colors, chartTheme } = useAppTheme()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const numericLabels = needsChartFont(locale)
   const layout = useAdaptiveLayout()
   if (live.state.phase === 'error') {
     return (
@@ -134,14 +137,20 @@ export function LiveTrafficView({ live, onOpenLink }: LiveTrafficViewProps) {
           <LiveGrid allowDecimals={false} />
           <LiveYAxis allowDecimals={false} formatValue={formatIntTick} />
           <LiveLine
-            formatValue={(v) => t('analytics.live_per_min', { count: Math.max(0, Math.round(v)) })}
+            formatValue={(v) =>
+              numericLabels
+                ? `${formatIntTick(v)}/min`
+                : t('analytics.live_per_min', { count: Math.max(0, Math.round(v)) })
+            }
             pulse={!live.paused && live.active}
           />
           <LiveXAxis formatTime={formatMinuteClock} />
           <LiveTooltip
             formatTime={formatMinuteClock}
-            formatValue={(v) => formatVisitCount(Math.max(0, Math.round(v)))}
-            label={t('analytics.visits')}
+            formatValue={
+              numericLabels ? formatIntTick : (v) => formatVisitCount(Math.max(0, Math.round(v)))
+            }
+            label={numericLabels ? '/min' : t('analytics.visits')}
           />
         </LiveLineChart>
       )}

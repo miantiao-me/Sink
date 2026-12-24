@@ -3,14 +3,16 @@ import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
 import { Ring, RingCenter, RingChart, RingGrid, RingLabels } from '@/components/charts'
+import { RingContext } from '@/components/charts/ring-context'
 import { FilterPill, useChartHaptics } from '@/components/ui'
 import { canFilterDimensionValue } from '@/lib/analytics/use-analytics'
 import type { MetricRow, StatsDimension } from '@/lib/api/types'
-import { formatCompactNumber } from '@/lib/formatters'
+import { formatCompactNumber, formatVisitShare } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { toBarMetricData, toRingMetricData } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 
+import { ChartText, needsChartFont } from './chart-text'
 import { RankingChart } from './ranking-chart'
 interface DimensionChartsProps {
   mode: 'bar' | 'ring'
@@ -80,7 +82,10 @@ export function DimensionCharts({
       <RingChart
         animationDuration={500}
         baseInnerRadius={44}
-        data={ringData}
+        data={ringData.map((row, index) => ({
+          ...row,
+          label: `#${index + 1} · ${formatVisitShare(row.value, row.maxValue)}`,
+        }))}
         onActiveIndexChange={haptics.onActiveIndexChange}
         ringGap={5}
         strokeWidth={11}
@@ -92,8 +97,15 @@ export function DimensionCharts({
         {ringData.map((item, index) => (
           <Ring index={index} key={`${item.label}-${index}`} />
         ))}
-        <RingLabels colorByRing />
-        <RingCenter defaultLabel={t('analytics.dimension.top_visits')} />
+        <ChartText context={RingContext} locale={locale}>
+          <RingLabels colorByRing format={(_, index) => ringData[index].label} />
+        </ChartText>
+        <RingCenter
+          formatValue={formatCompactNumber}
+          defaultLabel={
+            needsChartFont(locale) ? `Top ${ringData.length}` : t('analytics.dimension.top_visits')
+          }
+        />
       </RingChart>
 
       <View style={styles.ringLegend}>

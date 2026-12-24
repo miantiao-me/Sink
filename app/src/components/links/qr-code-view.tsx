@@ -10,7 +10,7 @@ import {
   BklitCard,
   MONO_FONT,
   SlidingSegmentedControl,
-  useToast,
+  showToast,
   type SegmentOption,
 } from '@/components/ui'
 import { copyAppText } from '@/lib/clipboard'
@@ -35,7 +35,6 @@ export function QrCodeView({ shortURL, slug }: QrCodeViewProps) {
   const { colors, paletteId } = useAppTheme()
   const { t } = useI18n()
   const layout = useAdaptiveLayout()
-  const toast = useToast()
   const qrRef = useRef<QRCodeHandle | null>(null)
   const [sharing, setSharing] = useState(false)
   const [qrStyle, setQrStyle] = useState<QRStyleMode>('classic')
@@ -60,7 +59,7 @@ export function QrCodeView({ shortURL, slug }: QrCodeViewProps) {
   const handleCopy = async () => {
     if (!shortURL) return
     await copyAppText(shortURL)
-    toast.show(t('links.copied'))
+    showToast(t('links.copied'))
   }
 
   const handleShareQR = async () => {
@@ -69,7 +68,7 @@ export function QrCodeView({ shortURL, slug }: QrCodeViewProps) {
     try {
       const available = await Sharing.isAvailableAsync()
       if (!available) {
-        toast.show(t('qr.sharing_unavailable'), 'error')
+        showToast(t('qr.sharing_unavailable'), 'error')
         return
       }
       const base64 = await new Promise<string>((resolve) => {
@@ -84,7 +83,7 @@ export function QrCodeView({ shortURL, slug }: QrCodeViewProps) {
         dialogTitle: t('qr.share_dialog_title'),
       })
     } catch {
-      toast.show(t('qr.export_failed'), 'error')
+      showToast(t('qr.export_failed'), 'error')
     } finally {
       setSharing(false)
     }

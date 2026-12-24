@@ -1,13 +1,16 @@
 import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { Bar, BarChart, BarXAxis, ChartTooltip } from '@/components/charts'
+import { Bar, BarChart, BarXAxis, ChartTooltip, Grid } from '@/components/charts'
+import { ChartContext } from '@/components/charts/chart-context'
 import { useChartHaptics } from '@/components/ui'
 import type { MetricRow, StatsDimension } from '@/lib/api/types'
 import { formatCompactNumber, formatDimensionName } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_SPACING } from '@/lib/theme/tokens'
+
+import { ChartText } from './chart-text'
 
 export function RankingChart({
   rows,
@@ -17,7 +20,7 @@ export function RankingChart({
   dimension?: StatsDimension
 }) {
   const { chartTheme } = useAppTheme()
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const haptics = useChartHaptics()
   const data = rows.map((row, index) => ({
     name: `${index + 1}. ${dimension ? formatDimensionName(row.name, dimension) : row.name}`,
@@ -33,14 +36,19 @@ export function RankingChart({
       animationDuration={500}
       onActiveIndexChange={haptics.onActiveIndexChange}
     >
+      <Grid numTicksRows={3} />
       <Bar
+        showValue
+        valueLabelFormatter={formatCompactNumber}
         dataKey="count"
         fill={chartTheme.linePrimary}
         label={t('analytics.visits')}
         lineCap={4}
       />
-      <BarXAxis formatLabel={(_, index) => String(index + 1)} />
-      <ChartTooltip formatValue={formatCompactNumber} />
+      <ChartText context={ChartContext} locale={locale}>
+        <BarXAxis formatLabel={(_, index) => String(index + 1)} />
+        <ChartTooltip showDots={false} showDatePill={false} formatValue={formatCompactNumber} />
+      </ChartText>
     </BarChart>
   )
 }

@@ -1,10 +1,4 @@
-import type {
-  SavedInstance,
-  SinkLink,
-  StatsBucket,
-  StatsDimension,
-  ViewDataPoint,
-} from './api/types'
+import type { SinkLink, StatsBucket, StatsDimension, ViewDataPoint } from './api/types'
 import { getActiveIntlLocale, t } from './i18n'
 
 const SLUG_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz'
@@ -66,6 +60,12 @@ export function isValidDestinationURL(input: string): boolean {
   }
 }
 
+export function parseClipboardURL(text: string): string | null {
+  const url = text.trim()
+  if (!/^https?:\/\/[^\s/\\?#][^\s\\<>"`]*$/i.test(url)) return null
+  return isValidDestinationURL(url) ? url : null
+}
+
 export function extractFirstURL(text: string): string | null {
   const match = text.match(URL_IN_TEXT_RE)
   if (!match) return null
@@ -105,12 +105,6 @@ export function extractInstanceDisplay(url: string): string {
   } catch {
     return extractHost(url)
   }
-}
-
-export function getInstanceTitle(
-  instance: Pick<SavedInstance, 'label' | 'name' | 'serverDisplay'>,
-): string {
-  return instance.label?.trim() || instance.name?.trim() || instance.serverDisplay
 }
 
 export function extractHost(url: string): string {

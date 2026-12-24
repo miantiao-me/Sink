@@ -8,7 +8,7 @@ import {
   MONO_FONT,
   ModalSheetContainer,
   ModalSheetHeader,
-  useToast,
+  showToast,
 } from '@/components/ui'
 import type { SavedInstance } from '@/lib/api/types'
 import { copyAppText } from '@/lib/clipboard'
@@ -45,13 +45,12 @@ function PairDeviceQRContent({
   const { colors } = useAppTheme()
   const { t } = useI18n()
   const layout = useAdaptiveLayout()
-  const toast = useToast()
 
   const payload = buildConnectQRPayload(instance.serverURL, instance.token)
 
   const handleCopyPayload = async () => {
     await copyAppText(payload)
-    toast.show(t('connect.pair_copied'))
+    showToast(t('connect.pair_copied'))
   }
 
   return (

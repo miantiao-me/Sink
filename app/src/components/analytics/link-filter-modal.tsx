@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   list: {
-    paddingBottom: 40,
+    paddingBottom: BKLIT_SPACING.screen,
   },
   row: {
     flexDirection: 'row',

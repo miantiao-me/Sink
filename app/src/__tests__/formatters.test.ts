@@ -20,6 +20,7 @@ import {
   isValidDestinationURL,
   normalizeServerURL,
   normalizeTags,
+  parseClipboardURL,
   parseConnectQRPayload,
   parseStatsTime,
   resolveAssetURL,
@@ -29,6 +30,26 @@ import { APP_LOCALES, resolveAppLocale, setActiveAppLocaleOverride, t } from '@/
 import { applyUtmParam, extractUtmParams, stripTrackingParams } from '@/lib/links/url-params'
 
 describe('URL & slug formatters', () => {
+  it('offers only standalone HTTP(S) clipboard entries without rewriting them', () => {
+    const url = 'https://example.org/search?q=a%20b#here!'
+    expect(parseClipboardURL('  ' + url + '\n')).toBe(url)
+    expect(parseClipboardURL('http://[::1]:8080/')).toBe('http://[::1]:8080/')
+    for (const text of [
+      '',
+      'hello',
+      'example.org',
+      'mailto:me@example.org',
+      'file:///tmp/a',
+      'https:foo',
+      'https://',
+      'https:///host',
+      'See ' + url,
+      url + ' notes',
+      url + '\n' + url,
+    ])
+      expect(parseClipboardURL(text)).toBeNull()
+  })
+
   it('normalizes server URLs across bare hosts, paths, and localhost', () => {
     expect(normalizeServerURL('sink.cool')).toBe('https://sink.cool')
     expect(normalizeServerURL('  https://sink.cool/  ')).toBe('https://sink.cool')

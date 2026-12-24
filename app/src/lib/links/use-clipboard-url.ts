@@ -1,10 +1,10 @@
 import * as Clipboard from 'expo-clipboard'
 import { useIsFocused } from 'expo-router'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Platform } from 'react-native'
 
 import { isAppCopiedText, isRecentAppClipboardWrite } from '../clipboard'
-import { extractFirstURL, isOwnInstanceUrl, isValidDestinationURL } from '../formatters'
+import { isOwnInstanceUrl, parseClipboardURL } from '../formatters'
 
 export type ClipboardOfferState =
   | { status: 'hidden' }
@@ -24,142 +24,90 @@ export type ClipboardResolveResult =
  */
 export function useClipboardUrl(blockedHosts: readonly string[]) {
   const isFocused = useIsFocused()
-  const isFocusedRef = useRef(isFocused)
-  isFocusedRef.current = isFocused
-
   const [offer, setOffer] = useState<ClipboardOfferState>({ status: 'hidden' })
-  const dismissedUrlRef = useRef<string | null>(null)
-  const iosDismissedThisSessionRef = useRef(false)
-  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const hostsKey = blockedHosts.join('|')
-  const stableHosts = useMemo(
-    () => blockedHosts.filter((h) => h.trim().length > 0),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [hostsKey],
-  )
-
-  const probe = useCallback(async () => {
-    if (!isFocusedRef.current) return
-    try {
-      if (isRecentAppClipboardWrite()) {
-        setOffer({ status: 'hidden' })
-        return
-      }
-
-      if (Platform.OS === 'ios') {
-        if (iosDismissedThisSessionRef.current) return
-        const hasUrl = await Clipboard.hasUrlAsync()
-        if (!hasUrl) {
-          setOffer({ status: 'hidden' })
-          return
-        }
-        setOffer({ status: 'available', previewUrl: null })
-        return
-      }
-
-      // On Android, skip `hasStringAsync()` because URI-typed clips (`text/uri-list`)
-      // return false there even though `getStringAsync()` coerces them to text.
-      const raw = (await Clipboard.getStringAsync()).trim()
-      const candidate = raw ? (extractFirstURL(raw) ?? raw) : ''
-      if (
-        !candidate ||
-        !isValidDestinationURL(candidate) ||
-        isAppCopiedText(candidate) ||
-        isOwnInstanceUrl(candidate, stableHosts) ||
-        candidate === dismissedUrlRef.current
-      ) {
-        setOffer({ status: 'hidden' })
-        return
-      }
-      setOffer({ status: 'available', previewUrl: candidate })
-    } catch {
-      setOffer({ status: 'hidden' })
-    }
-  }, [stableHosts])
-
-  const scheduleAndroidRetryProbe = useCallback(() => {
-    if (Platform.OS !== 'android') return
-    if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
-    // Android 10+ / HyperOS may grant window focus ~150-300ms after onResume.
-    retryTimerRef.current = setTimeout(() => {
-      void probe()
-    }, 280)
-  }, [probe])
+  const dismissedUrl = useRef<string | null>(null)
+  const iosDismissed = useRef(false)
+  const revision = useRef<symbol | null>(null)
 
   useEffect(() => {
     if (!isFocused) return
-    void probe()
-    scheduleAndroidRetryProbe()
-  }, [isFocused, probe, scheduleAndroidRetryProbe])
+    let timer: ReturnType<typeof setTimeout> | undefined
 
-  useEffect(() => {
-    const changeSub = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && isFocusedRef.current) {
-        iosDismissedThisSessionRef.current = false
-        void probe()
-        scheduleAndroidRetryProbe()
+    async function probe(id: symbol) {
+      if (AppState.currentState !== 'active' || isRecentAppClipboardWrite()) return
+      try {
+        if (Platform.OS === 'ios') {
+          if (iosDismissed.current) return
+          const available = await Clipboard.hasUrlAsync()
+          if (id === revision.current) {
+            setOffer(available ? { status: 'available', previewUrl: null } : { status: 'hidden' })
+          }
+          return
+        }
+        const url = parseClipboardURL(await Clipboard.getStringAsync())
+        if (id !== revision.current) return
+        if (
+          !url ||
+          isAppCopiedText(url) ||
+          isOwnInstanceUrl(url, blockedHosts) ||
+          url === dismissedUrl.current
+        ) {
+          setOffer({ status: 'hidden' })
+          return
+        }
+        setOffer({ status: 'available', previewUrl: url })
+      } catch {
+        if (id === revision.current) setOffer({ status: 'hidden' })
       }
-    })
-
-    const focusSub =
-      Platform.OS === 'android'
-        ? AppState.addEventListener('focus', () => {
-            if (!isFocusedRef.current) return
-            void probe()
-            scheduleAndroidRetryProbe()
-          })
-        : null
-
-    const clipSub = Clipboard.addClipboardListener(() => {
-      if (isRecentAppClipboardWrite()) {
-        setOffer({ status: 'hidden' })
-        return
-      }
-      iosDismissedThisSessionRef.current = false
-      if (isFocusedRef.current) {
-        void probe()
-      }
-    })
-
-    return () => {
-      if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
-      changeSub.remove()
-      focusSub?.remove()
-      clipSub.remove()
     }
-  }, [probe, scheduleAndroidRetryProbe])
+
+    function schedule() {
+      const id = Symbol()
+      revision.current = id
+      clearTimeout(timer)
+      setOffer({ status: 'hidden' })
+      // Android may resume before its window has focus. Coalesce focus and resume into one read.
+      if (Platform.OS === 'android') timer = setTimeout(() => void probe(id), 280)
+      else void probe(id)
+    }
+
+    schedule()
+    const change = AppState.addEventListener('change', (state) => {
+      if (state === 'background') iosDismissed.current = false
+      schedule()
+    })
+    const focus = Platform.OS === 'android' ? AppState.addEventListener('focus', schedule) : null
+    const clip = Clipboard.addClipboardListener(() => {
+      iosDismissed.current = isRecentAppClipboardWrite()
+      schedule()
+    })
+    return () => {
+      revision.current = null
+      clearTimeout(timer)
+      change.remove()
+      focus?.remove()
+      clip.remove()
+    }
+  }, [blockedHosts, isFocused])
 
   const dismiss = useCallback(() => {
-    if (offer.status === 'available' && offer.previewUrl) {
-      dismissedUrlRef.current = offer.previewUrl
-    }
-    iosDismissedThisSessionRef.current = true
+    revision.current = null
+    if (offer.status === 'available') dismissedUrl.current = offer.previewUrl
+    iosDismissed.current = true
     setOffer({ status: 'hidden' })
   }, [offer])
 
   const consumeUrl = useCallback(async (): Promise<ClipboardResolveResult> => {
-    let url = offer.status === 'available' ? offer.previewUrl : null
-    if (!url) {
-      // Single clipboard read on user gesture: avoids triggering two iOS paste prompts
-      // when the user declines the first one.
-      const pasted =
-        Platform.OS === 'ios' ? await Clipboard.getUrlAsync() : await Clipboard.getStringAsync()
-      const raw = pasted?.trim() ?? ''
-      url = raw ? (extractFirstURL(raw) ?? raw) : ''
-    }
-
-    iosDismissedThisSessionRef.current = true
-    setOffer({ status: 'hidden' })
-
-    if (!url || !isValidDestinationURL(url)) return { kind: 'invalid' }
-    if (isAppCopiedText(url) || isOwnInstanceUrl(url, stableHosts)) {
+    if (offer.status !== 'available') return { kind: 'invalid' }
+    dismiss()
+    const url =
+      offer.previewUrl ?? parseClipboardURL((await Clipboard.getUrlAsync().catch(() => null)) ?? '')
+    if (!url) return { kind: 'invalid' }
+    if (isAppCopiedText(url) || isOwnInstanceUrl(url, blockedHosts)) {
       return { kind: 'alreadyShort' }
     }
-
-    dismissedUrlRef.current = url
     return { kind: 'url', url }
-  }, [offer, stableHosts])
+  }, [blockedHosts, dismiss, offer])
 
   return { offer, dismiss, consumeUrl }
 }

@@ -3,10 +3,10 @@ import { Link2 } from 'lucide-react-native'
 import { useCallback, useEffect } from 'react'
 import { Alert, BackHandler, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native'
 
-import { LinkEditorForm, LinkEditorSkeleton } from '@/components/links/link-editor-form'
+import { LinkEditorForm } from '@/components/links/link-editor-form'
 import { LinkEditorHeader } from '@/components/links/link-editor-header'
 import { LinkEditorSuccess } from '@/components/links/link-editor-success'
-import { EmptyState, ModalSheetContainer, useToast } from '@/components/ui'
+import { EmptyState, ModalSheetContainer, showToast } from '@/components/ui'
 import { buildShortURL } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useLinkEditor } from '@/lib/links/use-link-editor'
@@ -34,14 +34,13 @@ function LinkEditorContent() {
   const { t } = useI18n()
   const layout = useAdaptiveLayout()
   const { serverURL } = useSession()
-  const toast = useToast()
 
   const editor = useLinkEditor({
     id,
     slug,
     prefillUrl,
     onEdited: () => router.back(),
-    onToast: toast.show,
+    onToast: showToast,
   })
 
   const handleDismissCreated = useCallback(() => {
@@ -126,9 +125,7 @@ function LinkEditorContent() {
         source={source}
       />
 
-      {editor.phase.status === 'loading' ? (
-        <LinkEditorSkeleton />
-      ) : editor.phase.status === 'loadError' ? (
+      {editor.phase.status === 'loadError' ? (
         <View
           style={[
             styles.loadingWrap,

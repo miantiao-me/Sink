@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard'
-import { ArrowUpRight, ClipboardPaste, Dices, Lock, Sparkles, X } from 'lucide-react-native'
+import { ArrowUpRight, Check, ClipboardPaste, Dices, Lock, Sparkles, X } from 'lucide-react-native'
 import { type ComponentRef, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -14,15 +14,16 @@ import {
 
 import {
   BklitCard,
-  FilterPill,
+  ActionRow,
+  BottomSheet,
   Hairline,
   MONO_FONT,
   SectionLabel,
   SkeletonBox,
-  useToast,
+  showToast,
 } from '@/components/ui'
 import type { LinkEditorFields } from '@/lib/api/payload'
-import { buildShortURL, displayShortURL, extractFirstURL, extractHost } from '@/lib/formatters'
+import { buildShortURL, displayShortURL, extractFirstURL } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { navigateToLinkDetailFromModal } from '@/lib/links/actions'
 import { useLinksStore } from '@/lib/links/provider'
@@ -41,33 +42,44 @@ interface LinkEditorFormProps {
   error: EditorFieldError | null
 }
 
-export function LinkEditorForm({ editor, busy, error }: LinkEditorFormProps) {
-  const { colors, chartTheme } = useAppTheme()
-  const { t } = useI18n()
+export function LinkEditorForm(props: LinkEditorFormProps) {
   const layout = useAdaptiveLayout()
-  const { serverURL, serverDisplay, instanceConfig } = useSession()
-  const { tags: existingTags, knownDomains } = useLinksStore()
-  const toast = useToast()
-  const slugRef = useRef<ComponentRef<typeof TextInput>>(null)
-  const [customDomainOpen, setCustomDomainOpen] = useState(false)
-
-  const baseHost = useMemo(
-    () => (serverURL ? extractHost(serverURL).toLowerCase() : ''),
-    [serverURL],
+  const loading = props.editor.phase.status === 'loading'
+  return (
+    <ScrollView
+      automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+      contentContainerStyle={[
+        styles.scrollContent,
+        {
+          paddingLeft: layout.paddingLeft,
+          paddingRight: layout.paddingRight,
+          paddingBottom: Platform.OS === 'ios' ? 16 : 24,
+        },
+      ]}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+      scrollEnabled={!loading}
+      showsVerticalScrollIndicator={false}
+      style={styles.flex}
+    >
+      {loading ? <LinkEditorSkeleton /> : <EditorFields {...props} />}
+    </ScrollView>
   )
+}
 
-  const customDomainOptions = useMemo(() => {
-    const set = new Set<string>()
-    for (const d of knownDomains) {
-      const clean = d.trim().toLowerCase()
-      if (clean && clean !== baseHost) set.add(clean)
-    }
-    const currentDomain = editor.fields.domain.trim().toLowerCase()
-    if (currentDomain && currentDomain !== baseHost) {
-      set.add(currentDomain)
-    }
-    return Array.from(set).sort()
-  }, [baseHost, editor.fields.domain, knownDomains])
+function EditorFields({ editor, busy, error }: LinkEditorFormProps) {
+  const { colors } = useAppTheme()
+  const { t } = useI18n()
+  const { serverURL, serverDisplay, instanceConfig } = useSession()
+  const { tags: existingTags } = useLinksStore()
+  const slugRef = useRef<ComponentRef<typeof TextInput>>(null)
+  const [domainOpen, setDomainOpen] = useState(false)
+
+  const domains = instanceConfig?.domains ?? []
+  const existingDomain = editor.existing?.domain
+  const domainOptions =
+    existingDomain && !domains.includes(existingDomain) ? [existingDomain, ...domains] : domains
 
   const urlCleanResult = useMemo(() => stripTrackingParams(editor.fields.url), [editor.fields.url])
 
@@ -87,7 +99,6 @@ export function LinkEditorForm({ editor, busy, error }: LinkEditorFormProps) {
     .slice(0, 8)
 
   const activeHostDisplay = editor.fields.domain.trim() || serverDisplay
-  const normalizedSelectedDomain = editor.fields.domain.trim().toLowerCase()
   const duplicateShortUrl = editor.duplicateLink
     ? buildShortURL(serverURL, editor.duplicateLink.slug, editor.duplicateLink.domain)
     : null
@@ -96,7 +107,7 @@ export function LinkEditorForm({ editor, busy, error }: LinkEditorFormProps) {
     const raw = (await Clipboard.getStringAsync()).trim()
     const extracted = extractFirstURL(raw) ?? raw
     if (!extracted) {
-      toast.show(t('common.clipboard_empty'), 'error')
+      showToast(t('common.clipboard_empty'), 'error')
       return
     }
     editor.patchFields({ url: extracted })
@@ -125,22 +136,7 @@ export function LinkEditorForm({ editor, busy, error }: LinkEditorFormProps) {
   }
 
   return (
-    <ScrollView
-      automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-      contentContainerStyle={[
-        styles.scrollContent,
-        {
-          paddingLeft: layout.paddingLeft,
-          paddingRight: layout.paddingRight,
-          paddingBottom: Platform.OS === 'ios' ? 16 : 24,
-        },
-      ]}
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardDismissMode="interactive"
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-      style={styles.flex}
-    >
+    <>
       <BklitCard dangerBorder={hasPrimaryError}>
         <View style={styles.stackedField}>
           <View style={styles.labelRow}>
@@ -153,7 +149,7 @@ export function LinkEditorForm({ editor, busy, error }: LinkEditorFormProps) {
                   hitSlop={8}
                   onPress={() => {
                     editor.patchFields({ url: urlCleanResult.cleanedUrl })
-                    toast.show(
+                    showToast(
                       t('editor.stripped_toast', {
                         count: urlCleanResult.removedCount,
                       }),
@@ -161,7 +157,7 @@ export function LinkEditorForm({ editor, busy, error }: LinkEditorFormProps) {
                   }}
                   style={[styles.inlineBtn, { backgroundColor: colors.surfaceMuted }]}
                 >
-                  <Sparkles color={chartTheme.linePrimary} size={12} strokeWidth={2.2} />
+                  <Sparkles color={colors.fg} size={12} strokeWidth={2.2} />
                   <Text style={[styles.inlineBtnText, { color: colors.fg }]}>
                     {t('editor.strip_count', {
                       count: urlCleanResult.removedCount,
@@ -272,7 +268,11 @@ export function LinkEditorForm({ editor, busy, error }: LinkEditorFormProps) {
               },
             ]}
           >
-            <Text numberOfLines={1} style={[styles.slugPrefix, { color: colors.muted }]}>
+            <Text
+              ellipsizeMode="middle"
+              numberOfLines={1}
+              style={[styles.slugPrefix, { color: colors.muted }]}
+            >
               {activeHostDisplay ? `${activeHostDisplay}/` : '/'}
             </Text>
             <TextInput
@@ -326,9 +326,9 @@ export function LinkEditorForm({ editor, busy, error }: LinkEditorFormProps) {
                 ]}
               >
                 {aiSlugLoading ? (
-                  <ActivityIndicator color={chartTheme.linePrimary} size="small" />
+                  <ActivityIndicator color={colors.fg} size="small" />
                 ) : (
-                  <Sparkles color={chartTheme.linePrimary} size={15} strokeWidth={2} />
+                  <Sparkles color={colors.fg} size={15} strokeWidth={2} />
                 )}
                 <Text style={[styles.slugActionLabel, { color: colors.fg }]}>
                   {t('editor.ai_suggest')}
@@ -336,70 +336,45 @@ export function LinkEditorForm({ editor, busy, error }: LinkEditorFormProps) {
               </Pressable>
             </View>
           ) : null}
-
-          <ScrollView
-            contentContainerStyle={styles.domainRow}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-          >
-            <FilterPill
-              active={
-                !customDomainOpen &&
-                (!normalizedSelectedDomain || normalizedSelectedDomain === baseHost)
-              }
-              label={serverDisplay || t('common.default')}
-              mono
-              onPress={() => {
-                setCustomDomainOpen(false)
-                editor.patchFields({ domain: '' })
-              }}
-            />
-            {customDomainOptions.map((dom) => (
-              <FilterPill
-                active={!customDomainOpen && normalizedSelectedDomain === dom}
-                key={dom}
-                label={dom}
-                mono
-                onPress={() => {
-                  setCustomDomainOpen(false)
-                  editor.patchFields({ domain: dom })
-                }}
-              />
-            ))}
-            <FilterPill
-              active={customDomainOpen}
-              label={t('editor.add_custom_domain')}
-              onPress={() => setCustomDomainOpen((prev) => !prev)}
-            />
-          </ScrollView>
-
-          {customDomainOpen ? (
-            <TextInput
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              onChangeText={(domain) =>
-                editor.patchFields({
-                  domain: domain
-                    .replace(/^https?:\/\//i, '')
-                    .replace(/\/.*$/, '')
-                    .trim(),
-                })
-              }
-              placeholder="go.example.com"
-              placeholderTextColor={colors.subtle}
-              style={[
-                styles.customDomainInput,
-                {
-                  color: colors.fg,
-                  backgroundColor: colors.surfaceMuted,
-                  borderColor: colors.border,
-                },
-              ]}
-              value={editor.fields.domain}
-            />
-          ) : null}
         </View>
+        {domainOptions.length > 0 ? (
+          <>
+            <Hairline insetLeft={BKLIT_SPACING.cardPad} />
+            <ActionRow
+              title={t('detail.domain')}
+              trailing={
+                <Text
+                  ellipsizeMode="middle"
+                  numberOfLines={1}
+                  style={{ color: colors.muted, flexShrink: 1 }}
+                >
+                  {editor.fields.domain || t('links.all_domains')}
+                </Text>
+              }
+              showChevron
+              onPress={() => setDomainOpen(true)}
+            />
+            <BottomSheet
+              visible={domainOpen}
+              title={t('detail.domain')}
+              onClose={() => setDomainOpen(false)}
+            >
+              {['', ...domainOptions].map((domain) => (
+                <ActionRow
+                  key={domain}
+                  title={domain || t('links.all_domains')}
+                  trailing={
+                    domain === editor.fields.domain ? <Check color={colors.fg} size={18} /> : null
+                  }
+                  onPress={() => {
+                    editor.patchFields({ domain })
+                    setDomainOpen(false)
+                  }}
+                />
+              ))}
+            </BottomSheet>
+          </>
+        ) : null}
       </BklitCard>
 
       {error && (error.kind === 'url' || error.kind === 'slug') ? (
@@ -512,23 +487,16 @@ export function LinkEditorForm({ editor, busy, error }: LinkEditorFormProps) {
       {error && error.kind !== 'url' && error.kind !== 'slug' && error.kind !== 'tag' ? (
         <Text style={[styles.inlineError, { color: colors.negative }]}>{error.message}</Text>
       ) : null}
-    </ScrollView>
+    </>
   )
 }
 
-export function LinkEditorSkeleton() {
-  const layout = useAdaptiveLayout()
+function LinkEditorSkeleton() {
+  const { instanceConfig } = useSession()
+  const { tags } = useLinksStore()
   const { t } = useI18n()
   return (
-    <ScrollView
-      contentContainerStyle={[
-        styles.scrollContent,
-        { paddingLeft: layout.paddingLeft, paddingRight: layout.paddingRight },
-      ]}
-      contentInsetAdjustmentBehavior="automatic"
-      scrollEnabled={false}
-      style={styles.flex}
-    >
+    <>
       <BklitCard>
         <View style={styles.stackedField}>
           <View style={styles.labelRow}>
@@ -539,34 +507,63 @@ export function LinkEditorSkeleton() {
             <SkeletonBox height={16} width="84%" />
           </View>
         </View>
-        <Hairline />
+        <Hairline insetLeft={BKLIT_SPACING.cardPad} />
         <View style={styles.stackedField}>
           <View style={styles.labelRow}>
             <SkeletonBox height={12} width="30%" />
             <SkeletonBox height={12} width={72} />
           </View>
           <SkeletonBox height={44} radius={12} width="100%" />
-          <View style={styles.domainRow}>
-            <SkeletonBox height={34} radius={17} width="40%" />
-            <SkeletonBox height={34} radius={17} width="32%" />
-          </View>
         </View>
+        {instanceConfig?.domains.length ? (
+          <>
+            <Hairline insetLeft={BKLIT_SPACING.cardPad} />
+            <View style={styles.placeholderRow}>
+              <SkeletonBox height={16} width="25%" />
+              <SkeletonBox height={16} width="40%" />
+            </View>
+          </>
+        ) : null}
       </BklitCard>
       <View>
         <SectionLabel>{t('editor.organization')}</SectionLabel>
         <BklitCard>
           {['comment', 'tags'].map((field) => (
             <View key={field}>
-              {field === 'tags' && <Hairline />}
+              {field === 'tags' && <Hairline insetLeft={BKLIT_SPACING.cardPad} />}
               <View style={styles.stackedField}>
                 <SkeletonBox height={16} width={72} />
                 <SkeletonBox height={28} width={field === 'tags' ? '38%' : '72%'} />
+                {field === 'tags' && tags.length > 0 ? (
+                  <View style={styles.suggestedRow}>
+                    {tags.slice(0, 3).map(({ name }) => (
+                      <SkeletonBox key={name} height={26} radius={13} width={64} />
+                    ))}
+                  </View>
+                ) : null}
               </View>
             </View>
           ))}
         </BklitCard>
       </View>
-    </ScrollView>
+      <View>
+        <SectionLabel>{t('editor.options')}</SectionLabel>
+        <BklitCard>
+          {Array.from({ length: 6 }, (_, index) => (
+            <View key={index}>
+              {index > 0 && <Hairline />}
+              <View style={[styles.placeholderRow, styles.optionRow]}>
+                <View style={styles.optionPlaceholder}>
+                  <SkeletonBox height={22} width={22} />
+                  <SkeletonBox height={14} width={96} />
+                </View>
+                <SkeletonBox height={14} width={52} />
+              </View>
+            </View>
+          ))}
+        </BklitCard>
+      </View>
+    </>
   )
 }
 
@@ -593,14 +590,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-  },
-  customDomainInput: {
-    fontFamily: MONO_FONT,
-    fontSize: 13,
-    paddingHorizontal: 12,
-    height: 38,
-    borderRadius: BKLIT_RADIUS.chip,
-    borderWidth: StyleSheet.hairlineWidth,
   },
   fieldLabel: {
     lineHeight: 16,
@@ -677,6 +666,15 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     paddingVertical: 6,
   },
+  optionRow: { height: 52 },
+  optionPlaceholder: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  placeholderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: BKLIT_SPACING.cardPad,
+    height: 50,
+  },
   slugActionRow: {
     flexDirection: 'row',
     gap: 8,
@@ -695,11 +693,6 @@ const styles = StyleSheet.create({
   slugActionLabel: {
     fontSize: 13,
     fontWeight: '600',
-  },
-  domainRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingTop: 2,
   },
   plainInput: {
     minHeight: 28,

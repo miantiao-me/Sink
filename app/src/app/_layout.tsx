@@ -8,7 +8,7 @@ import { Alert, Platform, StyleSheet } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
-import { ToastProvider, useToast } from '@/components/ui'
+import { AppToaster, showToast } from '@/components/ui'
 import { extractFirstURL, isValidDestinationURL } from '@/lib/formatters'
 import { I18nProvider, useI18n } from '@/lib/i18n/provider'
 import { LinksStoreProvider } from '@/lib/links/provider'
@@ -31,7 +31,6 @@ function isTabsRoute(pathname: string): boolean {
 function RootNavigator() {
   const { colors, isDark } = useAppTheme()
   const { t } = useI18n()
-  const toast = useToast()
   const pathname = usePathname()
   const { status, serverURL, serverDisplay, reauthRequired, dismissReauth, disconnect, instances } =
     useSession()
@@ -56,7 +55,7 @@ function RootNavigator() {
     resetShareIntent()
 
     if (!candidate || !isValidDestinationURL(candidate)) {
-      toast.show(t('auth.share_invalid_url'), 'error')
+      showToast(t('auth.share_invalid_url'), 'error')
       return
     }
 
@@ -68,7 +67,7 @@ function RootNavigator() {
     } else {
       pendingShareUrlRef.current = candidate
     }
-  }, [hasShareIntent, pathname, resetShareIntent, shareIntent, status, t, toast])
+  }, [hasShareIntent, pathname, resetShareIntent, shareIntent, status, t])
 
   // Drain deferred Share Intent only after the main tab stack is mounted so
   // IndexGate / ConnectScreen's `replace("/(tabs)/links")` never swallows it.
@@ -192,9 +191,8 @@ export default function RootLayout() {
             <I18nProvider>
               <SessionProvider>
                 <LinksStoreProvider>
-                  <ToastProvider>
-                    <RootNavigator />
-                  </ToastProvider>
+                  <RootNavigator />
+                  <AppToaster />
                 </LinksStoreProvider>
               </SessionProvider>
             </I18nProvider>

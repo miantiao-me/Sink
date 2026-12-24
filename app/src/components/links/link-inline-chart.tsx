@@ -2,15 +2,9 @@ import { ArrowUpRight, RotateCw } from 'lucide-react-native'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import {
-  Area,
-  AreaChart,
-  Background,
-  ChartTooltip,
-  NumberFlowView,
-  XAxis,
-} from '@/components/charts'
-import { BklitCard, CompactSegmented, SkeletonBox, useChartHaptics } from '@/components/ui'
+import { VisitTrendChart } from '@/components/analytics/visit-trend-chart'
+import { NumberFlowView } from '@/components/charts'
+import { BklitCard, CompactSegmented, SkeletonBox } from '@/components/ui'
 import { isSyntheticSearchId } from '@/lib/api/parsers'
 import {
   APIError,
@@ -20,7 +14,7 @@ import {
   type StatsRangePreset,
   type ViewDataPoint,
 } from '@/lib/api/types'
-import { buildChartPoints, formatChartTooltipDate, formatCompactNumber } from '@/lib/formatters'
+import { buildChartPoints, formatCompactNumber } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useSession } from '@/lib/session/provider'
 import { computeRangeWindow } from '@/lib/stats'
@@ -69,8 +63,7 @@ export const LinkInlineChart = memo(function LinkInlineChart({
 }: LinkInlineChartProps) {
   const { api, handleAuthFailure } = useSession()
   const { colors, chartTheme } = useAppTheme()
-  const { locale, t } = useI18n()
-  const haptics = useChartHaptics()
+  const { t } = useI18n()
   const [windowKey, setWindowKey] = useState<InlineWindow>('last7d')
   const [clockMs, setClockMs] = useState(() => Date.now())
   const [state, setState] = useState<InlineChartState>({ status: 'loading' })
@@ -155,12 +148,6 @@ export const LinkInlineChart = memo(function LinkInlineChart({
     [range, state],
   )
 
-  const formatTooltipDate = useMemo(
-    () => (date: Date) => formatChartTooltipDate(date, range.unit),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [locale, range.unit],
-  )
-
   return (
     <BklitCard
       note={t('detail.activity_note')}
@@ -188,12 +175,12 @@ export const LinkInlineChart = memo(function LinkInlineChart({
           <KpiMetric
             color={chartTheme.linePrimary}
             label={t('analytics.visits')}
-            value={state.status === 'ready' ? state.counters.visits : 0}
+            value={state.status === 'ready' ? state.counters.visits : undefined}
           />
           <KpiMetric
             color={chartTheme.lineSecondary}
             label={t('analytics.visitors')}
-            value={state.status === 'ready' ? state.counters.visitors : 0}
+            value={state.status === 'ready' ? state.counters.visitors : undefined}
           />
           {lifetimeVisits !== undefined ? (
             <KpiMetric color={colors.muted} label={t('detail.all_time')} value={lifetimeVisits} />
@@ -220,31 +207,14 @@ export const LinkInlineChart = memo(function LinkInlineChart({
         </Pressable>
       ) : (
         <View style={[styles.chartReadyWrap, state.swapping && styles.swappingDim]}>
-          <AreaChart
-            data={points}
-            height={INLINE_CHART_HEIGHT}
-            margin={{ top: 22 }}
-            theme={chartTheme}
-            {...haptics}
-          >
-            <Background fadeHorizontalLength={24} fadeVerticalLength={24} pattern="dots" />
-            <Area dataKey="visits" fillOpacity={0.14} label={t('analytics.visits')} />
-            <Area
-              dataKey="visitors"
-              fillOpacity={0.08}
-              label={t('analytics.visitors')}
-              strokeWidth={1.5}
-            />
-            <XAxis />
-            <ChartTooltip formatLabel={formatTooltipDate} formatValue={formatCompactNumber} />
-          </AreaChart>
+          <VisitTrendChart data={points} unit={range.unit} height={INLINE_CHART_HEIGHT} />
         </View>
       )}
     </BklitCard>
   )
 })
 
-function KpiMetric({ color, label, value }: { color: string; label: string; value: number }) {
+function KpiMetric({ color, label, value }: { color: string; label: string; value?: number }) {
   const { colors } = useAppTheme()
 
   return (
@@ -254,13 +224,17 @@ function KpiMetric({ color, label, value }: { color: string; label: string; valu
         <Text style={[styles.kpiLabel, { color: colors.muted }]}>{label}</Text>
       </View>
       <View style={styles.kpiValueSlot}>
-        <NumberFlowView
-          color={colors.fg}
-          fontSize={20}
-          fontWeight="700"
-          format={formatCompactNumber}
-          value={value}
-        />
+        {value === undefined ? (
+          <SkeletonBox height={20} width={44} />
+        ) : (
+          <NumberFlowView
+            color={colors.fg}
+            fontSize={20}
+            fontWeight="700"
+            format={formatCompactNumber}
+            value={value}
+          />
+        )}
       </View>
     </View>
   )
@@ -282,6 +256,7 @@ const styles = StyleSheet.create({
   },
   controlsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: 10,
@@ -291,11 +266,13 @@ const styles = StyleSheet.create({
   },
   kpiRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 18,
-    flexShrink: 1,
+    justifyContent: 'space-between',
+    gap: 10,
+    flexGrow: 1,
   },
-  kpiItem: { gap: 2 },
+  kpiItem: { gap: 2, minWidth: 54 },
   kpiValueSlot: {
     minHeight: 26,
     justifyContent: 'center',
@@ -311,6 +288,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   kpiLabel: {
+    lineHeight: 13,
     fontSize: 11,
     fontWeight: '500',
   },

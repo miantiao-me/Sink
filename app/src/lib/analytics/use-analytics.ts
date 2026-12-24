@@ -19,6 +19,8 @@ import { useI18n } from '../i18n/provider'
 import { useSession } from '../session/provider'
 import { buildFilterChips, computePreviousRange, computeRangeWindow } from '../stats'
 
+const FILTER_DEBOUNCE_MS = 400
+
 export interface AnalyticsSnapshot {
   counters: LinkCounters
   previousCounters: LinkCounters | null
@@ -67,7 +69,7 @@ export function useAnalytics(
   const [appliedCustom, setAppliedCustom] = useState(createDefaultCustomRange)
   const [customStart, setCustomStart] = useState(() => appliedCustom.start)
   const [customEnd, setCustomEnd] = useState(() => appliedCustom.end)
-  const [clockMs, setClockMs] = useState(() => Date.now())
+  const [clock, setClock] = useState(() => new Date())
 
   const [filters, setFilters] = useState<StatsFilters>(() => (routeSlug ? { slug: routeSlug } : {}))
   const [state, setState] = useState<AnalyticsLoadState>({ phase: 'loading' })
@@ -77,10 +79,8 @@ export function useAnalytics(
   const [dimError, setDimError] = useState<{ key: string; message: string } | null>(null)
   const [dimRetryNonce, setDimRetryNonce] = useState(0)
 
-  const mainAbortRef = useRef<AbortController | null>(null)
-  const dimAbortRef = useRef<AbortController | null>(null)
-  const genRef = useRef(0)
   const prevApiRef = useRef(api)
+  const requestedFilters = useRef(filters)
 
   // Sync incoming single-link shortcut from Link Detail.
   useEffect(() => {
@@ -95,18 +95,22 @@ export function useAnalytics(
     setDimCache({})
     setDimError(null)
     setFilters({})
-    setClockMs(Date.now())
+    setClock(new Date())
     setState({ phase: 'loading' })
   }, [api])
 
-  const setPreset = useCallback((next: StatsRangePreset) => {
-    setPresetState(next)
-    setClockMs(Date.now())
-  }, [])
+  const setPreset = useCallback(
+    (next: StatsRangePreset) => {
+      if (next === preset) return
+      setPresetState(next)
+      setClock(new Date())
+    },
+    [preset],
+  )
 
   const windowRange = useMemo(
-    () => computeRangeWindow(preset, appliedCustom.start, appliedCustom.end, new Date(clockMs)),
-    [appliedCustom.end, appliedCustom.start, clockMs, preset],
+    () => computeRangeWindow(preset, appliedCustom.start, appliedCustom.end, clock),
+    [appliedCustom.end, appliedCustom.start, clock, preset],
   )
 
   const scopeKey = useMemo(
@@ -116,77 +120,60 @@ export function useAnalytics(
   const dimCacheKey = `${scopeKey}:${activeDimension}`
 
   const loadCore = useCallback(
-    async (
-      trigger: 'auto' | 'pull' = 'auto',
-      rangeOverride?: ReturnType<typeof computeRangeWindow>,
-    ) => {
+    async (signal: AbortSignal) => {
       if (!api) return
-      mainAbortRef.current?.abort()
-      const controller = new AbortController()
-      mainAbortRef.current = controller
-      const gen = ++genRef.current
-
-      setState((prev) => {
-        if (prev.phase === 'ready') {
-          return {
-            ...prev,
-            sync: trigger === 'pull' ? 'refreshing' : 'swapping',
-          }
-        }
-        return { phase: 'loading' }
-      })
-
-      const activeRange = rangeOverride ?? windowRange
-      const { start, end, unit } = activeRange
-      const prevRange = computePreviousRange(activeRange, preset)
-      const signal = controller.signal
+      setState((prev) =>
+        prev.phase === 'ready'
+          ? { ...prev, sync: prev.sync === 'refreshing' ? 'refreshing' : 'swapping', error: null }
+          : { phase: 'loading' },
+      )
+      const { start, end, unit } = windowRange
+      const prevRange = computePreviousRange(windowRange, preset)
 
       try {
-        const [counterRows, prevCounterRows, viewRows, heatmapResult, topLinksRows] =
-          await Promise.all([
-            api.counters({ startAt: start, endAt: end, filters, signal }),
-            api
-              .counters({
-                startAt: prevRange.start,
-                endAt: prevRange.end,
-                filters,
-                signal,
-              })
-              .catch(optionalDataFailure),
-            api.views({ unit, startAt: start, endAt: end, filters, signal }),
-            api
-              .heatmap({ startAt: start, endAt: end, filters, signal })
-              .then((rows) => ({ ok: true as const, rows }))
-              .catch((err) => {
-                optionalDataFailure(err)
-                return { ok: false as const, rows: null }
-              }),
-            filters.slug
-              ? Promise.resolve<MetricRow[]>([])
-              : api
-                  .metrics({
-                    type: 'slug',
-                    startAt: start,
-                    endAt: end,
-                    limit: 10,
-                    filters,
-                    signal,
-                  })
-                  .catch((err) => {
-                    optionalDataFailure(err)
-                    return []
-                  }),
-          ])
+        const [counterRows, viewRows] = await Promise.all([
+          api.counters({ startAt: start, endAt: end, filters, signal }),
+          api.views({ unit, startAt: start, endAt: end, filters, signal }),
+        ])
+        if (signal.aborted) return
 
-        if (genRef.current !== gen || signal.aborted) return
+        const [prevCounterRows, heatmapResult, topLinksRows] = await Promise.all([
+          api
+            .counters({
+              startAt: prevRange.start,
+              endAt: prevRange.end,
+              filters,
+              signal,
+            })
+            .catch(optionalDataFailure),
+          api
+            .heatmap({ startAt: start, endAt: end, filters, signal })
+            .then((rows) => ({ ok: true as const, rows }))
+            .catch((err) => {
+              optionalDataFailure(err)
+              return { ok: false as const, rows: null }
+            }),
+          filters.slug
+            ? Promise.resolve<MetricRow[]>([])
+            : api
+                .metrics({
+                  type: 'slug',
+                  startAt: start,
+                  endAt: end,
+                  limit: 10,
+                  filters,
+                  signal,
+                })
+                .catch((err) => {
+                  optionalDataFailure(err)
+                  return []
+                }),
+        ])
+
+        if (signal.aborted) return
 
         const first = counterRows[0]
         const prevFirst = prevCounterRows?.[0]
-
-        if (trigger === 'pull') {
-          setDimCache({})
-          setDimError(null)
-        }
 
         setState((prev) => {
           // Preserve previous heatmap rows on transient 5xx/network failure so
@@ -225,10 +212,9 @@ export function useAnalytics(
           }
         })
       } catch (err) {
-        if (isAbortError(err) || genRef.current !== gen) return
+        if (signal.aborted || isAbortError(err)) return
         if (err instanceof APIError && err.code === 'unauthorized') {
           handleAuthFailure()
-          return
         }
         const message = getUserErrorMessage(err, translate('analytics.load_error_fallback'))
 
@@ -244,60 +230,60 @@ export function useAnalytics(
 
   // Debounced core load when range/filters change (paused while Live tab is active).
   useEffect(() => {
-    if (!enabled) {
-      mainAbortRef.current?.abort()
-      return
-    }
-    const timer = setTimeout(() => {
-      void loadCore('auto')
-    }, 150)
+    if (!enabled) return
+    const controller = new AbortController()
+    const timer = setTimeout(
+      () => {
+        requestedFilters.current = filters
+        void loadCore(controller.signal)
+      },
+      requestedFilters.current === filters ? 150 : FILTER_DEBOUNCE_MS,
+    )
     return () => {
       clearTimeout(timer)
-      mainAbortRef.current?.abort()
+      controller.abort()
     }
-  }, [enabled, loadCore])
+  }, [enabled, filters, loadCore])
 
   // On-demand single-dimension fetch with caching & cancellation.
   const cachedDimRows = dimCache[dimCacheKey]
   useEffect(() => {
-    if (!api || !enabled) {
-      dimAbortRef.current?.abort()
-      return
-    }
+    if (!api || !enabled) return
     if (cachedDimRows !== undefined) {
       setDimError(null)
       return
     }
 
-    dimAbortRef.current?.abort()
     const controller = new AbortController()
-    dimAbortRef.current = controller
     setDimError((prev) => (prev?.key === dimCacheKey ? null : prev))
 
-    const timer = setTimeout(async () => {
-      try {
-        const rows = await api.metrics({
-          type: activeDimension,
-          startAt: windowRange.start,
-          endAt: windowRange.end,
-          limit: 10,
-          filters,
-          signal: controller.signal,
-        })
-        if (controller.signal.aborted) return
-        setDimCache((prev) => ({ ...prev, [dimCacheKey]: rows }))
-      } catch (err) {
-        if (isAbortError(err)) return
-        if (err instanceof APIError && err.code === 'unauthorized') {
-          handleAuthFailure()
-          return
+    const timer = setTimeout(
+      async () => {
+        try {
+          const rows = await api.metrics({
+            type: activeDimension,
+            startAt: windowRange.start,
+            endAt: windowRange.end,
+            limit: 10,
+            filters,
+            signal: controller.signal,
+          })
+          if (controller.signal.aborted) return
+          setDimCache((prev) => ({ ...prev, [dimCacheKey]: rows }))
+        } catch (err) {
+          if (controller.signal.aborted || isAbortError(err)) return
+          if (err instanceof APIError && err.code === 'unauthorized') {
+            handleAuthFailure()
+            return
+          }
+          setDimError({
+            key: dimCacheKey,
+            message: getUserErrorMessage(err, translate('analytics.breakdown_error')),
+          })
         }
-        setDimError({
-          key: dimCacheKey,
-          message: getUserErrorMessage(err, translate('analytics.breakdown_error')),
-        })
-      }
-    }, 120)
+      },
+      requestedFilters.current === filters ? 120 : FILTER_DEBOUNCE_MS,
+    )
 
     return () => {
       clearTimeout(timer)
@@ -317,18 +303,18 @@ export function useAnalytics(
   ])
 
   const reload = useCallback(
-    async (trigger: 'auto' | 'pull' = 'auto') => {
-      const now = Date.now()
-      setClockMs(now)
-      const freshRange = computeRangeWindow(
-        preset,
-        appliedCustom.start,
-        appliedCustom.end,
-        new Date(now),
-      )
-      await loadCore(trigger, freshRange)
+    (trigger: 'auto' | 'pull' = 'auto') => {
+      if (state.phase === 'ready' && state.sync !== 'idle') return
+      if (trigger === 'pull') {
+        setState((prev) =>
+          prev.phase === 'ready' ? { ...prev, sync: 'refreshing', error: null } : prev,
+        )
+        setDimCache({})
+        setDimError(null)
+      }
+      setClock(new Date())
     },
-    [appliedCustom.end, appliedCustom.start, loadCore, preset],
+    [state],
   )
 
   const retryDimension = useCallback(() => {
@@ -337,7 +323,7 @@ export function useAnalytics(
   }, [])
 
   const applyCustomRange = useCallback(() => {
-    setClockMs(Date.now())
+    setClock(new Date())
     setAppliedCustom({ start: customStart, end: customEnd })
   }, [customEnd, customStart])
 

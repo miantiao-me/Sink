@@ -61,8 +61,7 @@ export function useLiveAnalytics({
   }, [])
 
   const poll = useCallback(async () => {
-    if (!api) return
-    abortRef.current?.abort()
+    if (!api || (abortRef.current && !abortRef.current.signal.aborted)) return
     const controller = new AbortController()
     abortRef.current = controller
 
@@ -100,6 +99,8 @@ export function useLiveAnalytics({
       }
       const message = getUserErrorMessage(err, t('analytics.live_stream_error'))
       setState((prev) => (prev.phase === 'ready' ? prev : { phase: 'error', message }))
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null
     }
   }, [api, filters, handleAuthFailure, windowSec])
 

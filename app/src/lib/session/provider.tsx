@@ -49,7 +49,6 @@ export type SessionStatus = SessionState['status']
 
 export interface ConnectInstanceOptions {
   instanceId?: string
-  label?: string
   cfAccessClientId?: string
   cfAccessClientSecret?: string
 }
@@ -62,7 +61,6 @@ interface SessionContextValue {
   instanceConfig: PublicInstanceConfig | null
   serverURL: string
   serverDisplay: string
-  instanceName: string
   verifiedUser: string
   isAdmin: boolean
   disableOg: boolean
@@ -174,7 +172,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const token = rawToken.trim()
       const cfAccessClientId = options?.cfAccessClientId?.trim() || undefined
       const cfAccessClientSecret = options?.cfAccessClientSecret?.trim() || undefined
-      const label = options?.label?.trim() || undefined
 
       const client = new SinkAPI(normalized, token, {
         cfAccessClientId,
@@ -196,7 +193,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           serverURL: normalized,
           serverDisplay: extractInstanceDisplay(normalized),
           token,
-          label,
           cfAccessClientId,
           cfAccessClientSecret,
         },
@@ -349,7 +345,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       instanceConfig: connected?.instanceConfig ?? null,
       serverURL: activeInstance?.serverURL ?? '',
       serverDisplay: activeInstance?.serverDisplay ?? '',
-      instanceName: activeInstance?.name ?? '',
       verifiedUser: activeInstance?.verifiedUser ?? '',
       isAdmin: Boolean(activeInstance?.isAdmin),
       disableOg: Boolean(activeInstance?.disableOg),

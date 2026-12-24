@@ -69,7 +69,6 @@ export async function persistMetaList(list: SavedInstance[]): Promise<void> {
     id: inst.id,
     serverURL: inst.serverURL,
     serverDisplay: inst.serverDisplay,
-    label: inst.label,
     cfAccessClientId: inst.cfAccessClientId,
     name: inst.name,
     verifiedUser: inst.verifiedUser,

@@ -98,9 +98,12 @@ export const TopLinksCard = memo(function TopLinksCard({
         )}
 
         {!rows ? (
-          <View style={styles.expandBtn}>
-            <SkeletonBox width={96} height={14} />
-          </View>
+          <>
+            <Hairline insetLeft={0} />
+            <View style={styles.expandBtn}>
+              <SkeletonBox width={96} height={14} />
+            </View>
+          </>
         ) : rows.length > 5 ? (
           <>
             <Hairline insetLeft={0} />

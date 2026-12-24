@@ -198,7 +198,6 @@ export interface SavedInstance {
   token: string
   cfAccessClientId?: string
   cfAccessClientSecret?: string
-  label?: string
   name?: string
   verifiedUser?: string
   isAdmin?: boolean

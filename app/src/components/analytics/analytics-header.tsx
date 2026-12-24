@@ -100,7 +100,6 @@ export function AnalyticsAndroidHeaderActions({
       <IconButton
         accessibilityLabel={t('analytics.filter_by_link')}
         onPress={onOpenFilter}
-        size={36}
         variant={hasActiveFilters ? 'primary' : 'ghost'}
       >
         <Filter color={hasActiveFilters ? colors.primaryFg : colors.fg} size={18} strokeWidth={2} />

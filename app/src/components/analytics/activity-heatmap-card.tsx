@@ -8,6 +8,7 @@ import {
   HeatmapTooltip,
   HeatmapYAxis,
 } from '@/components/charts'
+import { HeatmapContext } from '@/components/charts/heatmap-context'
 import { BklitCard, CompactSegmented, useChartHaptics } from '@/components/ui'
 import type { HeatmapRow } from '@/lib/api/types'
 import { formatCompactNumber, formatVisitCount } from '@/lib/formatters'
@@ -15,6 +16,8 @@ import { getActiveIntlLocale } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { buildHeatmapGrid, createHeatmapLevelMapper, getWeekdaysMon } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
+
+import { ChartText } from './chart-text'
 
 type HeatmapMetric = 'visits' | 'visitors'
 
@@ -71,23 +74,25 @@ export const ActivityHeatmapCard = memo(function ActivityHeatmapCard({
           onActiveIndexChange={onActiveIndexChange}
           theme={chartTheme}
         >
-          <HeatmapYAxis labels={weekdayLabels} tickFilter="all" />
-          <HeatmapCells cornerRadius={3} />
-          <HeatmapLegend
-            lessLabel={t('analytics.heatmap.quiet')}
-            moreLabel={t('analytics.heatmap.peak')}
-          />
-          <HeatmapTooltip
-            formatDate={(d) => d.toLocaleDateString(getActiveIntlLocale(), { weekday: 'long' })}
-            formatLabel={(count) =>
-              metric === 'visitors'
-                ? t('analytics.heatmap.tooltip_visitors', {
-                    count: formatCompactNumber(count),
-                  })
-                : formatVisitCount(count)
-            }
-            formatSubtitle={(d) => `${String(d.getHours()).padStart(2, '0')}:00`}
-          />
+          <ChartText context={HeatmapContext} locale={locale}>
+            <HeatmapYAxis labels={weekdayLabels} tickFilter="all" />
+            <HeatmapCells cornerRadius={3} />
+            <HeatmapLegend
+              lessLabel={t('analytics.heatmap.quiet')}
+              moreLabel={t('analytics.heatmap.peak')}
+            />
+            <HeatmapTooltip
+              formatDate={(d) => d.toLocaleDateString(getActiveIntlLocale(), { weekday: 'long' })}
+              formatLabel={(count) =>
+                metric === 'visitors'
+                  ? t('analytics.heatmap.tooltip_visitors', {
+                      count: formatCompactNumber(count),
+                    })
+                  : formatVisitCount(count)
+              }
+              formatSubtitle={(d) => `${String(d.getHours()).padStart(2, '0')}:00`}
+            />
+          </ChartText>
         </HeatmapChart>
       </View>
 

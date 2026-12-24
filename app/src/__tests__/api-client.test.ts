@@ -71,6 +71,36 @@ describe('SinkAPI client', () => {
     expect(sleepCalls).toEqual([2000])
   })
 
+  it('does not replay a throttled write or issue other calls during its cooldown', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({}, 429, { 'Retry-After': '120' }))
+    const api = new SinkAPI('https://sink.cool', 'tok', { fetchImpl })
+    await expect(api.deleteLink('first')).rejects.toMatchObject({ statusCode: 429 })
+    await expect(api.listLinks()).rejects.toMatchObject({ statusCode: 429 })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('allows only one retry when several reads are throttled at once', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({}, 429, { 'Retry-After': '2' }))
+    const sleepImpl = vi.fn(async () => {})
+    const api = new SinkAPI('https://sink.cool', 'tok', { fetchImpl, sleepImpl })
+    await Promise.allSettled([api.counters(), api.listLinks(), api.verify()])
+    expect(sleepImpl).toHaveBeenCalledTimes(1)
+    expect(fetchImpl).toHaveBeenCalledTimes(4)
+  })
+
+  it('treats native network failures after cancellation as an abort', async () => {
+    const controller = new AbortController()
+    const api = new SinkAPI('https://sink.cool', 'tok', {
+      fetchImpl: async () => {
+        controller.abort()
+        throw new TypeError('Network request failed')
+      },
+    })
+    await expect(api.listLinks({ signal: controller.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    })
+  })
+
   it('maps 401, create 409, edit 409 conflict, 423, and detailed validation messages', async () => {
     const makeClient = (status: number, body: unknown = { statusMessage: 'err' }) =>
       new SinkAPI('https://sink.cool', 'tok_12345678', {
@@ -316,9 +346,9 @@ describe('SinkAPI client', () => {
     })
   })
 
-  it('clamps Retry-After and parses safe integers', () => {
+  it('preserves long Retry-After windows and parses safe integers', () => {
     expect(parseRetryAfterSeconds('0.1')).toBe(0.5)
-    expect(parseRetryAfterSeconds('120')).toBe(30)
+    expect(parseRetryAfterSeconds('120')).toBe(120)
     expect(parseRetryAfterSeconds(null)).toBe(1)
     expect(toSafeInt(' 99 ')).toBe(99)
     expect(toSafeInt('bad')).toBe(0)

@@ -23,7 +23,7 @@ export function AccordionHeader({
   open: boolean
   onToggle: () => void
 }) {
-  const { colors, chartTheme } = useAppTheme()
+  const { colors } = useAppTheme()
   return (
     <Pressable
       accessibilityRole="button"
@@ -35,9 +35,7 @@ export function AccordionHeader({
       ]}
     >
       <View style={advancedStyles.accordionLeft}>
-        <View style={[advancedStyles.iconChip, { backgroundColor: colors.surfaceMuted }]}>
-          {icon}
-        </View>
+        <View style={advancedStyles.iconChip}>{icon}</View>
         <Text style={[advancedStyles.accordionTitle, { color: colors.fg }]}>{title}</Text>
       </View>
       <View style={advancedStyles.accordionRight}>
@@ -46,7 +44,7 @@ export function AccordionHeader({
           style={[
             advancedStyles.summary,
             {
-              color: danger ? colors.negative : active ? chartTheme.linePrimary : colors.muted,
+              color: danger ? colors.negative : active ? colors.fg : colors.muted,
             },
           ]}
         >
@@ -73,19 +71,18 @@ export const advancedStyles = StyleSheet.create({
     minHeight: 52,
   },
   accordionLeft: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
+    gap: 12,
   },
   iconChip: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    borderCurve: 'continuous',
+    width: 22,
+    height: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  accordionTitle: { fontSize: 15, fontWeight: '500' },
+  accordionTitle: { flexShrink: 1, fontSize: 15, fontWeight: '500' },
   accordionRight: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -93,6 +90,7 @@ export const advancedStyles = StyleSheet.create({
     maxWidth: '46%',
   },
   summary: {
+    flexShrink: 1,
     fontSize: 13,
     fontWeight: '500',
     fontVariant: ['tabular-nums'],

@@ -3,9 +3,16 @@ import { router } from 'expo-router'
 import { LogOut, Pencil, Plus, QrCode, Server, Shield, Trash2 } from 'lucide-react-native'
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { ActionRow, BklitCard, Hairline, MONO_FONT, SectionLabel, useToast } from '@/components/ui'
+import {
+  ActionRow,
+  BklitCard,
+  Hairline,
+  IconButton,
+  MONO_FONT,
+  SectionLabel,
+  showToast,
+} from '@/components/ui'
 import type { SavedInstance } from '@/lib/api/types'
-import { getInstanceTitle } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useSession } from '@/lib/session/provider'
 import { useAppTheme } from '@/lib/theme/provider'
@@ -19,7 +26,6 @@ export function InstancesSection({ onPairInstance }: InstancesSectionProps) {
   const { colors } = useAppTheme()
   const { t } = useI18n()
   const { instances, activeInstance, switchInstance, removeInstance } = useSession()
-  const toast = useToast()
 
   const confirmRemoveInstance = (inst: SavedInstance) => {
     const isLast = instances.length <= 1
@@ -38,7 +44,7 @@ export function InstancesSection({ onPairInstance }: InstancesSectionProps) {
             if (isLast) {
               router.replace('/(auth)/connect')
             } else {
-              toast.show(t('settings.removed_host', { host: inst.serverDisplay }))
+              showToast(t('settings.removed_host', { host: inst.serverDisplay }))
             }
           },
         },
@@ -52,13 +58,7 @@ export function InstancesSection({ onPairInstance }: InstancesSectionProps) {
       <BklitCard>
         {instances.map((inst) => {
           const isActive = inst.id === activeInstance?.id
-          const displayTitle = getInstanceTitle(inst)
-          const subParts = [
-            displayTitle !== inst.serverDisplay ? inst.serverDisplay : null,
-            inst.name && inst.name.trim() !== displayTitle ? inst.name : null,
-            inst.verifiedUser ? t('settings.signed_in_as', { user: inst.verifiedUser }) : null,
-          ].filter(Boolean)
-
+          const displayTitle = inst.serverDisplay
           return (
             <View key={inst.id}>
               <Pressable
@@ -66,7 +66,7 @@ export function InstancesSection({ onPairInstance }: InstancesSectionProps) {
                   if (isActive) return
                   Haptics.selectionAsync().catch(() => {})
                   await switchInstance(inst.id)
-                  toast.show(t('settings.switched_to', { host: inst.serverDisplay }))
+                  showToast(t('settings.switched_to', { host: inst.serverDisplay }))
                 }}
                 style={({ pressed }) => [
                   styles.instanceRow,
@@ -75,7 +75,7 @@ export function InstancesSection({ onPairInstance }: InstancesSectionProps) {
                   },
                 ]}
               >
-                <View style={[styles.instIcon, { backgroundColor: colors.surfaceMuted }]}>
+                <View style={styles.instIcon}>
                   <Server color={colors.fg} size={15} strokeWidth={2} />
                 </View>
 
@@ -110,58 +110,42 @@ export function InstancesSection({ onPairInstance }: InstancesSectionProps) {
                       </View>
                     ) : null}
                   </View>
-                  {subParts.length > 0 ? (
+                  {inst.verifiedUser ? (
                     <Text numberOfLines={1} style={[styles.instMeta, { color: colors.muted }]}>
-                      {subParts.join(' · ')}
+                      {t('settings.signed_in_as', { user: inst.verifiedUser })}
                     </Text>
                   ) : null}
                 </View>
 
                 <View style={styles.instActions}>
-                  <Pressable
+                  <IconButton
                     accessibilityLabel={t('settings.a11y_edit', {
                       name: displayTitle,
                     })}
-                    hitSlop={6}
                     onPress={(e) => {
                       e.stopPropagation()
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
                       router.push({
                         pathname: '/add-instance',
                         params: { editId: inst.id },
                       })
                     }}
-                    style={({ pressed }) => [
-                      styles.instActionBtn,
-                      {
-                        backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
-                      },
-                    ]}
                   >
-                    <Pencil color={colors.muted} size={15} strokeWidth={2} />
-                  </Pressable>
+                    <Pencil color={colors.muted} size={16} strokeWidth={2} />
+                  </IconButton>
 
-                  <Pressable
+                  <IconButton
                     accessibilityLabel={t('settings.a11y_pair', {
                       host: inst.serverDisplay,
                     })}
-                    hitSlop={6}
                     onPress={(e) => {
                       e.stopPropagation()
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
                       onPairInstance(inst)
                     }}
-                    style={({ pressed }) => [
-                      styles.instActionBtn,
-                      {
-                        backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
-                      },
-                    ]}
                   >
                     <QrCode color={colors.muted} size={16} strokeWidth={2} />
-                  </Pressable>
+                  </IconButton>
 
-                  <Pressable
+                  <IconButton
                     accessibilityLabel={
                       instances.length === 1
                         ? t('settings.a11y_disconnect', {
@@ -171,24 +155,17 @@ export function InstancesSection({ onPairInstance }: InstancesSectionProps) {
                             host: inst.serverDisplay,
                           })
                     }
-                    hitSlop={6}
                     onPress={(e) => {
                       e.stopPropagation()
                       confirmRemoveInstance(inst)
                     }}
-                    style={({ pressed }) => [
-                      styles.instActionBtn,
-                      {
-                        backgroundColor: pressed ? colors.negativeBg : 'transparent',
-                      },
-                    ]}
                   >
                     {instances.length === 1 ? (
                       <LogOut color={colors.negative} size={16} strokeWidth={2} />
                     ) : (
                       <Trash2 color={colors.muted} size={16} strokeWidth={2} />
                     )}
-                  </Pressable>
+                  </IconButton>
                 </View>
               </Pressable>
               <Hairline />
@@ -218,10 +195,8 @@ const styles = StyleSheet.create({
     minHeight: 58,
   },
   instIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    borderCurve: 'continuous',
+    width: 22,
+    height: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -263,12 +238,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
-  },
-  instActionBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 })

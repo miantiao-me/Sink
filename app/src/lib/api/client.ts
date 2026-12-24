@@ -68,7 +68,7 @@ export interface SinkAPIOptions {
 
 /**
  * REST client for a single self-hosted Sink / Slite instance.
- * Coalesces identical in-flight GETs and retries HTTP 429 once using Retry-After.
+ * Coalesces identical in-flight GETs and retries a throttled read once for short Retry-After windows.
  */
 export class SinkAPI {
   readonly baseURL: string
@@ -77,6 +77,7 @@ export class SinkAPI {
   readonly cfAccessClientSecret?: string
   private readonly fetchImpl: FetchLike
   private readonly sleepImpl: SleepLike
+  private blockedUntil = 0
   private readonly inFlightGets = new Map<string, Promise<unknown>>()
 
   constructor(baseURL: string, token: string, options?: SinkAPIOptions) {
@@ -138,11 +139,32 @@ export class SinkAPI {
   }
 
   private async rawFetch(url: string, init: RequestInit): Promise<Response> {
-    try {
-      return await this.fetchImpl(url, init)
-    } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') throw err
-      throw new APIError('transport')
+    const signal = init.signal ?? undefined
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+    if (this.blockedUntil > Date.now()) throw statusToAPIError(429)
+
+    let retried = false
+    while (true) {
+      let response: Response
+      try {
+        response = await this.fetchImpl(url, init)
+      } catch (err) {
+        // React Native sometimes reports cancelled requests as a generic network failure.
+        if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+        if (err instanceof Error && err.name === 'AbortError') throw err
+        throw new APIError('transport')
+      }
+      if (response.status !== 429) return response
+
+      const now = Date.now()
+      const delay = Math.ceil(parseRetryAfterSeconds(response.headers.get('Retry-After')) * 1000)
+      const alreadyLimited = this.blockedUntil > now
+      this.blockedUntil = Math.max(this.blockedUntil, now + delay)
+      // Only the first throttled read may retry. Never replay a write or retry early.
+      if (init.method !== 'GET' || retried || alreadyLimited || delay > 30_000) return response
+      retried = true
+      await this.sleepImpl(delay, signal)
+      if (this.blockedUntil > now + delay) return response
     }
   }
 
@@ -182,24 +204,8 @@ export class SinkAPI {
       headers['Content-Type'] = 'application/json'
     }
 
-    let retried = false
-    while (true) {
-      const response = await this.rawFetch(url, {
-        method,
-        headers,
-        body: serializedBody,
-        signal,
-      })
-
-      if (response.status === 429 && !retried) {
-        retried = true
-        const seconds = parseRetryAfterSeconds(response.headers.get('Retry-After'))
-        await this.sleepImpl(Math.round(seconds * 1000), signal)
-        continue
-      }
-
-      return this.parseJsonResponse(response, method)
-    }
+    const response = await this.rawFetch(url, { method, headers, body: serializedBody, signal })
+    return this.parseJsonResponse(response, method)
   }
 
   async verify(signal?: AbortSignal): Promise<VerifyResponse> {

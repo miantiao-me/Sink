@@ -3,7 +3,7 @@ import { Check, Copy, Plus, QrCode, Share2 } from 'lucide-react-native'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
 
-import { BklitButton, BklitCard, MONO_FONT, ModalSheetHeader, useToast } from '@/components/ui'
+import { BklitButton, BklitCard, MONO_FONT, ModalSheetHeader, showToast } from '@/components/ui'
 import type { SinkLink } from '@/lib/api/types'
 import { copyAppText } from '@/lib/clipboard'
 import { displayShortURL } from '@/lib/formatters'
@@ -23,7 +23,6 @@ export function LinkEditorSuccess({ link, shortURL, onCreateAnother }: LinkEdito
   const { colors } = useAppTheme()
   const { t } = useI18n()
   const layout = useAdaptiveLayout()
-  const toast = useToast()
   const sideBySide =
     layout.isRegularWidth ||
     (layout.isCompactHeight && layout.width - layout.paddingLeft - layout.paddingRight >= 480)
@@ -31,7 +30,7 @@ export function LinkEditorSuccess({ link, shortURL, onCreateAnother }: LinkEdito
 
   const handleCopy = async () => {
     await copyAppText(shortURL)
-    toast.show(t('links.copied'))
+    showToast(t('links.copied'))
   }
 
   const handleShare = () => {

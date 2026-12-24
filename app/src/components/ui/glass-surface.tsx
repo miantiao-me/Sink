@@ -20,7 +20,7 @@ export const LIQUID_GLASS_ENABLED =
   Platform.OS === 'ios' && isGlassEffectAPIAvailable() && isLiquidGlassAvailable()
 
 interface GlassSurfaceProps {
-  children: ReactNode
+  children?: ReactNode
   style?: StyleProp<ViewStyle>
   /** `regular` for general controls/overlays; `clear` only over rich media like camera. */
   glassStyle?: GlassStyle
@@ -77,7 +77,7 @@ export function GlassSurface({
         colorScheme={scheme}
         glassEffectStyle={glassStyle}
         isInteractive={interactive}
-        style={[elevated && styles.shadow, style]}
+        style={style}
         tintColor={tintColor}
       >
         {children}

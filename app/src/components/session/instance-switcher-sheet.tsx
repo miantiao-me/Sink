@@ -3,7 +3,6 @@ import { Check, Plus, Server } from 'lucide-react-native'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { ActionRow, BottomSheet, Hairline, MONO_FONT } from '@/components/ui'
-import { getInstanceTitle } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useSession } from '@/lib/session/provider'
 import { useAppTheme } from '@/lib/theme/provider'
@@ -33,12 +32,7 @@ export function InstanceSwitcherSheet({
     >
       {instances.map((inst) => {
         const isActive = inst.id === activeInstance?.id
-        const title = getInstanceTitle(inst)
-        const metaParts = [
-          title !== inst.serverDisplay ? inst.serverDisplay : null,
-          inst.name && inst.name.trim() !== title ? inst.name : null,
-          inst.verifiedUser,
-        ].filter(Boolean)
+        const title = inst.serverDisplay
         return (
           <View key={inst.id}>
             <Pressable
@@ -56,7 +50,7 @@ export function InstanceSwitcherSheet({
                 },
               ]}
             >
-              <View style={[styles.iconBox, { backgroundColor: colors.surfaceMuted }]}>
+              <View style={styles.iconBox}>
                 <Server color={colors.fg} size={15} strokeWidth={2} />
               </View>
               <View style={styles.textCol}>
@@ -66,9 +60,9 @@ export function InstanceSwitcherSheet({
                 >
                   {title}
                 </Text>
-                {metaParts.length > 0 ? (
+                {inst.verifiedUser ? (
                   <Text numberOfLines={1} style={[styles.meta, { color: colors.muted }]}>
-                    {metaParts.join(' · ')}
+                    {inst.verifiedUser}
                   </Text>
                 ) : null}
               </View>
@@ -101,10 +95,8 @@ const styles = StyleSheet.create({
     minHeight: 54,
   },
   iconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    borderCurve: 'continuous',
+    width: 22,
+    height: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },

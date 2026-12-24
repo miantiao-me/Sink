@@ -102,8 +102,8 @@ export function LinkDetailSkeleton({
     <BklitCard padded>
       <View style={styles.heroSkeleton}>
         <SkeletonBox height={56} radius={16} width={56} />
-        <SkeletonBox height={20} radius={7} width="54%" style={styles.heroTitle} />
-        <SkeletonBox height={14} radius={6} width="74%" />
+        <SkeletonBox height={24} radius={7} width="54%" style={styles.heroTitle} />
+        <SkeletonBox height={18} radius={6} width="74%" />
         <View style={styles.heroBtnRow}>
           {[0, 1, 2, 3].map((i) => (
             <SkeletonBox key={i} height={56} radius={12} style={styles.flex1} width={0} />
@@ -191,11 +191,11 @@ const styles = StyleSheet.create({
   copySlot: { width: 40, alignItems: 'center' },
   columns: { flexDirection: 'row', alignItems: 'flex-start' },
   details: { gap: 16 },
-  heroSkeleton: { alignItems: 'center', gap: 12 },
-  heroTitle: { marginTop: 2 },
-  heroBtnRow: { flexDirection: 'row', gap: 8, width: '100%', marginTop: 6 },
+  heroSkeleton: { alignItems: 'center', gap: 8 },
+  heroTitle: { marginTop: 4 },
+  heroBtnRow: { flexDirection: 'row', gap: 8, width: '100%', marginTop: 8 },
   activity: { paddingHorizontal: 8 },
-  controls: { height: 52 },
+  controls: { height: 51 },
   plot: { height: 184, justifyContent: 'center' },
   detailRow: {
     flexDirection: 'row',
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   metricRow: {
     paddingHorizontal: BKLIT_SPACING.cardPad,
     height: 44,
-    paddingTop: 7,
-    gap: 7,
+    paddingTop: 9,
+    gap: 5,
   },
 })

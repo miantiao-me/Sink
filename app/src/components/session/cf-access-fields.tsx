@@ -52,7 +52,9 @@ export function CfAccessFields({
             <Text style={[styles.helperText, { color: colors.muted }]}>
               {t('connect.cf_access_hint')}
             </Text>
-            <Text style={[styles.fieldLabel, { color: colors.muted }]}>CF-Access-Client-Id</Text>
+            <Text style={[styles.fieldLabel, { color: colors.muted }]}>
+              {t('connect.cf_access_client_id')}
+            </Text>
             <TextInput
               autoCapitalize="none"
               autoCorrect={false}
@@ -66,13 +68,13 @@ export function CfAccessFields({
           <Hairline insetLeft={BKLIT_SPACING.cardPad} />
           <View style={styles.stackedField}>
             <Text style={[styles.fieldLabel, { color: colors.muted }]}>
-              CF-Access-Client-Secret
+              {t('connect.cf_access_client_secret')}
             </Text>
             <TextInput
               autoCapitalize="none"
               autoCorrect={false}
               onChangeText={onChangeClientSecret}
-              placeholder={t('connect.cf_access_client_secret_placeholder')}
+              placeholder="••••••••"
               placeholderTextColor={colors.subtle}
               secureTextEntry={!showSecret}
               style={[styles.input, { color: colors.fg }]}

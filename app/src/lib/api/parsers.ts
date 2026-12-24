@@ -22,17 +22,17 @@ export function toSafeInt(value: unknown): number {
   return 0
 }
 
-/** Parses Retry-After header (delta seconds or HTTP-date), clamped to 0.5s–30s. */
+/** Parses Retry-After header (delta seconds or HTTP-date), with a minimum delay of 0.5s. */
 export function parseRetryAfterSeconds(header: string | null): number {
   if (!header) return 1
   const trimmed = header.trim()
   const numeric = Number(trimmed)
   if (Number.isFinite(numeric)) {
-    return Math.min(Math.max(numeric, 0.5), 30)
+    return Math.max(numeric, 0.5)
   }
   const timestamp = Date.parse(trimmed)
   if (!Number.isNaN(timestamp)) {
-    return Math.min(Math.max((timestamp - Date.now()) / 1000, 0.5), 30)
+    return Math.max((timestamp - Date.now()) / 1000, 0.5)
   }
   return 1
 }

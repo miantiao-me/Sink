@@ -30,7 +30,7 @@ export function ClipboardBanner({
   onQuickShorten,
   onDismiss,
 }: ClipboardBannerProps) {
-  const { colors, chartTheme } = useAppTheme()
+  const { colors } = useAppTheme()
   const { t } = useI18n()
   const layout = useAdaptiveLayout()
 
@@ -66,8 +66,8 @@ export function ClipboardBanner({
           onPress={onEdit}
           style={({ pressed }) => [styles.main, { opacity: pressed ? 0.72 : 1 }]}
         >
-          <View style={[styles.iconBox, { backgroundColor: colors.surfaceMuted }]}>
-            <Clipboard color={chartTheme.linePrimary} size={15} strokeWidth={2} />
+          <View style={styles.iconBox}>
+            <Clipboard color={colors.fg} size={15} strokeWidth={2} />
           </View>
           <View style={styles.textWrap}>
             <Text numberOfLines={1} style={[styles.label, { color: colors.fg }]}>
@@ -149,9 +149,8 @@ const styles = StyleSheet.create({
     minHeight: 36,
   },
   iconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 22,
+    height: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },

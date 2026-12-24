@@ -107,11 +107,6 @@ export function getAppLocaleMeta(code: AppLocale): AppLocaleMeta {
   return APP_LOCALES.find((item) => item.code === code) ?? APP_LOCALES[0]
 }
 
-export function getAppLocaleLabelWithFlag(code: AppLocale): string {
-  const meta = getAppLocaleMeta(code)
-  return `${meta.emoji} ${meta.name}`
-}
-
 export function detectRawDeviceLocale(): string {
   // Keep unit tests deterministic regardless of host machine OS locale.
   if (typeof process !== 'undefined' && process.env?.VITEST) {

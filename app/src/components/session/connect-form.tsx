@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native'
 
-import { BklitButton, BklitCard, Hairline, MONO_FONT, useToast } from '@/components/ui'
+import { BklitButton, BklitCard, Hairline, MONO_FONT, showToast } from '@/components/ui'
 import { getUserErrorMessage } from '@/lib/api/types'
 import { normalizeServerURL, parseConnectQRPayload } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
@@ -32,7 +32,6 @@ interface ConnectFormProps {
   editInstanceId?: string
   initialServer?: string
   initialToken?: string
-  initialLabel?: string
   initialCfAccessClientId?: string
   initialCfAccessClientSecret?: string
   onConnected: () => void
@@ -43,7 +42,6 @@ export function ConnectForm({
   editInstanceId,
   initialServer = '',
   initialToken = '',
-  initialLabel = '',
   initialCfAccessClientId = '',
   initialCfAccessClientSecret = '',
   onConnected,
@@ -52,12 +50,9 @@ export function ConnectForm({
   const { t } = useI18n()
   const layout = useAdaptiveLayout()
   const { connect } = useSession()
-  const toast = useToast()
-  const sideBySideInitial = mode === 'initial' && layout.isRegularWidth
 
   const [serverText, setServerText] = useState(initialServer)
   const [tokenText, setTokenText] = useState(initialToken)
-  const [labelText, setLabelText] = useState(initialLabel)
   const [cfIdText, setCfIdText] = useState(initialCfAccessClientId)
   const [cfSecretText, setCfSecretText] = useState(initialCfAccessClientSecret)
   const [accessOpen, setAccessOpen] = useState(
@@ -73,17 +68,10 @@ export function ConnectForm({
   useEffect(() => {
     setServerText(initialServer)
     setTokenText(initialToken)
-    setLabelText(initialLabel)
     setCfIdText(initialCfAccessClientId)
     setCfSecretText(initialCfAccessClientSecret)
     setAccessOpen(Boolean(initialCfAccessClientId || initialCfAccessClientSecret))
-  }, [
-    initialServer,
-    initialToken,
-    initialLabel,
-    initialCfAccessClientId,
-    initialCfAccessClientSecret,
-  ])
+  }, [initialServer, initialToken, initialCfAccessClientId, initialCfAccessClientSecret])
 
   const tokenRef = useRef<ComponentRef<typeof TextInput>>(null)
 
@@ -125,7 +113,6 @@ export function ConnectForm({
     try {
       await connect(rawServer, rawToken, {
         instanceId: editInstanceId,
-        label: labelText,
         cfAccessClientId: sameServer ? cfIdText : undefined,
         cfAccessClientSecret: sameServer ? cfSecretText : undefined,
       })
@@ -141,24 +128,24 @@ export function ConnectForm({
   const handlePasteConfig = async () => {
     const raw = (await Clipboard.getStringAsync()).trim()
     if (!raw) {
-      toast.show(t('common.clipboard_empty'), 'error')
+      showToast(t('common.clipboard_empty'), 'error')
       return
     }
     const parsed = parseConnectQRPayload(raw)
     if (parsed) {
       changeServer(parsed.serverURL, parsed.token)
-      toast.show(t('connect.clipboard_filled'))
+      showToast(t('connect.clipboard_filled'))
       return
     }
     if (!serverText.trim() && /^https?:\/\//i.test(raw)) {
       setServerText(raw)
       clearError()
-      toast.show(t('connect.clipboard_url_pasted'))
+      showToast(t('connect.clipboard_url_pasted'))
       return
     }
     setTokenText(raw)
     clearError()
-    toast.show(t('connect.clipboard_token_pasted'))
+    showToast(t('connect.clipboard_token_pasted'))
   }
 
   const heroBlock =
@@ -174,11 +161,9 @@ export function ConnectForm({
         <Text style={[styles.title, { color: colors.fg }]}>Sink</Text>
         <Text style={[styles.subtitle, { color: colors.muted }]}>{t('connect.subtitle')}</Text>
       </View>
-    ) : mode === 'edit' ? (
-      <Text style={[styles.modalIntro, { color: colors.muted }]}>{t('connect.edit_intro')}</Text>
-    ) : (
+    ) : mode === 'add' ? (
       <Text style={[styles.modalIntro, { color: colors.muted }]}>{t('connect.add_intro')}</Text>
-    )
+    ) : null
 
   const quickImportBlock = (
     <View style={styles.quickImportRow}>
@@ -251,7 +236,7 @@ export function ConnectForm({
                 clearError()
               }}
               onSubmitEditing={() => submit()}
-              placeholder="SINK_SITE_TOKEN"
+              placeholder={t('connect.token_placeholder')}
               placeholderTextColor={colors.subtle}
               ref={tokenRef}
               returnKeyType="go"
@@ -275,25 +260,6 @@ export function ConnectForm({
         </View>
         <Hairline insetLeft={BKLIT_SPACING.cardPad} />
 
-        <View style={styles.stackedField}>
-          <Text style={[styles.fieldLabel, { color: colors.muted }]}>{t('connect.label')}</Text>
-          <TextInput
-            autoCapitalize="words"
-            autoCorrect={false}
-            onChangeText={(val) => {
-              setLabelText(val)
-              clearError()
-            }}
-            placeholder={t('connect.label_placeholder')}
-            placeholderTextColor={colors.subtle}
-            returnKeyType="done"
-            style={[styles.plainInput, { color: colors.fg }]}
-            value={labelText}
-          />
-        </View>
-
-        <Hairline insetLeft={BKLIT_SPACING.cardPad} />
-
         <CfAccessFields
           clientId={cfIdText}
           clientSecret={cfSecretText}
@@ -311,12 +277,7 @@ export function ConnectForm({
         />
       </BklitCard>
 
-      <View style={styles.footerNotes}>
-        {error ? <Text style={[styles.errorText, { color: colors.negative }]}>{error}</Text> : null}
-        <Text style={[styles.helperText, { color: colors.muted }]}>
-          {t('connect.helper_token')}
-        </Text>
-      </View>
+      {error ? <Text style={[styles.errorText, { color: colors.negative }]}>{error}</Text> : null}
     </>
   )
 
@@ -338,76 +299,46 @@ export function ConnectForm({
                 : mode !== 'initial'
                   ? 12
                   : 16,
-            paddingBottom:
-              sideBySideInitial && Platform.OS === 'android'
-                ? Math.max(24, layout.insets.bottom + 16)
-                : 24,
           },
         ]}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {sideBySideInitial ? (
-          <View style={[styles.splitRow, { gap: layout.foldGap }]}>
-            <View style={styles.splitCol}>
-              {heroBlock}
-              {quickImportBlock}
-            </View>
-            <View style={styles.splitCol}>
-              {formCardBlock}
-              <View style={styles.splitSubmit}>
-                <BklitButton
-                  disabled={!canSubmit}
-                  fullWidth
-                  label={t('connect.submit')}
-                  loading={state.status === 'verifying'}
-                  onPress={() => submit()}
-                  size="lg"
-                />
-              </View>
-            </View>
-          </View>
-        ) : (
-          <>
-            {heroBlock}
-            {quickImportBlock}
-            {formCardBlock}
-          </>
-        )}
+        {heroBlock}
+        {quickImportBlock}
+        {formCardBlock}
       </ScrollView>
 
-      {!sideBySideInitial ? (
-        <View
-          style={[
-            styles.bottomBar,
-            {
-              paddingLeft: layout.paddingLeft,
-              paddingRight: layout.paddingRight,
-              paddingBottom: Math.max(16, layout.insets.bottom + 8),
-            },
-          ]}
-        >
-          <BklitButton
-            disabled={!canSubmit}
-            fullWidth
-            label={
-              mode === 'edit'
-                ? t('common.save')
-                : mode === 'add'
-                  ? t('connect.submit_add')
-                  : t('connect.submit')
-            }
-            loading={state.status === 'verifying'}
-            onPress={() => submit()}
-            size="lg"
-          />
-        </View>
-      ) : null}
+      <View
+        style={[
+          styles.bottomBar,
+          {
+            paddingLeft: layout.paddingLeft,
+            paddingRight: layout.paddingRight,
+            paddingBottom: Math.max(16, layout.insets.bottom + 8),
+          },
+        ]}
+      >
+        <BklitButton
+          disabled={!canSubmit}
+          fullWidth
+          label={
+            mode === 'edit'
+              ? t('common.save')
+              : mode === 'add'
+                ? t('connect.submit_add')
+                : t('connect.submit')
+          }
+          loading={state.status === 'verifying'}
+          onPress={() => submit()}
+          size="lg"
+        />
+      </View>
 
       <QRScannerModal
         onClose={() => setScannerOpen(false)}
-        onInvalidQR={() => toast.show(t('connect.invalid_qr_toast'), 'error')}
+        onInvalidQR={() => showToast(t('connect.scanner_invalid'), 'error')}
         onScanned={submit}
         visible={scannerOpen}
       />
@@ -418,24 +349,15 @@ export function ConnectForm({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: {
+    width: '100%',
+    maxWidth: 500,
+    alignSelf: 'center',
     flexGrow: 1,
     justifyContent: 'center',
-    paddingBottom: 24,
+    paddingBottom: 16,
   },
   scrollContentModal: {
     justifyContent: 'flex-start',
-    paddingTop: 12,
-  },
-  splitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  splitCol: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  splitSubmit: {
-    marginTop: 16,
   },
   hero: {
     alignItems: 'center',
@@ -524,21 +446,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  footerNotes: {
-    marginTop: 12,
-    paddingHorizontal: 4,
-    gap: 8,
-  },
   errorText: {
+    marginTop: 12,
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '500',
   },
-  helperText: {
-    fontSize: 12,
-    lineHeight: 17,
-  },
   bottomBar: {
+    width: '100%',
+    maxWidth: 500,
+    alignSelf: 'center',
     paddingTop: 8,
   },
 })

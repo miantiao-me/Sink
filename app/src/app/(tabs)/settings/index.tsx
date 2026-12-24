@@ -11,6 +11,7 @@ import type { SavedInstance } from '@/lib/api/types'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAdaptiveLayout } from '@/lib/theme/layout'
 import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_SPACING } from '@/lib/theme/tokens'
 
 export default function SettingsScreen() {
   const { colors } = useAppTheme()
@@ -66,7 +67,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   content: {
     paddingTop: 8,
-    paddingBottom: 40,
+    paddingBottom: BKLIT_SPACING.screen,
     gap: 16,
   },
   twoColGrid: {

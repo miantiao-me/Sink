@@ -21,7 +21,7 @@ import {
 } from '@/lib/formatters'
 import type { AppMessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
-import { ALL_DIMENSIONS, getDimensionLabel } from '@/lib/stats'
+import { ALL_DIMENSIONS, DIMENSION_LABEL_KEYS } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_SPACING } from '@/lib/theme/tokens'
 
@@ -65,7 +65,7 @@ export const DimensionCard = memo(function DimensionCard({
   const rowsSum = useMemo(() => rows.reduce((sum, r) => sum + r.count, 0), [rows])
   const totalCount = totalVisits !== undefined && totalVisits > rowsSum ? totalVisits : rowsSum
   const visibleRows = useMemo(() => rows.slice(0, 10), [rows])
-  const title = getDimensionLabel(dimension) || t('analytics.dimension.fallback')
+  const title = t(DIMENSION_LABEL_KEYS[dimension]) || t('analytics.dimension.fallback')
 
   const modeOptions = useMemo<readonly CompactSegmentOption<ViewMode>[]>(
     () => [
@@ -105,7 +105,7 @@ export const DimensionCard = memo(function DimensionCard({
           <FilterPill
             active={dim === dimension}
             key={dim}
-            label={getDimensionLabel(dim)}
+            label={t(DIMENSION_LABEL_KEYS[dim])}
             onPress={() => onDimensionChange(dim)}
           />
         ))}

@@ -1,21 +1,14 @@
-import { memo, useMemo } from 'react'
+import { ChartArea, BarChart2 } from 'lucide-react-native'
+import { memo, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
-import {
-  Area,
-  AreaChart,
-  ChartTooltip,
-  SegmentBackground,
-  SegmentChangeBadge,
-  SegmentLineFrom,
-  SegmentLineTo,
-  XAxis,
-} from '@/components/charts'
-import { BklitCard, SkeletonBox, useChartHaptics } from '@/components/ui'
+import { BklitCard, CompactSegmented, SkeletonBox } from '@/components/ui'
 import type { StatsBucket, ViewDataPoint } from '@/lib/api/types'
-import { buildChartPoints, formatChartTooltipDate, formatCompactNumber } from '@/lib/formatters'
+import { buildChartPoints } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
+
+import { TREND_ASPECT_RATIO, VisitTrendChart, type TrendMode } from './visit-trend-chart'
 
 interface VisitTrendCardProps {
   views?: ViewDataPoint[]
@@ -28,47 +21,42 @@ export const VisitTrendCard = memo(function VisitTrendCard({
   range,
   unit,
 }: VisitTrendCardProps) {
-  const { chartTheme } = useAppTheme()
-  const { locale, t } = useI18n()
-  const haptics = useChartHaptics()
+  const { chartTheme, colors } = useAppTheme()
+  const { t } = useI18n()
+  const [mode, setMode] = useState<TrendMode>('area')
 
   const data = useMemo(() => views && buildChartPoints(views, range, unit), [range, unit, views])
 
-  const formatTooltipDate = useMemo(
-    () => (date: Date) => formatChartTooltipDate(date, unit),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [locale, unit],
-  )
-
   return (
-    <BklitCard note={t('analytics.trend.note')} title={t('analytics.trend.title')} variant="chart">
+    <BklitCard
+      note={mode === 'area' ? t('analytics.trend.note') : t('detail.activity_note')}
+      title={t('analytics.trend.title')}
+      variant="chart"
+      right={
+        <CompactSegmented<TrendMode>
+          value={mode}
+          onChange={setMode}
+          options={[
+            {
+              value: 'area',
+              accessibilityLabel: t('analytics.trend.area'),
+              icon: (active) => <ChartArea size={15} color={active ? colors.fg : colors.muted} />,
+            },
+            {
+              value: 'bar',
+              accessibilityLabel: t('analytics.dimension.view_bar'),
+              icon: (active) => <BarChart2 size={15} color={active ? colors.fg : colors.muted} />,
+            },
+          ]}
+        />
+      }
+    >
       <View style={styles.legend}>
         <LegendChip color={chartTheme.linePrimary} label={t('analytics.visits')} />
         <LegendChip color={chartTheme.lineSecondary} label={t('analytics.visitors')} />
       </View>
       {data ? (
-        <AreaChart
-          data={data}
-          aspectRatio={1.6}
-          animationDuration={500}
-          margin={{ top: 28 }}
-          theme={chartTheme}
-          {...haptics}
-        >
-          <SegmentBackground trendKey="visits" />
-          <Area dataKey="visits" fillOpacity={0.14} label={t('analytics.visits')} />
-          <Area
-            dataKey="visitors"
-            fillOpacity={0.08}
-            label={t('analytics.visitors')}
-            strokeWidth={1.5}
-          />
-          <SegmentLineFrom trendKey="visits" />
-          <SegmentLineTo trendKey="visits" />
-          <XAxis />
-          <ChartTooltip formatLabel={formatTooltipDate} formatValue={formatCompactNumber} />
-          <SegmentChangeBadge valueKey="visits" />
-        </AreaChart>
+        <VisitTrendChart data={data} mode={mode} unit={unit} />
       ) : (
         <SkeletonBox height={200} width="100%" style={styles.plot} />
       )}
@@ -87,7 +75,7 @@ function LegendChip({ color, label }: { color: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  plot: { height: 'auto', aspectRatio: 1.6 },
+  plot: { height: 'auto', aspectRatio: TREND_ASPECT_RATIO },
   legend: {
     justifyContent: 'flex-end',
     paddingHorizontal: 8,

@@ -5,7 +5,6 @@ import { type NativeSyntheticEvent, StyleSheet, View } from 'react-native'
 
 import { IconButton } from '@/components/ui'
 import type { LinkSortOrder, SavedInstance, TagSummary } from '@/lib/api/types'
-import { getInstanceTitle } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
 
@@ -86,7 +85,7 @@ export const LinksIosHeader = memo(function LinksIosHeader({
                   }
                 }}
               >
-                {getInstanceTitle(inst)}
+                {inst.serverDisplay}
               </Stack.Toolbar.MenuAction>
             ))}
             <Stack.Toolbar.MenuAction icon="plus" onPress={onAddInstance}>
@@ -186,33 +185,22 @@ export function LinksAndroidHeaderActions({
   return (
     <View style={styles.androidHeaderActions}>
       {showInstanceSwitcher ? (
-        <IconButton
-          accessibilityLabel={t('links.switch_instance')}
-          onPress={onOpenInstances}
-          size={36}
-          variant="ghost"
-        >
+        <IconButton accessibilityLabel={t('links.switch_instance')} onPress={onOpenInstances}>
           <Server color={colors.fg} size={18} strokeWidth={2} />
         </IconButton>
       ) : null}
       <IconButton
         accessibilityLabel={t('links.a11y_sort_filter')}
         onPress={onOpenFilters}
-        size={36}
         variant={hasUserFilters ? 'primary' : 'ghost'}
       >
         <SlidersHorizontal
           color={hasUserFilters ? colors.primaryFg : colors.fg}
-          size={17}
+          size={18}
           strokeWidth={2}
         />
       </IconButton>
-      <IconButton
-        accessibilityLabel={t('links.new_link')}
-        onPress={onCreateLink}
-        size={36}
-        variant="primary"
-      >
+      <IconButton accessibilityLabel={t('links.new_link')} onPress={onCreateLink} variant="primary">
         <Plus color={colors.primaryFg} size={18} strokeWidth={2.4} />
       </IconButton>
     </View>

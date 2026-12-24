@@ -26,7 +26,7 @@ import {
   GroupedListRow,
   SearchInput,
   SlidingSegmentedControl,
-  useToast,
+  showToast,
   type SegmentOption,
 } from '@/components/ui'
 import {
@@ -50,6 +50,7 @@ import { useRemoteLinkSearch } from '@/lib/links/use-remote-link-search'
 import { useSession } from '@/lib/session/provider'
 import { useAdaptiveLayout } from '@/lib/theme/layout'
 import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_SPACING } from '@/lib/theme/tokens'
 
 type ClipboardActionState = 'idle' | 'editing' | 'shortening'
 
@@ -74,7 +75,6 @@ export default function LinksScreen() {
     deleteLink,
     quickCreateLink,
   } = useLinksStore()
-  const toast = useToast()
 
   const [filter, setFilter] = useState<LinkStatusFilter>('active')
   const [searchText, setSearchText] = useState('')
@@ -176,15 +176,15 @@ export default function LinksScreen() {
   const copyLink = useCallback(
     async (link: SinkLink) => {
       await copyAppText(getShortURL(link))
-      toast.show(t('links.copied'))
+      showToast(t('links.copied'))
     },
-    [getShortURL, t, toast],
+    [getShortURL, t],
   )
 
   const triggerDelete = useCallback(
     (link: SinkLink) => {
       if (instanceConfig?.previewMode) {
-        toast.show(t('links.preview_no_delete'), 'error')
+        showToast(t('links.preview_no_delete'), 'error')
         return
       }
       const slugKey = link.slug.trim().toLowerCase()
@@ -195,12 +195,12 @@ export default function LinksScreen() {
         onSuccess: () => {
           pruneSlug(link.slug)
           setSelectedSlug((prev) => (prev?.trim().toLowerCase() === slugKey ? null : prev))
-          toast.show(t('links.deleted'))
+          showToast(t('links.deleted'))
         },
-        onError: (msg) => toast.show(msg || t('links.delete_failed'), 'error'),
+        onError: (msg) => showToast(msg || t('links.delete_failed'), 'error'),
       })
     },
-    [deleteLink, instanceConfig?.previewMode, pruneSlug, serverDisplay, t, toast],
+    [deleteLink, instanceConfig?.previewMode, pruneSlug, serverDisplay, t],
   )
 
   const activeDetailLink = useMemo(() => {
@@ -236,12 +236,12 @@ export default function LinksScreen() {
   const handleRowEdit = useCallback(
     (link: SinkLink) => {
       if (instanceConfig?.previewMode) {
-        toast.show(t('links.preview_no_edit'), 'error')
+        showToast(t('links.preview_no_edit'), 'error')
         return
       }
       openLinkEditor({ id: link.id, slug: link.slug })
     },
-    [instanceConfig?.previewMode, t, toast],
+    [instanceConfig?.previewMode, t],
   )
 
   const handleSearchCancel = useCallback(() => {
@@ -302,9 +302,9 @@ export default function LinksScreen() {
     try {
       const res = await clipboard.consumeUrl()
       if (res.kind === 'invalid') {
-        toast.show(t('links.clipboard_no_url'), 'error')
+        showToast(t('links.clipboard_no_url'), 'error')
       } else if (res.kind === 'alreadyShort') {
-        toast.show(t('links.clipboard_already_short'))
+        showToast(t('links.clipboard_already_short'))
       } else {
         openLinkEditor({ prefillUrl: res.url })
       }
@@ -319,18 +319,18 @@ export default function LinksScreen() {
     try {
       const res = await clipboard.consumeUrl()
       if (res.kind === 'invalid') {
-        toast.show(t('links.clipboard_no_url'), 'error')
+        showToast(t('links.clipboard_no_url'), 'error')
         return
       }
       if (res.kind === 'alreadyShort') {
-        toast.show(t('links.clipboard_already_short'))
+        showToast(t('links.clipboard_already_short'))
         return
       }
       const created = await quickCreateLink(res.url)
       const short = buildShortURL(serverURL, created.slug, created.domain)
-      toast.show(t('links.copied_url', { url: displayShortURL(short) }))
+      showToast(t('links.copied_url', { url: displayShortURL(short) }))
     } catch (err) {
-      toast.show(getUserErrorMessage(err, t('links.clipboard_shorten_failed')), 'error')
+      showToast(getUserErrorMessage(err, t('links.clipboard_shorten_failed')), 'error')
     } finally {
       setClipboardAction('idle')
     }
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   listContent: {
-    paddingBottom: 40,
+    paddingBottom: BKLIT_SPACING.screen,
     flexGrow: 1,
   },
   listContentWithFloat: {

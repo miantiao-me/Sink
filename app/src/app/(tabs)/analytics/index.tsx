@@ -1,8 +1,14 @@
 import * as Haptics from 'expo-haptics'
 import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router'
+import { useHeaderHeight } from 'expo-router/react-navigation'
 import { WifiOff } from 'lucide-react-native'
 import { useCallback, useMemo, useState } from 'react'
 import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue,
+  useAnimatedStyle,
+} from 'react-native-reanimated'
 
 import { ActivityHeatmapCard } from '@/components/analytics/activity-heatmap-card'
 import {
@@ -16,7 +22,7 @@ import { LinkFilterModal } from '@/components/analytics/link-filter-modal'
 import { LiveTrafficView } from '@/components/analytics/live-traffic-view'
 import { TopLinksCard } from '@/components/analytics/top-links-card'
 import { VisitTrendCard } from '@/components/analytics/visit-trend-card'
-import { EmptyState, ErrorBanner, FilterPill } from '@/components/ui'
+import { EmptyState, ErrorBanner, FilterPill, GlassSurface } from '@/components/ui'
 import { useAnalytics } from '@/lib/analytics/use-analytics'
 import { useLiveAnalytics } from '@/lib/analytics/use-live-analytics'
 import type { StatsDimension, StatsRangePreset } from '@/lib/api/types'
@@ -57,6 +63,21 @@ export default function AnalyticsScreen() {
   const analytics = useAnalytics(routeSlug, dimension, !isLive)
   const live = useLiveAnalytics({ enabled: isLive, isFocused, filters: analytics.filters })
   const hasActiveFilters = analytics.activeFilterChips.length > 0
+
+  // The iOS large title collapses over the scroll view, above its native sticky edge.
+  const headerHeight = useHeaderHeight()
+  const topInset = Platform.OS === 'ios' ? headerHeight : 0
+  const scrollY = useSharedValue(-topInset)
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y
+  })
+  const stickyStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: Math.max(0, scrollY.value + topInset - styles.content.paddingTop) }],
+  }))
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, Math.max(0, (scrollY.value + topInset - styles.content.paddingTop) / 12)),
+  }))
 
   const toggleLiveMode = useCallback(() => {
     Haptics.selectionAsync().catch(() => {})
@@ -188,7 +209,9 @@ export default function AnalyticsScreen() {
         </>
       )}
 
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={[
           styles.content,
           {
@@ -203,7 +226,7 @@ export default function AnalyticsScreen() {
               if (mode === 'live') {
                 void live.pullRefresh()
               } else {
-                void analytics.reload('pull')
+                analytics.reload('pull')
               }
             }}
             refreshing={
@@ -217,28 +240,40 @@ export default function AnalyticsScreen() {
         showsVerticalScrollIndicator={false}
         style={{ backgroundColor: colors.bg }}
       >
-        {analytics.activeFilterChips.length > 0 ? (
-          <ScrollView
-            contentContainerStyle={styles.chipsRow}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-          >
-            {analytics.activeFilterChips.map((chip) => (
-              <FilterPill
-                active
-                key={chip.key}
-                label={chip.label}
-                mono={chip.key === 'slug'}
-                onPress={() =>
-                  chip.key === 'slug' ? clearSlug() : analytics.removeFilter(chip.key)
-                }
-                removable
-              />
-            ))}
-            {analytics.activeFilterChips.length > 1 ? (
-              <FilterPill label={t('analytics.clear_all')} onPress={clearAll} />
-            ) : null}
-          </ScrollView>
+        {hasActiveFilters ? (
+          <Animated.View style={[styles.sticky, stickyStyle]}>
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.backdrop,
+                { left: -layout.paddingLeft, right: -layout.paddingRight },
+                backdropStyle,
+              ]}
+            >
+              <GlassSurface hideFallbackBorder style={styles.material} />
+            </Animated.View>
+            <ScrollView
+              contentContainerStyle={styles.chipsRow}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+            >
+              {analytics.activeFilterChips.map((chip) => (
+                <FilterPill
+                  active
+                  key={chip.key}
+                  label={chip.label}
+                  mono={chip.key === 'slug'}
+                  onPress={() =>
+                    chip.key === 'slug' ? clearSlug() : analytics.removeFilter(chip.key)
+                  }
+                  removable
+                />
+              ))}
+              {analytics.activeFilterChips.length > 1 ? (
+                <FilterPill label={t('analytics.clear_all')} onPress={clearAll} />
+              ) : null}
+            </ScrollView>
+          </Animated.View>
         ) : null}
 
         {isLive ? (
@@ -293,7 +328,7 @@ export default function AnalyticsScreen() {
             )}
           </>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
 
       <LinkFilterModal
         onClose={() => setFilterModalOpen(false)}
@@ -316,9 +351,12 @@ export default function AnalyticsScreen() {
 }
 
 const styles = StyleSheet.create({
+  backdrop: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' },
+  material: { position: 'absolute', inset: -12 },
+  sticky: { zIndex: 1, paddingVertical: 4 },
   content: {
     paddingTop: 8,
-    paddingBottom: 40,
+    paddingBottom: BKLIT_SPACING.screen,
     gap: BKLIT_SPACING.cardGap,
   },
   twoColGrid: {
