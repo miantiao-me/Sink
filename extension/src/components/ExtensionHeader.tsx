@@ -33,7 +33,7 @@ export function ExtensionHeader({
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <img src="/icon/32.png" alt="" className="size-5 shrink-0 rounded-sm" />
+        <img src="/icon/48.png" alt="" className="size-6 shrink-0 dark:invert" />
         <span className="shrink-0 font-heading text-sm font-semibold tracking-tight">{title}</span>
         <InstanceSwitcher
           instances={instances}

@@ -32,7 +32,7 @@ export function InstanceSwitcher({
   if (instances.length <= 1) {
     return (
       <span
-        className="max-w-[160px] truncate rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground"
+        className="max-w-40 min-w-0 truncate border-l pl-2 font-mono text-xs text-muted-foreground"
         title={activeInstance.origin}
       >
         {label}

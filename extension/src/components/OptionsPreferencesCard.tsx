@@ -59,8 +59,15 @@ function PaletteOption({
   return (
     <span className={truncate ? 'flex items-center gap-2 truncate' : 'flex items-center gap-2'}>
       <span className="flex shrink-0 items-center gap-0.5" aria-hidden="true">
-        <span className="size-2.5 rounded-full" style={{ backgroundColor: swatches.chart1 }} />
-        <span className="size-2.5 rounded-full" style={{ backgroundColor: swatches.chart2 }} />
+        {[swatches.chart1, swatches.chart2, swatches.chart3, swatches.chart4, swatches.chart5].map(
+          (color, index) => (
+            <span
+              key={index}
+              className="size-2.5 rounded-full"
+              style={{ backgroundColor: color }}
+            />
+          ),
+        )}
       </span>
       <span className={truncate ? 'truncate' : undefined}>{palette.name}</span>
     </span>
@@ -163,6 +170,17 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
 
           <Separator />
 
+          <div className="flex items-center justify-between gap-4">
+            <label htmlFor="pref-quick-menu" className="text-sm font-medium">
+              {t('options.prefs.quick_menu')}
+            </label>
+            <Switch
+              id="pref-quick-menu"
+              checked={preferences.quickShortenMenu}
+              onCheckedChange={(checked) => void updatePreferences({ quickShortenMenu: checked })}
+            />
+          </div>
+          <Separator />
           <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-0.5">
               <label htmlFor="pref-auto-copy" className="text-sm font-medium">

@@ -68,25 +68,26 @@ function SidePanelWorkspace({
     }
 
     return (
-      <div className="flex flex-col gap-2">
-        {data.items.map((item) => (
-          <SidePanelLinkItem
-            key={item.id ?? item.slug}
-            instance={instance}
-            item={item}
-            visits={item.id ? data.visitsById.get(item.id) : undefined}
-            nowMs={nowMs}
-            expanded={expandedSlug === item.slug}
-            onToggleExpand={() =>
-              setExpandedSlug((prev) => (prev === item.slug ? null : item.slug))
-            }
-            onRequestEdit={(slug) => setDialog({ kind: 'edit', slug })}
-            onRequestDelete={(slug) => setDialog({ kind: 'delete', slug })}
-            locale={locale}
-            t={t}
-          />
-        ))}
-
+      <div>
+        <ul className="divide-y border-t">
+          {data.items.map((item) => (
+            <SidePanelLinkItem
+              key={item.id ?? item.slug}
+              instance={instance}
+              item={item}
+              visits={item.id ? data.visitsById.get(item.id) : undefined}
+              nowMs={nowMs}
+              expanded={expandedSlug === item.slug}
+              onToggleExpand={() =>
+                setExpandedSlug((prev) => (prev === item.slug ? null : item.slug))
+              }
+              onRequestEdit={(slug) => setDialog({ kind: 'edit', slug })}
+              onRequestDelete={(slug) => setDialog({ kind: 'delete', slug })}
+              locale={locale}
+              t={t}
+            />
+          ))}
+        </ul>
         {data.hasNextPage ? (
           <Button
             type="button"
@@ -143,7 +144,7 @@ function SidePanelWorkspace({
           </Button>
         </div>
         <CollapsibleContent className="pt-2">
-          <LinkStatsCard instance={instance} locale={locale} t={t} compact />
+          <LinkStatsCard instance={instance} locale={locale} t={t} />
         </CollapsibleContent>
       </Collapsible>
 
@@ -219,8 +220,11 @@ export function SidePanelApp() {
           <div className="flex flex-col gap-2">
             <Skeleton className="h-8 w-full" />
             <div className="flex flex-col gap-2 min-[520px]:flex-row">
-              <Skeleton className="h-7 w-full" />
-              <Skeleton className="h-7 w-full" />
+              <Skeleton className="h-7 w-full min-[520px]:w-44" />
+              <div className="flex gap-2 min-[520px]:ml-auto">
+                <Skeleton className="h-7 flex-1 min-[520px]:w-32 min-[520px]:flex-none" />
+                <Skeleton className="h-7 flex-1 min-[520px]:w-32 min-[520px]:flex-none" />
+              </div>
             </div>
           </div>
           <LinkListSkeleton />
@@ -330,27 +334,25 @@ export function SidePanelApp() {
 
 function LinkListSkeleton() {
   return (
-    <div className="flex flex-col gap-2" aria-busy="true">
+    <div className="divide-y border-t" aria-busy="true">
       {Array.from({ length: 5 }, (_, i) => (
-        <Card key={i} size="sm">
-          <CardContent className="gap-2">
-            <div className="flex justify-between gap-2">
-              <div className="flex flex-1 flex-col gap-1">
-                <Skeleton className="h-5 w-2/3" />
-                <Skeleton className="h-4 w-full" />
-              </div>
-              <div className="flex gap-1">
-                {[1, 2, 3, 4].map((j) => (
-                  <Skeleton key={j} className="size-6" />
-                ))}
-              </div>
+        <div key={i} className="flex flex-col gap-2 py-3">
+          <div className="flex justify-between gap-2">
+            <div className="flex flex-1 flex-col gap-1">
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-4 w-full" />
             </div>
-            <div className="flex h-5 items-center justify-end gap-2">
-              <Skeleton className="h-4 w-10" />
-              <Skeleton className="h-4 w-14" />
+            <div className="flex gap-1">
+              {[1, 2, 3, 4].map((j) => (
+                <Skeleton key={j} className="size-6" />
+              ))}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+          <div className="flex h-6 items-center justify-end gap-2">
+            <Skeleton className="h-4 w-10" />
+            <Skeleton className="h-4 w-14" />
+          </div>
+        </div>
       ))}
     </div>
   )

@@ -103,9 +103,9 @@ export function OptionsInstancesCard({
           ) : null}
         </CardHeader>
 
-        <CardContent className="gap-4" aria-busy={!ready}>
+        <CardContent className="gap-0 divide-y *:py-4 *:first:pt-0 *:last:pb-0" aria-busy={!ready}>
           {!ready && (
-            <div className="flex flex-col gap-3 rounded-lg border border-border p-3 sm:flex-row sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
               <div className="flex flex-col gap-1">
                 <Skeleton className="h-5 w-32" />
                 <Skeleton className="h-4 w-44" />
@@ -119,7 +119,7 @@ export function OptionsInstancesCard({
             </div>
           )}
           {ready && instances.length === 0 && editorMode.kind === 'idle' ? (
-            <div className="rounded-lg border border-dashed border-border p-3">
+            <div>
               <p className="mb-4 text-sm text-muted-foreground">{t('options.instances.empty')}</p>
               <InstanceForm t={t} onSaved={() => toast.success(t('common.saved'))} />
             </div>
@@ -132,7 +132,7 @@ export function OptionsInstancesCard({
 
             if (isEditing) {
               return (
-                <div key={profile.id} className="rounded-lg border border-border bg-muted/25 p-4">
+                <div key={profile.id}>
                   <InstanceForm
                     initialValue={profile}
                     t={t}
@@ -147,10 +147,7 @@ export function OptionsInstancesCard({
             }
 
             return (
-              <div
-                key={profile.id}
-                className="flex flex-col gap-3 rounded-lg border border-border p-3"
-              >
+              <div key={profile.id} className="flex flex-col gap-3">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex items-center gap-2">
@@ -270,7 +267,7 @@ export function OptionsInstancesCard({
           })}
 
           {editorMode.kind === 'adding' ? (
-            <div className="rounded-lg border border-border bg-muted/25 p-4">
+            <div>
               <InstanceForm
                 t={t}
                 onSaved={() => {

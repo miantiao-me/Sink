@@ -22,10 +22,15 @@ body {
   padding: 0;
 }
 
-/* Popup window footprint: compact, crisp, zero horizontal overflow. */
+/* The browser owns the native popup frame. Keep the document corners clear. */
+:root:has(body[data-surface='popup']),
+body[data-surface='popup'] {
+  background: transparent;
+  border-radius: var(--radius-xl);
+}
+
 body[data-surface='popup'] {
   width: 396px;
-  min-height: 320px;
   max-height: 600px;
   overflow-x: hidden;
   overflow-y: auto;

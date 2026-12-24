@@ -44,7 +44,7 @@ export function SparklineChart({
     return (
       <div
         className={cn(
-          'flex items-center justify-center rounded-md border border-dashed border-border px-2 text-center text-xs text-muted-foreground',
+          'flex items-center justify-center px-2 text-center text-xs text-muted-foreground',
           className,
         )}
         style={{ height: height + 20 }}

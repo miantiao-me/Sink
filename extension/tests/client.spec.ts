@@ -25,6 +25,23 @@ afterEach(() => {
 })
 
 describe('Sink API client', () => {
+  it('respects a 429 cooldown without treating an HTML rate limit as Access or blocking other sites', async () => {
+    const limited = { ...profile, origin: 'https://limited.example' }
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response('Limited', {
+          status: 429,
+          headers: { 'Retry-After': '60', 'Content-Type': 'text/html' },
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({ data: [] }))
+    await expect(getLinkCounters(limited, { id: 'one' })).rejects.toMatchObject({ status: 429 })
+    await expect(getLinkCounters(limited, { id: 'two' })).rejects.toMatchObject({ status: 429 })
+    await expect(getLinkCounters(profile, { id: 'two' })).resolves.toEqual([])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('verifies credentials with Bearer auth and merges public runtime config', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = toUrlString(input)
@@ -218,3 +235,18 @@ describe('Sink API client', () => {
     expect(formatSinkError(new SinkApiError('server', '500', 500), t)).toBe(t('error.server'))
   })
 })
+
+it.each([200, 302, 403])(
+  'rejects login pages and redirects instead of saving an instance (%i)',
+  async (status) => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response('<html>Sign in</html>', {
+          status,
+          headers: { 'content-type': status === 302 ? 'text/plain' : 'text/html' },
+        }),
+    )
+    await expect(verifyInstance(profile)).rejects.toMatchObject({ code: 'access' })
+    expect(fetchMock.mock.calls[0]?.[1]?.redirect).toBe('manual')
+  },
+)

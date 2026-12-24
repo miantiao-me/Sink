@@ -1,17 +1,15 @@
 import { Download, QrCode } from 'lucide-react'
-import type QRCodeStyling from 'qr-code-styling'
 import type { Options as QRCodeOptions } from 'qr-code-styling'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Translator } from '~/lib/i18n'
 
-interface QrCodePopoverProps {
+interface QrCodeProps {
   url: string
   slug: string
   t: Translator
-  size?: 'icon-sm' | 'icon-xs' | 'sm'
 }
 
 function buildQrOptions(url: string): QRCodeOptions {
@@ -29,75 +27,59 @@ function buildQrOptions(url: string): QRCodeOptions {
   }
 }
 
-export function QrCodePopover({ url, slug, t, size = 'icon-sm' }: QrCodePopoverProps) {
-  const [open, setOpen] = useState(false)
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const qrCtorRef = useRef<typeof QRCodeStyling | null>(null)
+export function QrCodePreview({ url, slug, t }: QrCodeProps) {
+  const containerRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    if (!open) return
+    const container = containerRef.current
+    if (!container) return
     let cancelled = false
-
-    const frame = requestAnimationFrame(() => {
-      void (async () => {
-        const { default: QRCodeStylingCtor } = await import('qr-code-styling')
-        if (cancelled) return
-        const container = containerRef.current
-        if (!container) return
-
-        qrCtorRef.current = QRCodeStylingCtor
-        container.innerHTML = ''
-        new QRCodeStylingCtor(buildQrOptions(url)).append(container)
-      })()
+    void import('qr-code-styling').then(({ default: QRCodeStyling }) => {
+      if (!cancelled) new QRCodeStyling(buildQrOptions(url)).append(container)
     })
-
     return () => {
       cancelled = true
-      cancelAnimationFrame(frame)
+      container.replaceChildren()
     }
-  }, [open, url])
+  }, [url])
 
-  const handleDownload = () => {
-    const QRCodeStylingCtor = qrCtorRef.current
-    if (!QRCodeStylingCtor) return
-    // Instantiate fresh for download because qr-code-styling 1.9.2 reuses canvas across exports.
-    void new QRCodeStylingCtor(buildQrOptions(url)).download({
+  async function handleDownload() {
+    const { default: QRCodeStyling } = await import('qr-code-styling')
+    // Use a fresh canvas for each export.
+    await new QRCodeStyling(buildQrOptions(url)).download({
       extension: 'png',
       name: `qr_${slug || 'sink'}`,
     })
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <div className="mx-auto flex w-48 flex-col gap-2">
+      <figure
+        ref={containerRef}
+        aria-label={t('popup.qr.alt', { url })}
+        className="grid aspect-square place-items-center rounded-md bg-white"
+      />
+      <Button type="button" variant="outline" size="sm" onClick={handleDownload}>
+        <Download aria-hidden="true" />
+        {t('popup.qr.download')}
+      </Button>
+    </div>
+  )
+}
+
+export function QrCodePopover(props: QrCodeProps) {
+  const label = props.t('popup.qr.show')
+  return (
+    <Popover>
       <PopoverTrigger
         render={
-          <Button
-            type="button"
-            variant="outline"
-            size={size}
-            aria-label={t('popup.qr.show')}
-            title={t('popup.qr.show')}
-          />
+          <Button type="button" variant="ghost" size="icon-xs" aria-label={label} title={label} />
         }
       >
         <QrCode className="size-3.5" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-auto gap-3 p-3">
-        <div
-          ref={containerRef}
-          aria-label={t('popup.qr.alt', { url })}
-          className="flex size-[192px] items-center justify-center rounded-md border border-border bg-white p-1"
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-full"
-          onClick={handleDownload}
-        >
-          <Download className="size-3.5" aria-hidden="true" />
-          {t('popup.qr.download')}
-        </Button>
+      <PopoverContent align="end" className="max-h-[calc(100dvh-1rem)] w-auto overflow-y-auto">
+        <QrCodePreview {...props} />
       </PopoverContent>
     </Popover>
   )

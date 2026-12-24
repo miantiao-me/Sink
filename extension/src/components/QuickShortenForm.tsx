@@ -208,7 +208,7 @@ export function QuickShortenForm({
         </form.Field>
       </FieldGroup>
 
-      <Collapsible open={optionsOpen} onOpenChange={setOptionsOpen}>
+      <Collapsible className="flex flex-col" open={optionsOpen} onOpenChange={setOptionsOpen}>
         <CollapsibleTrigger
           render={
             <Button
@@ -229,7 +229,7 @@ export function QuickShortenForm({
           />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2">
-          <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-3">
+          <div className="flex flex-col gap-3">
             <LinkOptionsFields form={form} instance={instance} t={t} initialTitle={initialTitle} />
           </div>
         </CollapsibleContent>

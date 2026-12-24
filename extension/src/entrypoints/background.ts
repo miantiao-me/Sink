@@ -3,10 +3,11 @@ import { copyTextInTab } from '~/lib/clipboard'
 import { resolveLocale, translate } from '~/lib/i18n'
 import { broadcastLinkMutated, openSidePanelForCurrentWindow } from '~/lib/messages'
 import { hasOriginPermission } from '~/lib/permissions'
+import { openShortenPopup, registerPopupTargets } from '~/lib/popup-target'
 import { getActiveInstance, preferencesStorage } from '~/lib/storage'
 import { buildShortUrl, isShortenableTabUrl } from '~/lib/url'
 
-const MENU_SHORTEN_PAGE = 'sink-shorten-page'
+const MENU_QUICK_SHORTEN = 'sink-quick-shorten'
 const MENU_SHORTEN_LINK = 'sink-shorten-link'
 const MENU_OPEN_SIDEPANEL = 'sink-open-sidepanel'
 
@@ -38,7 +39,8 @@ function registerContextMenus(): Promise<void> {
     .catch(() => {})
     .then(async () => {
       if (!browser.contextMenus) return
-      const t = await getTranslator()
+      const prefs = await preferencesStorage.getValue()
+      const locale = resolveLocale(prefs.locale)
 
       try {
         await browser.contextMenus.removeAll()
@@ -47,22 +49,17 @@ function registerContextMenus(): Promise<void> {
       }
 
       browser.contextMenus.create({
-        id: MENU_SHORTEN_PAGE,
-        title: t('bg.menu.shorten_page'),
-        contexts: ['page'],
-      })
-      browser.contextMenus.create({
-        id: MENU_SHORTEN_LINK,
-        title: t('bg.menu.shorten_link'),
-        contexts: ['link'],
+        id: prefs.quickShortenMenu ? MENU_QUICK_SHORTEN : MENU_SHORTEN_LINK,
+        title: translate(locale, 'bg.menu.shorten_link'),
+        contexts: ['page', 'link'],
       })
       const actionContext =
         browser.runtime.getManifest().manifest_version === 2 ? 'browser_action' : 'action'
 
       browser.contextMenus.create({
         id: MENU_OPEN_SIDEPANEL,
-        title: t('bg.menu.open_sidepanel'),
-        contexts: [actionContext, 'page'],
+        title: translate(locale, 'bg.menu.open_sidepanel'),
+        contexts: [actionContext],
       })
     })
   return menuSyncQueue
@@ -113,6 +110,7 @@ async function quickShortenUrl(rawUrl: string | undefined, tabId?: number): Prom
 }
 
 export default defineBackground(() => {
+  registerPopupTargets()
   browser.runtime.onInstalled.addListener(() => {
     void registerContextMenus()
   })
@@ -122,7 +120,7 @@ export default defineBackground(() => {
   })
 
   preferencesStorage.watch((next, prev) => {
-    if (next?.locale !== prev?.locale) {
+    if (next?.locale !== prev?.locale || next?.quickShortenMenu !== prev?.quickShortenMenu) {
       void registerContextMenus()
     }
   })
@@ -132,12 +130,11 @@ export default defineBackground(() => {
       void openSidePanelForCurrentWindow()
       return
     }
-    if (info.menuItemId === MENU_SHORTEN_LINK) {
-      void quickShortenUrl(info.linkUrl, tab?.id)
-      return
-    }
-    if (info.menuItemId === MENU_SHORTEN_PAGE) {
-      void quickShortenUrl(info.pageUrl ?? tab?.url, tab?.id)
+    const url = info.linkUrl ?? info.pageUrl ?? tab?.url
+    if (info.menuItemId === MENU_QUICK_SHORTEN) {
+      void quickShortenUrl(url, tab?.id)
+    } else if (info.menuItemId === MENU_SHORTEN_LINK && tab?.id != null) {
+      void openShortenPopup(tab.id, url, info.linkUrl ? undefined : tab.title)
     }
   })
 

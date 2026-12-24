@@ -13,6 +13,7 @@ import type { FilterQuery } from '#shared/schemas/query'
 import type { VerifyResponse } from '#shared/types/auth'
 import type { LinkListResponse, LinkSearchItem } from '#shared/types/link'
 import type { CounterData, ViewDataPoint } from '#shared/types/metrics'
+import { RateLimitError, runApiRequest } from '#shared/utils/api-requests'
 import { isMaskedLinkPassword } from '#shared/utils/link-password'
 
 import type { Translator } from './i18n'
@@ -22,6 +23,7 @@ import { buildShortUrl, stripTrailingSlashes } from './url'
 type SinkApiErrorCode =
   | 'unauthorized'
   | 'forbidden'
+  | 'access'
   | 'not_found'
   | 'conflict'
   | 'validation'
@@ -146,17 +148,33 @@ async function requestJson<T>(
   const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal
 
   try {
-    return await ofetch<T>(path, {
-      baseURL: stripTrailingSlashes(auth.origin),
-      method: options.method ?? 'GET',
-      headers,
-      query: compactQuery(options.query),
-      body: options.body,
-      credentials: 'omit',
-      retry: 0,
-      signal,
-    })
+    return await runApiRequest(stripTrailingSlashes(auth.origin), path, signal, () =>
+      ofetch<T>(path, {
+        baseURL: stripTrailingSlashes(auth.origin),
+        method: options.method ?? 'GET',
+        headers,
+        query: compactQuery(options.query),
+        body: options.body,
+        credentials: 'omit',
+        redirect: 'manual',
+        onResponse({ response }) {
+          if (response.status === 429) return
+          if (
+            response.type === 'opaqueredirect' ||
+            (response.status >= 300 && response.status < 400) ||
+            response.headers.get('content-type')?.includes('text/html')
+          ) {
+            throw new SinkApiError('access', 'Expected a Sink API response')
+          }
+        },
+        retry: 0,
+        signal,
+      }),
+    )
   } catch (error) {
+    if (error instanceof RateLimitError)
+      throw new SinkApiError('server', error.message, error.status)
+    if (error instanceof SinkApiError) throw error
     if (options.signal?.aborted) {
       throw options.signal.reason ?? error
     }
@@ -180,6 +198,7 @@ async function requestJson<T>(
 export function formatSinkError(error: unknown, t: Translator): string {
   if (error instanceof SinkApiError) {
     if (error.code === 'unauthorized') return t('error.unauthorized')
+    if (error.code === 'access') return t('error.access')
     if (error.code === 'forbidden') return t('error.forbidden')
     if (error.code === 'not_found') return t('error.not_found')
     if (error.code === 'conflict') return t('error.conflict')

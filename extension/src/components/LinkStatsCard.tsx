@@ -26,8 +26,6 @@ interface LinkStatsCardProps {
   slug?: string
   locale: string
   t: Translator
-  compact?: boolean
-  className?: string
 }
 
 const WINDOWS: readonly StatsWindow[] = ['24h', '7d', '30d']
@@ -44,15 +42,7 @@ const WINDOW_SHORT_KEYS: Record<StatsWindow, MessageKey> = {
   '30d': 'stats.range_30d',
 }
 
-export function LinkStatsCard({
-  instance,
-  linkId,
-  slug,
-  locale,
-  t,
-  compact = false,
-  className,
-}: LinkStatsCardProps) {
+export function LinkStatsCard({ instance, linkId, slug, locale, t }: LinkStatsCardProps) {
   const [windowKey, setWindowKey] = useState<StatsWindow>('7d')
   const timezone = useMemo(() => getClientTimeZone(), [])
 
@@ -130,12 +120,7 @@ export function LinkStatsCard({
   const isError = countersQuery.isError || viewsQuery.isError
 
   return (
-    <div
-      className={cn(
-        'flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3',
-        className,
-      )}
-    >
+    <div className={cn('flex flex-col gap-3', (slug || linkId) && 'border-t pt-3')}>
       <div className="flex items-center justify-between gap-2">
         <span
           className="truncate text-xs font-medium text-muted-foreground"
@@ -160,12 +145,7 @@ export function LinkStatsCard({
       </div>
 
       {isError ? (
-        <div
-          className={cn(
-            'flex items-center justify-center gap-2 text-xs text-muted-foreground',
-            compact ? 'min-h-35' : 'min-h-39',
-          )}
-        >
+        <div className="flex min-h-35 items-center justify-center gap-2 text-xs text-muted-foreground">
           <span>{t('stats.unavailable')}</span>
           <Button
             type="button"
@@ -208,12 +188,11 @@ export function LinkStatsCard({
           </div>
 
           {viewsQuery.isPending ? (
-            <TrendSkeleton compact={compact} />
+            <TrendSkeleton />
           ) : (
             <SparklineChart
               points={trendPoints}
               locale={locale}
-              height={compact ? 68 : 84}
               key={JSON.stringify([targetKey, windowKey])}
               visitsLabel={t('stats.visits')}
               visitorsLabel={t('stats.visitors')}
@@ -230,21 +209,21 @@ export function LinkStatsCard({
   )
 }
 
-function TrendSkeleton({ compact }: { compact: boolean }) {
+function TrendSkeleton() {
   return (
     <div className="flex flex-col gap-1" aria-busy="true">
       <div className="flex h-4 items-center justify-between">
         <Skeleton className="h-3 w-12" />
         <Skeleton className="h-3 w-12" />
       </div>
-      <Skeleton className={cn('w-full', compact ? 'h-17' : 'h-21')} />
+      <Skeleton className="h-17 w-full" />
     </div>
   )
 }
 
 export function OverviewSkeleton() {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3">
+    <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <Skeleton className="h-4 w-20" />
         <Skeleton className="h-6 w-28" />
@@ -257,7 +236,7 @@ export function OverviewSkeleton() {
           </div>
         ))}
       </div>
-      <TrendSkeleton compact />
+      <TrendSkeleton />
     </div>
   )
 }

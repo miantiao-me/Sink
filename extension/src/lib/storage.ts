@@ -25,6 +25,7 @@ export interface InstanceProfile {
 export interface ExtensionPreferences {
   theme: ThemePreference
   locale: LocalePreference
+  quickShortenMenu: boolean
   autoCopyOnCreate: boolean
   chartPalette: ChartPaletteId
 }
@@ -32,6 +33,7 @@ export interface ExtensionPreferences {
 const DEFAULT_PREFERENCES: ExtensionPreferences = {
   theme: 'system',
   locale: 'auto',
+  quickShortenMenu: false,
   autoCopyOnCreate: true,
   chartPalette: DEFAULT_CHART_PALETTE_ID,
 }

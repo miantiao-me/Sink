@@ -6,6 +6,7 @@ import type { LinkSearchItem } from '#shared/types/link'
 import { formatSinkError, queryLinkBySlug, searchLinksByExactUrl, SinkApiError } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
 import { hasOriginPermission, requestOriginPermission } from '~/lib/permissions'
+import { readPopupTarget } from '~/lib/popup-target'
 import type { InstanceProfile } from '~/lib/storage'
 import { buildShortUrl, isShortenableTabUrl } from '~/lib/url'
 
@@ -26,6 +27,9 @@ export type PopupViewState =
   | { kind: 'created'; link: Link; shortUrl: string; copied: boolean }
   | { kind: 'error'; message: string; isAuthError: boolean }
 
+// A popup can reverify permissions or switch instances without losing the clicked link.
+const popupTarget = readPopupTarget()
+
 async function loadPopupView(
   instance: InstanceProfile,
   signal: AbortSignal,
@@ -34,7 +38,7 @@ async function loadPopupView(
     return { kind: 'needs_permission', origin: instance.origin }
   }
   signal.throwIfAborted()
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
+  const tab = await popupTarget
   const tabUrl = tab?.url
   const tabTitle = tab?.title?.trim() || undefined
   if (!isShortenableTabUrl(tabUrl)) return { kind: 'ready', tabUrl: null, tabTitle }
@@ -60,7 +64,7 @@ export function usePopupSession(
   const [runNonce, setRunNonce] = useState(0)
   const activeRunKey =
     ready && activeInstance
-      ? `${activeInstance.id}:${activeInstance.origin}:${activeInstance.siteToken}:${runNonce}`
+      ? `${activeInstance.id}:${activeInstance.origin}:${activeInstance.lastVerifiedAt}:${runNonce}`
       : null
   const [resolved, setResolved] = useState<{ key: string; state: PopupViewState } | null>(null)
   const latestRef = useRef({ activeInstance, t })
@@ -96,7 +100,9 @@ export function usePopupSession(
           state: {
             kind: 'error',
             message: formatSinkError(error, latestRef.current.t),
-            isAuthError: error instanceof SinkApiError && error.code === 'unauthorized',
+            isAuthError:
+              error instanceof SinkApiError &&
+              ['unauthorized', 'access', 'forbidden'].includes(error.code),
           },
         })
       })

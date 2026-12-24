@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form'
 import { ChevronDown, LoaderCircle, ShieldCheck } from 'lucide-react'
-import { useId, useState } from 'react'
+import { type ClipboardEvent, useId, useState } from 'react'
 
 import { parseConfiguredDomains } from '#shared/utils/domain'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -9,7 +9,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 import { ExtensionInput } from '~/components/ExtensionInput'
-import { formatSinkError, verifyInstance } from '~/lib/client'
+import { parseAccessHeaders } from '~/lib/access'
+import { formatSinkError, SinkApiError, verifyInstance } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
 import { shouldShowFieldError } from '~/lib/link-form'
 import { requestOriginPermission } from '~/lib/permissions'
@@ -54,6 +55,7 @@ export function InstanceForm({
       const cfAccessClientId = value.cfAccessClientId.trim()
       const cfAccessClientSecret = value.cfAccessClientSecret.trim()
       if (Boolean(cfAccessClientId) !== Boolean(cfAccessClientSecret)) {
+        setAccessOpen(true)
         setSubmitError(t('options.form.cf_access_pair_required'))
         return
       }
@@ -85,10 +87,20 @@ export function InstanceForm({
         })
         onSaved?.(saved)
       } catch (error) {
+        if (error instanceof SinkApiError && error.code === 'access') setAccessOpen(true)
         setSubmitError(formatSinkError(error, t))
       }
     },
   })
+
+  function pasteAccessHeaders(event: ClipboardEvent<HTMLInputElement>) {
+    const headers = parseAccessHeaders(event.clipboardData.getData('text'))
+    if (!headers) return
+    event.preventDefault()
+    if (headers.id) form.setFieldValue('cfAccessClientId', headers.id)
+    if (headers.secret) form.setFieldValue('cfAccessClientSecret', headers.secret)
+    setSubmitError(null)
+  }
 
   return (
     <form
@@ -132,7 +144,8 @@ export function InstanceForm({
                   onBlur={field.handleBlur}
                   onChange={(e) => {
                     const next = e.target.value
-                    if (initialValue && normalizeInstanceOrigin(next) !== initialValue.origin) {
+                    const previousOrigin = normalizeInstanceOrigin(field.state.value)
+                    if (previousOrigin && normalizeInstanceOrigin(next) !== previousOrigin) {
                       form.setFieldValue('siteToken', '')
                       form.setFieldValue('cfAccessClientId', '')
                       form.setFieldValue('cfAccessClientSecret', '')
@@ -160,13 +173,9 @@ export function InstanceForm({
           {(field) => {
             const showError = shouldShowFieldError(field.state.meta, form.state.submissionAttempts)
             const errorId = `${formId}-token-error`
-            const hintId = `${formId}-token-hint`
             return (
               <Field className="gap-1" data-invalid={showError || undefined}>
                 <FieldLabel htmlFor={`${formId}-token`}>{t('options.form.token')}</FieldLabel>
-                <FieldDescription id={hintId} className="text-xs">
-                  {t('options.form.token_hint')}
-                </FieldDescription>
                 <ExtensionInput
                   id={`${formId}-token`}
                   type="password"
@@ -175,7 +184,7 @@ export function InstanceForm({
                   placeholder={t('options.form.token_placeholder')}
                   value={field.state.value}
                   aria-invalid={showError}
-                  aria-describedby={showError ? `${hintId} ${errorId}` : hintId}
+                  aria-describedby={showError ? errorId : undefined}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
@@ -206,17 +215,18 @@ export function InstanceForm({
           />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2">
-          <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-3">
+          <div className="flex flex-col gap-3">
             <p className="text-xs text-muted-foreground">{t('options.form.cf_access_hint')}</p>
             <form.Field name="cfAccessClientId">
               {(field) => (
                 <Field className="gap-1">
-                  <FieldLabel htmlFor={`${formId}-cf-id`} className="font-mono text-xs">
+                  <FieldLabel htmlFor={`${formId}-cf-id`}>
                     {t('options.form.cf_access_client_id')}
                   </FieldLabel>
                   <ExtensionInput
                     id={`${formId}-cf-id`}
                     density="compact"
+                    onPaste={pasteAccessHeaders}
                     autoComplete="off"
                     spellCheck={false}
                     value={field.state.value}
@@ -229,12 +239,13 @@ export function InstanceForm({
             <form.Field name="cfAccessClientSecret">
               {(field) => (
                 <Field className="gap-1">
-                  <FieldLabel htmlFor={`${formId}-cf-secret`} className="font-mono text-xs">
+                  <FieldLabel htmlFor={`${formId}-cf-secret`}>
                     {t('options.form.cf_access_client_secret')}
                   </FieldLabel>
                   <ExtensionInput
                     id={`${formId}-cf-secret`}
                     density="compact"
+                    onPaste={pasteAccessHeaders}
                     type="password"
                     autoComplete="off"
                     spellCheck={false}

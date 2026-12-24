@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react'
 import type { LinkSortBy, LinkStatus } from '#shared/types/link'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsTrigger } from '@/components/ui/tabs'
 import { CompactSelectTrigger, CompactTabsList } from '~/components/ExtensionControls'
 import { ExtensionInput } from '~/components/ExtensionInput'
@@ -27,7 +28,7 @@ interface SidePanelFiltersProps {
   onSortChange: (sort: LinkSortBy) => void
   tag: string
   onTagChange: (tag: string) => void
-  availableTags: TagCount[]
+  availableTags: TagCount[] | undefined
   isSearching: boolean
   t: Translator
 }
@@ -96,7 +97,9 @@ export function SidePanelFilters({
         </Tabs>
 
         <div className="flex min-h-7 min-w-0 items-center justify-end gap-2">
-          {availableTags.length > 0 ? (
+          {!availableTags ? (
+            <Skeleton className="h-7 flex-1 min-[520px]:w-32 min-[520px]:flex-none" />
+          ) : availableTags.length > 0 ? (
             <Select
               value={tag || ALL_TAGS_VALUE}
               onValueChange={(value) =>
@@ -105,11 +108,11 @@ export function SidePanelFilters({
             >
               <CompactSelectTrigger className="min-w-0 flex-1 min-[520px]:w-32 min-[520px]:flex-none">
                 <SelectValue>
-                  <span className="truncate">{tag ? `#${tag}` : `#${t('common.all')}`}</span>
+                  <span className="truncate">{tag ? `#${tag}` : t('common.all')}</span>
                 </SelectValue>
               </CompactSelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL_TAGS_VALUE}>#{t('common.all')}</SelectItem>
+                <SelectItem value={ALL_TAGS_VALUE}>{t('common.all')}</SelectItem>
                 {availableTags.map((item) => (
                   <SelectItem key={item.name} value={item.name}>
                     <span className="flex w-full items-center justify-between gap-3">

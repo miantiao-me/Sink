@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -25,7 +25,7 @@ const QUERY_ROOTS = [
   'stats-views',
 ] as const
 
-const COUNTERS_BATCH_SIZE = 50
+const SEARCH_LIMIT = 50
 
 function useDebouncedValue<T>(value: T, delayMs: number): T {
   const [debounced, setDebounced] = useState(value)
@@ -89,7 +89,7 @@ export function useSidePanelLinks(instance: InstanceProfile, t: Translator) {
     queryFn: ({ signal }) =>
       searchLinks(
         instance,
-        { q: debouncedSearch, status, tag: tag || undefined, limit: 50 },
+        { q: debouncedSearch, status, tag: tag || undefined, limit: SEARCH_LIMIT },
         signal,
       ),
   })
@@ -99,34 +99,29 @@ export function useSidePanelLinks(instance: InstanceProfile, t: Translator) {
     return listQuery.data?.pages.flatMap((page) => page.links) ?? []
   }, [isSearching, searchQuery.data, listQuery.data])
 
-  const linkIds = useMemo(
-    () => items.map((item) => item.id).filter((id): id is string => Boolean(id)),
-    [items],
-  )
-
-  const batchCountersQuery = useQuery({
-    queryKey: ['sp-link-counters', instance.id, linkIds.join(',')],
-    enabled: linkIds.length > 0,
-    queryFn: async ({ signal }) => {
-      const batches: string[][] = []
-      for (let offset = 0; offset < linkIds.length; offset += COUNTERS_BATCH_SIZE) {
-        batches.push(linkIds.slice(offset, offset + COUNTERS_BATCH_SIZE))
-      }
-      const results = await Promise.all(
-        batches.map((ids) => getLinkCounters(instance, { id: ids.join(',') }, signal)),
-      )
-      return results.flat()
-    },
-    staleTime: 30_000,
+  // Cache counters by page so loading another page never refetches earlier batches.
+  const pages: SidePanelLinkRecord[][] = isSearching
+    ? [searchQuery.data ?? []]
+    : (listQuery.data?.pages.map((page) => page.links) ?? [])
+  const batches = pages
+    .map((page) =>
+      page
+        .map((item) => item.id)
+        .filter(Boolean)
+        .join(','),
+    )
+    .filter(Boolean)
+  const counters = useQueries({
+    queries: batches.map((id) => ({
+      queryKey: ['sp-link-counters', instance.id, id],
+      queryFn: ({ signal }: { signal: AbortSignal }) => getLinkCounters(instance, { id }, signal),
+      staleTime: 30_000,
+    })),
   })
-
-  const visitsById = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const row of batchCountersQuery.data ?? []) {
-      if (row.id) map.set(row.id, row.visits)
-    }
-    return map
-  }, [batchCountersQuery.data])
+  const visitsById = new Map<string, number>()
+  for (const query of counters) {
+    for (const row of query.data ?? []) if (row.id) visitsById.set(row.id, row.visits)
+  }
 
   const removeLink = useCallback(
     async (slug: string) => {
@@ -157,7 +152,7 @@ export function useSidePanelLinks(instance: InstanceProfile, t: Translator) {
     isSearching,
     items,
     visitsById,
-    availableTags: tagsQuery.data ?? [],
+    availableTags: tagsQuery.isPending ? undefined : (tagsQuery.data ?? []),
     dataUpdatedAt,
     isLoading: isSearching ? searchQuery.isPending : listQuery.isPending,
     error: isSearching ? searchQuery.error : listQuery.error,

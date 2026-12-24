@@ -335,11 +335,11 @@ This document is the cross-platform design contract for humans and coding agents
 
 The Sink brand mark (`@src/components/SinkLogo.tsx`, generated from `@scripts/build-icons.mjs`) is a point-symmetric, faceted lightning bolt rendered with Bklit-inspired sculptural light and shadow:
 
-- **App & Extension Badges**: Obsidian vertical gradient (`#1B1B20` to `#060608`) with a subtle overhead diffuse glow and low-opacity indigo aura, holding the two-facet silver-white bolt with a luminous central prism bridge.
+- **App Badges**: Obsidian vertical gradient (`#1B1B20` to `#060608`) with a subtle overhead diffuse glow and low-opacity indigo aura, holding the two-facet silver-white bolt with a luminous central prism bridge.
 - **Platform Icon Compliance**:
   - **iOS (`1024x1024`) & Apple Touch Icon (`180x180`)**: Full-bleed opaque squares with zero alpha channel and no pre-clipped corners.
   - **Android Adaptive Icon**: Separate `foregroundImage` (bolt constrained within the 66dp circular safe zone), `backgroundImage`, and single-color `monochromeImage` for Material You themed icons.
-  - **Browser Extension**: Borderless obsidian badge with a larger bolt at small sizes.
+  - **Browser Extension**: Transparent, faceted black bolt for browser menus and toolbar icons. Invert the mark on dark extension surfaces.
   - **Web & Docs**: Use the faceted black lightning mark on light surfaces and its white inverse in dark mode. SVG favicons follow the same facets and system color scheme on a transparent canvas. ICO fallbacks use the light-mode mark.
 
 ## Colors

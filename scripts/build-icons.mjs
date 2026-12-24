@@ -254,12 +254,6 @@ function main() {
   // Master SVG variants
   const iosFullBleedSvg = makeComposedIconSvg({ uid: 'ios', rounded: false, scale: 1.04 })
   const badgeStandardSvg = makeComposedIconSvg({ uid: 'badge', rounded: true, scale: 1.08 })
-  const badgeSmallSvg = makeComposedIconSvg({
-    uid: 'badge_sm',
-    rounded: true,
-    scale: 1.18,
-    withShadow: false,
-  })
   const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 160 704 704" width="1024" height="1024">
   <style>@media (prefers-color-scheme: dark) { svg { color: white } }</style>
   <defs>
@@ -324,28 +318,20 @@ function main() {
     transparent: true,
   })
 
-  // 3. Browser Extension icons (Chrome MV3 & Firefox MV2)
-  rasterize(chromePath, badgeSmallSvg, path.join(ROOT, 'extension/public/icon/16.png'), 16, {
-    transparent: true,
-  })
-  rasterize(chromePath, badgeSmallSvg, path.join(ROOT, 'extension/public/icon/32.png'), 32, {
-    transparent: true,
-  })
-  rasterize(chromePath, badgeStandardSvg, path.join(ROOT, 'extension/public/icon/48.png'), 48, {
-    transparent: true,
-  })
-  rasterize(chromePath, badgeStandardSvg, path.join(ROOT, 'extension/public/icon/96.png'), 96, {
-    transparent: true,
-  })
-  rasterize(chromePath, badgeStandardSvg, path.join(ROOT, 'extension/public/icon/128.png'), 128, {
-    transparent: true,
-  })
-
-  // 4. Multi-resolution favicon.ico (16, 32, 48) for Web & Docs via ImageMagick
+  // 3. Use the same transparent black mark for extension menus and ICO fallbacks.
   const faviconPng = path.join(os.tmpdir(), `sink-favicon-${process.pid}.png`)
   try {
     const lightFavicon = faviconSvg.replace('<svg ', '<svg style="color:black" ')
     rasterize(chromePath, lightFavicon, faviconPng, 256, { transparent: true })
+    fs.mkdirSync(path.join(ROOT, 'extension/public/icon'), { recursive: true })
+    for (const size of [16, 32, 48, 96, 128]) {
+      execFileSync(magickPath, [
+        faviconPng,
+        '-resize',
+        `${size}x${size}`,
+        path.join(ROOT, `extension/public/icon/${size}.png`),
+      ])
+    }
     execFileSync(magickPath, [
       faviconPng,
       '-define',
@@ -357,7 +343,7 @@ function main() {
   }
   copyAsset('public/favicon.ico', 'docs/public/favicon.ico')
 
-  // 5. Mobile App icons (iOS full-bleed 1024, Android Adaptive FG/BG/Monochrome, Splash)
+  // 4. Mobile App icons (iOS full-bleed 1024, Android Adaptive FG/BG/Monochrome, Splash)
   const iosIconPath = path.join(ROOT, 'app/assets/images/sink-icon.png')
   rasterize(chromePath, iosFullBleedSvg, iosIconPath, 1024)
   // Ensure iOS App Icon has zero alpha channel (Apple App Store requirement)

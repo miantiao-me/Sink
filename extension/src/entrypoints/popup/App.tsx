@@ -206,7 +206,7 @@ export function PopupApp() {
 
   return (
     <ExtensionShell preferences={preferences}>
-      <div className="flex min-h-[320px] flex-col bg-background text-foreground">
+      <div className="flex flex-col overflow-hidden rounded-xl bg-background text-foreground">
         <ExtensionHeader
           title={t('app.name')}
           instances={instances}
