@@ -40,12 +40,12 @@ export function RealtimeLogs({ className }: RealtimeLogsProps) {
                 className="flex w-full shrink-0 items-center gap-2.5 rounded-lg border border-border bg-card/95 p-2.5 shadow-xs"
               >
                 <Skeleton className="size-9 shrink-0 rounded-md" />
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Skeleton className="h-4 min-w-0 flex-1" />
-                    <Skeleton className="h-3 w-10 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex h-5 min-w-0 items-center gap-2">
+                    <Skeleton className="h-4 w-1/2 min-w-0" />
+                    <Skeleton className="ml-auto h-3 w-10 shrink-0" />
                   </div>
-                  <Skeleton className="h-3 w-2/3" />
+                  <Skeleton className="my-0.5 h-3 w-2/3" />
                 </div>
               </div>
             ))}
@@ -77,7 +77,7 @@ export function RealtimeLogs({ className }: RealtimeLogsProps) {
                 aria-live={isPaused ? 'off' : 'polite'}
                 aria-relevant="additions"
               >
-                <AnimatePresence>
+                <AnimatePresence initial={false}>
                   {view.logs.map((item) => (
                     <m.div
                       key={item.id}

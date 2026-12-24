@@ -1,5 +1,6 @@
 import { FetchError, type FetchOptions, ofetch } from 'ofetch'
 
+import { runApiRequest } from '#shared/utils/api-requests'
 import { toErrorMessage } from '#shared/utils/error'
 
 import { getAuthToken, removeAuthToken } from './auth-token'
@@ -15,6 +16,7 @@ export type ApiTextRequestOptions = Omit<FetchOptions<'text'>, 'headers' | 'resp
 }
 
 const apiClient = ofetch.create({
+  retry: 0,
   onRequest({ options }) {
     const headers = new Headers(options.headers)
     headers.set('X-Requested-With', 'XMLHttpRequest')
@@ -25,6 +27,12 @@ const apiClient = ofetch.create({
     options.headers = headers
   },
 })
+
+function request<T>(url: string, signal: AbortSignal | null | undefined, send: () => Promise<T>) {
+  return typeof window === 'undefined'
+    ? send()
+    : runApiRequest(window.location.origin, url, signal, send)
+}
 
 function handleUnauthorized(error: unknown, skipAuthRedirect: boolean): void {
   const status =
@@ -44,7 +52,7 @@ export async function apiFetch<T = unknown>(
 ): Promise<T> {
   const { skipAuthRedirect, ...fetchOptions } = options
   try {
-    return await apiClient<T>(url, fetchOptions)
+    return await request(url, fetchOptions.signal, () => apiClient<T>(url, fetchOptions))
   } catch (error: unknown) {
     handleUnauthorized(error, Boolean(skipAuthRedirect))
     throw error
@@ -57,10 +65,12 @@ export async function apiFetchText(
 ): Promise<string> {
   const { skipAuthRedirect, ...fetchOptions } = options
   try {
-    return await apiClient<string, 'text'>(url, {
-      ...fetchOptions,
-      responseType: 'text',
-    })
+    return await request(url, fetchOptions.signal, () =>
+      apiClient<string, 'text'>(url, {
+        ...fetchOptions,
+        responseType: 'text',
+      }),
+    )
   } catch (error: unknown) {
     handleUnauthorized(error, Boolean(skipAuthRedirect))
     throw error
