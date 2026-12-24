@@ -26,20 +26,17 @@ import { t } from '../i18n'
 import { useSession } from '../session/provider'
 import {
   createEmptyPages,
+  failPageRefresh,
   findCachedLinkById,
   findCachedLinkBySlug,
+  hasLoadedPage,
   mergeDiscoveredDomains,
   removeLinkFromPages,
+  startPageRefresh,
   upsertLinkInPages,
   type FilterPages,
+  type LinkRequestFailure,
   type LinksQueryScope,
-} from './store-reducers'
-
-export type {
-  FilterActivity,
-  FilterLoadPhase,
-  FilterPageState,
-  LinksQueryScope,
 } from './store-reducers'
 
 export interface DeleteLinkResult {
@@ -172,21 +169,17 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
   )
 
   const mapError = useCallback(
-    (
-      err: unknown,
-    ): {
-      message: string | null
-      storageNotReady: boolean
-      unauthorized: boolean
-    } => {
+    (err: unknown): LinkRequestFailure => {
       if (err instanceof APIError && err.code === 'unauthorized') {
         handleAuthFailure()
-        return { message: null, storageNotReady: false, unauthorized: true }
+        return { kind: 'unauthorized' }
       }
       return {
+        kind:
+          err instanceof APIError && err.code === 'storageNotReady'
+            ? 'storageNotReady'
+            : 'requestFailed',
         message: getUserErrorMessage(err, t('common.something_wrong')),
-        storageNotReady: err instanceof APIError && err.code === 'storageNotReady',
-        unauthorized: false,
       }
     },
     [handleAuthFailure],
@@ -251,18 +244,7 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
       const generation = ++genRef.current[filter]
       const activeScope = scopeRef.current
 
-      setPages((prev) => {
-        const current = prev[filter]
-        return {
-          ...prev,
-          [filter]: {
-            ...current,
-            phase: current.phase === 'ready' ? 'ready' : 'loading',
-            activity: current.phase === 'ready' ? 'refreshing' : 'idle',
-            error: null,
-          },
-        }
-      })
+      setPages((prev) => ({ ...prev, [filter]: startPageRefresh(prev[filter]) }))
 
       try {
         const res = await api.listLinks({
@@ -279,11 +261,8 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
         setPages((prev) => ({
           ...prev,
           [filter]: {
-            phase: 'ready',
-            activity: 'idle',
-            links: res.links,
-            cursor: res.cursor,
-            listComplete: res.listComplete,
+            ...res,
+            status: 'ready',
             error: null,
           },
         }))
@@ -296,23 +275,8 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
         ) {
           return
         }
-        const { message, storageNotReady } = mapError(err)
-        setPages((prev) => {
-          const current = prev[filter]
-          return {
-            ...prev,
-            [filter]: {
-              ...current,
-              phase: storageNotReady
-                ? 'storageNotReady'
-                : current.phase === 'loading'
-                  ? 'idle'
-                  : current.phase,
-              activity: 'idle',
-              error: message,
-            },
-          }
-        })
+        const failure = mapError(err)
+        setPages((prev) => ({ ...prev, [filter]: failPageRefresh(prev[filter], failure) }))
       }
     },
     [api, fetchCounters, mapError, recordDomainsFromLinks],
@@ -321,14 +285,14 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
   const ensureLoaded = useCallback(
     async (filter: LinkStatusFilter) => {
       const current = pagesRef.current[filter]
-      if (current.phase === 'ready') {
+      if (hasLoadedPage(current)) {
         await fetchCounters(
           current.links.map((l) => l.id),
           true,
         )
         return
       }
-      if (current.phase === 'loading') return
+      if (current.status === 'loading') return
       await refresh(filter)
     },
     [fetchCounters, refresh],
@@ -338,12 +302,7 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
     async (filter: LinkStatusFilter) => {
       if (!api) return
       const current = pagesRef.current[filter]
-      if (
-        current.phase !== 'ready' ||
-        current.listComplete ||
-        current.activity !== 'idle' ||
-        !current.cursor
-      ) {
+      if (current.status !== 'ready' || current.listComplete || !current.cursor) {
         return
       }
       const epoch = instanceEpochRef.current
@@ -352,7 +311,7 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
 
       setPages((prev) => ({
         ...prev,
-        [filter]: { ...prev[filter], activity: 'loadingMore' },
+        [filter]: { ...prev[filter], status: 'loadingMore' },
       }))
 
       try {
@@ -378,7 +337,7 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
               links: [...prev[filter].links, ...appended],
               cursor: res.cursor,
               listComplete: res.listComplete,
-              activity: 'idle',
+              status: 'ready',
             },
           }
         })
@@ -394,13 +353,13 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
         ) {
           return
         }
-        const { message } = mapError(err)
+        const failure = mapError(err)
         setPages((prev) => ({
           ...prev,
           [filter]: {
             ...prev[filter],
-            activity: 'idle',
-            error: message,
+            status: 'ready',
+            error: failure.kind === 'unauthorized' ? null : failure.message,
           },
         }))
       }
@@ -441,7 +400,7 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
 
       const realIds = hydrated.map((l) => l.id).filter((id) => !isSyntheticSearchId(id))
       if (realIds.length > 0) {
-        fetchCounters(realIds, true).catch(() => {})
+        void fetchCounters(realIds, true)
       }
       return hydrated
     },
@@ -471,15 +430,13 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
           return next
         })
         setMutationVersion((v) => v + 1)
-        refreshTags().catch(() => {})
+        void refreshTags()
         return { ok: true }
       } catch (err) {
-        const mapped = mapError(err)
-        return {
-          ok: false,
-          unauthorized: mapped.unauthorized,
-          message: mapped.message ?? undefined,
-        }
+        const failure = mapError(err)
+        return failure.kind === 'unauthorized'
+          ? { ok: false, unauthorized: true }
+          : { ok: false, unauthorized: false, message: failure.message }
       }
     },
     [api, mapError, refreshTags],
@@ -496,7 +453,7 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
 
       if (insertIntoList) {
         setMutationVersion((v) => v + 1)
-        refreshTags().catch(() => {})
+        void refreshTags()
       }
     },
     [recordDomainsFromLinks, refreshTags],
@@ -536,7 +493,7 @@ export function LinksStoreProvider({ children }: { children: ReactNode }) {
         if (instanceEpochRef.current !== epoch) return null
         // Cache for detail/search lookup without inserting an old link at row 0 of the list.
         upsertLocal(fetched, { insertIntoList: false })
-        fetchCounters([fetched.id], true).catch(() => {})
+        void fetchCounters([fetched.id], true)
         return fetched
       } catch (err) {
         if (isAbortError(err)) return null

@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ActionRow, BottomSheet, FilterPill, Hairline } from '@/components/ui'
 import type { LinkSortOrder, TagSummary } from '@/lib/api/types'
 import { useI18n } from '@/lib/i18n/provider'
-import type { LinksQueryScope } from '@/lib/links/provider'
+import type { LinksQueryScope } from '@/lib/links/store-reducers'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_SPACING } from '@/lib/theme/tokens'
 

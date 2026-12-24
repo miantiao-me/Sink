@@ -455,7 +455,7 @@ export default function LinksScreen() {
           </ScrollView>
         ) : null}
 
-        {page.error && (page.links.length > 0 || page.phase === 'storageNotReady') ? (
+        {page.error && (page.links.length > 0 || page.status === 'storageNotReady') ? (
           <ErrorBanner message={page.error} onRetry={() => refresh(filter)} />
         ) : null}
       </View>
@@ -469,7 +469,7 @@ export default function LinksScreen() {
       hasUserFilters,
       page.error,
       page.links.length,
-      page.phase,
+      page.status,
       refresh,
       scope.domain,
       scope.sort,
@@ -537,7 +537,7 @@ export default function LinksScreen() {
       keyExtractor={(item) => item.id}
       ListEmptyComponent={renderEmpty}
       ListFooterComponent={
-        page.activity === 'loadingMore' && !trimmedSearch ? (
+        page.status === 'loadingMore' && !trimmedSearch ? (
           <View style={styles.footerLoader}>
             <ActivityIndicator color={colors.muted} size="small" />
           </View>
@@ -561,7 +561,7 @@ export default function LinksScreen() {
             }
           }}
           refreshing={
-            trimmedSearch ? remoteSearch.status === 'refreshing' : page.activity === 'refreshing'
+            trimmedSearch ? remoteSearch.status === 'refreshing' : page.status === 'refreshing'
           }
           tintColor={colors.muted}
         />

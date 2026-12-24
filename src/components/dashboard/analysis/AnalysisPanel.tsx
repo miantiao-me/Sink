@@ -12,8 +12,9 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ANALYSIS_DIMENSION_KEYS } from '@/lib/dashboard-query'
 import { formatMetricLabel } from '@/lib/geo-chart'
-import { ANALYSIS_DIMENSION_FILTER_KEYS, useAnalysisStore } from '@/stores/useAnalysisStore'
+import { useAnalysisStore } from '@/stores/useAnalysisStore'
 import type { Link } from '@/types'
 
 import { AnalysisChartBody } from './ChartBody'
@@ -28,12 +29,10 @@ export function AnalysisPanel({ link = null }: { link?: Link | null }) {
   const heatmapMetric = useAnalysisStore((state) => state.heatmapMetric)
   const setViewMode = useAnalysisStore((state) => state.setViewMode)
   const setHeatmapMetric = useAnalysisStore((state) => state.setHeatmapMetric)
-  const clearDimensionFilter = useAnalysisStore((state) => state.clearDimensionFilter)
+  const updateFilter = useAnalysisStore((state) => state.updateFilter)
   const clearAllDimensionFilters = useAnalysisStore((state) => state.clearAllDimensionFilters)
 
-  const activeDimensions = ANALYSIS_DIMENSION_FILTER_KEYS.filter(
-    (field) => filters[field] !== undefined,
-  )
+  const activeDimensions = ANALYSIS_DIMENSION_KEYS.filter((field) => filters[field] !== undefined)
   const linkId = link?.id
 
   return (
@@ -59,7 +58,7 @@ export function AnalysisPanel({ link = null }: { link?: Link | null }) {
                 <button
                   type="button"
                   aria-label={`${t('dashboard.clear_selection')} ${t(`dashboard.metrics.${field}`)}`}
-                  onClick={() => clearDimensionFilter(field)}
+                  onClick={() => updateFilter(field, undefined)}
                   className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <X className="size-3" aria-hidden="true" />

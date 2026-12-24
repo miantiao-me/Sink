@@ -30,7 +30,7 @@ describe('useAnalysisStore', () => {
     useAnalysisStore.getState().updateFilter('domain', '')
     expect(useAnalysisStore.getState().filters.domain).toBeUndefined()
 
-    useAnalysisStore.getState().clearUtmFilter('utm_source')
+    useAnalysisStore.getState().updateFilter('utm_source', undefined)
     expect(useAnalysisStore.getState().filters).not.toHaveProperty('utm_source')
   })
 

@@ -5,21 +5,13 @@ import { useTranslation } from 'react-i18next'
 import { SinkLogo } from '@/components/SinkLogo'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
+import { isAnalysisDimensionKey, isUtmDimension } from '@/lib/dashboard-query'
 import { formatMetricLabel, getFaviconUrl } from '@/lib/geo-chart'
-import {
-  ANALYSIS_DIMENSION_FILTER_KEYS,
-  type AnalysisDimensionFilterKey,
-  useAnalysisStore,
-} from '@/stores/useAnalysisStore'
+import { useAnalysisStore } from '@/stores/useAnalysisStore'
 
 import { MetricNameIcon } from './MetricNameIcon'
 
 const ICON_METRIC_TYPES = new Set(['os', 'browser', 'browserType', 'device', 'deviceType'])
-const FILTERABLE_DIMENSIONS = new Set<string>(ANALYSIS_DIMENSION_FILTER_KEYS)
-
-function isFilterableDimension(type: string): type is AnalysisDimensionFilterKey {
-  return FILTERABLE_DIMENSIONS.has(type)
-}
 
 export function MetricName({
   name,
@@ -117,7 +109,7 @@ export function MetricName({
       </span>
     )
 
-  if (isFilterableDimension(type) && (name || type === 'utm_source' || type === 'utm_campaign')) {
+  if (isAnalysisDimensionKey(type) && (name || isUtmDimension(type))) {
     return (
       <div className="w-full min-w-0 text-left">
         <button

@@ -157,7 +157,8 @@ describe('analysis dashboard query', () => {
   )
 
   it.each(['x'.repeat(129), 'bad\nsource'])('ignores invalid UTM source filters', (source) => {
-    expect(parseAnalysisQuery({ utm_source: source }).utm_source).toBeUndefined()
+    const state = parseAnalysisQuery({ utm_source: source })
+    expect(serializeAnalysisQuery(state)).not.toHaveProperty('utm_source')
   })
 
   it('normalizes and serializes analysis domain filter', () => {

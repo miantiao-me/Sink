@@ -1,9 +1,11 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
+import { pick } from 'es-toolkit'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { parseQuery } from 'ufo'
 
 import type { DashboardQuery, DashboardQueryOutput } from '@/lib/dashboard-query'
 import {
+  ANALYSIS_DIMENSION_KEYS,
   isSameDashboardQuery,
   parseAnalysisQuery,
   parseDashboardSlug,
@@ -13,11 +15,7 @@ import {
   serializeLinksQuery,
   serializeRealtimeQuery,
 } from '@/lib/dashboard-query'
-import {
-  ANALYSIS_DIMENSION_FILTER_KEYS,
-  type AnalysisDimensionFilterKey,
-  useAnalysisStore,
-} from '@/stores/useAnalysisStore'
+import { useAnalysisStore } from '@/stores/useAnalysisStore'
 import { useLinksStore } from '@/stores/useLinksStore'
 import { useRealtimeStore } from '@/stores/useRealtimeStore'
 
@@ -117,21 +115,11 @@ export function useDashboardAnalysisRouteState(options: { detail?: boolean } = {
   useSyncRouteQuery({
     to: detail ? '/dashboard/link' : '/dashboard/analysis',
     syncKey: detail ? 'detail' : 'all',
-    applyFromQuery: (query) => {
-      const parsed = parseAnalysisQuery(query, !detail)
-      useAnalysisStore.getState().syncFromQuery({
-        ...parsed,
-        dimensions: parsed.dimensions ?? {},
-      })
-    },
+    applyFromQuery: (query) =>
+      useAnalysisStore.getState().syncFromQuery(parseAnalysisQuery(query, !detail)),
     buildExpectedQuery: (current) => {
       const state = useAnalysisStore.getState()
       const slug = detail ? parseDashboardSlug(current.slug) : undefined
-      const dimensions: Partial<Record<AnalysisDimensionFilterKey, string>> = {}
-      for (const key of ANALYSIS_DIMENSION_FILTER_KEYS) {
-        const val = state.filters[key]
-        if (val !== undefined) dimensions[key] = val
-      }
       return serializeAnalysisQuery(
         {
           datePreset: state.datePreset,
@@ -140,9 +128,7 @@ export function useDashboardAnalysisRouteState(options: { detail?: boolean } = {
             : [state.dateRange.startAt, state.dateRange.endAt],
           slugs: detail ? [] : (state.filters.slug?.split(',').filter(Boolean) ?? []),
           domain: detail ? undefined : state.filters.domain,
-          utm_source: state.filters.utm_source,
-          utm_campaign: state.filters.utm_campaign,
-          dimensions,
+          dimensions: pick(state.filters, ANALYSIS_DIMENSION_KEYS),
           view: state.viewMode,
           metric: state.heatmapMetric,
         },

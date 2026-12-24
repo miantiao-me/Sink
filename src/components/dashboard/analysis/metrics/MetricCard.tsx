@@ -6,12 +6,9 @@ import { metricTotal } from '#shared/utils/analytics-range'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { useAnalysisCounters, useAnalysisMetrics } from '@/hooks/use-analysis-queries'
+import { isAnalysisDimensionKey, isUtmDimension } from '@/lib/dashboard-query'
 import { cn } from '@/lib/utils'
-import {
-  ANALYSIS_DIMENSION_FILTER_KEYS,
-  type AnalysisDimensionFilterKey,
-  useAnalysisStore,
-} from '@/stores/useAnalysisStore'
+import { useAnalysisStore } from '@/stores/useAnalysisStore'
 import type { MetricItem } from '@/types'
 
 import { MetricChartView, MetricCardSkeleton, type MetricViewMode } from './MetricCardViews'
@@ -19,8 +16,6 @@ import { MetricDetailsDialog, MetricFooterSkeleton } from './MetricDetailsDialog
 import { MetricRanking } from './MetricRanking'
 
 const MetricTreemap = lazy(() => import('./MetricTreemap'))
-
-const FILTERABLE_DIMENSIONS = new Set<string>(ANALYSIS_DIMENSION_FILTER_KEYS)
 
 export interface MetricCardProps {
   type: string
@@ -55,18 +50,10 @@ export function MetricCard({ type, name, linkId, viewMode }: MetricCardProps) {
 
   const hasMore = viewMode !== 'list' && (viewMode === 'treemap' || metrics.length > 5)
   const showInitialSkeleton = query.isPending && !query.isPlaceholderData
-  const canFilter = FILTERABLE_DIMENSIONS.has(type) || type === 'domain'
+  const canFilter = isAnalysisDimensionKey(type) || type === 'domain'
 
   const handleSelectItem = (rawName: string) => {
-    if (!canFilter) return
-    if (type === 'domain') {
-      if (rawName) updateFilter('domain', rawName)
-      return
-    }
-    const key = type as AnalysisDimensionFilterKey
-    if (rawName || key === 'utm_source' || key === 'utm_campaign') {
-      updateFilter(key, rawName)
-    }
+    if (canFilter && (rawName || isUtmDimension(type))) updateFilter(type, rawName)
   }
 
   return (

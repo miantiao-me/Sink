@@ -4,7 +4,7 @@ import { EmptyState, LinksListSkeleton } from '@/components/ui'
 import type { LinkStatusFilter } from '@/lib/api/types'
 import { useI18n } from '@/lib/i18n/provider'
 import { openExternalUrl, openLinkEditor } from '@/lib/links/actions'
-import type { FilterPageState, LinksQueryScope } from '@/lib/links/provider'
+import type { FilterPageState, LinksQueryScope } from '@/lib/links/store-reducers'
 import { useAppTheme } from '@/lib/theme/provider'
 
 interface LinksEmptyStateProps {
@@ -35,7 +35,7 @@ export function LinksEmptyState({
   const { colors } = useAppTheme()
   const { t } = useI18n()
 
-  if (page.phase === 'storageNotReady') {
+  if (page.status === 'storageNotReady') {
     return (
       <EmptyState
         actionLabel={t('links.migration_action')}
@@ -52,7 +52,7 @@ export function LinksEmptyState({
   }
 
   if (
-    ((page.phase === 'idle' || page.phase === 'loading') && !trimmedSearch) ||
+    ((page.status === 'idle' || page.status === 'loading') && !trimmedSearch) ||
     (trimmedSearch && searchLoading && displayedCount === 0)
   ) {
     return <LinksListSkeleton />

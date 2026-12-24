@@ -1,17 +1,15 @@
-import type { LinkSortOrder, LinkStatusFilter, SinkLink } from '../api/types'
+import type { LinkListResponse, LinkSortOrder, LinkStatusFilter, SinkLink } from '../api/types'
 
-export type FilterLoadPhase = 'idle' | 'loading' | 'ready' | 'storageNotReady'
+export type FilterPageState = LinkListResponse &
+  (
+    | { status: 'idle' | 'loading'; error: null }
+    | { status: 'error' | 'storageNotReady'; error: string }
+    | { status: 'ready' | 'refreshing' | 'loadingMore'; error: string | null }
+  )
 
-export type FilterActivity = 'idle' | 'refreshing' | 'loadingMore'
-
-export interface FilterPageState {
-  phase: FilterLoadPhase
-  activity: FilterActivity
-  links: SinkLink[]
-  cursor?: string
-  listComplete: boolean
-  error: string | null
-}
+export type LinkRequestFailure =
+  | { kind: 'unauthorized' }
+  | { kind: 'storageNotReady' | 'requestFailed'; message: string }
 
 export interface LinksQueryScope {
   sort: LinkSortOrder
@@ -24,8 +22,7 @@ export type FilterPages = Record<LinkStatusFilter, FilterPageState>
 export const ALL_FILTERS: readonly LinkStatusFilter[] = ['active', 'expired', 'all']
 
 const EMPTY_PAGE: FilterPageState = {
-  phase: 'idle',
-  activity: 'idle',
+  status: 'idle',
   links: [],
   listComplete: false,
   error: null,
@@ -37,6 +34,28 @@ export function createEmptyPages(): FilterPages {
     expired: { ...EMPTY_PAGE },
     all: { ...EMPTY_PAGE },
   }
+}
+
+export function hasLoadedPage(page: FilterPageState): boolean {
+  return page.status === 'ready' || page.status === 'refreshing' || page.status === 'loadingMore'
+}
+
+export function startPageRefresh(page: FilterPageState): FilterPageState {
+  return { ...page, status: hasLoadedPage(page) ? 'refreshing' : 'loading', error: null }
+}
+
+export function failPageRefresh(
+  page: FilterPageState,
+  failure: LinkRequestFailure,
+): FilterPageState {
+  if (failure.kind === 'storageNotReady') {
+    return { ...page, status: 'storageNotReady', error: failure.message }
+  }
+
+  const error = failure.kind === 'unauthorized' ? null : failure.message
+  if (hasLoadedPage(page)) return { ...page, status: 'ready', error }
+  if (error === null) return { ...page, status: 'idle', error }
+  return { ...page, status: 'error', error }
 }
 
 export function mergeDiscoveredDomains(
@@ -91,7 +110,7 @@ export function upsertLinkInPages(
   const next = { ...prev }
   for (const filter of ALL_FILTERS) {
     const page = prev[filter]
-    if (page.phase !== 'ready') continue
+    if (!hasLoadedPage(page)) continue
     const idx = page.links.findIndex(
       (item) => item.id === link.id || item.slug.trim().toLowerCase() === slugKey,
     )

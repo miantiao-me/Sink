@@ -48,15 +48,24 @@ export const ANALYSIS_DIMENSION_KEYS = [
 ] as const
 
 export type AnalysisDimensionKey = (typeof ANALYSIS_DIMENSION_KEYS)[number]
+export type AnalysisDimensions = Partial<Record<AnalysisDimensionKey, string>>
+
+const analysisDimensionKeys = new Set<string>(ANALYSIS_DIMENSION_KEYS)
+
+export function isAnalysisDimensionKey(value: string): value is AnalysisDimensionKey {
+  return analysisDimensionKeys.has(value)
+}
+
+export function isUtmDimension(key: string): boolean {
+  return key === 'utm_source' || key === 'utm_campaign'
+}
 
 export interface AnalysisQueryState {
   datePreset: AnalysisDatePreset | null
   dateRange?: [number, number]
   slugs: string[]
   domain?: string
-  utm_source?: string
-  utm_campaign?: string
-  dimensions?: Partial<Record<AnalysisDimensionKey, string>>
+  dimensions?: AnalysisDimensions
   view: AnalysisView
   metric: HeatmapMetric
 }
@@ -147,13 +156,13 @@ export function parseAnalysisQuery(query: DashboardQuery, allowSlugs = true): An
     : (enumValue(query.range, ANALYSIS_DATE_PRESETS) ?? DEFAULT_ANALYSIS_PRESET)
   const routeSlugs = normalizeSlugs(queryValues(query.slugs))
   const domain = allowSlugs ? parseDashboardDomain(query.domain) : undefined
-  const utmCampaign = UtmValueSchema.safeParse(queryValues(query.utm_campaign)[0])
-  const utmSource = UtmValueSchema.safeParse(queryValues(query.utm_source)[0])
-  const dimensions: Partial<Record<AnalysisDimensionKey, string>> = {}
-  if (utmCampaign.success) dimensions.utm_campaign = utmCampaign.data
-  if (utmSource.success) dimensions.utm_source = utmSource.data
+  const dimensions: AnalysisDimensions = {}
   for (const key of ANALYSIS_DIMENSION_KEYS) {
-    if (key === 'utm_source' || key === 'utm_campaign') continue
+    if (isUtmDimension(key)) {
+      const value = UtmValueSchema.safeParse(queryValues(query[key])[0])
+      if (value.success) dimensions[key] = value.data
+      continue
+    }
     const val = firstQueryValue(query[key])?.trim()
     if (val && val.length <= 200) dimensions[key] = val
   }
@@ -163,8 +172,6 @@ export function parseAnalysisQuery(query: DashboardQuery, allowSlugs = true): An
     dateRange: customRange,
     slugs: allowSlugs ? routeSlugs : [],
     ...(domain ? { domain } : {}),
-    ...(utmCampaign.success ? { utm_campaign: utmCampaign.data } : {}),
-    ...(utmSource.success ? { utm_source: utmSource.data } : {}),
     ...(Object.keys(dimensions).length ? { dimensions } : {}),
     view: enumValue(query.view, ANALYSIS_VIEWS) ?? 'trend',
     metric: enumValue(query.metric, HEATMAP_METRICS) ?? 'visits',
@@ -190,13 +197,9 @@ export function serializeAnalysisQuery(
     const normalizedDomain = normalizeDomain(state.domain)
     if (normalizedDomain) query.domain = normalizedDomain
   }
-  if (state.utm_source !== undefined) query.utm_source = state.utm_source
-  if (state.utm_campaign !== undefined) query.utm_campaign = state.utm_campaign
-  if (state.dimensions) {
-    for (const key of ANALYSIS_DIMENSION_KEYS) {
-      const val = state.dimensions[key]
-      if (val !== undefined) query[key] = val
-    }
+  for (const key of ANALYSIS_DIMENSION_KEYS) {
+    const value = state.dimensions?.[key]
+    if (value !== undefined) query[key] = value
   }
   if (state.view !== 'trend') query.view = state.view
   if (state.view === 'heatmap' && state.metric !== 'visits') query.metric = state.metric

@@ -27,16 +27,11 @@ defineRouteMeta({
 export default defineHandler(async (event) => {
   const query = await getValidatedQuery(event, BatchMetricsQuerySchema)
   const statements = await buildBatchMetricsQueries(query, event)
-  const results = await Promise.allSettled(
-    statements.map(([, statement]) => executeAnalyticsQuery(event, statement)),
+  const entries = await Promise.all(
+    statements.map(async ([type, statement]) => {
+      const result = await executeAnalyticsQuery(event, statement).catch(() => null)
+      return [type, result === null ? null : result.data] as const
+    }),
   )
-
-  return {
-    data: Object.fromEntries(
-      statements.map(([type], index) => {
-        const result = results[index]!
-        return [type, result.status === 'fulfilled' ? result.value.data : null]
-      }),
-    ),
-  }
+  return { data: Object.fromEntries(entries) }
 })
