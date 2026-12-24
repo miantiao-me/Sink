@@ -3,6 +3,7 @@ import type { Compilable } from 'kysely'
 import type { H3Event } from 'nitro/h3'
 import { createError } from 'nitro/h3'
 
+import { getDevAnalyticsCredentials } from '../config/runtime'
 import { compileAnalyticsQuery } from './analytics-sql'
 import { getCloudflareEnv } from './bindings'
 
@@ -11,10 +12,28 @@ export async function useWAE<Row extends Record<string, unknown>>(
   query: Compilable<Row>,
 ) {
   const binding = getCloudflareEnv(event)?.ANALYTICS_SQL
-  if (!binding) return { data: [] }
 
   const request = compileAnalyticsQuery(query)
   try {
+    if (!binding) {
+      // Nitro's local Miniflare runner has no Analytics SQL binding.
+      const credentials = import.meta.dev ? getDevAnalyticsCredentials(event) : undefined
+      if (!credentials) return { data: [] }
+      const response = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(credentials.accountId)}/analytics/sql`,
+        {
+          method: 'POST',
+          redirect: 'manual',
+          headers: {
+            Authorization: `Bearer ${credentials.token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(request),
+        },
+      )
+      if (!response.ok) throw new Error('Analytics SQL request failed')
+      return await response.json<AnalyticsSQLResult<Row>>()
+    }
     return await retry(() => binding.query<Row>(request), {
       retries: 1,
       delay: 100,

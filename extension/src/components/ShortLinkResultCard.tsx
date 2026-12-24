@@ -69,7 +69,7 @@ export function ShortLinkResultCard({
     <div className="flex flex-col gap-3">
       <Card size="sm">
         <CardContent className="gap-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge
               variant={mode === 'created' ? 'default' : 'secondary'}
               className="gap-1 font-normal"
@@ -118,13 +118,21 @@ export function ShortLinkResultCard({
           {displayComment || displayTags.length > 0 ? (
             <div className="flex flex-col gap-1.5">
               {displayComment ? (
-                <p className="line-clamp-2 text-xs text-foreground/80">{displayComment}</p>
+                <p className="line-clamp-2 text-xs wrap-anywhere text-foreground/80">
+                  {displayComment}
+                </p>
               ) : null}
               {displayTags.length > 0 ? (
                 <div className="flex flex-wrap gap-1">
                   {displayTags.map((tag) => (
-                    <Badge key={tag} variant="outline" className="text-[11px] font-normal">
-                      #{tag}
+                    <Badge
+                      key={tag}
+                      variant="outline"
+                      className="max-w-full text-[11px] font-normal"
+                    >
+                      <span className="truncate" title={tag}>
+                        #{tag}
+                      </span>
                     </Badge>
                   ))}
                 </div>
@@ -146,11 +154,14 @@ export function ShortLinkResultCard({
                       type="button"
                       size="xs"
                       variant={isActive ? 'secondary' : 'outline'}
-                      className={cn('font-mono text-[11px]', isActive && 'border-foreground/20')}
+                      className={cn(
+                        'max-w-full font-mono text-[11px]',
+                        isActive && 'border-foreground/20',
+                      )}
                       onClick={() => onSelectSlug(item.slug)}
                       title={buildShortUrl(instance.origin, item.slug, item.domain)}
                     >
-                      /{item.slug}
+                      <span className="truncate">/{item.slug}</span>
                     </Button>
                   )
                 })}
@@ -158,7 +169,7 @@ export function ShortLinkResultCard({
             </div>
           ) : null}
 
-          <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
             <Button
               type="button"
               variant="ghost"

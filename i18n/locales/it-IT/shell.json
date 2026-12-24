@@ -33,8 +33,9 @@
   },
   "sidebar": {
     "subtitle": "Accorcia i tuoi Link",
-    "platform": "Piattaforma",
-    "settings": "Impostazioni",
+    "management": "Gestione link",
+    "analytics": "Statistiche",
+    "maintenance": "Manutenzione",
     "import": "Importa",
     "export": "Esporta",
     "coffee": "Offrimi un caffè",

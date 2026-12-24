@@ -232,7 +232,7 @@ export function generateOgHtml(link: Link, targetUrl: string, baseUrl: string): 
     <meta http-equiv="refresh" content="1;url=${escape(targetUrl)}">
 </head>
 <body>
-    <p>Redirecting to <a href="${escape(targetUrl)}">${escape(targetUrl)}</a>...</p>
+    <p>Redirecting to <a href="${escape(targetUrl)}" rel="nofollow">${escape(targetUrl)}</a>...</p>
 </body>
 </html>`
 }

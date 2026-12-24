@@ -33,8 +33,9 @@
   },
   "sidebar": {
     "subtitle": "縮網址服務",
-    "platform": "平台",
-    "settings": "設定",
+    "management": "連結管理",
+    "analytics": "數據分析",
+    "maintenance": "維護",
     "import": "匯入",
     "export": "匯出",
     "coffee": "請我喝杯咖啡",

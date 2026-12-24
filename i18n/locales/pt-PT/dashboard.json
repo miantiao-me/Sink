@@ -1,6 +1,7 @@
 {
   "dashboard": {
     "title": "Dashboard",
+    "top_count": "Top {count}",
     "visits": "Visitas",
     "views": "Visualizações",
     "visitors": "Visitantes",
@@ -20,6 +21,12 @@
     "stats_error": "Falha ao carregar estatísticas.",
     "view_list": "Vista de lista",
     "view_bar": "Gráfico de barras",
+    "view_donut": "Gráfico em anel",
+    "view_lollipop": "Gráfico de pirulitos",
+    "other_categories": "Outros",
+    "view_treemap": "Mapa em árvore",
+    "view_map": "Mapa coroplético",
+    "view_dot_map": "Mapa de pontos",
     "view_ring": "Gráfico de anel",
     "none": "(Nenhum)",
     "filter_placeholder": "Filtrar links...",

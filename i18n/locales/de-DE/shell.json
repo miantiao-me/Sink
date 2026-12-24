@@ -33,8 +33,9 @@
   },
   "sidebar": {
     "subtitle": "Link-Verkürzer",
-    "platform": "Plattform",
-    "settings": "Einstellungen",
+    "management": "Linkverwaltung",
+    "analytics": "Statistiken",
+    "maintenance": "Wartung",
     "import": "Importieren",
     "export": "Exportieren",
     "coffee": "Kauf mir einen Kaffee",

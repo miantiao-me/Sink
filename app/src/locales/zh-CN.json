@@ -332,6 +332,7 @@
   "analytics.top_links.open_a11y": "打开 /{slug} 详情",
   "analytics.top_links.show_top5": "收起至前 5 条",
   "analytics.top_links.show_top_n": "展开全部前 {count} 条",
+  "analytics.dimension.none": "（无）",
   "analytics.dimension.fallback": "维度分布",
   "analytics.dimension.note_list": "点击任意行进行交叉筛选",
   "analytics.dimension.note_bar": "前 6 项分布 · 点击标签交叉筛选",

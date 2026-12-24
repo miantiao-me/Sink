@@ -113,7 +113,7 @@ function PairDeviceQRContent({
           {
             paddingLeft: layout.paddingLeft,
             paddingRight: layout.paddingRight,
-            paddingBottom: Math.max(16, layout.insets.bottom + 10),
+            paddingBottom: Math.max(16, layout.insets.bottom + 8),
           },
         ]}
       >
@@ -140,9 +140,9 @@ const styles = StyleSheet.create({
   warningBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderRadius: BKLIT_RADIUS.control,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
@@ -155,8 +155,8 @@ const styles = StyleSheet.create({
   },
   qrCard: {
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 26,
+    gap: 16,
+    paddingVertical: 24,
   },
   quietZone: {
     backgroundColor: '#ffffff',

@@ -332,6 +332,7 @@
   "analytics.top_links.open_a11y": "Details zu /{slug} öffnen",
   "analytics.top_links.show_top5": "Top 5 anzeigen",
   "analytics.top_links.show_top_n": "Alle Top {count} anzeigen",
+  "analytics.dimension.none": "(Keine)",
   "analytics.dimension.fallback": "Aufschlüsselung",
   "analytics.dimension.note_list": "Zeile antippen zum Kreuzfiltern",
   "analytics.dimension.note_bar": "Top 6 · Chip antippen zum Filtern",

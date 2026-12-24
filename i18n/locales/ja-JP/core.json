@@ -18,6 +18,8 @@
     "light": "ライト",
     "dark": "ダーク",
     "system": "システム",
-    "chart_palette": "チャートパレット"
+    "chart_palette": "チャートパレット",
+    "chart_effect": "グラフのエフェクト",
+    "effect_off": "オフ"
   }
 }

@@ -19,7 +19,7 @@ import { useAppTheme } from '@/lib/theme/provider'
 type HeatmapMetric = 'visits' | 'visitors'
 
 interface ActivityHeatmapCardProps {
-  rows: HeatmapRow[]
+  rows?: HeatmapRow[]
 }
 
 const HOUR_TICKS = ['00:00', '06:00', '12:00', '18:00', '23:00'] as const
@@ -36,7 +36,7 @@ export const ActivityHeatmapCard = memo(function ActivityHeatmapCard({
     [locale],
   )
 
-  const { columns, maxCount } = useMemo(() => buildHeatmapGrid(rows, metric), [rows, metric])
+  const { columns, maxCount } = useMemo(() => buildHeatmapGrid(rows ?? [], metric), [rows, metric])
   const levelFor = useMemo(() => createHeatmapLevelMapper(maxCount), [maxCount])
   const { onActiveIndexChange } = useChartHaptics()
 
@@ -53,37 +53,43 @@ export const ActivityHeatmapCard = memo(function ActivityHeatmapCard({
   return (
     <BklitCard
       note={t('analytics.heatmap.note')}
-      right={<CompactSegmented onChange={setMetric} options={metricOptions} value={metric} />}
+
       title={t('analytics.heatmap.title')}
       variant="chart"
     >
-      <HeatmapChart
-        color={metricColor}
-        data={columns}
-        gap={2}
-        levelFor={levelFor}
-        margin={{ top: 8, left: 32, right: 8 }}
-        onActiveIndexChange={onActiveIndexChange}
-        theme={chartTheme}
-      >
-        <HeatmapYAxis labels={weekdayLabels} tickFilter="all" />
-        <HeatmapCells cornerRadius={3} />
-        <HeatmapLegend
-          lessLabel={t('analytics.heatmap.quiet')}
-          moreLabel={t('analytics.heatmap.peak')}
-        />
-        <HeatmapTooltip
-          formatDate={(d) => d.toLocaleDateString(getActiveIntlLocale(), { weekday: 'long' })}
-          formatLabel={(count) =>
-            metric === 'visitors'
-              ? t('analytics.heatmap.tooltip_visitors', {
-                  count: formatCompactNumber(count),
-                })
-              : formatVisitCount(count)
-          }
-          formatSubtitle={(d) => `${String(d.getHours()).padStart(2, '0')}:00`}
-        />
-      </HeatmapChart>
+      <View style={styles.selector}>
+        <CompactSegmented onChange={setMetric} options={metricOptions} value={metric} />
+      </View>
+      <View pointerEvents={rows ? 'auto' : 'none'}>
+        <HeatmapChart
+          animationDuration={500}
+          color={metricColor}
+          data={columns}
+          gap={2}
+          levelFor={levelFor}
+          margin={{ top: 8, left: 32, right: 8 }}
+          onActiveIndexChange={onActiveIndexChange}
+          theme={chartTheme}
+        >
+          <HeatmapYAxis labels={weekdayLabels} tickFilter="all" />
+          <HeatmapCells cornerRadius={3} />
+          <HeatmapLegend
+            lessLabel={t('analytics.heatmap.quiet')}
+            moreLabel={t('analytics.heatmap.peak')}
+          />
+          <HeatmapTooltip
+            formatDate={(d) => d.toLocaleDateString(getActiveIntlLocale(), { weekday: 'long' })}
+            formatLabel={(count) =>
+              metric === 'visitors'
+                ? t('analytics.heatmap.tooltip_visitors', {
+                    count: formatCompactNumber(count),
+                  })
+                : formatVisitCount(count)
+            }
+            formatSubtitle={(d) => `${String(d.getHours()).padStart(2, '0')}:00`}
+          />
+        </HeatmapChart>
+      </View>
 
       <View style={styles.hourTicks}>
         {HOUR_TICKS.map((label) => (
@@ -97,6 +103,7 @@ export const ActivityHeatmapCard = memo(function ActivityHeatmapCard({
 })
 
 const styles = StyleSheet.create({
+  selector: { alignSelf: 'flex-end', marginRight: 8 },
   hourTicks: {
     flexDirection: 'row',
     justifyContent: 'space-between',

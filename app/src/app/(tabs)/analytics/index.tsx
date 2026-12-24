@@ -16,7 +16,7 @@ import { LinkFilterModal } from '@/components/analytics/link-filter-modal'
 import { LiveTrafficView } from '@/components/analytics/live-traffic-view'
 import { TopLinksCard } from '@/components/analytics/top-links-card'
 import { VisitTrendCard } from '@/components/analytics/visit-trend-card'
-import { AnalyticsSkeleton, EmptyState, ErrorBanner, FilterPill } from '@/components/ui'
+import { EmptyState, ErrorBanner, FilterPill } from '@/components/ui'
 import { useAnalytics } from '@/lib/analytics/use-analytics'
 import { useLiveAnalytics } from '@/lib/analytics/use-live-analytics'
 import type { StatsDimension, StatsRangePreset } from '@/lib/api/types'
@@ -109,25 +109,26 @@ export default function AnalyticsScreen() {
   )
 
   const renderOverviewCards = () => {
-    if (analytics.state.phase !== 'ready') return null
-    const { data, sync } = analytics.state
+    const data = analytics.state.phase === 'ready' ? analytics.state.data : undefined
+    const swapping = analytics.state.phase === 'ready' && analytics.state.sync === 'swapping'
 
-    const kpiStrip = <KpiStrip counters={data.counters} previousCounters={data.previousCounters} />
+    const kpiStrip = (
+      <KpiStrip counters={data?.counters} previousCounters={data?.previousCounters} />
+    )
     const trendCard = (
       <VisitTrendCard
         range={analytics.windowRange}
         unit={analytics.windowRange.unit}
-        views={data.views}
+        views={data?.views}
       />
     )
-    const topLinksCard =
-      !analytics.filters.slug && data.topLinks.length > 0 ? (
-        <TopLinksCard
-          onFilterSlug={analytics.setSlugFilter}
-          onOpenLinkDetail={openLinkBySlug}
-          rows={data.topLinks}
-        />
-      ) : null
+    const topLinksCard = !analytics.filters.slug ? (
+      <TopLinksCard
+        onFilterSlug={analytics.setSlugFilter}
+        onOpenLinkDetail={openLinkBySlug}
+        rows={data?.topLinks}
+      />
+    ) : null
     const dimensionCard = (
       <DimensionCard
         activeFilterValue={analytics.filters[dimension]}
@@ -136,21 +137,15 @@ export default function AnalyticsScreen() {
         onDimensionChange={setDimension}
         onRetry={analytics.retryDimension}
         onToggleFilter={analytics.toggleCrossFilter}
-        totalVisits={data.counters.visits}
+        totalVisits={data?.counters.visits}
       />
     )
     const heatmapCard =
-      data.heatmapRows !== null ? <ActivityHeatmapCard rows={data.heatmapRows} /> : null
+      data?.heatmapRows !== null ? <ActivityHeatmapCard rows={data?.heatmapRows} /> : null
 
     if (layout.isRegularWidth) {
       return (
-        <View
-          style={[
-            styles.twoColGrid,
-            { gap: layout.foldGap },
-            sync === 'swapping' && styles.swappingDim,
-          ]}
-        >
+        <View style={[styles.twoColGrid, { gap: layout.foldGap }, swapping && styles.swappingDim]}>
           <View style={styles.gridCol}>
             {kpiStrip}
             {trendCard}
@@ -165,7 +160,7 @@ export default function AnalyticsScreen() {
     }
 
     return (
-      <View style={[styles.cardsStack, sync === 'swapping' && styles.swappingDim]}>
+      <View style={[styles.cardsStack, swapping && styles.swappingDim]}>
         {kpiStrip}
         {trendCard}
         {topLinksCard}
@@ -285,9 +280,7 @@ export default function AnalyticsScreen() {
               />
             ) : null}
 
-            {analytics.state.phase === 'loading' ? (
-              <AnalyticsSkeleton />
-            ) : analytics.state.phase === 'error' ? (
+            {analytics.state.phase === 'error' ? (
               <EmptyState
                 actionLabel={t('common.retry')}
                 description={analytics.state.message}

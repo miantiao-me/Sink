@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   CalendarPlus2,
@@ -15,6 +16,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { parseURL } from 'ufo'
 
+import { SinkLogo } from '@/components/SinkLogo'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -46,6 +48,7 @@ export function LinkCard({
   selected = false,
   onToggleSelect,
 }: LinkCardProps) {
+  const queryClient = useQueryClient()
   const { t, i18n } = useTranslation()
   const isAdmin = useAuthStore((state) => state.isAdmin)
   const accessEnabled = useAuthStore((state) => state.accessEnabled)
@@ -111,7 +114,6 @@ export function LinkCard({
   ].filter((item): item is NonNullable<typeof item> => item !== null)
   const noteText = link.comment?.trim() ?? ''
   const noteTitle = noteText.split('\n')[0]?.trim() ?? ''
-  const summaryText = link.title?.trim() || link.description?.trim() || ''
   const tags = link.tags ?? []
   const visibleTags = tags.slice(0, 2)
   const hiddenTagCount = Math.max(0, tags.length - visibleTags.length)
@@ -122,9 +124,9 @@ export function LinkCard({
       className={cn('relative isolate h-full min-w-0', selected && 'ring-2 ring-primary/60')}
     >
       <CardContent className="flex h-full min-w-0 flex-1 flex-col gap-3">
-        <div className="flex min-w-0 items-start gap-2">
+        <div className="flex min-h-10 min-w-0 items-center gap-2">
           {selectable ? (
-            <div className="relative z-20 flex pt-1.5">
+            <div className="relative z-20 flex">
               <Checkbox
                 checked={selected}
                 aria-label={t('links.batch.select_item', { slug: link.slug })}
@@ -136,7 +138,7 @@ export function LinkCard({
             <Avatar>
               <AvatarImage src={linkIcon} alt={link.slug} loading="lazy" />
               <AvatarFallback>
-                <img src="/icon.png" alt={link.slug} loading="lazy" />
+                <SinkLogo size={24} />
               </AvatarFallback>
             </Avatar>
 
@@ -146,6 +148,10 @@ export function LinkCard({
                   className="min-w-0 truncate rounded-md leading-5 font-bold outline-none group-hover:underline group-hover:underline-offset-4 after:absolute after:inset-0 after:z-10 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
                   to="/dashboard/link"
                   search={getDashboardLinkDetailSearch(link.slug)}
+                  onClick={() => {
+                    // Show the list snapshot immediately and revalidate it on the detail route.
+                    queryClient.setQueryData(['link-detail', link.slug], link, { updatedAt: 0 })
+                  }}
                 >
                   {noteText ? (
                     <Tooltip>
@@ -221,7 +227,6 @@ export function LinkCard({
                   </span>
                 </p>
               ) : null}
-              {summaryText ? <p className="truncate text-sm">{summaryText}</p> : null}
             </div>
           </div>
 
@@ -237,7 +242,7 @@ export function LinkCard({
           {link.url}
         </p>
 
-        <div className="mt-auto flex flex-col space-y-3">
+        <div className="mt-auto flex flex-col gap-3">
           {tags.length > 0 ? (
             <div className="flex h-5 w-full min-w-0 items-center gap-1">
               {visibleTags.map((tag) => (

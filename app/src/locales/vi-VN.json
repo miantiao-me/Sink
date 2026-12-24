@@ -332,6 +332,7 @@
   "analytics.top_links.open_a11y": "Mở chi tiết /{slug}",
   "analytics.top_links.show_top5": "Hiện Top 5",
   "analytics.top_links.show_top_n": "Hiện tất cả Top {count}",
+  "analytics.dimension.none": "(Không có)",
   "analytics.dimension.fallback": "Phân tích",
   "analytics.dimension.note_list": "Chạm một dòng để lọc chéo",
   "analytics.dimension.note_bar": "Top 6 · Chạm thẻ để lọc chéo",

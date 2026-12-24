@@ -127,7 +127,7 @@
   --ring: var(--color-neutral-400);
 
   --sidebar: var(--color-neutral-50);
-  --sidebar-foreground: color-mix(in srgb, var(--color-neutral-800) 64%, var(--sidebar));
+  --sidebar-foreground: var(--sidebar-primary);
   --sidebar-primary: var(--color-neutral-800);
   --sidebar-primary-foreground: var(--color-neutral-50);
   --sidebar-accent: color-mix(in oklab, var(--color-black) 4%, transparent);
@@ -137,10 +137,10 @@
 
   /* Bklit UI chart palette */
   --chart-1: var(--color-indigo-500);
-  --chart-2: var(--color-emerald-600);
+  --chart-2: var(--color-yellow-400);
   --chart-3: oklch(0.459 0.156 302.679);
   --chart-4: oklch(0.56 0.021 213.5);
-  --chart-5: var(--color-amber-500);
+  --chart-5: var(--color-black);
   --chart-positive: var(--color-emerald-500);
   --chart-negative: var(--color-red-500);
 
@@ -212,7 +212,7 @@
   --ring: var(--color-neutral-500);
 
   --sidebar: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-  --sidebar-foreground: color-mix(in srgb, var(--color-neutral-100) 64%, var(--sidebar));
+  --sidebar-foreground: var(--sidebar-primary);
   --sidebar-primary: var(--color-neutral-100);
   --sidebar-primary-foreground: var(--color-neutral-800);
   --sidebar-accent: color-mix(in oklab, var(--color-white) 4%, transparent);
@@ -221,10 +221,10 @@
   --sidebar-ring: var(--color-neutral-400);
 
   --chart-1: var(--color-indigo-500);
-  --chart-2: var(--color-emerald-400);
+  --chart-2: var(--color-yellow-400);
   --chart-3: oklch(0.459 0.156 302.679);
   --chart-4: oklch(0.56 0.021 213.5);
-  --chart-5: var(--color-amber-400);
+  --chart-5: var(--color-white);
   --chart-positive: var(--color-emerald-400);
   --chart-negative: var(--color-red-400);
 

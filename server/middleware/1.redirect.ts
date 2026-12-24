@@ -288,6 +288,7 @@ export default defineMiddleware(async (event) => {
     const link = await resolveMatchedLink(event, slug, runtimeConfig)
     if (!link) {
       if (notFoundRedirect) return sendRedirect(event, notFoundRedirect, 302)
+      if (getHeader(event, 'accept')?.includes('text/html')) return
       throw createError({ status: 404, statusText: 'Link not found' })
     }
 

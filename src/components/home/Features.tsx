@@ -84,7 +84,7 @@ export function HomeFeatures() {
 
   return (
     <section className="relative w-full">
-      <div className={`${siteContainerClassName} px-4 sm:px-3`}>
+      <div className={siteContainerClassName}>
         <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center sm:px-6 md:py-10">
           <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
             {t('home.features.title')}
@@ -103,7 +103,7 @@ export function HomeFeatures() {
                 className="flex flex-col gap-3 bg-sidebar p-6 transition-colors hover:bg-background"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-muted-foreground/70 tabular-nums">
+                  <span className="font-mono text-xs text-muted-foreground/70 tabular-nums">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

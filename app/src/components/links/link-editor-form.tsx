@@ -12,7 +12,15 @@ import {
   View,
 } from 'react-native'
 
-import { BklitCard, FilterPill, Hairline, MONO_FONT, SectionLabel, useToast } from '@/components/ui'
+import {
+  BklitCard,
+  FilterPill,
+  Hairline,
+  MONO_FONT,
+  SectionLabel,
+  SkeletonBox,
+  useToast,
+} from '@/components/ui'
 import type { LinkEditorFields } from '@/lib/api/payload'
 import { buildShortURL, displayShortURL, extractFirstURL, extractHost } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
@@ -508,10 +516,65 @@ export function LinkEditorForm({ editor, busy, error }: LinkEditorFormProps) {
   )
 }
 
+export function LinkEditorSkeleton() {
+  const layout = useAdaptiveLayout()
+  const { t } = useI18n()
+  return (
+    <ScrollView
+      contentContainerStyle={[
+        styles.scrollContent,
+        { paddingLeft: layout.paddingLeft, paddingRight: layout.paddingRight },
+      ]}
+      contentInsetAdjustmentBehavior="automatic"
+      scrollEnabled={false}
+      style={styles.flex}
+    >
+      <BklitCard>
+        <View style={styles.stackedField}>
+          <View style={styles.labelRow}>
+            <SkeletonBox height={12} width="38%" />
+            <SkeletonBox height={22} radius={11} width={64} />
+          </View>
+          <View style={styles.urlPlaceholder}>
+            <SkeletonBox height={16} width="84%" />
+          </View>
+        </View>
+        <Hairline />
+        <View style={styles.stackedField}>
+          <View style={styles.labelRow}>
+            <SkeletonBox height={12} width="30%" />
+            <SkeletonBox height={12} width={72} />
+          </View>
+          <SkeletonBox height={44} radius={12} width="100%" />
+          <View style={styles.domainRow}>
+            <SkeletonBox height={34} radius={17} width="40%" />
+            <SkeletonBox height={34} radius={17} width="32%" />
+          </View>
+        </View>
+      </BklitCard>
+      <View>
+        <SectionLabel>{t('editor.organization')}</SectionLabel>
+        <BklitCard>
+          {['comment', 'tags'].map((field) => (
+            <View key={field}>
+              {field === 'tags' && <Hairline />}
+              <View style={styles.stackedField}>
+                <SkeletonBox height={16} width={72} />
+                <SkeletonBox height={28} width={field === 'tags' ? '38%' : '72%'} />
+              </View>
+            </View>
+          ))}
+        </BklitCard>
+      </View>
+    </ScrollView>
+  )
+}
+
 const styles = StyleSheet.create({
+  urlPlaceholder: { height: 36, justifyContent: 'center' },
   flex: { flex: 1 },
   scrollContent: {
-    paddingTop: 14,
+    paddingTop: 16,
     gap: 16,
   },
   stackedField: {
@@ -520,6 +583,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   labelRow: {
+    minHeight: 24,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -539,6 +603,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   fieldLabel: {
+    lineHeight: 16,
+    flexShrink: 1,
     fontSize: 12,
     fontWeight: '600',
     letterSpacing: 0.2,
@@ -636,6 +702,7 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   plainInput: {
+    minHeight: 28,
     fontSize: 15,
     paddingVertical: 3,
   },

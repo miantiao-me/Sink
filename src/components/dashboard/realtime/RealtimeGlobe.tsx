@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { type RefObject, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { GlobeFeatureData } from '@/components/charts/globe'
@@ -11,6 +11,7 @@ import {
   GlobeTooltip,
   GlobeViewToggle,
   GlobeZoomControls,
+  useGlobe,
 } from '@/components/charts/globe'
 import { Button } from '@/components/ui/button'
 import { useAnalysisMetrics } from '@/hooks/use-analysis-queries'
@@ -26,6 +27,28 @@ import { formatNumber } from '@/lib/number'
 import { cn } from '@/lib/utils'
 import { useRealtimeStore } from '@/stores/useRealtimeStore'
 
+// The chart handles modified wheels and pinches. Desktop has no page scroll to preserve.
+function DesktopWheelZoom({ container }: { container: RefObject<HTMLDivElement | null> }) {
+  const { zoomIn } = useGlobe()
+  useEffect(() => {
+    const node = container.current
+    if (!node) return
+    const onWheel = (event: WheelEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.deltaY >= 0 ||
+        !window.matchMedia('(min-width: 1024px)').matches
+      )
+        return
+      event.preventDefault()
+      zoomIn(1.15)
+    }
+    node.addEventListener('wheel', onWheel, { passive: false })
+    return () => node.removeEventListener('wheel', onWheel)
+  }, [container, zoomIn])
+  return null
+}
+
 export function RealtimeGlobe({ className }: { className?: string }) {
   const { t, i18n } = useTranslation()
   const timeRange = useRealtimeStore((state) => state.timeRange)
@@ -34,6 +57,7 @@ export function RealtimeGlobe({ className }: { className?: string }) {
   const pulses = useRealtimeStore((state) => state.pulses)
   const visibility = useDocumentVisibility()
 
+  const container = useRef<HTMLDivElement>(null)
   const geoQuery = useWorldGeoJson()
   const countriesQuery = useAnalysisMetrics('country', timeRange, filters, {
     queryKeyPrefix: 'realtime-metrics',
@@ -104,24 +128,32 @@ export function RealtimeGlobe({ className }: { className?: string }) {
 
   if (!geoQuery.data) {
     return (
-      <output className={cn('flex size-full items-center justify-center', className)}>
-        <div className="size-3/4 rounded-full bg-muted/20 motion-safe:animate-pulse" />
+      <output
+        className={cn(
+          'flex size-full items-center justify-center [container-type:size]',
+          className,
+        )}
+      >
+        <div className="size-[85cqmin] rounded-full bg-muted/20 motion-safe:animate-pulse" />
         <span className="sr-only">{t('dashboard.loading')}</span>
       </output>
     )
   }
 
   return (
-    <div className={cn('relative size-full', className)}>
+    <div ref={container} className={cn('relative size-full', className)}>
       <GlobeChart
         data={geoQuery.data}
         autoRotate={isPaused || visibility !== 'visible' ? false : 6}
         draggable
         clickToZoom
+        zoomEnabled
+        zoomTransition={{ duration: 300 }}
         globeSize={0.85}
         aspectRatio="auto"
         className="size-full"
       >
+        <DesktopWheelZoom container={container} />
         <GlobeSphere fill="var(--muted)" fillOpacity={0.35} stroke="var(--border)" />
         <GlobeGraticule stroke="var(--chart-grid)" />
         <GlobeFeature

@@ -1,11 +1,4 @@
-/**
- * Shared chart color palettes across Web, Mobile App, and Browser Extension.
- *
- * The default `primary` palette pairs Indigo (`chart-1`) with Emerald
- * (`chart-2`). Emerald 600 gives the visitor series at least 3:1 contrast
- * on white cards. The remaining five presets match Bklit UI's official palettes.
- */
-
+/** Bklit UI chart palettes shared by Web and the browser extension. */
 export const CHART_PALETTE_IDS = [
   'primary',
   'ocean',
@@ -47,21 +40,21 @@ const TREND_DARK = {
 export const CHART_PALETTES: readonly ChartPaletteDefinition[] = [
   {
     id: 'primary',
-    name: 'Sink Default',
+    name: 'Primary',
     light: {
       chart1: 'oklch(0.585 0.233 277.117)', // indigo-500
-      chart2: 'oklch(0.596 0.145 163.225)', // emerald-600
+      chart2: 'oklch(0.852 0.199 91.936)', // yellow-400
       chart3: 'oklch(0.459 0.156 302.679)', // purple
       chart4: 'oklch(0.56 0.021 213.5)', // mist-500
-      chart5: 'oklch(0.769 0.188 70.08)', // amber-500
+      chart5: 'oklch(0 0 0)',
       ...TREND_LIGHT,
     },
     dark: {
       chart1: 'oklch(0.585 0.233 277.117)', // indigo-500
-      chart2: 'oklch(0.765 0.177 163.223)', // emerald-400
+      chart2: 'oklch(0.852 0.199 91.936)', // yellow-400
       chart3: 'oklch(0.459 0.156 302.679)', // purple
       chart4: 'oklch(0.56 0.021 213.5)', // mist-500
-      chart5: 'oklch(0.828 0.189 84.429)', // amber-400
+      chart5: 'oklch(1 0 0)',
       ...TREND_DARK,
     },
   },

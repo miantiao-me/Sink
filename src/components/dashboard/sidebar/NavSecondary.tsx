@@ -1,4 +1,14 @@
-import { ArrowUpCircle, Check, Coffee, Languages, Laptop, Moon, Palette, Sun } from 'lucide-react'
+import {
+  ArrowUpCircle,
+  Check,
+  Coffee,
+  Languages,
+  Laptop,
+  Moon,
+  Palette,
+  Sparkles,
+  Sun,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { APP_CONFIG } from '#shared/config/app'
@@ -21,13 +31,15 @@ import {
 import { useVersionCheck } from '@/hooks/use-version-check'
 import { setAppLocale, SUPPORTED_LOCALES } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { useThemeStore } from '@/stores/useThemeStore'
+import { CHART_EFFECTS, useThemeStore } from '@/stores/useThemeStore'
 
 export function NavSecondary({ className }: { className?: string }) {
   const { t, i18n } = useTranslation()
   const { isMobile, state } = useSidebar()
   const preference = useThemeStore((s) => s.preference)
   const resolved = useThemeStore((s) => s.resolved)
+  const chartEffect = useThemeStore((s) => s.chartEffect)
+  const setChartEffect = useThemeStore((s) => s.setChartEffect)
   const chartPalette = useThemeStore((s) => s.chartPalette)
   const setTheme = useThemeStore((s) => s.setTheme)
   const setChartPalette = useThemeStore((s) => s.setChartPalette)
@@ -44,7 +56,7 @@ export function NavSecondary({ className }: { className?: string }) {
   return (
     <SidebarGroup className={className}>
       <SidebarGroupContent>
-        <SidebarMenu className={cn(isExpanded ? 'flex-row items-center' : 'items-center')}>
+        <SidebarMenu className={cn(isExpanded ? 'flex-row items-center' : 'items-start')}>
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip={t('sidebar.coffee')}
@@ -53,7 +65,7 @@ export function NavSecondary({ className }: { className?: string }) {
                 <a
                   href={APP_CONFIG.coffee}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="nofollow noopener noreferrer"
                   aria-label={t('sidebar.coffee')}
                 />
               }
@@ -132,7 +144,7 @@ export function NavSecondary({ className }: { className?: string }) {
                   </SidebarMenuButton>
                 }
               />
-              <DropdownMenuContent align={menuAlign} side={menuSide} className="min-w-44">
+              <DropdownMenuContent align={menuAlign} side={menuSide} className="min-w-56">
                 <DropdownMenuItem onClick={() => setTheme('light')}>
                   <Sun aria-hidden="true" />
                   <span className="flex-1">{t('theme.light')}</span>
@@ -165,18 +177,15 @@ export function NavSecondary({ className }: { className?: string }) {
                   return (
                     <DropdownMenuItem key={palette.id} onClick={() => setChartPalette(palette.id)}>
                       <span className="inline-flex items-center gap-1" aria-hidden="true">
-                        <span
-                          className="size-2.5 rounded-full border border-border"
-                          style={{ backgroundColor: swatches.chart1 }}
-                        />
-                        <span
-                          className="size-2.5 rounded-full border border-border"
-                          style={{ backgroundColor: swatches.chart2 }}
-                        />
-                        <span
-                          className="size-2.5 rounded-full border border-border"
-                          style={{ backgroundColor: swatches.chart3 }}
-                        />
+                        {(['chart1', 'chart2', 'chart3', 'chart4', 'chart5'] as const).map(
+                          (key) => (
+                            <span
+                              key={key}
+                              className="size-2.5 rounded-full border border-border"
+                              style={{ backgroundColor: swatches[key] }}
+                            />
+                          ),
+                        )}
                       </span>
                       <span className="flex-1">{palette.name}</span>
                       {active ? (
@@ -185,6 +194,19 @@ export function NavSecondary({ className }: { className?: string }) {
                     </DropdownMenuItem>
                   )
                 })}
+                <DropdownMenuSeparator />
+                <div className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-muted-foreground">
+                  <Sparkles aria-hidden="true" className="size-3" />
+                  <span>{t('theme.chart_effect')}</span>
+                </div>
+                {CHART_EFFECTS.map((effect) => (
+                  <DropdownMenuItem key={effect} onClick={() => setChartEffect(effect)}>
+                    <span className="flex-1 capitalize">
+                      {effect === 'off' ? t('theme.effect_off') : effect}
+                    </span>
+                    {chartEffect === effect ? <Check aria-hidden="true" /> : null}
+                  </DropdownMenuItem>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarMenuItem>

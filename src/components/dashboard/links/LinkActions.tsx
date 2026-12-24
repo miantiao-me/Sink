@@ -89,7 +89,7 @@ export function LinkActions({ link, shortLink, icon, showOwnerControls }: LinkAc
                   <a
                     href={link.url}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="nofollow noopener noreferrer"
                     aria-label={link.url}
                   />
                 }

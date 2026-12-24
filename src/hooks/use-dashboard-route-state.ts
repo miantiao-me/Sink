@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { parseQuery } from 'ufo'
 
 import type { DashboardQuery, DashboardQueryOutput } from '@/lib/dashboard-query'
@@ -53,13 +53,13 @@ function useSyncRouteQuery(options: {
   const searchStrRef = useRef(searchStr)
   const latestRef = useRef(options)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     latestRef.current = options
   })
 
   const effectiveKey = options.syncKey ? `${options.syncKey}:${searchStr}` : searchStr
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     searchStrRef.current = searchStr
     if (lastAppliedSearchRef.current === effectiveKey) return
     lastAppliedSearchRef.current = effectiveKey
@@ -75,6 +75,7 @@ function useSyncRouteQuery(options: {
         to: latestRef.current.to,
         search: expected,
         replace: true,
+        resetScroll: false,
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- callers pass explicit store selector deps

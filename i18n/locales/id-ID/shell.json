@@ -33,8 +33,9 @@
   },
   "sidebar": {
     "subtitle": "Pemendek Tautan",
-    "platform": "Platform",
-    "settings": "Pengaturan",
+    "management": "Pengelolaan tautan",
+    "analytics": "Analitik",
+    "maintenance": "Pemeliharaan",
     "import": "Impor",
     "export": "Ekspor",
     "coffee": "Traktir Kopi",

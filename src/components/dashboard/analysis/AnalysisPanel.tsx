@@ -43,7 +43,7 @@ export function AnalysisPanel({ link = null }: { link?: Link | null }) {
       ) : null}
 
       {activeDimensions.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="sticky -top-4 z-10 -mx-4 flex max-h-[25dvh] flex-wrap items-center gap-2 overflow-y-auto border-b bg-background px-4 py-3 first:-mt-4">
           {activeDimensions.map((field) => {
             const displayValue = formatMetricLabel(
               filters[field] ?? '',
@@ -103,7 +103,7 @@ export function AnalysisPanel({ link = null }: { link?: Link | null }) {
               }}
             >
               <SelectTrigger
-                className="w-[120px]"
+                className="w-30"
                 aria-label={`${t('dashboard.weekly_trend')}: ${t('dashboard.visits')} / ${t('dashboard.visitors')}`}
               >
                 <SelectValue>

@@ -77,12 +77,12 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
 
   return (
     <>
-      <Card>
+      <Card size="sm">
         <CardHeader>
           <CardTitle>{t('options.prefs.title')}</CardTitle>
         </CardHeader>
         <CardContent className="gap-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
             <span className="text-sm font-medium">{t('options.prefs.theme')}</span>
             <Select
               value={preferences.theme}
@@ -90,7 +90,7 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
                 if (value) void updatePreferences({ theme: value as ThemePreference })
               }}
             >
-              <SelectTrigger size="sm" className="min-w-[200px]">
+              <SelectTrigger size="sm" className="w-full min-w-0 min-[480px]:w-50">
                 <SelectValue>
                   <span className="truncate">
                     {getThemeLabel(preferences.theme, systemThemeLabel, t)}
@@ -109,7 +109,7 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
 
           <Separator />
 
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
             <span className="text-sm font-medium">{t('options.prefs.chart_palette')}</span>
             <Select
               value={preferences.chartPalette}
@@ -117,7 +117,7 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
                 if (value) void updatePreferences({ chartPalette: value as ChartPaletteId })
               }}
             >
-              <SelectTrigger size="sm" className="min-w-[200px]">
+              <SelectTrigger size="sm" className="w-full min-w-0 min-[480px]:w-50">
                 <SelectValue>
                   <PaletteOption palette={activePalette} isDark={isDarkTheme} truncate />
                 </SelectValue>
@@ -134,7 +134,7 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
 
           <Separator />
 
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
             <span className="text-sm font-medium">{t('options.prefs.locale')}</span>
             <Select
               value={preferences.locale}
@@ -142,7 +142,7 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
                 if (value) void updatePreferences({ locale: value as LocalePreference })
               }}
             >
-              <SelectTrigger size="sm" className="min-w-[200px]">
+              <SelectTrigger size="sm" className="w-full min-w-0 min-[480px]:w-50">
                 <SelectValue>
                   <span className="truncate">{getLocaleLabel(preferences.locale, t)}</span>
                 </SelectValue>
@@ -183,13 +183,13 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
         </CardContent>
       </Card>
 
-      <Card>
+      <Card size="sm">
         <CardHeader>
           <CardTitle>{t('options.shortcuts.title')}</CardTitle>
           <CardDescription>{t('options.shortcuts.hint')}</CardDescription>
         </CardHeader>
-        <CardContent className="gap-2.5">
-          <div className="flex items-center justify-between text-sm">
+        <CardContent className="gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>{t('options.shortcuts.quick_shorten')}</span>
             <div className="flex items-center gap-1">
               <Kbd>Alt</Kbd>
@@ -197,7 +197,7 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
               <Kbd>S</Kbd>
             </div>
           </div>
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>{t('options.shortcuts.open_sidepanel')}</span>
             <div className="flex items-center gap-1">
               <Kbd>Alt</Kbd>

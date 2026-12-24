@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { CompactSelectTrigger } from '~/components/ExtensionControls'
 import { formatSinkError, verifyInstance } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
@@ -81,13 +82,20 @@ export function OptionsInstancesCard({
 
   return (
     <>
-      <Card>
+      <Card size="sm">
         <CardHeader>
           <CardTitle>{t('options.instances.title')}</CardTitle>
-          <CardDescription>{t('options.instances.desc')}</CardDescription>
+          <CardDescription className="max-[480px]:col-span-full max-[480px]:row-start-2">
+            {t('options.instances.desc')}
+          </CardDescription>
           {editorMode.kind === 'idle' ? (
-            <CardAction>
-              <Button type="button" size="sm" onClick={() => setEditorMode({ kind: 'adding' })}>
+            <CardAction className="max-[480px]:row-span-1">
+              <Button
+                type="button"
+                disabled={!ready}
+                size="sm"
+                onClick={() => setEditorMode({ kind: 'adding' })}
+              >
                 <Plus className="size-3.5" aria-hidden="true" />
                 {t('options.instances.add')}
               </Button>
@@ -95,9 +103,23 @@ export function OptionsInstancesCard({
           ) : null}
         </CardHeader>
 
-        <CardContent className="gap-4">
+        <CardContent className="gap-4" aria-busy={!ready}>
+          {!ready && (
+            <div className="flex flex-col gap-3 rounded-lg border border-border p-3 sm:flex-row sm:justify-between">
+              <div className="flex flex-col gap-1">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-4 w-44" />
+              </div>
+              <div className="flex gap-2">
+                <Skeleton className="h-6 w-20" />
+                <Skeleton className="size-6" />
+                <Skeleton className="size-6" />
+                <Skeleton className="size-6" />
+              </div>
+            </div>
+          )}
           {ready && instances.length === 0 && editorMode.kind === 'idle' ? (
-            <div className="rounded-lg border border-dashed border-border p-5">
+            <div className="rounded-lg border border-dashed border-border p-3">
               <p className="mb-4 text-sm text-muted-foreground">{t('options.instances.empty')}</p>
               <InstanceForm t={t} onSaved={() => toast.success(t('common.saved'))} />
             </div>
@@ -127,9 +149,9 @@ export function OptionsInstancesCard({
             return (
               <div
                 key={profile.id}
-                className="flex flex-col gap-3 rounded-lg border border-border p-3.5"
+                className="flex flex-col gap-3 rounded-lg border border-border p-3"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-mono text-sm font-medium">
@@ -146,7 +168,7 @@ export function OptionsInstancesCard({
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     {!isActive ? (
                       <Button
                         type="button"
@@ -212,7 +234,7 @@ export function OptionsInstancesCard({
                 </div>
 
                 {domains.length > 0 ? (
-                  <div className="flex items-center justify-between gap-3 border-t border-border pt-2.5">
+                  <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-xs text-muted-foreground">
                       {t('options.form.default_domain')}
                     </span>
@@ -225,7 +247,7 @@ export function OptionsInstancesCard({
                         })
                       }}
                     >
-                      <CompactSelectTrigger className="min-w-[160px] font-mono">
+                      <CompactSelectTrigger className="w-full min-w-0 font-mono sm:w-50">
                         <SelectValue>
                           <span className="truncate">
                             {profile.defaultDomain || t('common.none')}

@@ -4,7 +4,6 @@ import { StyleSheet, Text, View } from 'react-native'
 import {
   Area,
   AreaChart,
-  Background,
   ChartTooltip,
   SegmentBackground,
   SegmentChangeBadge,
@@ -12,14 +11,14 @@ import {
   SegmentLineTo,
   XAxis,
 } from '@/components/charts'
-import { BklitCard, useChartHaptics } from '@/components/ui'
+import { BklitCard, SkeletonBox, useChartHaptics } from '@/components/ui'
 import type { StatsBucket, ViewDataPoint } from '@/lib/api/types'
 import { buildChartPoints, formatChartTooltipDate, formatCompactNumber } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
 
 interface VisitTrendCardProps {
-  views: ViewDataPoint[]
+  views?: ViewDataPoint[]
   range: { start: number; end: number }
   unit: StatsBucket
 }
@@ -33,7 +32,7 @@ export const VisitTrendCard = memo(function VisitTrendCard({
   const { locale, t } = useI18n()
   const haptics = useChartHaptics()
 
-  const data = useMemo(() => buildChartPoints(views, range, unit), [range, unit, views])
+  const data = useMemo(() => views && buildChartPoints(views, range, unit), [range, unit, views])
 
   const formatTooltipDate = useMemo(
     () => (date: Date) => formatChartTooltipDate(date, unit),
@@ -42,33 +41,37 @@ export const VisitTrendCard = memo(function VisitTrendCard({
   )
 
   return (
-    <BklitCard
-      note={t('analytics.trend.note')}
-      right={
-        <View style={styles.legend}>
-          <LegendChip color={chartTheme.linePrimary} label={t('analytics.visits')} />
-          <LegendChip color={chartTheme.lineSecondary} label={t('analytics.visitors')} />
-        </View>
-      }
-      title={t('analytics.trend.title')}
-      variant="chart"
-    >
-      <AreaChart data={data} height={200} margin={{ top: 28 }} theme={chartTheme} {...haptics}>
-        <Background fadeHorizontalLength={28} fadeVerticalLength={28} pattern="dots" />
-        <SegmentBackground trendKey="visits" />
-        <Area dataKey="visits" fillOpacity={0.14} label={t('analytics.visits')} />
-        <Area
-          dataKey="visitors"
-          fillOpacity={0.08}
-          label={t('analytics.visitors')}
-          strokeWidth={1.5}
-        />
-        <SegmentLineFrom trendKey="visits" />
-        <SegmentLineTo trendKey="visits" />
-        <XAxis />
-        <ChartTooltip formatLabel={formatTooltipDate} formatValue={formatCompactNumber} />
-        <SegmentChangeBadge valueKey="visits" />
-      </AreaChart>
+    <BklitCard note={t('analytics.trend.note')} title={t('analytics.trend.title')} variant="chart">
+      <View style={styles.legend}>
+        <LegendChip color={chartTheme.linePrimary} label={t('analytics.visits')} />
+        <LegendChip color={chartTheme.lineSecondary} label={t('analytics.visitors')} />
+      </View>
+      {data ? (
+        <AreaChart
+          data={data}
+          aspectRatio={1.6}
+          animationDuration={500}
+          margin={{ top: 28 }}
+          theme={chartTheme}
+          {...haptics}
+        >
+          <SegmentBackground trendKey="visits" />
+          <Area dataKey="visits" fillOpacity={0.14} label={t('analytics.visits')} />
+          <Area
+            dataKey="visitors"
+            fillOpacity={0.08}
+            label={t('analytics.visitors')}
+            strokeWidth={1.5}
+          />
+          <SegmentLineFrom trendKey="visits" />
+          <SegmentLineTo trendKey="visits" />
+          <XAxis />
+          <ChartTooltip formatLabel={formatTooltipDate} formatValue={formatCompactNumber} />
+          <SegmentChangeBadge valueKey="visits" />
+        </AreaChart>
+      ) : (
+        <SkeletonBox height={200} width="100%" style={styles.plot} />
+      )}
     </BklitCard>
   )
 })
@@ -84,15 +87,19 @@ function LegendChip({ color, label }: { color: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
+  plot: { height: 'auto', aspectRatio: 1.6 },
   legend: {
+    justifyContent: 'flex-end',
+    paddingHorizontal: 8,
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   legendItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
   },
   swatch: {
     width: 8,

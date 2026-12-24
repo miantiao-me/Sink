@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import type { Link } from '#shared/schemas/link'
+import { parseConfiguredDomains } from '#shared/utils/domain'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -29,9 +30,9 @@ export function EditLinkDialog({
 }: EditLinkDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[360px] p-4 sm:max-w-[400px]">
-        <DialogHeader>
-          <DialogTitle className="font-mono text-sm">
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[400px] gap-3 overflow-y-auto p-4 sm:max-w-[400px]">
+        <DialogHeader className="min-h-8 min-w-0 justify-center pr-9">
+          <DialogTitle className="truncate font-mono text-sm">
             {slug ? t('edit.title', { slug }) : ''}
           </DialogTitle>
         </DialogHeader>
@@ -80,11 +81,23 @@ function EditLinkContent({
     )
   if (query.isPending || !query.isFetchedAfterMount)
     return (
-      <div className="flex flex-col gap-2.5" aria-busy="true">
+      <div className="flex flex-col gap-3" aria-busy="true">
         <span className="sr-only">{t('edit.loading')}</span>
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-8 w-full" />
-        <Skeleton className="h-8 w-full" />
+        <div className="flex flex-col gap-1">
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-9 w-full" />
+        </div>
+        {parseConfiguredDomains(instance.cachedConfig?.domains).length > 0 && <OptionSkeleton />}
+        <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
+          <OptionSkeleton />
+          <OptionSkeleton />
+        </div>
+        <OptionSkeleton comment />
+        <OptionSkeleton />
+        <div className="flex justify-end gap-2">
+          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-8 w-16" />
+        </div>
       </div>
     )
   return (
@@ -95,5 +108,14 @@ function EditLinkContent({
       onCancel={onCancel}
       onSaved={onSaved}
     />
+  )
+}
+
+function OptionSkeleton({ comment = false }: { comment?: boolean }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Skeleton className={comment ? 'h-5 w-16' : 'h-4 w-16'} />
+      <Skeleton className="h-8 w-full" />
+    </div>
   )
 }

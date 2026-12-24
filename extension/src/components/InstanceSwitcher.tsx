@@ -49,14 +49,14 @@ export function InstanceSwitcher({
             variant="ghost"
             size="xs"
             aria-label={t('popup.instance_switch')}
-            className="max-w-[170px] gap-1 font-mono text-xs text-muted-foreground"
+            className="max-w-[170px] min-w-0 shrink gap-1 font-mono text-xs text-muted-foreground"
           />
         }
       >
         <span className="truncate">{label}</span>
         <ChevronsUpDown className="size-3 shrink-0 opacity-60" aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-48">
+      <DropdownMenuContent align="start" className="max-w-[calc(100vw-2rem)] min-w-48">
         {instances.map((item) => (
           <DropdownMenuItem
             key={item.id}

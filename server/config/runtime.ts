@@ -127,6 +127,13 @@ function keysFor(name: string, includePublicLegacy = false): string[] {
   return keys
 }
 
+export function getDevAnalyticsCredentials(event: H3Event) {
+  const env = getCloudflareEnv(event) as EnvRecord | undefined
+  const accountId = readString(env, keysFor('CF_ACCOUNT_ID'))
+  const token = readString(env, keysFor('CF_API_TOKEN'))
+  return accountId && token ? { accountId, token } : undefined
+}
+
 export function getRuntimeConfigFromEnv(rawEnv?: unknown): ServerRuntimeConfig {
   const globalEnv = (globalThis as { __env__?: EnvRecord }).__env__
   const env = rawEnv && typeof rawEnv === 'object' ? (rawEnv as EnvRecord) : globalEnv

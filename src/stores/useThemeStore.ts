@@ -6,11 +6,16 @@ import {
   getChartPalette,
   isChartPaletteId,
 } from '#shared/config/chart-palettes'
+import { SHADER_REVEAL_EFFECTS } from '@/components/charts/shader-reveal/effects'
+
+export const CHART_EFFECTS = ['off', ...SHADER_REVEAL_EFFECTS] as const
+type ChartEffectId = (typeof CHART_EFFECTS)[number]
 
 export type ThemePreference = 'light' | 'dark' | 'system'
 export type ResolvedTheme = 'light' | 'dark'
 
 const THEME_STORAGE_KEY = 'sink-theme'
+const EFFECT_STORAGE_KEY = 'sink-chart-effect'
 const PALETTE_STORAGE_KEY = 'sink-chart-palette'
 
 function getSystemTheme(): ResolvedTheme {
@@ -59,6 +64,8 @@ function applyThemeToDocument(preference: ThemePreference): ResolvedTheme {
 interface ThemeState {
   preference: ThemePreference
   resolved: ResolvedTheme
+  chartEffect: ChartEffectId
+  setChartEffect: (effect: ChartEffectId) => void
   chartPalette: ChartPaletteId
   initTheme: () => () => void
   setTheme: (preference: ThemePreference) => void
@@ -68,6 +75,7 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>((set, get) => ({
   preference: 'system',
   resolved: 'light',
+  chartEffect: 'off',
   chartPalette: DEFAULT_CHART_PALETTE_ID,
 
   initTheme() {
@@ -75,7 +83,9 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     const chartPalette = readStoredPalette()
     const resolved = applyThemeToDocument(preference)
     applyChartPaletteToDocument(chartPalette, resolved)
-    set({ preference, resolved, chartPalette })
+    const stored = typeof window === 'undefined' ? null : localStorage.getItem(EFFECT_STORAGE_KEY)
+    const chartEffect = CHART_EFFECTS.find((id) => id === stored) ?? 'off'
+    set({ preference, resolved, chartPalette, chartEffect })
 
     if (typeof window === 'undefined') return () => {}
 
@@ -96,6 +106,12 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     const resolved = applyThemeToDocument(preference)
     applyChartPaletteToDocument(get().chartPalette, resolved)
     set({ preference, resolved })
+  },
+
+  setChartEffect(chartEffect) {
+    if (chartEffect === get().chartEffect) return
+    localStorage.setItem(EFFECT_STORAGE_KEY, chartEffect)
+    set({ chartEffect })
   },
 
   setChartPalette(chartPalette) {

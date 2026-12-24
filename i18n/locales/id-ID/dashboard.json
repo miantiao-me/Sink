@@ -1,6 +1,7 @@
 {
   "dashboard": {
     "title": "Dashboard",
+    "top_count": "{count} teratas",
     "visits": "Kunjungan",
     "views": "Tampilan",
     "visitors": "Pengunjung",
@@ -20,6 +21,12 @@
     "stats_error": "Gagal memuat statistik.",
     "view_list": "Tampilan daftar",
     "view_bar": "Grafik batang",
+    "view_donut": "Diagram donat",
+    "view_lollipop": "Diagram lolipop",
+    "other_categories": "Lainnya",
+    "view_treemap": "Peta pohon",
+    "view_map": "Peta koroplet",
+    "view_dot_map": "Peta titik",
     "view_ring": "Grafik cincin",
     "none": "(Tidak ada)",
     "filter_placeholder": "Filter tautan...",

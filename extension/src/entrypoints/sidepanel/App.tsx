@@ -14,7 +14,7 @@ import { EditLinkDialog } from '~/components/EditLinkDialog'
 import { ExtensionHeader } from '~/components/ExtensionHeader'
 import { ExtensionShell } from '~/components/ExtensionShell'
 import { InstanceForm } from '~/components/InstanceForm'
-import { LinkStatsCard } from '~/components/LinkStatsCard'
+import { LinkStatsCard, OverviewSkeleton } from '~/components/LinkStatsCard'
 import { PermissionCard } from '~/components/PermissionCard'
 import { SidePanelFilters } from '~/components/SidePanelFilters'
 import { SidePanelLinkItem } from '~/components/SidePanelLinkItem'
@@ -52,14 +52,9 @@ function SidePanelWorkspace({
 
   function renderList() {
     if (data.isLoading) {
-      return (
-        <div className="flex flex-col gap-2" aria-busy="true">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <Skeleton key={index} className="h-[84px] w-full rounded-xl" />
-          ))}
-        </div>
-      )
+      return <LinkListSkeleton />
     }
+    if (data.error && !data.items.length) return null
 
     if (data.items.length === 0) {
       return (
@@ -114,7 +109,7 @@ function SidePanelWorkspace({
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-3 p-3.5">
+    <div className="flex flex-1 flex-col gap-3 p-3">
       <Collapsible open={overviewOpen} onOpenChange={setOverviewOpen}>
         <div className="flex items-center justify-between">
           <CollapsibleTrigger
@@ -147,7 +142,7 @@ function SidePanelWorkspace({
             <RefreshCw className="size-3.5" aria-hidden="true" />
           </Button>
         </div>
-        <CollapsibleContent className="pt-1.5">
+        <CollapsibleContent className="pt-2">
           <LinkStatsCard instance={instance} locale={locale} t={t} compact />
         </CollapsibleContent>
       </Collapsible>
@@ -213,17 +208,29 @@ export function SidePanelApp() {
   function renderMain() {
     if (!ready || (activeInstance && permission.status === 'checking')) {
       return (
-        <div className="flex flex-col gap-3 p-3.5" aria-busy="true">
-          <Skeleton className="h-[140px] w-full rounded-lg" />
-          <Skeleton className="h-[84px] w-full rounded-xl" />
-          <Skeleton className="h-[84px] w-full rounded-xl" />
+        <div className="flex flex-col gap-3 p-3" aria-busy="true">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-6 w-24" />
+              <Skeleton className="size-6" />
+            </div>
+            <OverviewSkeleton />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-8 w-full" />
+            <div className="flex flex-col gap-2 min-[520px]:flex-row">
+              <Skeleton className="h-7 w-full" />
+              <Skeleton className="h-7 w-full" />
+            </div>
+          </div>
+          <LinkListSkeleton />
         </div>
       )
     }
 
     if (!activeInstance) {
       return (
-        <div className="p-4">
+        <div className="p-3">
           <Card size="sm">
             <CardHeader>
               <CardTitle>{t('popup.unconfigured.title')}</CardTitle>
@@ -239,7 +246,7 @@ export function SidePanelApp() {
 
     if (permission.status === 'denied') {
       return (
-        <div className="p-4">
+        <div className="p-3">
           <PermissionCard
             origin={activeInstance.origin}
             t={t}
@@ -318,5 +325,33 @@ export function SidePanelApp() {
         {renderMain()}
       </div>
     </ExtensionShell>
+  )
+}
+
+function LinkListSkeleton() {
+  return (
+    <div className="flex flex-col gap-2" aria-busy="true">
+      {Array.from({ length: 5 }, (_, i) => (
+        <Card key={i} size="sm">
+          <CardContent className="gap-2">
+            <div className="flex justify-between gap-2">
+              <div className="flex flex-1 flex-col gap-1">
+                <Skeleton className="h-5 w-2/3" />
+                <Skeleton className="h-4 w-full" />
+              </div>
+              <div className="flex gap-1">
+                {[1, 2, 3, 4].map((j) => (
+                  <Skeleton key={j} className="size-6" />
+                ))}
+              </div>
+            </div>
+            <div className="flex h-5 items-center justify-end gap-2">
+              <Skeleton className="h-4 w-10" />
+              <Skeleton className="h-4 w-14" />
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
   )
 }

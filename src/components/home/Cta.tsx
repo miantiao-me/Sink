@@ -11,7 +11,7 @@ export function HomeCta() {
 
   return (
     <section className="relative w-full">
-      <div className={`${siteContainerClassName} px-4 sm:px-3`}>
+      <div className={siteContainerClassName}>
         <div className="flex flex-col items-center gap-5 bg-background/70 px-6 py-12 text-center md:py-16">
           <div className="max-w-xl space-y-2">
             <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">

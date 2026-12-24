@@ -158,7 +158,7 @@ export function LinksSearchDialog({ headless = false }: LinksSearchDialogProps) 
       />
 
       {searchStatus !== 'idle' ? (
-        <div className="max-h-none min-h-0 flex-1 overflow-y-auto p-1 sm:max-h-[320px] sm:flex-none">
+        <div className="max-h-none min-h-0 flex-1 overflow-y-auto p-1 sm:max-h-80 sm:flex-none">
           {searchStatus === 'loading' ? (
             <output
               aria-live="polite"

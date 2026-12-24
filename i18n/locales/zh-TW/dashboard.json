@@ -1,6 +1,7 @@
 {
   "dashboard": {
     "title": "儀表板",
+    "top_count": "前 {count} 項",
     "visits": "訪問次數",
     "views": "瀏覽次數",
     "visitors": "訪客人數",
@@ -20,6 +21,12 @@
     "stats_error": "載入統計資料失敗。",
     "view_list": "清單檢視",
     "view_bar": "長條圖檢視",
+    "view_donut": "圓環占比圖",
+    "view_lollipop": "棒棒糖圖",
+    "other_categories": "其他",
+    "view_treemap": "矩形式樹狀圖",
+    "view_map": "分級著色地圖",
+    "view_dot_map": "點陣地圖",
     "view_ring": "環狀圖檢視",
     "none": "（無）",
     "filter_placeholder": "篩選連結...",

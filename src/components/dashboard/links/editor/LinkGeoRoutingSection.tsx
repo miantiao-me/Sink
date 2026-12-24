@@ -47,7 +47,7 @@ export function LinkGeoRoutingSection({
         {(count) => <SectionTrigger label={t('links.form.geo_routing')} count={count} />}
       </form.Subscribe>
       <AccordionContent className="px-1">
-        <FieldGroup>
+        <FieldGroup className="gap-4">
           <form.Field name="geo">
             {(field) => (
               <div className="space-y-2">

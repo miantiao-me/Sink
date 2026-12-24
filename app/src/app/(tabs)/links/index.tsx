@@ -130,11 +130,20 @@ export default function LinksScreen() {
   })
 
   const page = pages[filter]
-  const isSearchLoading = remoteSearch.status === 'loading'
+  const isSearchLoading =
+    Boolean(trimmedSearch) &&
+    (remoteSearch.status === 'idle' ||
+      remoteSearch.query !== trimmedSearch ||
+      remoteSearch.status === 'loading' ||
+      (remoteSearch.status === 'refreshing' && !remoteSearch.results))
 
   const displayedLinks = useMemo(() => {
     if (!trimmedSearch) return page.links
-    if (remoteSearch.status === 'ready' && remoteSearch.query === trimmedSearch) {
+    if (
+      (remoteSearch.status === 'ready' || remoteSearch.status === 'refreshing') &&
+      remoteSearch.query === trimmedSearch &&
+      remoteSearch.results
+    ) {
       return remoteSearch.results
     }
     return filterLinksByQuery(page.links, trimmedSearch)
@@ -551,7 +560,9 @@ export default function LinksScreen() {
               void refresh(filter)
             }
           }}
-          refreshing={trimmedSearch ? isSearchLoading : page.activity === 'refreshing'}
+          refreshing={
+            trimmedSearch ? remoteSearch.status === 'refreshing' : page.activity === 'refreshing'
+          }
           tintColor={colors.muted}
         />
       }
@@ -670,8 +681,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listHeader: {
-    gap: 10,
-    paddingTop: 6,
+    gap: 12,
+    paddingTop: 8,
     paddingBottom: 12,
   },
   chipsRow: {

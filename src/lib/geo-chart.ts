@@ -23,11 +23,9 @@ export function resolveCountryCode(feature: GeoFeatureLike): string {
 
 export function getScaledFeatureColor(count: number, maxCount: number): string {
   if (count <= 0 || maxCount <= 0) return 'var(--muted)'
-  const bucket = Math.min(
-    CHART_SCALE_COLORS.length - 1,
-    Math.floor((count / maxCount) * CHART_SCALE_COLORS.length),
-  )
-  return CHART_SCALE_COLORS[bucket] ?? 'var(--chart-1)'
+  // A cube-root scale separates long-tail traffic while reserving gray for zero.
+  const intensity = 22 + 78 * Math.cbrt(Math.min(count / maxCount, 1))
+  return `color-mix(in oklab, var(--chart-1) ${intensity}%, var(--chart-scale-mix))`
 }
 
 export function formatCountryFeatureName(feature: GeoFeatureLike, locale: string): string {

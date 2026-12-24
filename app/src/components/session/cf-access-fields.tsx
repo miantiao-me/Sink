@@ -91,13 +91,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: BKLIT_SPACING.cardPad,
-    paddingVertical: 13,
-    minHeight: 46,
+    paddingVertical: 12,
+    minHeight: 48,
   },
   stackedField: {
     paddingHorizontal: BKLIT_SPACING.cardPad,
     paddingVertical: 12,
-    gap: 6,
+    gap: 8,
   },
   fieldLabel: {
     fontSize: 12,
@@ -106,6 +106,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   input: {
+    minHeight: 40,
     fontSize: 15,
     fontFamily: MONO_FONT,
     paddingVertical: 4,

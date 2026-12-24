@@ -107,9 +107,24 @@ export function LinkStatsCard({
   )
 
   const metrics = [
-    { key: 'visits', label: t('stats.visits'), value: counters.visits, icon: MousePointerClick },
-    { key: 'visitors', label: t('stats.visitors'), value: counters.visitors, icon: Users },
-    { key: 'referers', label: t('stats.referers'), value: counters.referers, icon: Flame },
+    {
+      key: 'visits',
+      label: t('stats.visits'),
+      value: counters.visits,
+      icon: MousePointerClick,
+    },
+    {
+      key: 'visitors',
+      label: t('stats.visitors'),
+      value: counters.visitors,
+      icon: Users,
+    },
+    {
+      key: 'referers',
+      label: t('stats.referers'),
+      value: counters.referers,
+      icon: Flame,
+    },
   ]
 
   const isError = countersQuery.isError || viewsQuery.isError
@@ -117,12 +132,15 @@ export function LinkStatsCard({
   return (
     <div
       className={cn(
-        'flex flex-col gap-2.5 rounded-lg border border-border bg-muted/30 p-3',
+        'flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3',
         className,
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">
+        <span
+          className="truncate text-xs font-medium text-muted-foreground"
+          title={t(WINDOW_TITLE_KEYS[windowKey])}
+        >
           {t(WINDOW_TITLE_KEYS[windowKey])}
         </span>
         <Tabs
@@ -142,7 +160,12 @@ export function LinkStatsCard({
       </div>
 
       {isError ? (
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <div
+          className={cn(
+            'flex items-center justify-center gap-2 text-xs text-muted-foreground',
+            compact ? 'min-h-35' : 'min-h-39',
+          )}
+        >
           <span>{t('stats.unavailable')}</span>
           <Button
             type="button"
@@ -162,15 +185,20 @@ export function LinkStatsCard({
             {metrics.map((metric) => {
               const Icon = metric.icon
               return (
-                <div key={metric.key} className="flex flex-col gap-0.5">
-                  <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
-                    <Icon className="size-3" aria-hidden="true" />
-                    {metric.label}
+                <div key={metric.key} className="flex min-w-0 flex-col gap-1">
+                  <span className="flex h-4 items-center gap-1 text-xs text-muted-foreground">
+                    <Icon className="size-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate" title={metric.label}>
+                      {metric.label}
+                    </span>
                   </span>
                   {countersQuery.isPending ? (
                     <Skeleton className="h-5 w-12" />
                   ) : (
-                    <span className="font-mono text-sm font-semibold text-foreground tabular-nums">
+                    <span
+                      title={formatNumberCount(metric.value, locale)}
+                      className="truncate font-mono text-sm font-semibold text-foreground tabular-nums"
+                    >
                       {formatNumberCount(metric.value, locale)}
                     </span>
                   )}
@@ -180,12 +208,13 @@ export function LinkStatsCard({
           </div>
 
           {viewsQuery.isPending ? (
-            <Skeleton className={cn('w-full', compact ? 'h-[58px]' : 'h-[72px]')} />
+            <TrendSkeleton compact={compact} />
           ) : (
             <SparklineChart
               points={trendPoints}
               locale={locale}
-              height={compact ? 54 : 68}
+              height={compact ? 68 : 84}
+              key={JSON.stringify([targetKey, windowKey])}
               visitsLabel={t('stats.visits')}
               visitorsLabel={t('stats.visitors')}
               emptyLabel={t('stats.no_data')}
@@ -197,6 +226,38 @@ export function LinkStatsCard({
           )}
         </>
       )}
+    </div>
+  )
+}
+
+function TrendSkeleton({ compact }: { compact: boolean }) {
+  return (
+    <div className="flex flex-col gap-1" aria-busy="true">
+      <div className="flex h-4 items-center justify-between">
+        <Skeleton className="h-3 w-12" />
+        <Skeleton className="h-3 w-12" />
+      </div>
+      <Skeleton className={cn('w-full', compact ? 'h-17' : 'h-21')} />
+    </div>
+  )
+}
+
+export function OverviewSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-3">
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-4 w-20" />
+        <Skeleton className="h-6 w-28" />
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="flex flex-col gap-1">
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-5 w-12" />
+          </div>
+        ))}
+      </div>
+      <TrendSkeleton compact />
     </div>
   )
 }

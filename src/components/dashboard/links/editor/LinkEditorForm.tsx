@@ -249,7 +249,7 @@ export function LinkEditorForm({
     <>
       <form
         id={formId}
-        className="w-full space-y-6 px-1"
+        className="w-full space-y-4 px-1"
         aria-busy={isSubmitting}
         onSubmit={(event) => {
           event.preventDefault()
@@ -266,8 +266,8 @@ export function LinkEditorForm({
           </Alert>
         ) : null}
 
-        <fieldset disabled={isSubmitting} className="space-y-6">
-          <FieldGroup>
+        <fieldset disabled={isSubmitting} className="space-y-4">
+          <FieldGroup className="gap-4">
             <form.Field name="url" validators={{ onBlur: validateUrl, onSubmit: validateUrl }}>
               {(field) => {
                 const clean = cleanTrackingParams(field.state.value.trim())
@@ -283,8 +283,7 @@ export function LinkEditorForm({
                           <Button
                             type="button"
                             variant="ghost"
-                            size="sm"
-                            className="px-2 text-xs text-muted-foreground"
+                            size="xs"
                             onClick={() => {
                               field.handleChange(clean.cleanedUrl)
                               toast.success(
@@ -299,8 +298,7 @@ export function LinkEditorForm({
                         <Button
                           type="button"
                           variant="ghost"
-                          size="sm"
-                          className="px-3 text-xs"
+                          size="xs"
                           aria-label={t('links.form.utm_builder')}
                           onClick={() => setUtmBuilderOpen(true)}
                         >

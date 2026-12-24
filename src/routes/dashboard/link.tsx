@@ -1,8 +1,10 @@
+import { Avatar } from '@base-ui/react/avatar'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, useLocation, useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Inbox } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { parseURL } from 'ufo'
 
 import { AnalysisPanel } from '@/components/dashboard/analysis/AnalysisPanel'
 import { AnalysisSkeleton } from '@/components/dashboard/analysis/AnalysisSkeleton'
@@ -10,6 +12,7 @@ import { DashboardHeaderActions } from '@/components/dashboard/DashboardHeaderAc
 import { DatePicker } from '@/components/dashboard/DatePicker'
 import { LinkCard } from '@/components/dashboard/links/LinkCard'
 import { LinkSkeleton } from '@/components/dashboard/links/LinkSkeleton'
+import { SinkLogo } from '@/components/SinkLogo'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -21,6 +24,7 @@ import {
 import { LinkCountersContext, useLinkCounters } from '@/hooks/use-link-counters'
 import { apiFetch } from '@/lib/api'
 import { parseDashboardSlug } from '@/lib/dashboard-query'
+import { useAuthStore } from '@/stores/useAuthStore'
 import { useLinksStore } from '@/stores/useLinksStore'
 import type { DashboardLink } from '@/types/dashboard-links'
 
@@ -64,7 +68,7 @@ function LinkDetailPage() {
       }),
   })
 
-  const link = linkQuery.data ?? null
+  const link = linkQuery.isError ? null : linkQuery.data
 
   useEffect(() => {
     resetCounters()
@@ -109,7 +113,7 @@ function LinkDetailPage() {
 
         {link?.id ? (
           <>
-            <LinkCard link={link} />
+            <LinkOverview link={link} />
             <AnalysisPanel link={link} />
           </>
         ) : linkQuery.isPending ? (
@@ -146,5 +150,47 @@ function LinkDetailPage() {
         )}
       </div>
     </LinkCountersContext.Provider>
+  )
+}
+
+function LinkOverview({ link }: { link: DashboardLink }) {
+  const { t } = useTranslation()
+  const disableOg = useAuthStore((state) => state.disableOg)
+  if ((link.disableOg ?? disableOg) || !(link.title || link.description || link.image))
+    return <LinkCard link={link} />
+
+  const host = parseURL(link.url).host
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      <div className="min-w-0 lg:col-span-2">
+        <LinkCard link={link} />
+      </div>
+      <Card size="sm" aria-label={t('links.form.og_settings')}>
+        <CardContent className="min-w-0 flex-1 flex-row items-center gap-4">
+          <Avatar.Root className="grid aspect-40/21 w-2/5 max-w-45 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted">
+            <Avatar.Image
+              src={link.image || link.favicon}
+              alt={t('links.form.image_preview')}
+              referrerPolicy="no-referrer"
+              className={link.image ? 'size-full min-h-0 object-cover' : 'size-10 object-contain'}
+            />
+            <Avatar.Fallback>
+              <SinkLogo size={40} />
+            </Avatar.Fallback>
+          </Avatar.Root>
+          <div className="min-w-0 space-y-1">
+            <p className="truncate text-sm font-semibold">{link.title || host}</p>
+            {link.description ? (
+              <p className="line-clamp-2 text-sm wrap-anywhere text-muted-foreground">
+                {link.description}
+              </p>
+            ) : null}
+            <p className="truncate pt-1 text-xs text-muted-foreground">
+              {link.domain || window.location.host}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   )
 }

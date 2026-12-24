@@ -47,7 +47,7 @@ export function LinkOgSection({
         {(count) => <SectionTrigger label={t('links.form.og_settings')} count={count} />}
       </form.Subscribe>
       <AccordionContent className="px-1">
-        <FieldGroup>
+        <FieldGroup className="gap-4">
           <form.Field name="disableOg">
             {(field) => {
               const badge = getGlobalOverrideBadge(field.state.value, defaultDisableOg, t)

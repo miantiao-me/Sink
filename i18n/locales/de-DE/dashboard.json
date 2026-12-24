@@ -1,6 +1,7 @@
 {
   "dashboard": {
     "title": "Dashboard",
+    "top_count": "Top {count}",
     "visits": "Besuche",
     "views": "Aufrufe",
     "visitors": "Besucher",
@@ -20,6 +21,12 @@
     "stats_error": "Statistiken konnten nicht geladen werden.",
     "view_list": "Listenansicht",
     "view_bar": "Balkendiagramm",
+    "view_donut": "Donutdiagramm",
+    "view_lollipop": "Lollipop-Diagramm",
+    "other_categories": "Sonstige",
+    "view_treemap": "Baumkarte",
+    "view_map": "Flächenkarte",
+    "view_dot_map": "Punktrasterkarte",
     "view_ring": "Ringdiagramm",
     "none": "(Keine)",
     "filter_placeholder": "Links filtern...",

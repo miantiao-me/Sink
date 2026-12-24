@@ -38,8 +38,23 @@ export function PopupApp() {
       case 'loading':
         return (
           <div className="flex flex-col gap-3" aria-busy="true">
-            <Skeleton className="h-[116px] w-full rounded-xl" />
-            <Skeleton className="h-[132px] w-full rounded-lg" />
+            <div className="flex flex-col gap-1">
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Skeleton className="h-5 w-16" />
+              <div className="flex gap-2">
+                <Skeleton className="h-9 flex-1" />
+                <Skeleton className="size-9" />
+                <Skeleton className="size-9" />
+              </div>
+            </div>
+            <div className="flex h-6 items-center justify-between">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="size-4" />
+            </div>
+            <Skeleton className="h-9 w-full" />
           </div>
         )
 
@@ -237,7 +252,7 @@ export function PopupApp() {
             </>
           }
         />
-        <main className="flex flex-1 flex-col p-3.5">{renderBody()}</main>
+        <main className="flex flex-1 flex-col p-3">{renderBody()}</main>
       </div>
     </ExtensionShell>
   )

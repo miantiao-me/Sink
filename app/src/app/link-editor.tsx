@@ -1,17 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { Link2 } from 'lucide-react-native'
 import { useCallback, useEffect } from 'react'
-import {
-  ActivityIndicator,
-  Alert,
-  BackHandler,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  View,
-} from 'react-native'
+import { Alert, BackHandler, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native'
 
-import { LinkEditorForm } from '@/components/links/link-editor-form'
+import { LinkEditorForm, LinkEditorSkeleton } from '@/components/links/link-editor-form'
 import { LinkEditorHeader } from '@/components/links/link-editor-header'
 import { LinkEditorSuccess } from '@/components/links/link-editor-success'
 import { EmptyState, ModalSheetContainer, useToast } from '@/components/ui'
@@ -135,9 +127,7 @@ function LinkEditorContent() {
       />
 
       {editor.phase.status === 'loading' ? (
-        <View style={styles.loadingWrap}>
-          <ActivityIndicator color={colors.muted} size="small" />
-        </View>
+        <LinkEditorSkeleton />
       ) : editor.phase.status === 'loadError' ? (
         <View
           style={[

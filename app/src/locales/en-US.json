@@ -332,6 +332,7 @@
   "analytics.top_links.open_a11y": "Open /{slug} details",
   "analytics.top_links.show_top5": "Show Top 5",
   "analytics.top_links.show_top_n": "Show All Top {count}",
+  "analytics.dimension.none": "(None)",
   "analytics.dimension.fallback": "Breakdown",
   "analytics.dimension.note_list": "Tap any row to cross-filter",
   "analytics.dimension.note_bar": "Top 6 breakdown · Tap a pill to cross-filter",

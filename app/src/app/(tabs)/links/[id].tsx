@@ -65,7 +65,7 @@ export default function LinkDetailScreen() {
           contentInsetAdjustmentBehavior="automatic"
           style={{ backgroundColor: colors.bg }}
         >
-          <LinkDetailSkeleton />
+          <LinkDetailSkeleton twoColumn={layout.isRegularWidth} foldGap={layout.foldGap} />
         </ScrollView>
       </>
     )
@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   content: {
-    paddingTop: 10,
-    paddingBottom: 36,
+    paddingTop: 8,
+    paddingBottom: 40,
   },
 })

@@ -18,6 +18,8 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System",
-    "chart_palette": "Chart palette"
+    "chart_palette": "Chart palette",
+    "chart_effect": "Chart effects",
+    "effect_off": "Off"
   }
 }

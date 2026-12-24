@@ -1,6 +1,7 @@
 {
   "dashboard": {
     "title": "Dashboard",
+    "top_count": "Top {count}",
     "visits": "Visits",
     "views": "Views",
     "visitors": "Visitors",
@@ -20,6 +21,12 @@
     "stats_error": "Failed to load statistics.",
     "view_list": "List view",
     "view_bar": "Bar chart view",
+    "view_donut": "Donut chart",
+    "view_lollipop": "Lollipop chart",
+    "other_categories": "Other",
+    "view_treemap": "Treemap",
+    "view_map": "Choropleth map",
+    "view_dot_map": "Dot grid map",
     "view_ring": "Ring chart view",
     "none": "(None)",
     "filter_placeholder": "Filter links…",

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -14,6 +14,7 @@ import {
 } from '@/components/charts/heatmap'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { apiFetch } from '@/lib/api'
 import { CHART_SCALE_COLORS } from '@/lib/geo-chart'
 import { formatNumber } from '@/lib/number'
@@ -24,7 +25,7 @@ import type { HeatmapDataPoint } from '@/types'
 
 const WEEKDAY_INDICES = [1, 2, 3, 4, 5, 6, 7] as const
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
-const HOUR_LABELS = ['00:00', '06:00', '12:00', '18:00', '23:00'] as const
+const HOUR_LABELS = [0, 6, 12, 18, 23] as const
 
 // Reference Monday (2024-01-01) so synthetic cell dates map cleanly to Mon..Sun + 00:00..23:00.
 function buildSyntheticSlotDate(weekdayIdx: number, hour: number): Date {
@@ -48,6 +49,7 @@ export interface AnalysisHeatmapProps {
 
 export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapProps) {
   const { t, i18n } = useTranslation()
+  const compact = useMediaQuery('(max-width: 639px)')
   const dateRange = useAnalysisStore((state) => state.dateRange)
   const filters = useAnalysisStore((state) => state.filters)
 
@@ -78,7 +80,7 @@ export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapPr
   const heatmapData = useMemo(() => query.data ?? [], [query.data])
   const weekdays = useMemo(() => getWeekdayNames('short', i18n.language), [i18n.language])
 
-  const { columns, maxValue } = useMemo(() => {
+  const { columns, grid } = useMemo(() => {
     const grid = new Map<string, number>()
     let max = 0
     for (const item of heatmapData) {
@@ -92,26 +94,15 @@ export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapPr
       bin: hour,
       bins: [7, 1, 2, 3, 4, 5, 6].map((weekdayIdx, sunBasedIdx) => ({
         bin: sunBasedIdx,
-        count: grid.get(`${weekdayIdx}-${hour}`) ?? 0,
+        // Bklit maps counts >= 4 to its darkest fill. Keep raw counts for the tooltip.
+        count: max ? Math.ceil(((grid.get(`${weekdayIdx}-${hour}`) ?? 0) / max) * 4) : 0,
         date: buildSyntheticSlotDate(weekdayIdx, hour),
       })),
     }))
-    return { columns: builtColumns, maxValue: max }
+    return { columns: builtColumns, grid }
   }, [heatmapData, metric])
 
   const levelColors = metric === 'visits' ? VISITS_LEVEL_COLORS : VISITORS_LEVEL_COLORS
-  const colorScale = useCallback(
-    (count: number | null | undefined) => {
-      if (!count || count <= 0 || maxValue <= 0) return levelColors[0]
-      const ratio = count / maxValue
-      if (ratio <= 0.25) return levelColors[1]
-      if (ratio <= 0.5) return levelColors[2]
-      if (ratio <= 0.75) return levelColors[3]
-      return levelColors[4]
-    },
-    [levelColors, maxValue],
-  )
-
   const metricLabel = t(metric === 'visits' ? 'dashboard.visits' : 'dashboard.visitors')
 
   const chartSummary = useMemo(() => {
@@ -167,43 +158,46 @@ export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapPr
             )}
           >
             <HeatmapInteractionProvider>
-              <div className="w-full overflow-x-auto">
-                <div className="min-w-[560px]">
-                  <HeatmapChart
-                    data={columns}
-                    layout="fill"
-                    weekStartDay={1}
-                    status={showInitialSkeleton ? 'loading' : 'ready'}
-                    loadingLabel={t('dashboard.loading')}
-                    levelColors={levelColors}
-                    colorScale={colorScale}
-                    gap={4}
-                    margin={{ top: 8, right: 8, bottom: 4, left: 42 }}
-                    className="aspect-16/10 w-full sm:aspect-2/1 lg:aspect-4/1"
-                  >
-                    <HeatmapYAxis tickFilter="all" />
-                    <HeatmapCells cornerRadius={4} />
-                    <HeatmapTooltip
-                      formatLabel={(count, date) => {
-                        const hh = String(date.getHours()).padStart(2, '0')
-                        return `${hh}:00 · ${formatNumber(count, i18n.language)} ${metricLabel}`
-                      }}
-                    />
-                  </HeatmapChart>
+              <div className="min-w-0">
+                <HeatmapChart
+                  data={columns}
+                  layout="fluid"
+                  weekStartDay={1}
+                  status={showInitialSkeleton ? 'loading' : 'ready'}
+                  levelColors={levelColors}
+                  animationDuration={500}
+                  gap={compact ? 2 : 4}
+                  margin={{ top: 8, right: 8, bottom: 4, left: 42 }}
+                  className="w-full"
+                >
+                  <HeatmapYAxis tickFilter={compact ? 'odd' : 'all'} />
+                  <HeatmapCells cornerRadius={compact ? 2 : 4} />
+                  <HeatmapTooltip
+                    formatLabel={(_, date) => {
+                      const count = grid.get(`${date.getDate()}-${date.getHours()}`) ?? 0
+                      const hh = String(date.getHours()).padStart(2, '0')
+                      return `${hh}:00 · ${formatNumber(count, i18n.language)} ${metricLabel}`
+                    }}
+                  />
+                </HeatmapChart>
 
-                  <div className="mt-1.5 flex items-center justify-between pr-2 pl-[42px] font-mono text-[11px] text-chart-label tabular-nums">
-                    {HOUR_LABELS.map((label) => (
-                      <span key={label}>{label}</span>
-                    ))}
-                  </div>
+                <div className="mt-1.5 grid grid-cols-24 items-center pr-2 pl-[42px] font-mono text-[11px] text-chart-label tabular-nums">
+                  {HOUR_LABELS.map((hour) => (
+                    <span
+                      key={hour}
+                      className="justify-self-center"
+                      style={{ gridColumn: hour + 1 }}
+                    >
+                      {String(hour).padStart(2, '0')}
+                      {compact ? '' : ':00'}
+                    </span>
+                  ))}
                 </div>
               </div>
 
-              {!showInitialSkeleton ? (
-                <div className="flex justify-end">
-                  <HeatmapLegend colorScale={colorScale} cornerRadius={3} />
-                </div>
-              ) : null}
+              <div className="flex justify-end">
+                <HeatmapLegend colorScale={(level) => levelColors[level ?? 0]!} cornerRadius={3} />
+              </div>
             </HeatmapInteractionProvider>
           </div>
         )}

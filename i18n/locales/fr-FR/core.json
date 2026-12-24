@@ -18,6 +18,8 @@
     "light": "Clair",
     "dark": "Sombre",
     "system": "Système",
-    "chart_palette": "Palette de graphiques"
+    "chart_palette": "Palette de graphiques",
+    "chart_effect": "Effets des graphiques",
+    "effect_off": "Désactivés"
   }
 }

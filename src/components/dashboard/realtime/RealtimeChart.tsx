@@ -22,8 +22,8 @@ export function RealtimeChart({ className }: { className?: string }) {
   const visits = query.data?.stats.visits ?? 0
 
   return (
-    <Card size="sm" className={cn('h-72 lg:m-2 lg:w-80', className)}>
-      <div className="h-24">
+    <Card size="sm" className={cn('h-60 lg:m-2 lg:h-56 lg:w-72 xl:w-80', className)}>
+      <div className="shrink-0 space-y-2">
         <CardHeader className="flex flex-row items-center justify-between">
           <h2 className="flex items-center gap-2 text-sm font-medium">
             <span
@@ -59,10 +59,12 @@ export function RealtimeChart({ className }: { className?: string }) {
               </Button>
             </div>
           ) : !hasData ? (
-            <output className="text-sm text-muted-foreground">{t('dashboard.no_data')}</output>
+            <output className="block h-8 text-sm text-muted-foreground">
+              {t('dashboard.no_data')}
+            </output>
           ) : (
             <NumberFlow
-              className="text-2xl font-bold tabular-nums"
+              className="block h-8 text-2xl font-bold tabular-nums"
               value={visits}
               aria-live="polite"
             />

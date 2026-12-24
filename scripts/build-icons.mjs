@@ -134,19 +134,11 @@ function buildBackgroundSvg(uid, { rounded = false } = {}) {
       <stop offset="0%" stop-color="#6366F1" stop-opacity="0.15" />
       <stop offset="56%" stop-color="#6366F1" stop-opacity="0.035" />
       <stop offset="100%" stop-color="#6366F1" stop-opacity="0" />
-    </radialGradient>
-    <linearGradient id="bg_rim_${uid}" x1="512" y1="0" x2="512" y2="1024" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
-      <stop offset="36%" stop-color="#FFFFFF" stop-opacity="0.07" />
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.025" />
-    </linearGradient>`,
+    </radialGradient>`,
     body: `
     <rect x="0" y="0" width="1024" height="1024" fill="url(#bg_base_${uid})" />
     <rect x="0" y="0" width="1024" height="1024" fill="url(#bg_top_${uid})" />
     <rect x="0" y="0" width="1024" height="1024" fill="url(#bg_aura_${uid})" />`,
-    rim: rounded
-      ? `<rect x="8" y="8" width="1008" height="1008" rx="${r - 8}" ry="${r - 8}" stroke="url(#bg_rim_${uid})" stroke-width="14" />`
-      : '',
   }
 }
 
@@ -168,7 +160,6 @@ function makeComposedIconSvg({ uid, rounded = false, scale = 1.04, withShadow = 
   <g clip-path="url(#bg_clip_${uid})">${bg.body}
     <g ${transform} ${filterAttr}>${bolt.body}
     </g>
-    ${bg.rim}
   </g>
 </svg>
 `
@@ -269,14 +260,28 @@ function main() {
     scale: 1.18,
     withShadow: false,
   })
-  // Clean vector favicon (crisp, no heavy filter for fast browser favicon decode)
-  const faviconSvg = makeComposedIconSvg({
-    uid: 'fav',
-    rounded: true,
-    scale: 1.14,
-    withShadow: false,
-  })
-
+  const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 160 704 704" width="1024" height="1024">
+  <style>@media (prefers-color-scheme: dark) { svg { color: white } }</style>
+  <defs>
+    <clipPath id="bolt"><path d="${FULL_SILHOUETTE}"/></clipPath>
+    <linearGradient id="upper" x1="340" y1="210" x2="560" y2="555" gradientUnits="userSpaceOnUse">
+      <stop stop-color="currentColor"/>
+      <stop offset="65%" stop-color="currentColor" stop-opacity=".82"/>
+      <stop offset="100%" stop-color="currentColor" stop-opacity=".58"/>
+    </linearGradient>
+    <linearGradient id="lower" x1="470" y1="484" x2="640" y2="824" gradientUnits="userSpaceOnUse">
+      <stop stop-color="currentColor" stop-opacity=".78"/>
+      <stop offset="55%" stop-color="currentColor" stop-opacity=".52"/>
+      <stop offset="100%" stop-color="currentColor" stop-opacity=".34"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#bolt)">
+    <path d="${LOWER_FACET}" fill="url(#lower)"/>
+    <path d="${UPPER_FACET}" fill="url(#upper)"/>
+    <path d="${CENTER_BRIDGE}" fill="currentColor" fill-opacity=".92"/>
+  </g>
+</svg>
+`
   // Android Adaptive Icon layers (66dp safe zone inside 108dp canvas => ~0.84 scale of 616px bolt)
   const androidFgSvg = makeForegroundOnlySvg({
     uid: 'android_fg',
@@ -337,12 +342,19 @@ function main() {
   })
 
   // 4. Multi-resolution favicon.ico (16, 32, 48) for Web & Docs via ImageMagick
-  const icoInputs = [
-    path.join(ROOT, 'extension/public/icon/16.png'),
-    path.join(ROOT, 'extension/public/icon/32.png'),
-    path.join(ROOT, 'extension/public/icon/48.png'),
-  ]
-  execFileSync(magickPath, [...icoInputs, path.join(ROOT, 'public/favicon.ico')])
+  const faviconPng = path.join(os.tmpdir(), `sink-favicon-${process.pid}.png`)
+  try {
+    const lightFavicon = faviconSvg.replace('<svg ', '<svg style="color:black" ')
+    rasterize(chromePath, lightFavicon, faviconPng, 256, { transparent: true })
+    execFileSync(magickPath, [
+      faviconPng,
+      '-define',
+      'icon:auto-resize=48,32,16',
+      path.join(ROOT, 'public/favicon.ico'),
+    ])
+  } finally {
+    fs.rmSync(faviconPng, { force: true })
+  }
   copyAsset('public/favicon.ico', 'docs/public/favicon.ico')
 
   // 5. Mobile App icons (iOS full-bleed 1024, Android Adaptive FG/BG/Monochrome, Splash)

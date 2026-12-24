@@ -328,18 +328,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingLeft: BKLIT_SPACING.cardPad,
-    paddingRight: 10,
+    paddingRight: 8,
     paddingVertical: 12,
-    minHeight: 68,
+    minHeight: 88,
   },
   body: {
     flex: 1,
-    gap: 3,
+    gap: 4,
   },
   titleLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
   },
   domainPrefix: {
     fontFamily: MONO_FONT,
@@ -349,6 +349,7 @@ const styles = StyleSheet.create({
   slug: {
     fontFamily: MONO_FONT,
     fontSize: 15,
+    lineHeight: 20,
     fontWeight: '600',
     letterSpacing: -0.2,
     flexShrink: 1,
@@ -365,13 +366,14 @@ const styles = StyleSheet.create({
   },
   destination: {
     fontSize: 13,
+    lineHeight: 18,
     letterSpacing: -0.1,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: 1,
+    minHeight: 18,
   },
   timeText: {
     fontSize: 11,
@@ -382,6 +384,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1.5,
     borderRadius: 6,
     maxWidth: 88,
+    flexShrink: 1,
   },
   tagText: {
     fontSize: 11,
@@ -393,7 +396,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   visitPill: {
-    minWidth: 38,
+    minWidth: 52,
+    minHeight: 24,
+    justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 8,
     paddingVertical: 4,

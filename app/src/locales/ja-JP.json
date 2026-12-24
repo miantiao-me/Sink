@@ -332,6 +332,7 @@
   "analytics.top_links.open_a11y": "/{slug} の詳細を開く",
   "analytics.top_links.show_top5": "上位 5 件を表示",
   "analytics.top_links.show_top_n": "上位 {count} 件をすべて表示",
+  "analytics.dimension.none": "（なし）",
   "analytics.dimension.fallback": "内訳",
   "analytics.dimension.note_list": "行をタップしてクロスフィルター",
   "analytics.dimension.note_bar": "上位 6 件 · タグをタップして絞り込み",

@@ -52,7 +52,7 @@ export function LinksEmptyState({
   }
 
   if (
-    (page.phase === 'loading' && !trimmedSearch) ||
+    ((page.phase === 'idle' || page.phase === 'loading') && !trimmedSearch) ||
     (trimmedSearch && searchLoading && displayedCount === 0)
   ) {
     return <LinksListSkeleton />

@@ -1,10 +1,10 @@
-import { BarChart3, CircleDot, List, LoaderCircle } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { LoaderCircle } from 'lucide-react'
+import { lazy, Suspense, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
-import { useAnalysisMetrics } from '@/hooks/use-analysis-queries'
+import { useAnalysisCounters, useAnalysisMetrics } from '@/hooks/use-analysis-queries'
 import { cn } from '@/lib/utils'
 import {
   ANALYSIS_DIMENSION_FILTER_KEYS,
@@ -13,52 +13,46 @@ import {
 } from '@/stores/useAnalysisStore'
 import type { MetricItem } from '@/types'
 
-import { MetricBarView, MetricCardSkeleton, MetricRingView } from './MetricCardViews'
-import { MetricDetailsDialog } from './MetricDetailsDialog'
-import { MetricsList } from './MetricsList'
+import { MetricChartView, MetricCardSkeleton, type MetricViewMode } from './MetricCardViews'
+import { MetricDetailsDialog, MetricFooterSkeleton } from './MetricDetailsDialog'
+import { MetricRanking } from './MetricRanking'
 
-type MetricViewMode = 'list' | 'bar' | 'ring'
+const MetricTreemap = lazy(() => import('./MetricTreemap'))
 
 const FILTERABLE_DIMENSIONS = new Set<string>(ANALYSIS_DIMENSION_FILTER_KEYS)
-
-const VIEW_OPTIONS = [
-  { id: 'list', icon: List, labelKey: 'dashboard.view_list' },
-  { id: 'bar', icon: BarChart3, labelKey: 'dashboard.view_bar' },
-  { id: 'ring', icon: CircleDot, labelKey: 'dashboard.view_ring' },
-] as const
 
 export interface MetricCardProps {
   type: string
   name: string
   linkId?: string
-  className?: string
+  viewMode: MetricViewMode
 }
 
-export function MetricCard({ type, name, linkId, className }: MetricCardProps) {
+export function MetricCard({ type, name, linkId, viewMode }: MetricCardProps) {
   const { t } = useTranslation()
   const dateRange = useAnalysisStore((state) => state.dateRange)
   const filters = useAnalysisStore((state) => state.filters)
   const updateFilter = useAnalysisStore((state) => state.updateFilter)
-  const [viewMode, setViewMode] = useState<MetricViewMode>('list')
 
   const query = useAnalysisMetrics(type, dateRange, filters, { linkId })
+
+  const referrers = type === 'referer'
+  const counters = useAnalysisCounters(dateRange, filters, linkId, { enabled: referrers })
+  const visits = referrers ? counters.data?.visits : undefined
 
   const { metrics, totalCount } = useMemo(() => {
     const raw = query.data ?? []
     const total = raw.reduce((acc, cur) => acc + Number(cur.count), 0)
+    const denominator = referrers ? visits : total
     const computed: MetricItem[] = raw.map((item) => ({
       ...item,
       count: Number(item.count),
-      percent:
-        total > 0
-          ? Math.floor((Number(item.count) / total) * 100) || (Number(item.count) ? 1 : 0)
-          : 0,
+      percent: denominator ? (Number(item.count) / denominator) * 100 : undefined,
     }))
     return { metrics: computed, totalCount: total }
-  }, [query.data])
+  }, [query.data, referrers, visits])
 
-  const top10 = useMemo(() => metrics.slice(0, 10), [metrics])
-  const top5 = useMemo(() => metrics.slice(0, 5), [metrics])
+  const hasMore = viewMode !== 'list' && (viewMode === 'treemap' || metrics.length > 5)
   const showInitialSkeleton = query.isPending && !query.isPlaceholderData
   const canFilter = FILTERABLE_DIMENSIONS.has(type) || type === 'domain'
 
@@ -78,9 +72,8 @@ export function MetricCard({ type, name, linkId, className }: MetricCardProps) {
     <Card
       size="sm"
       className={cn(
-        'min-h-0 transition-opacity motion-reduce:transition-none',
+        'h-full min-h-0 transition-opacity motion-reduce:transition-none',
         query.isFetching && !showInitialSkeleton ? 'opacity-60' : 'opacity-100',
-        className,
       )}
       aria-busy={query.isFetching}
     >
@@ -103,45 +96,26 @@ export function MetricCard({ type, name, linkId, className }: MetricCardProps) {
           </Button>
         </CardContent>
       ) : showInitialSkeleton ? (
-        <MetricCardSkeleton />
+        viewMode === 'list' ? (
+          <MetricRanking type={type} title={name} />
+        ) : (
+          <>
+            <MetricCardSkeleton viewMode={viewMode} />
+            <MetricFooterSkeleton />
+          </>
+        )
       ) : metrics.length > 0 ? (
         <>
-          <div className="flex items-center justify-between border-b px-4 py-2">
-            <span className="truncate text-xs font-medium text-muted-foreground">{name}</span>
-            <div className="inline-flex items-center gap-0.5 rounded-md bg-muted p-0.5">
-              {VIEW_OPTIONS.map((option) => {
-                const Icon = option.icon
-                const active = viewMode === option.id
-                return (
-                  <Button
-                    key={option.id}
-                    type="button"
-                    size="icon-xs"
-                    variant={active ? 'secondary' : 'ghost'}
-                    aria-label={`${name}: ${t(option.labelKey)}`}
-                    aria-pressed={active}
-                    className={cn(active && 'bg-background shadow-xs')}
-                    onClick={() => setViewMode(option.id)}
-                  >
-                    <Icon className="size-3.5" aria-hidden="true" />
-                  </Button>
-                )
-              })}
-            </div>
-          </div>
-
           {viewMode === 'list' ? (
-            <MetricsList metrics={top10} type={type} viewportHeight={292} />
-          ) : viewMode === 'bar' ? (
-            <MetricBarView
-              items={top5}
-              type={type}
-              canFilter={canFilter}
-              onSelect={handleSelectItem}
-            />
+            <MetricRanking type={type} title={name} items={metrics} />
+          ) : viewMode === 'treemap' ? (
+            <Suspense fallback={<MetricCardSkeleton viewMode={viewMode} />}>
+              <MetricTreemap name={name} items={metrics} />
+            </Suspense>
           ) : (
-            <MetricRingView
-              items={top5}
+            <MetricChartView
+              items={metrics}
+              viewMode={viewMode}
               totalCount={totalCount}
               type={type}
               canFilter={canFilter}
@@ -149,7 +123,7 @@ export function MetricCard({ type, name, linkId, className }: MetricCardProps) {
             />
           )}
 
-          {metrics.length > 10 ? (
+          {hasMore ? (
             <CardFooter>
               <MetricDetailsDialog title={name} metrics={metrics} type={type} />
             </CardFooter>

@@ -1,6 +1,7 @@
 {
   "dashboard": {
     "title": "ダッシュボード",
+    "top_count": "上位 {count} 件",
     "visits": "アクセス数",
     "views": "閲覧数",
     "visitors": "訪問者数",
@@ -20,6 +21,12 @@
     "stats_error": "統計データの読み込みに失敗しました。",
     "view_list": "リスト表示",
     "view_bar": "棒グラフ表示",
+    "view_donut": "ドーナツグラフ",
+    "view_lollipop": "ロリポップチャート",
+    "other_categories": "その他",
+    "view_treemap": "ツリーマップ",
+    "view_map": "階級区分図",
+    "view_dot_map": "ドットマップ",
     "view_ring": "リンググラフ表示",
     "none": "（なし）",
     "filter_placeholder": "リンクを絞り込む…",

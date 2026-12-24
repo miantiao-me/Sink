@@ -33,8 +33,9 @@
   },
   "sidebar": {
     "subtitle": "링크 단축기",
-    "platform": "플랫폼",
-    "settings": "설정",
+    "management": "링크 관리",
+    "analytics": "통계",
+    "maintenance": "유지 관리",
     "import": "가져오기",
     "export": "내보내기",
     "coffee": "커피 한 잔 사주기",

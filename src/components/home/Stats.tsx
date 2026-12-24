@@ -26,7 +26,7 @@ export function HomeStats() {
 
   return (
     <section className="relative w-full">
-      <div className={`${siteContainerClassName} px-4 sm:px-3`}>
+      <div className={siteContainerClassName}>
         <div className="flex flex-col items-center gap-1.5 px-4 py-8 text-center sm:px-6 md:py-10">
           <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
             {t('home.stats.title')}

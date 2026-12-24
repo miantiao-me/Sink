@@ -31,7 +31,7 @@ colors:
     input: 'oklch(0.9 0 0)'
     ring: 'oklch(0.708 0 0)'
     sidebar: 'oklch(0.985 0 0)'
-    sidebar-foreground: 'oklch(0.42 0 0)'
+    sidebar-foreground: 'oklch(0.269 0 0)'
     sidebar-primary: 'oklch(0.269 0 0)'
     sidebar-primary-foreground: 'oklch(0.985 0 0)'
     sidebar-accent: 'oklch(0.96 0 0)'
@@ -64,7 +64,7 @@ colors:
     input: 'oklch(0.28 0 0)'
     ring: 'oklch(0.556 0 0)'
     sidebar: 'oklch(0.155 0 0)'
-    sidebar-foreground: 'oklch(0.74 0 0)'
+    sidebar-foreground: 'oklch(0.97 0 0)'
     sidebar-primary: 'oklch(0.97 0 0)'
     sidebar-primary-foreground: 'oklch(0.269 0 0)'
     sidebar-accent: 'oklch(0.22 0 0)'
@@ -339,7 +339,8 @@ The Sink brand mark (`@src/components/SinkLogo.tsx`, generated from `@scripts/bu
 - **Platform Icon Compliance**:
   - **iOS (`1024x1024`) & Apple Touch Icon (`180x180`)**: Full-bleed opaque squares with zero alpha channel and no pre-clipped corners.
   - **Android Adaptive Icon**: Separate `foregroundImage` (bolt constrained within the 66dp circular safe zone), `backgroundImage`, and single-color `monochromeImage` for Material You themed icons.
-  - **Browser Extension (`16/32/48/96/128`) & Web SVG Favicon**: Squircle obsidian badge with subtle specular rim stroke so it stays crisp on both light and dark browser toolbars; 16px and 32px sizes slightly enlarge the bolt for optical clarity.
+  - **Browser Extension**: Borderless obsidian badge with a larger bolt at small sizes.
+  - **Web & Docs**: Use the faceted black lightning mark on light surfaces and its white inverse in dark mode. SVG favicons follow the same facets and system color scheme on a transparent canvas. ICO fallbacks use the light-mode mark.
 
 ## Colors
 
@@ -349,7 +350,7 @@ Sink uses an achromatic neutral surface foundation in both light and dark modes 
 - **Dark Mode**: Deep neutral charcoal (`oklch(0.145 0 0)` on Web/Extension/Docs; pure OLED `#000000` canvas with `#0F0F10` cards on Mobile App) paired with `6%` white hairline borders and subtle surface stepping (`background` -> `sidebar` -> `card` -> `popover`).
 - **Semantic Status**: `info`, `success`, `warning`, and `destructive` pair soft tinted backgrounds with WCAG AA compliant foreground tones.
 - **Data Visualization Palettes** (`@shared/config/chart-palettes.ts`):
-  - **Sink Default (`primary`)**: **Indigo** (`--chart-1`, Visits) and **Emerald** (`--chart-2`, Visitors), followed by Purple (`--chart-3`), Mist (`--chart-4`), and Amber (`--chart-5`). The visitor series uses Emerald 600 in light mode and Emerald 400 in dark mode to meet 3:1 contrast against the chart card.
+  - **Bklit Primary (`primary`)**: Indigo for visits, Yellow for visitors, then Purple, Mist, and Black (White in dark mode).
   - **Optional Bklit Palettes**: `Ocean`, `Sunset`, `Grove`, `Vivid`, and `Monochrome` stay synchronized between Web, Mobile App, and Extension.
   - **Sequential Scale**: `--chart-scale-01` through `--chart-scale-05` derive dynamically from `--chart-1` in OKLab space for heatmaps, choropleth maps, and the 3D globe.
 

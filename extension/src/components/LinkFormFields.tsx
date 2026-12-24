@@ -50,8 +50,8 @@ export function LinkUrlField({ form, instance, t }: LinkFieldsProps) {
         const errorId = `${formId}-url-error`
         const cleanResult = cleanTrackingParams(field.state.value.trim())
         return (
-          <Field className="gap-1.5" data-invalid={showError || undefined}>
-            <div className="flex items-center justify-between gap-2">
+          <Field className="gap-1" data-invalid={showError || undefined}>
+            <div className="flex min-h-5 flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <FieldLabel htmlFor={`${formId}-url`}>{t('popup.form.url')}</FieldLabel>
               {cleanResult.removedCount > 0 ? (
                 <Button
@@ -126,7 +126,7 @@ export function LinkOptionsFields({
                   field.handleChange(!value || value === '__default__' ? '' : value)
                 }
               >
-                <SelectTrigger id={`${formId}-domain`} size="sm" className="w-full">
+                <SelectTrigger id={`${formId}-domain`} size="sm" className="w-full min-w-0">
                   <SelectValue>
                     <span className="truncate">{field.state.value || t('common.none')}</span>
                   </SelectValue>
@@ -145,7 +145,7 @@ export function LinkOptionsFields({
         </form.Field>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
         <form.Field
           name="tags"
           validators={{
@@ -191,7 +191,7 @@ export function LinkOptionsFields({
                   if (value) field.handleChange(value as ExpirationPreset)
                 }}
               >
-                <SelectTrigger id={`${formId}-expiration`} size="sm" className="w-full">
+                <SelectTrigger id={`${formId}-expiration`} size="sm" className="w-full min-w-0">
                   <SelectValue>
                     <span className="truncate">{t(EXPIRATION_LABEL_KEYS[field.state.value])}</span>
                   </SelectValue>
@@ -214,7 +214,7 @@ export function LinkOptionsFields({
       <form.Field name="comment">
         {(field) => (
           <Field className="gap-1">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex min-h-5 flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <FieldLabel htmlFor={`${formId}-comment`} className="text-xs">
                 {t('popup.form.comment')}
               </FieldLabel>

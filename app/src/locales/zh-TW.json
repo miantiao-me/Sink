@@ -332,6 +332,7 @@
   "analytics.top_links.open_a11y": "開啟 /{slug} 詳情",
   "analytics.top_links.show_top5": "僅顯示前 5 筆",
   "analytics.top_links.show_top_n": "顯示全部前 {count} 筆",
+  "analytics.dimension.none": "（無）",
   "analytics.dimension.fallback": "維度分佈",
   "analytics.dimension.note_list": "點選任一列進行交叉篩選",
   "analytics.dimension.note_bar": "前 6 項分佈 · 點選標籤交叉篩選",

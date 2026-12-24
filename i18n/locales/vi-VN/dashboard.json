@@ -1,6 +1,7 @@
 {
   "dashboard": {
     "title": "Bảng điều khiển",
+    "top_count": "Top {count}",
     "visits": "Lượt truy cập",
     "views": "Lượt xem",
     "visitors": "Khách truy cập",
@@ -20,6 +21,12 @@
     "stats_error": "Không thể tải dữ liệu thống kê.",
     "view_list": "Dạng danh sách",
     "view_bar": "Biểu đồ cột",
+    "view_donut": "Biểu đồ vành khuyên",
+    "view_lollipop": "Biểu đồ kẹo mút",
+    "other_categories": "Khác",
+    "view_treemap": "Biểu đồ cây",
+    "view_map": "Bản đồ phân cấp màu",
+    "view_dot_map": "Bản đồ chấm",
     "view_ring": "Biểu đồ vòng",
     "none": "(Không có)",
     "filter_placeholder": "Lọc liên kết...",

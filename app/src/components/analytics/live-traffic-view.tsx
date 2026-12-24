@@ -150,16 +150,19 @@ export function LiveTrafficView({ live, onOpenLink }: LiveTrafficViewProps) {
 
   const eventsCard =
     live.state.phase === 'loading' ? (
-      <BklitCard padded>
-        <View style={styles.eventSkeletons}>
+      <BklitCard note={t('analytics.live_recent_note')} title={t('analytics.live_recent_title')}>
+        <View style={styles.eventsList}>
           {[0, 1, 2, 3].map((i) => (
-            <View key={i} style={styles.eventSkeletonRow}>
-              <SkeletonBox height={28} radius={8} width={28} />
-              <View style={styles.flex1}>
-                <SkeletonBox height={13} radius={5} width="45%" />
-                <SkeletonBox height={11} radius={4} style={{ marginTop: 6 }} width="70%" />
+            <View key={i}>
+              <View style={styles.eventRow}>
+                <SkeletonBox height={20} radius={4} width={26} />
+                <View style={styles.eventBody}>
+                  <SkeletonBox height={14} radius={5} width="45%" />
+                  <SkeletonBox height={12} radius={4} width="70%" />
+                </View>
+                <SkeletonBox height={12} radius={4} width={40} />
               </View>
-              <SkeletonBox height={12} radius={4} width={40} />
+              {i < 3 ? <Hairline insetLeft={54} /> : null}
             </View>
           ))}
         </View>
@@ -212,7 +215,7 @@ export function LiveTrafficView({ live, onOpenLink }: LiveTrafficViewProps) {
               },
             ]}
           />
-          <Text style={[styles.statusLabel, { color: colors.fg }]}>
+          <Text numberOfLines={1} style={[styles.statusLabel, { color: colors.fg }]}>
             {live.paused ? t('analytics.live_paused') : t('analytics.live_polling')}
           </Text>
         </View>
@@ -275,9 +278,7 @@ function LiveEventRow({ event, onPress }: { event: LogEvent; onPress: (slug: str
     .filter(Boolean)
     .join(', ')
   const client = [event.browser, event.os].filter(Boolean).join(' · ')
-  const refLabel = event.referer
-    ? formatDimensionName(event.referer, 'referer')
-    : t('common.direct')
+  const refLabel = formatDimensionName(event.referer ?? '', 'referer')
   const detailLine = [location || t('common.unknown'), refLabel, client].filter(Boolean).join(' · ')
 
   return (
@@ -326,23 +327,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 12,
   },
-  statusGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
+  statusGroup: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   liveDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
   },
-  statusLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
+  statusLabel: { flexShrink: 1, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   controlRight: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -365,17 +358,10 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   kpiItem: { flex: 1, gap: 2 },
-  kpiLabel: { fontSize: 11, fontWeight: '500' },
+  kpiLabel: { fontVariant: ['tabular-nums'], fontSize: 11, fontWeight: '500' },
   chartSkeleton: {
     height: 196,
-    paddingHorizontal: 8,
     justifyContent: 'center',
-  },
-  eventSkeletons: { gap: 14 },
-  eventSkeletonRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
   },
   emptyEvents: {
     alignItems: 'center',
@@ -405,7 +391,7 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: BKLIT_SPACING.cardPad,
     paddingVertical: 11,
-    minHeight: 54,
+    minHeight: 60,
   },
   flag: {
     fontSize: 18,

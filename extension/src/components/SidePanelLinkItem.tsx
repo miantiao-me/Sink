@@ -70,11 +70,11 @@ export function SidePanelLinkItem({
   const isExpired = Boolean(item.expiration && item.expiration * 1000 <= nowMs)
 
   return (
-    <Card size="sm" className="transition-colors hover:border-foreground/15">
+    <Card size="sm" className="min-w-0">
       <CardContent className="gap-2">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex min-h-5 flex-wrap items-center gap-1">
               <a
                 href={shortUrl}
                 target="_blank"
@@ -94,8 +94,10 @@ export function SidePanelLinkItem({
                 </span>
               ) : null}
               {item.domain ? (
-                <Badge variant="outline" className="max-w-[120px] truncate font-mono text-[10px]">
-                  {item.domain}
+                <Badge variant="outline" className="max-w-full font-mono text-[10px]">
+                  <span className="truncate" title={item.domain}>
+                    {item.domain}
+                  </span>
                 </Badge>
               ) : null}
               {isExpired ? (
@@ -175,25 +177,29 @@ export function SidePanelLinkItem({
         </div>
 
         {item.comment ? (
-          <p className="line-clamp-2 text-xs text-foreground/80">{item.comment}</p>
+          <p className="line-clamp-2 text-xs wrap-anywhere text-foreground/80">{item.comment}</p>
         ) : null}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
             {item.tags?.map((tag) => (
-              <Badge key={tag} variant="secondary" className="text-[10px] font-normal">
-                #{tag}
+              <Badge key={tag} variant="secondary" className="max-w-full text-[10px] font-normal">
+                <span className="truncate" title={tag}>
+                  #{tag}
+                </span>
               </Badge>
             ))}
           </div>
-          <div className="ml-auto flex items-center gap-2 text-[11px] text-muted-foreground">
+          <div className="ml-auto flex h-5 min-w-24 items-center justify-end gap-2 text-[11px] text-muted-foreground">
             {visits !== undefined ? (
               <button
                 type="button"
                 className={cn(
-                  'inline-flex items-center gap-1 rounded px-1 py-0.5 font-mono tabular-nums transition-colors hover:bg-muted hover:text-foreground',
+                  'inline-flex h-5 items-center gap-1 rounded px-1 font-mono tabular-nums transition-colors hover:bg-muted hover:text-foreground',
                   expanded && 'bg-muted text-foreground',
                 )}
+                aria-expanded={expanded}
+                aria-label={t('sidepanel.stats.toggle') + ' · ' + formatNumberCount(visits, locale)}
                 onClick={onToggleExpand}
               >
                 <MousePointerClick className="size-3" aria-hidden="true" />

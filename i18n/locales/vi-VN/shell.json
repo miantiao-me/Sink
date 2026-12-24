@@ -33,8 +33,9 @@
   },
   "sidebar": {
     "subtitle": "Rút gọn liên kết",
-    "platform": "Nền tảng",
-    "settings": "Cài đặt",
+    "management": "Quản lý liên kết",
+    "analytics": "Thống kê",
+    "maintenance": "Bảo trì",
     "import": "Nhập",
     "export": "Xuất",
     "coffee": "Mua cho tôi một ly cà phê",

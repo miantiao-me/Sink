@@ -137,9 +137,11 @@ export function QuickShortenForm({
             const showError = shouldShowFieldError(field.state.meta, form.state.submissionAttempts)
             const errorId = `${formId}-slug-error`
             return (
-              <Field className="gap-1.5" data-invalid={showError || undefined}>
-                <FieldLabel htmlFor={`${formId}-slug`}>{t('popup.form.slug')}</FieldLabel>
-                <div className="flex items-center gap-1.5">
+              <Field className="gap-1" data-invalid={showError || undefined}>
+                <FieldLabel className="min-h-5" htmlFor={`${formId}-slug`}>
+                  {t('popup.form.slug')}
+                </FieldLabel>
+                <div className="flex items-center gap-2">
                   <ExtensionInput
                     id={`${formId}-slug`}
                     className="font-mono"
@@ -227,7 +229,7 @@ export function QuickShortenForm({
           />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2">
-          <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/25 p-2.5">
+          <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-3">
             <LinkOptionsFields form={form} instance={instance} t={t} initialTitle={initialTitle} />
           </div>
         </CollapsibleContent>

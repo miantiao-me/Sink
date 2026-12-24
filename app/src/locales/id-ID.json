@@ -332,6 +332,7 @@
   "analytics.top_links.open_a11y": "Buka detail /{slug}",
   "analytics.top_links.show_top5": "Tampilkan 5 Teratas",
   "analytics.top_links.show_top_n": "Tampilkan Semua {count} Teratas",
+  "analytics.dimension.none": "(Tidak ada)",
   "analytics.dimension.fallback": "Rincian",
   "analytics.dimension.note_list": "Ketuk baris untuk filter silang",
   "analytics.dimension.note_bar": "6 Teratas · Ketuk label untuk filter silang",

@@ -30,7 +30,7 @@ export function LinkDeviceRedirectSection({
         {(count) => <SectionTrigger label={t('links.form.device_redirect')} count={count} />}
       </form.Subscribe>
       <AccordionContent className="px-1">
-        <FieldGroup>
+        <FieldGroup className="gap-4">
           <form.Field
             name="google"
             validators={{ onBlur: validateOptionalUrl, onSubmit: validateOptionalUrl }}

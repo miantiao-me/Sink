@@ -65,9 +65,9 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    paddingTop: 10,
+    paddingTop: 8,
     paddingBottom: 40,
-    gap: 20,
+    gap: 16,
   },
   twoColGrid: {
     flexDirection: 'row',
@@ -75,6 +75,6 @@ const styles = StyleSheet.create({
   },
   gridCol: {
     flex: 1,
-    gap: 20,
+    gap: 16,
   },
 })

@@ -64,7 +64,7 @@ export function EditLinkForm({ instance, link, t, onCancel, onSaved }: EditLinkF
         </Alert>
       ) : null}
 
-      <DialogFooter>
+      <DialogFooter className="flex-row flex-wrap justify-end">
         <Button type="button" variant="outline" size="sm" onClick={onCancel}>
           {t('common.cancel')}
         </Button>

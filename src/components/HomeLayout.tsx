@@ -7,12 +7,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { APP_CONFIG } from '#shared/config/app'
-import {
-  SiteDivider,
-  SiteEdgeLines,
-  SiteHeaderRivets,
-  siteContainerClassName,
-} from '@/components/home/SiteChrome'
+import { SiteDivider, SiteEdgeLines, siteContainerClassName } from '@/components/home/SiteChrome'
 import { SinkLogo } from '@/components/SinkLogo'
 import { SwitchLanguage } from '@/components/SwitchLanguage'
 import { SwitchTheme } from '@/components/SwitchTheme'
@@ -117,16 +112,16 @@ export function HomeLayout({ children }: { children: ReactNode }) {
         {t('layouts.links.skip_to_content')}
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-border/75 bg-sidebar/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <header className="sticky top-0 z-30 bg-sidebar/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div
-          className={`${siteContainerClassName} flex h-14 items-center justify-between gap-4 sm:h-16`}
+          className={`${siteContainerClassName} flex h-14 items-center justify-between gap-4 px-4 sm:h-16`}
         >
           <div className="flex min-w-0 items-center gap-3">
             <Link
               to="/"
               title={APP_CONFIG.title}
               aria-label={t('layouts.links.home_aria_label')}
-              className="flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="ml-0.5 flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <SinkLogo size={28} />
               <span className="text-sm font-semibold tracking-tight">{APP_CONFIG.title}</span>
@@ -165,21 +160,26 @@ export function HomeLayout({ children }: { children: ReactNode }) {
             />
             <SheetContent
               side="right"
-              className="overscroll-contain p-0 **:data-[slot=sheet-close]:top-[calc(1rem+env(safe-area-inset-top))] **:data-[slot=sheet-close]:right-2 **:data-[slot=sheet-close]:size-10 md:hidden"
+              className="overscroll-contain pt-[env(safe-area-inset-top)] **:data-[slot=sheet-close]:top-[calc(1rem+env(safe-area-inset-top))] md:hidden"
             >
-              <SheetHeader className="sr-only">
-                <SheetTitle>{t('layouts.header.toggle_menu_aria_label')}</SheetTitle>
-                <SheetDescription>{t('layouts.links.resources_aria_label')}</SheetDescription>
+              <SheetHeader>
+                <SheetTitle className="flex h-8 items-center gap-2">
+                  <SinkLogo size={28} />
+                  {APP_CONFIG.title}
+                </SheetTitle>
+                <SheetDescription className="sr-only">
+                  {t('layouts.links.resources_aria_label')}
+                </SheetDescription>
               </SheetHeader>
 
-              <div className="flex h-full flex-col gap-6 overflow-y-auto overscroll-contain px-4 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+              <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
                 <nav className="flex flex-col gap-1">
                   <HeaderResourceLinks mobile onNavigate={() => setMobileMenuOpen(false)} />
                 </nav>
 
-                <div className="mt-auto flex flex-col items-stretch gap-3">
+                <div className="mt-auto flex items-center justify-between gap-2">
                   <GithubStarsButton stars={rawStats.stars} mobile />
-                  <div className="flex items-center justify-center gap-2">
+                  <div className="flex items-center gap-1">
                     <SwitchLanguage />
                     <SwitchTheme />
                   </div>
@@ -188,7 +188,8 @@ export function HomeLayout({ children }: { children: ReactNode }) {
             </SheetContent>
           </Sheet>
         </div>
-        <SiteHeaderRivets />
+        <SiteEdgeLines />
+        <SiteDivider />
       </header>
 
       <main id="main-content" tabIndex={-1} className="relative flex flex-1 flex-col">
@@ -196,25 +197,34 @@ export function HomeLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <footer className="relative bg-sidebar pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <footer className="relative bg-sidebar pb-[env(safe-area-inset-bottom)]">
         <SiteDivider />
         <SiteEdgeLines />
         <div
-          className={`${siteContainerClassName} flex flex-col items-center gap-4 py-6 sm:flex-row sm:justify-between`}
+          className={`${siteContainerClassName} grid items-center justify-items-center gap-4 px-4 py-6 sm:grid-cols-3`}
         >
           <Link
             to="/"
             title={APP_CONFIG.title}
             aria-label={t('layouts.links.home_aria_label')}
-            className="flex items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="ml-0.5 flex items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:justify-self-start"
           >
-            <SinkLogo size={24} />
+            <SinkLogo size={28} />
             <span className="text-sm font-semibold tracking-tight">{APP_CONFIG.title}</span>
           </Link>
 
+          <p className="text-sm text-muted-foreground">
+            Built by{' '}
+            <a
+              href="https://miantiao.me"
+              className="text-foreground underline-offset-4 hover:underline"
+            >
+              miantiao.me
+            </a>
+          </p>
           <nav
             aria-label={t('layouts.links.resources_aria_label')}
-            className="flex flex-wrap justify-center gap-1"
+            className="flex flex-wrap justify-center gap-1 sm:justify-self-end"
           >
             {APP_CONFIG.twitter ? (
               <Button
@@ -225,7 +235,7 @@ export function HomeLayout({ children }: { children: ReactNode }) {
                   <a
                     href={APP_CONFIG.twitter}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="nofollow noopener noreferrer"
                     title={t('layouts.footer.social.twitter')}
                     aria-label={t('layouts.footer.social.twitter')}
                   />
@@ -243,7 +253,7 @@ export function HomeLayout({ children }: { children: ReactNode }) {
                   <a
                     href={APP_CONFIG.telegram}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="nofollow noopener noreferrer"
                     title={t('layouts.footer.social.telegram')}
                     aria-label={t('layouts.footer.social.telegram')}
                   />

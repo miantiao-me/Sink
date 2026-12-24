@@ -1,5 +1,6 @@
 @import '../../../src/styles/globals.css';
 @source '../../../src/components/ui';
+@source '../../../src/components/charts/sparkline.tsx';
 @source '..';
 
 /* Map <meta name="color-scheme"> back to CSS color-scheme so system default works before JS. */
@@ -31,9 +32,14 @@ body[data-surface='popup'] {
 }
 
 body[data-surface='sidepanel'] {
-  min-width: 320px;
+  width: 100%;
   min-height: 100vh;
   overflow-x: hidden;
+}
+
+:root:has(body[data-surface='sidepanel']),
+:root:has(body[data-surface='options']) {
+  scrollbar-gutter: stable;
 }
 
 body[data-surface='options'] {

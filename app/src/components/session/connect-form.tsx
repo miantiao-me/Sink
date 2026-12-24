@@ -384,7 +384,7 @@ export function ConnectForm({
             {
               paddingLeft: layout.paddingLeft,
               paddingRight: layout.paddingRight,
-              paddingBottom: Math.max(14, layout.insets.bottom + 10),
+              paddingBottom: Math.max(16, layout.insets.bottom + 8),
             },
           ]}
         >
@@ -435,12 +435,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   splitSubmit: {
-    marginTop: 14,
+    marginTop: 16,
   },
   hero: {
     alignItems: 'center',
     marginBottom: 24,
-    gap: 6,
+    gap: 8,
   },
   iconFrame: {
     width: 64,
@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
-    marginBottom: 6,
+    marginBottom: 4,
   },
   appIcon: { width: '100%', height: '100%' },
   title: {
@@ -458,6 +458,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.6,
   },
   subtitle: {
+    textAlign: 'center',
     fontSize: 15,
     letterSpacing: -0.1,
   },
@@ -468,7 +469,7 @@ const styles = StyleSheet.create({
   },
   quickImportRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 12,
     marginBottom: 12,
   },
   importPill: {
@@ -483,6 +484,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   importLabel: {
+    flexShrink: 1,
+    textAlign: 'center',
     fontSize: 14,
     fontWeight: '600',
     letterSpacing: -0.1,
@@ -490,7 +493,7 @@ const styles = StyleSheet.create({
   stackedField: {
     paddingHorizontal: BKLIT_SPACING.cardPad,
     paddingVertical: 12,
-    gap: 6,
+    gap: 8,
   },
   fieldLabel: {
     fontSize: 12,
@@ -499,11 +502,13 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   input: {
+    minHeight: 40,
     fontSize: 15,
     fontFamily: MONO_FONT,
     paddingVertical: 4,
   },
   plainInput: {
+    minHeight: 40,
     fontSize: 15,
     paddingVertical: 4,
   },
@@ -514,15 +519,15 @@ const styles = StyleSheet.create({
   },
   tokenInput: { flex: 1 },
   eyeButton: {
-    width: 40,
+    width: 44,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
   },
   footerNotes: {
-    marginTop: 10,
+    marginTop: 12,
     paddingHorizontal: 4,
-    gap: 6,
+    gap: 8,
   },
   errorText: {
     fontSize: 13,

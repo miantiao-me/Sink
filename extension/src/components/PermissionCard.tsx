@@ -14,11 +14,11 @@ export function PermissionCard({ origin, t, onGrant }: PermissionCardProps) {
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle className="flex items-center gap-1.5 text-sm">
+        <CardTitle className="flex items-center gap-2 text-sm">
           <ShieldAlert className="size-4 text-warning-foreground" aria-hidden="true" />
           {t('popup.permission.title')}
         </CardTitle>
-        <CardDescription className="text-xs">
+        <CardDescription className="text-xs wrap-anywhere">
           {t('popup.permission.desc', { origin })}
         </CardDescription>
       </CardHeader>

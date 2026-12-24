@@ -1,4 +1,4 @@
-import { AnimatePresence, domAnimation, LazyMotion, m, MotionConfig } from 'motion/react'
+import { AnimatePresence, domMax, LazyMotion, m, MotionConfig } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
 import { getFlag } from '#shared/utils/flag'
@@ -40,7 +40,7 @@ export function RealtimeLogs({ className }: RealtimeLogsProps) {
                 className="flex w-full shrink-0 items-center gap-2.5 rounded-lg border border-border bg-card/95 p-2.5 shadow-xs"
               >
                 <Skeleton className="size-9 shrink-0 rounded-md" />
-                <div className="min-w-0 flex-1 space-y-2">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex min-w-0 items-center gap-2">
                     <Skeleton className="h-4 min-w-0 flex-1" />
                     <Skeleton className="h-3 w-10 shrink-0" />
@@ -70,22 +70,22 @@ export function RealtimeLogs({ className }: RealtimeLogsProps) {
             </div>
           ) : null}
           <MotionConfig reducedMotion="user">
-            <LazyMotion features={domAnimation}>
+            <LazyMotion features={domMax}>
               <div
-                className="min-h-0 flex-1 space-y-2 overflow-y-auto p-1"
+                className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-1 [overflow-anchor:none]"
                 role="log"
                 aria-live={isPaused ? 'off' : 'polite'}
                 aria-relevant="additions"
               >
-                <AnimatePresence initial={false}>
+                <AnimatePresence>
                   {view.logs.map((item) => (
                     <m.div
                       key={item.id}
-                      layout
-                      initial={{ opacity: 0, y: -12, scale: 0.96 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      layout="position"
+                      initial={{ opacity: 0, y: -48 }}
+                      animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95 }}
-                      transition={{ duration: 0.2 }}
+                      transition={{ duration: 0.32, ease: 'easeOut' }}
                       className="flex w-full items-center gap-2.5 rounded-lg border border-border bg-card/95 p-2.5 shadow-xs backdrop-blur-sm"
                     >
                       <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-lg">

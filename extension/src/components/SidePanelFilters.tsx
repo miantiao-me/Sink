@@ -75,27 +75,27 @@ export function SidePanelFilters({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col gap-2 min-[520px]:flex-row min-[520px]:justify-between">
         <Tabs
           value={status}
           onValueChange={(value) => {
             if (value) onStatusChange(value as LinkStatus)
           }}
         >
-          <CompactTabsList>
-            <TabsTrigger value="active" className="px-2 text-xs">
+          <CompactTabsList className="w-full" aria-label={t('sidepanel.title')}>
+            <TabsTrigger value="active" className="min-w-0 flex-auto px-2 text-xs">
               {t('common.active')}
             </TabsTrigger>
-            <TabsTrigger value="expired" className="px-2 text-xs">
+            <TabsTrigger value="expired" className="min-w-0 flex-auto px-2 text-xs">
               {t('common.expired')}
             </TabsTrigger>
-            <TabsTrigger value="all" className="px-2 text-xs">
+            <TabsTrigger value="all" className="min-w-0 flex-auto px-2 text-xs">
               {t('common.all')}
             </TabsTrigger>
           </CompactTabsList>
         </Tabs>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-h-7 min-w-0 items-center justify-end gap-2">
           {availableTags.length > 0 ? (
             <Select
               value={tag || ALL_TAGS_VALUE}
@@ -103,7 +103,7 @@ export function SidePanelFilters({
                 onTagChange(!value || value === ALL_TAGS_VALUE ? '' : value)
               }
             >
-              <CompactSelectTrigger className="max-w-[130px]">
+              <CompactSelectTrigger className="min-w-0 flex-1 min-[520px]:w-32 min-[520px]:flex-none">
                 <SelectValue>
                   <span className="truncate">{tag ? `#${tag}` : `#${t('common.all')}`}</span>
                 </SelectValue>
@@ -126,26 +126,25 @@ export function SidePanelFilters({
             </Select>
           ) : null}
 
-          {!isSearching ? (
-            <Select
-              value={sort}
-              onValueChange={(value) => {
-                if (value) onSortChange(value as LinkSortBy)
-              }}
-            >
-              <CompactSelectTrigger>
-                <SelectValue>
-                  <span className="truncate">{t(SORT_LABEL_KEYS[sort])}</span>
-                </SelectValue>
-              </CompactSelectTrigger>
-              <SelectContent>
-                <SelectItem value="newest">{t('sidepanel.sort.newest')}</SelectItem>
-                <SelectItem value="oldest">{t('sidepanel.sort.oldest')}</SelectItem>
-                <SelectItem value="az">{t('sidepanel.sort.az')}</SelectItem>
-                <SelectItem value="za">{t('sidepanel.sort.za')}</SelectItem>
-              </SelectContent>
-            </Select>
-          ) : null}
+          <Select
+            disabled={isSearching}
+            value={sort}
+            onValueChange={(value) => {
+              if (value) onSortChange(value as LinkSortBy)
+            }}
+          >
+            <CompactSelectTrigger className="min-w-0 flex-1 min-[520px]:w-32 min-[520px]:flex-none">
+              <SelectValue>
+                <span className="truncate">{t(SORT_LABEL_KEYS[sort])}</span>
+              </SelectValue>
+            </CompactSelectTrigger>
+            <SelectContent>
+              <SelectItem value="newest">{t('sidepanel.sort.newest')}</SelectItem>
+              <SelectItem value="oldest">{t('sidepanel.sort.oldest')}</SelectItem>
+              <SelectItem value="az">{t('sidepanel.sort.az')}</SelectItem>
+              <SelectItem value="za">{t('sidepanel.sort.za')}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
     </div>

@@ -287,6 +287,15 @@ export function validateNewTag(
   return { ok: true, tag }
 }
 
+export function formatVisitShare(count: number, total: number): string {
+  const share = total > 0 ? count / total : 0
+  const formatter = new Intl.NumberFormat(getActiveIntlLocale(), {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  })
+  return share > 0 && share < 0.001 ? `<${formatter.format(0.001)}` : formatter.format(share)
+}
+
 export function formatCompactNumber(value: number): string {
   const abs = Math.abs(value)
   if (abs < 1000) return Math.round(value).toLocaleString(getActiveIntlLocale())
@@ -476,7 +485,8 @@ export function formatDimensionName(rawName: string, dimension: StatsDimension):
     return trimmed ? `/${trimmed.replace(/^\/+/, '')}` : t('common.unknown')
   }
   if (dimension === 'referer') {
-    if (!trimmed || trimmed === 'direct' || trimmed === 'none') {
+    if (!trimmed) return t('analytics.dimension.none')
+    if (trimmed === 'direct' || trimmed === 'none') {
       return t('common.direct')
     }
     return trimmed

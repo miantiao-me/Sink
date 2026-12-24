@@ -36,6 +36,28 @@ function isLazyComponentType(type: unknown): type is LazyComponentType {
   );
 }
 
+/** Throws a thenable while the module loads, as React does when it renders one. */
+function initLazyElement(
+  child: ReactElement,
+  type: LazyComponentType
+): ReactElement {
+  const resolved = type._init(type._payload);
+  if (
+    typeof resolved !== "function" &&
+    !(typeof resolved === "object" && resolved !== null)
+  ) {
+    return child;
+  }
+  // Only forward a real key: `createElement` stringifies any non-undefined
+  // key, so `key: null` would become the literal key "null" on every
+  // unkeyed child (duplicate-key warnings, and it defeats the index fallback
+  // in `renderKeyedChartLayers`).
+  return createElement(resolved as Parameters<typeof createElement>[0], {
+    ...(child.props as object),
+    ...(child.key == null ? {} : { key: child.key }),
+  });
+}
+
 /**
  * Unwrap a `React.lazy` element type to the component it resolves to.
  *
@@ -50,26 +72,51 @@ export function resolveLazyChartChild(child: ReactElement): ReactElement {
   if (!isLazyComponentType(type)) {
     return child;
   }
-  let resolved: unknown;
   try {
-    resolved = type._init(type._payload);
+    return initLazyElement(child, type);
   } catch {
     // Module still loading (lazy init throws a thenable) — keep the lazy element.
     return child;
   }
-  if (
-    typeof resolved !== "function" &&
-    !(typeof resolved === "object" && resolved !== null)
-  ) {
-    return child;
+}
+
+function hasLazyChartChild(children: ReactNode): boolean {
+  let found = false;
+  Children.forEach(children, (child) => {
+    if (found || !isValidElement(child)) {
+      return;
+    }
+    found =
+      child.type === Fragment
+        ? hasLazyChartChild((child.props as { children?: ReactNode }).children)
+        : isLazyComponentType(child.type);
+  });
+  return found;
+}
+
+/**
+ * Unwrap every lazy chart child, including inside fragments. Suspends while a
+ * child's module loads, so a chart never lays out children it can't identify.
+ * Returns the same `children` when none are lazy.
+ */
+export function resolveLazyChartChildren(children: ReactNode): ReactNode {
+  if (!hasLazyChartChild(children)) {
+    return children;
   }
-  // Only forward a real key: `createElement` stringifies any non-undefined
-  // key, so `key: null` would become the literal key "null" on every
-  // unkeyed child (duplicate-key warnings, and it defeats the index fallback
-  // in `renderKeyedChartLayers`).
-  return createElement(resolved as Parameters<typeof createElement>[0], {
-    ...(child.props as object),
-    ...(child.key == null ? {} : { key: child.key }),
+  return Children.map(children, (child) => {
+    if (!isValidElement(child)) {
+      return child;
+    }
+    if (child.type === Fragment) {
+      const { children: nested } = child.props as { children?: ReactNode };
+      return createElement(
+        Fragment,
+        { key: child.key },
+        resolveLazyChartChildren(nested)
+      );
+    }
+    const type: unknown = child.type;
+    return isLazyComponentType(type) ? initLazyElement(child, type) : child;
   });
 }
 

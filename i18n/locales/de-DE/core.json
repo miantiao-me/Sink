@@ -18,6 +18,8 @@
     "light": "Hell",
     "dark": "Dunkel",
     "system": "System",
-    "chart_palette": "Diagrammpalette"
+    "chart_palette": "Diagrammpalette",
+    "chart_effect": "Diagrammeffekte",
+    "effect_off": "Aus"
   }
 }

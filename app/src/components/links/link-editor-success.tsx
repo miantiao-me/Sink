@@ -24,7 +24,9 @@ export function LinkEditorSuccess({ link, shortURL, onCreateAnother }: LinkEdito
   const { t } = useI18n()
   const layout = useAdaptiveLayout()
   const toast = useToast()
-  const sideBySide = layout.isRegularWidth || layout.isCompactHeight
+  const sideBySide =
+    layout.isRegularWidth ||
+    (layout.isCompactHeight && layout.width - layout.paddingLeft - layout.paddingRight >= 480)
   const qrSize = layout.isCompactHeight ? 136 : 164
 
   const handleCopy = async () => {
@@ -136,7 +138,7 @@ export function LinkEditorSuccess({ link, shortURL, onCreateAnother }: LinkEdito
           {
             paddingLeft: layout.paddingLeft,
             paddingRight: layout.paddingRight,
-            paddingBottom: 20,
+            paddingBottom: 16,
           },
         ]}
         contentInsetAdjustmentBehavior="automatic"
@@ -171,6 +173,7 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   badgeRow: {
     flexDirection: 'row',
@@ -188,21 +191,22 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 360,
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 20,
+    gap: 16,
+    paddingVertical: 24,
   },
   quietZone: {
     backgroundColor: '#ffffff',
-    padding: 10,
-    borderRadius: BKLIT_RADIUS.card - 6,
+    padding: 12,
+    borderRadius: BKLIT_RADIUS.card - 4,
     borderCurve: 'continuous',
   },
   urlPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: 16,
+    minHeight: 44,
+    paddingVertical: 8,
     borderRadius: BKLIT_RADIUS.pill,
     maxWidth: '100%',
   },
@@ -216,11 +220,11 @@ const styles = StyleSheet.create({
   actions: {
     width: '100%',
     maxWidth: 360,
-    gap: 10,
+    gap: 12,
   },
   secondaryRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 12,
   },
   flex1: { flex: 1 },
 })

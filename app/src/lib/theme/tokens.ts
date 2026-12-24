@@ -12,17 +12,12 @@ export interface ChartPaletteDefinition {
   dark: [string, string, string, string, string]
 }
 
-/**
- * Sink default high-contrast palette (Indigo + Emerald for accessible light
- * and dark readability) plus Bklit UI's five additional official palettes
- * (`https://bklit.com/docs/theming`).
- */
 export const BKLIT_PALETTES: readonly ChartPaletteDefinition[] = [
   {
     id: 'primary',
-    name: 'Sink Default',
-    light: ['#6366f1', '#009966', '#6a3b9e', '#6c7b82', '#f59e0b'],
-    dark: ['#6366f1', '#34d399', '#8b5cf6', '#94a3b8', '#fbbf24'],
+    name: 'Primary',
+    light: ['#6366f1', '#fdc700', '#6a3b9e', '#6c7b82', '#000000'],
+    dark: ['#6366f1', '#fdc700', '#6a3b9e', '#6c7b82', '#ffffff'],
   },
   {
     id: 'ocean',

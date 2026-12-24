@@ -18,6 +18,8 @@
     "light": "라이트",
     "dark": "다크",
     "system": "시스템",
-    "chart_palette": "차트 팔레트"
+    "chart_palette": "차트 팔레트",
+    "chart_effect": "차트 효과",
+    "effect_off": "끄기"
   }
 }

@@ -1,6 +1,7 @@
 {
   "dashboard": {
     "title": "仪表盘",
+    "top_count": "前 {count} 项",
     "visits": "访问量",
     "views": "浏览量",
     "visitors": "访客数",
@@ -20,6 +21,12 @@
     "stats_error": "加载统计数据失败。",
     "view_list": "列表视图",
     "view_bar": "柱状图视图",
+    "view_donut": "圆环占比图",
+    "view_lollipop": "棒棒糖图",
+    "other_categories": "其他",
+    "view_treemap": "矩形树图",
+    "view_map": "分级着色地图",
+    "view_dot_map": "点阵地图",
     "view_ring": "环形图视图",
     "none": "（无）",
     "filter_placeholder": "过滤链接...",

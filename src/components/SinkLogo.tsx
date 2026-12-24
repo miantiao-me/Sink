@@ -15,7 +15,7 @@ export interface SinkLogoProps {
   title?: string
 }
 
-export function SinkLogo({ variant = 'badge', size = 28, className, title }: SinkLogoProps) {
+export function SinkLogo({ variant = 'mark', size = 28, className, title }: SinkLogoProps) {
   const uid = useId().replace(/:/g, '')
   const svgClassName = className ? `shrink-0 ${className}` : 'shrink-0'
 
@@ -24,11 +24,11 @@ export function SinkLogo({ variant = 'badge', size = 28, className, title }: Sin
       <svg
         width={size}
         height={size}
-        viewBox="0 0 1024 1024"
+        viewBox="160 160 704 704"
         fill="none"
         aria-hidden={title ? undefined : true}
         role={title ? 'img' : undefined}
-        className={svgClassName}
+        className={`${svgClassName} text-black dark:text-white`}
       >
         {title ? <title>{title}</title> : null}
         <defs>
@@ -122,18 +122,6 @@ export function SinkLogo({ variant = 'badge', size = 28, className, title }: Sin
           <stop offset="100%" stopColor="#6366F1" stopOpacity="0" />
         </radialGradient>
         <linearGradient
-          id={`sink-b-rim-${uid}`}
-          x1="512"
-          y1="0"
-          x2="512"
-          y2="1024"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.24" />
-          <stop offset="36%" stopColor="#FFFFFF" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.03" />
-        </linearGradient>
-        <linearGradient
           id={`sink-b-up-${uid}`}
           x1="340"
           y1="210"
@@ -190,16 +178,6 @@ export function SinkLogo({ variant = 'badge', size = 28, className, title }: Sin
           </g>
           <path d={FULL_SILHOUETTE} fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2" />
         </g>
-        <rect
-          x="12"
-          y="12"
-          width="1000"
-          height="1000"
-          rx="218"
-          ry="218"
-          stroke={`url(#sink-b-rim-${uid})`}
-          strokeWidth="20"
-        />
       </g>
     </svg>
   )

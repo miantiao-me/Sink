@@ -11,6 +11,7 @@
     "verbatimModuleSyntax": true,
     "paths": {
       "~/*": ["./src/*"],
+      "@/components/charts/*": ["../src/components/charts/*"],
       "@/components/ui/*": ["../src/components/ui/*"],
       "@/lib/utils": ["../src/lib/utils.ts"],
       "#shared/*": ["../shared/*"]

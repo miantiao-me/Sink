@@ -93,7 +93,7 @@ export function InstanceForm({
   return (
     <form
       noValidate
-      className="flex flex-col gap-3.5"
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
         event.stopPropagation()
@@ -115,7 +115,7 @@ export function InstanceForm({
             const errorId = `${formId}-origin-error`
             const hintId = `${formId}-origin-hint`
             return (
-              <Field className="gap-1.5" data-invalid={showError || undefined}>
+              <Field className="gap-1" data-invalid={showError || undefined}>
                 <FieldLabel htmlFor={`${formId}-origin`}>{t('options.form.origin')}</FieldLabel>
                 <FieldDescription id={hintId} className="text-xs">
                   {t('options.form.origin_hint')}
@@ -162,7 +162,7 @@ export function InstanceForm({
             const errorId = `${formId}-token-error`
             const hintId = `${formId}-token-hint`
             return (
-              <Field className="gap-1.5" data-invalid={showError || undefined}>
+              <Field className="gap-1" data-invalid={showError || undefined}>
                 <FieldLabel htmlFor={`${formId}-token`}>{t('options.form.token')}</FieldLabel>
                 <FieldDescription id={hintId} className="text-xs">
                   {t('options.form.token_hint')}
@@ -206,7 +206,7 @@ export function InstanceForm({
           />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2">
-          <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-muted/25 p-2.5">
+          <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/25 p-3">
             <p className="text-xs text-muted-foreground">{t('options.form.cf_access_hint')}</p>
             <form.Field name="cfAccessClientId">
               {(field) => (
@@ -257,7 +257,7 @@ export function InstanceForm({
 
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => (
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 min-[480px]:flex-row min-[480px]:justify-end">
             {onCancel ? (
               <Button type="button" variant="outline" size="sm" onClick={onCancel}>
                 {t('common.cancel')}

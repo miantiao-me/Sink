@@ -1,5 +1,4 @@
-import { Link, useLocation } from '@tanstack/react-router'
-import { useEffect } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -8,69 +7,39 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from '@/components/ui/sidebar'
+import { DASHBOARD_ROUTES, useDashboardRoute } from '@/hooks/use-dashboard-route'
 
-import type { SidebarNavItem } from './AppSidebar'
+const groups = [
+  { label: 'sidebar.management', pages: ['links'] },
+  { label: 'sidebar.analytics', pages: ['analysis', 'realtime'] },
+  { label: 'sidebar.maintenance', pages: ['check', 'migrate'] },
+] as const
 
-export function NavMain({
-  platformItems,
-  settingsItems,
-}: {
-  platformItems: SidebarNavItem[]
-  settingsItems: SidebarNavItem[]
-}) {
+export function NavMain() {
+  const { isActive } = useDashboardRoute()
   const { t } = useTranslation()
-  const { isMobile, setOpenMobile } = useSidebar()
-  const { pathname } = useLocation()
-
-  useEffect(() => {
-    if (isMobile) setOpenMobile(false)
-  }, [pathname, isMobile, setOpenMobile])
-
-  return (
-    <>
-      <SidebarGroup>
-        <SidebarGroupLabel>{t('sidebar.platform')}</SidebarGroupLabel>
-        <SidebarMenu>
-          {platformItems.map((item) => {
-            const Icon = item.icon
-            return (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  tooltip={t(item.title)}
-                  isActive={item.isActive}
-                  render={<Link to={item.url} />}
-                >
-                  <Icon aria-hidden="true" />
-                  <span>{t(item.title)}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )
-          })}
-        </SidebarMenu>
-      </SidebarGroup>
-
-      <SidebarGroup>
-        <SidebarGroupLabel>{t('sidebar.settings')}</SidebarGroupLabel>
-        <SidebarMenu>
-          {settingsItems.map((item) => {
-            const Icon = item.icon
-            return (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  tooltip={t(item.title)}
-                  isActive={item.isActive}
-                  render={<Link to={item.url} />}
-                >
-                  <Icon aria-hidden="true" />
-                  <span>{t(item.title)}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            )
-          })}
-        </SidebarMenu>
-      </SidebarGroup>
-    </>
-  )
+  return groups.map(({ label, pages }) => (
+    <SidebarGroup key={label}>
+      <SidebarGroupLabel>{t(label)}</SidebarGroupLabel>
+      <SidebarMenu>
+        {pages.map((page) => {
+          const { icon: Icon, titleKey, paths } = DASHBOARD_ROUTES[page]
+          const title = t(titleKey)
+          return (
+            <SidebarMenuItem key={page}>
+              <SidebarMenuButton
+                tooltip={title}
+                isActive={isActive(page)}
+                render={<Link to={paths[0]} />}
+              >
+                <Icon aria-hidden="true" />
+                <span>{title}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )
+        })}
+      </SidebarMenu>
+    </SidebarGroup>
+  ))
 }

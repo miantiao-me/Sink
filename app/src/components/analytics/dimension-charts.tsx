@@ -2,18 +2,7 @@ import * as Haptics from 'expo-haptics'
 import { useMemo } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 
-import {
-  Bar,
-  BarChart,
-  BarXAxis,
-  ChartTooltip,
-  Grid,
-  Ring,
-  RingCenter,
-  RingChart,
-  RingGrid,
-  RingLabels,
-} from '@/components/charts'
+import { Ring, RingCenter, RingChart, RingGrid, RingLabels } from '@/components/charts'
 import { FilterPill, useChartHaptics } from '@/components/ui'
 import { canFilterDimensionValue } from '@/lib/analytics/use-analytics'
 import type { MetricRow, StatsDimension } from '@/lib/api/types'
@@ -22,6 +11,7 @@ import { useI18n } from '@/lib/i18n/provider'
 import { toBarMetricData, toRingMetricData } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 
+import { RankingChart } from './ranking-chart'
 interface DimensionChartsProps {
   mode: 'bar' | 'ring'
   dimension: StatsDimension
@@ -55,26 +45,7 @@ export function DimensionCharts({
   if (mode === 'bar') {
     return (
       <View style={styles.barWrap}>
-        <BarChart
-          barGap={0.28}
-          data={barData}
-          height={200}
-          margin={{ top: 24 }}
-          onActiveIndexChange={haptics.onActiveIndexChange}
-          theme={chartTheme}
-          xDataKey="name"
-        >
-          <Grid horizontal />
-          <Bar
-            dataKey="count"
-            fill={chartTheme.linePrimary}
-            label={t('analytics.visits')}
-            lineCap={6}
-          />
-          <BarXAxis />
-          <ChartTooltip formatValue={formatCompactNumber} />
-        </BarChart>
-
+        <RankingChart rows={rows.slice(0, barData.length)} dimension={dimension} />
         {onToggleFilter ? (
           <ScrollView
             contentContainerStyle={styles.filterPills}
@@ -90,7 +61,7 @@ export function DimensionCharts({
                   active={selected}
                   count={formatCompactNumber(item.count)}
                   key={`${item.rawName}-${idx}`}
-                  label={item.fullName}
+                  label={`${idx + 1}. ${item.fullName}`}
                   onPress={() => {
                     Haptics.selectionAsync().catch(() => {})
                     onToggleFilter(dimension, item.rawName)
@@ -107,6 +78,7 @@ export function DimensionCharts({
   return (
     <View style={styles.ringWrap}>
       <RingChart
+        animationDuration={500}
         baseInnerRadius={44}
         data={ringData}
         onActiveIndexChange={haptics.onActiveIndexChange}
@@ -205,7 +177,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    minHeight: 36,
+    minHeight: 44,
     paddingHorizontal: 8,
     borderRadius: 8,
   },

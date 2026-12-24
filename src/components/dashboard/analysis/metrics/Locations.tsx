@@ -1,20 +1,21 @@
-import { useCallback, useId, useMemo } from 'react'
+import { Grid2x2, MapIcon } from 'lucide-react'
+import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useElementSize } from '@/components/charts/chart-parent-size'
 import type { ChoroplethFeature } from '@/components/charts/choropleth'
 import {
   ChoroplethChart,
+  ChoroplethDotGrid,
   ChoroplethFeatureComponent,
   ChoroplethGraticule,
   ChoroplethTooltip,
 } from '@/components/charts/choropleth'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAnalysisMetrics } from '@/hooks/use-analysis-queries'
 import { useWorldGeoJson } from '@/hooks/use-world-geojson'
 import {
-  CHART_SCALE_COLORS,
   formatCountryFeatureName,
   getScaledFeatureColor,
   resolveCountryCode,
@@ -30,6 +31,9 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
   const filters = useAnalysisStore((state) => state.filters)
   const summaryId = `locations-summary-${useId()}`
 
+  const [dots, setDots] = useState(false)
+  const mapRef = useRef<HTMLDivElement>(null)
+  const { width, height } = useElementSize(mapRef)
   const geoQuery = useWorldGeoJson()
   const metricsQuery = useAnalysisMetrics('country', dateRange, filters, { linkId })
 
@@ -91,29 +95,48 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
   }
 
   return (
-    <Card className={cn('flex flex-col lg:h-[500px]', className)}>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle>
-          <h2>{t('dashboard.locations')}</h2>
-        </CardTitle>
+    <section className={cn('flex min-w-0 flex-col gap-2 lg:h-125', className)}>
+      <div className="flex h-9 items-center justify-between gap-2">
+        <h2 className="mr-auto truncate text-sm font-medium">{t('dashboard.locations')}</h2>
         {areaData.length > 0 ? (
-          <div className="flex items-center gap-1.5 text-[11px] text-chart-label">
+          <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-chart-label">
             <span className="font-mono tabular-nums">0</span>
             <div className="flex items-center gap-0.5" aria-hidden="true">
-              {CHART_SCALE_COLORS.map((color) => (
+              {[0, 1, 8, 27, 64].map((level) => (
                 <span
-                  key={color}
+                  key={level}
                   className="size-2.5 rounded-[2px]"
-                  style={{ backgroundColor: color }}
+                  style={{ backgroundColor: getScaledFeatureColor(level, 64) }}
                 />
               ))}
             </div>
             <span className="font-mono tabular-nums">{formatValue(maxCount)}</span>
           </div>
         ) : null}
-      </CardHeader>
-      <CardContent
-        className="relative min-h-64 flex-1 overflow-hidden"
+        <div className="flex items-center gap-1">
+          <Button
+            size="icon-sm"
+            variant={dots ? 'ghost' : 'secondary'}
+            aria-label={t('dashboard.view_map')}
+            aria-pressed={!dots}
+            onClick={() => setDots(false)}
+          >
+            <MapIcon aria-hidden="true" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant={dots ? 'secondary' : 'ghost'}
+            aria-label={t('dashboard.view_dot_map')}
+            aria-pressed={dots}
+            onClick={() => setDots(true)}
+          >
+            <Grid2x2 aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+      <div
+        ref={mapRef}
+        className="relative min-h-56 flex-1 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10"
         aria-busy={metricsQuery.isFetching || geoQuery.isPending}
       >
         {hasError ? (
@@ -149,17 +172,34 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
           >
             <ChoroplethChart
               data={geoQuery.data}
-              aspectRatio="16 / 9"
+              aspectRatio="auto"
+              scale={Math.min(width / (2 * Math.PI), height / 3.6)}
+              center={[0, 32]}
+              translate={[width / 2, height / 2]}
+              animationDuration={500}
+              zoomTransition={{ duration: 450 }}
               zoomEnabled
               clickToZoom
               className="h-full w-full"
             >
-              <ChoroplethGraticule />
-              <ChoroplethFeatureComponent
-                getFeatureColor={getFeatureColor}
-                stroke="var(--background)"
-                strokeWidth={0.5}
-              />
+              {!dots && <ChoroplethGraticule />}
+              {dots ? (
+                <ChoroplethDotGrid
+                  getFeatureColor={getFeatureColor}
+                  fadedOpacity={0.78}
+                  showOcean={false}
+                  dotSize={0.86}
+                  gap={width < 600 ? 3 : 5}
+                  edgeFade={0}
+                />
+              ) : (
+                <ChoroplethFeatureComponent
+                  getFeatureColor={getFeatureColor}
+                  fadedOpacity={0.78}
+                  stroke="var(--background)"
+                  strokeWidth={0.5}
+                />
+              )}
               <ChoroplethTooltip
                 getFeatureName={getFeatureName}
                 getFeatureValue={getFeatureValue}
@@ -183,7 +223,7 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
             </ul>
           </div>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }

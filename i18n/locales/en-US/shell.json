@@ -33,8 +33,9 @@
   },
   "sidebar": {
     "subtitle": "Link Shortener",
-    "platform": "Platform",
-    "settings": "Settings",
+    "management": "Link management",
+    "analytics": "Analytics",
+    "maintenance": "Maintenance",
     "import": "Import",
     "export": "Export",
     "coffee": "Buy me a coffee",

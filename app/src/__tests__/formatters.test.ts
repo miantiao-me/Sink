@@ -14,6 +14,7 @@ import {
   formatExpirationStatus,
   formatRelativeTime,
   formatVisitCount,
+  formatVisitShare,
   generateRandomSlug,
   isOwnInstanceUrl,
   isValidDestinationURL,
@@ -175,10 +176,16 @@ describe('Stats time & dimension formatting', () => {
     expect(pts[1].visits).toBe(0)
   })
 
+  it('keeps small traffic shares distinguishable from zero', () => {
+    expect(formatVisitShare(0, 0)).toBe('0%')
+    expect(formatVisitShare(1, 2000)).toBe('<0.1%')
+    expect(formatVisitShare(1, 3)).toBe('33.3%')
+  })
+
   it('renders ISO flags and human-readable dimension labels', () => {
     expect(countryFlag('US')).toBe('🇺🇸')
     expect(countryFlag('t1')).toBe('🌐')
-    expect(formatDimensionName('', 'referer')).toBe('Direct')
+    expect(formatDimensionName('', 'referer')).toBe('(None)')
     expect(formatDimensionName('none', 'referer')).toBe('Direct')
     expect(formatDimensionName('github.com', 'referer')).toBe('github.com')
     expect(formatDimensionName('docs', 'slug')).toBe('/docs')
@@ -243,7 +250,7 @@ describe('Stats time & dimension formatting', () => {
     setActiveAppLocaleOverride('ja-JP')
     try {
       expect(formatVisitCount(1)).toBe('1 回アクセス')
-      expect(formatDimensionName('', 'referer')).toBe('ダイレクト')
+      expect(formatDimensionName('', 'referer')).toBe('（なし）')
     } finally {
       setActiveAppLocaleOverride(null)
     }

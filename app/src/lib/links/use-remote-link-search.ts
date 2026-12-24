@@ -7,6 +7,7 @@ import { useLinksStore } from './provider'
 export type RemoteSearchState =
   | { status: 'idle' }
   | { status: 'loading'; query: string }
+  | { status: 'refreshing'; query: string; results?: SinkLink[] }
   | { status: 'ready'; query: string; results: SinkLink[] }
   | { status: 'fallback'; query: string }
 
@@ -25,6 +26,7 @@ export function useRemoteLinkSearch({
   const { mutationVersion, scope, searchRemote } = useLinksStore()
   const [state, setState] = useState<RemoteSearchState>({ status: 'idle' })
   const abortRef = useRef<AbortController | null>(null)
+  const lastRefresh = useRef(refreshNonce)
   const trimmed = query.trim()
 
   useEffect(() => {
@@ -34,6 +36,8 @@ export function useRemoteLinkSearch({
 
   useEffect(() => {
     abortRef.current?.abort()
+    const refreshing = lastRefresh.current !== refreshNonce
+    lastRefresh.current = refreshNonce
     if (!trimmed) {
       setState({ status: 'idle' })
       return
@@ -41,7 +45,12 @@ export function useRemoteLinkSearch({
 
     const controller = new AbortController()
     abortRef.current = controller
-    setState({ status: 'loading', query: trimmed })
+    setState((previous) => {
+      if (!refreshing) return { status: 'loading', query: trimmed }
+      const results =
+        previous.status === 'ready' && previous.query === trimmed ? previous.results : undefined
+      return { status: 'refreshing', query: trimmed, results }
+    })
 
     const timer = setTimeout(async () => {
       try {
@@ -72,7 +81,7 @@ export function useRemoteLinkSearch({
   const pruneSlug = useCallback((slug: string) => {
     const slugKey = slug.trim().toLowerCase()
     setState((prev) =>
-      prev.status === 'ready'
+      (prev.status === 'ready' || prev.status === 'refreshing') && prev.results
         ? {
             ...prev,
             results: prev.results.filter((item) => item.slug.trim().toLowerCase() !== slugKey),

@@ -33,8 +33,9 @@
   },
   "sidebar": {
     "subtitle": "短縮リンク管理",
-    "platform": "プラットフォーム",
-    "settings": "設定",
+    "management": "リンク管理",
+    "analytics": "アクセス解析",
+    "maintenance": "メンテナンス",
     "import": "インポート",
     "export": "エクスポート",
     "coffee": "開発者を支援",

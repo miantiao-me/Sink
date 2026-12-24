@@ -142,7 +142,7 @@ export function CheckResultsTable({
                           <a
                             href={result.url}
                             target="_blank"
-                            rel="noopener noreferrer"
+                            rel="nofollow noopener noreferrer"
                             aria-label={t('check.actions.original')}
                           />
                         }

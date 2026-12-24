@@ -1,6 +1,7 @@
 {
   "dashboard": {
     "title": "대시보드",
+    "top_count": "상위 {count}개",
     "visits": "방문",
     "views": "조회수",
     "visitors": "방문자",
@@ -20,6 +21,12 @@
     "stats_error": "통계 데이터를 불러오지 못했습니다.",
     "view_list": "목록 보기",
     "view_bar": "막대 차트 보기",
+    "view_donut": "도넛 차트",
+    "view_lollipop": "롤리팝 차트",
+    "other_categories": "기타",
+    "view_treemap": "트리맵",
+    "view_map": "단계 구분도",
+    "view_dot_map": "점 지도",
     "view_ring": "링 차트 보기",
     "none": "(없음)",
     "filter_placeholder": "링크 필터링...",

@@ -33,8 +33,9 @@
   },
   "sidebar": {
     "subtitle": "短链接服务",
-    "platform": "平台",
-    "settings": "设置",
+    "management": "链接管理",
+    "analytics": "数据分析",
+    "maintenance": "维护",
     "import": "导入",
     "export": "导出",
     "coffee": "请我喝杯咖啡",

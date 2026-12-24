@@ -52,7 +52,9 @@ export function QrCodeView({ shortURL, slug }: QrCodeViewProps) {
   // Dark Monochrome (#fafafa) and bright dark-mode hues stay high-contrast and scannable.
   const tintedFgColor = getPaletteDefinition(paletteId).light[0]
   const qrFgColor = qrStyle === 'tinted' ? tintedFgColor : '#0a0a0a'
-  const sideBySide = layout.isRegularWidth || layout.isCompactHeight
+  const sideBySide =
+    layout.isRegularWidth ||
+    (layout.isCompactHeight && layout.width - layout.paddingLeft - layout.paddingRight >= 480)
   const qrSize = layout.isCompactHeight ? 168 : 220
 
   const handleCopy = async () => {
@@ -108,7 +110,7 @@ export function QrCodeView({ shortURL, slug }: QrCodeViewProps) {
 
   const qrCard = (
     <BklitCard padded style={[styles.qrCard, sideBySide && styles.flexCol]}>
-      <View style={styles.quietZone}>
+      <View style={[styles.quietZone, { width: qrSize + 24, height: qrSize + 24 }]}>
         {shortURL ? (
           <QRCode
             backgroundColor="#ffffff"
@@ -135,7 +137,7 @@ export function QrCodeView({ shortURL, slug }: QrCodeViewProps) {
         {
           paddingLeft: layout.paddingLeft,
           paddingRight: layout.paddingRight,
-          paddingBottom: 20,
+          paddingBottom: 16,
         },
       ]}
       contentInsetAdjustmentBehavior="automatic"
@@ -210,17 +212,17 @@ const styles = StyleSheet.create({
   },
   splitControls: {
     flex: 1,
-    gap: 14,
+    gap: 16,
     justifyContent: 'center',
   },
   styleSwitch: {
-    width: 210,
+    width: '100%',
   },
   qrCard: {
     width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 18,
+    gap: 16,
     paddingVertical: 24,
   },
   quietZone: {
@@ -234,8 +236,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    paddingHorizontal: 16,
+    minHeight: 44,
+    paddingVertical: 8,
     borderRadius: BKLIT_RADIUS.pill,
     maxWidth: '100%',
   },
@@ -247,6 +250,5 @@ const styles = StyleSheet.create({
   },
   compactAction: {
     width: '100%',
-    paddingTop: 4,
   },
 })

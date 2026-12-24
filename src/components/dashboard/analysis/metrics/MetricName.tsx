@@ -2,6 +2,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { ExternalLink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { SinkLogo } from '@/components/SinkLogo'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
 import { formatMetricLabel, getFaviconUrl } from '@/lib/geo-chart'
@@ -20,7 +21,15 @@ function isFilterableDimension(type: string): type is AnalysisDimensionFilterKey
   return FILTERABLE_DIMENSIONS.has(type)
 }
 
-export function MetricName({ name, type }: { name: string; type: string }) {
+export function MetricName({
+  name,
+  type,
+  compact = false,
+}: {
+  name: string
+  type: string
+  compact?: boolean
+}) {
   const { t, i18n } = useTranslation()
   const { searchStr } = useLocation()
   const updateFilter = useAnalysisStore((state) => state.updateFilter)
@@ -33,7 +42,9 @@ export function MetricName({ name, type }: { name: string; type: string }) {
           search={getDashboardLinkDetailSearch(name, searchStr)}
           className="inline-flex w-full min-w-0 items-start justify-start hover:underline"
         >
-          <span className="w-full break-all">{name}</span>
+          <span className={compact ? 'truncate' : 'w-full break-all'} title={name}>
+            {name}
+          </span>
         </Link>
       </div>
     )
@@ -48,7 +59,9 @@ export function MetricName({ name, type }: { name: string; type: string }) {
           aria-label={`${t('dashboard.metrics.domain')}: ${name}`}
           onClick={() => updateFilter('domain', name)}
         >
-          <span className="min-w-0 break-all">{name}</span>
+          <span className={compact ? 'truncate' : 'min-w-0 break-all'} title={name}>
+            {name}
+          </span>
         </button>
       </div>
     )
@@ -73,15 +86,17 @@ export function MetricName({ name, type }: { name: string; type: string }) {
               height={20}
             />
             <AvatarFallback>
-              <img src="/icon.png" alt={name} loading="lazy" width={20} height={20} />
+              <SinkLogo size={16} />
             </AvatarFallback>
           </Avatar>
-          <span className="min-w-0 break-all">{name}</span>
+          <span className={compact ? 'truncate' : 'min-w-0 break-all'} title={name}>
+            {name}
+          </span>
         </button>
         <a
           href={href}
           target="_blank"
-          rel="noopener noreferrer"
+          rel="nofollow noopener noreferrer"
           aria-label={name}
           className="shrink-0 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
@@ -95,9 +110,11 @@ export function MetricName({ name, type }: { name: string; type: string }) {
 
   const content =
     name && ICON_METRIC_TYPES.has(type) ? (
-      <MetricNameIcon name={name} type={type} />
+      <MetricNameIcon name={name} type={type} compact={compact} />
     ) : (
-      <span className="min-w-0 break-words">{label}</span>
+      <span className={compact ? 'truncate' : 'min-w-0 break-words'} title={label}>
+        {label}
+      </span>
     )
 
   if (isFilterableDimension(type) && (name || type === 'utm_source' || type === 'utm_campaign')) {
@@ -117,7 +134,7 @@ export function MetricName({ name, type }: { name: string; type: string }) {
 
   return (
     <div className="w-full min-w-0 text-left">
-      <div className="w-full break-words">{content}</div>
+      <div className={compact ? 'truncate' : 'w-full break-words'}>{content}</div>
     </div>
   )
 }

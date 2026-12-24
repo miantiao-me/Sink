@@ -18,6 +18,8 @@
     "light": "Chiaro",
     "dark": "Scuro",
     "system": "Sistema",
-    "chart_palette": "Tavolozza grafici"
+    "chart_palette": "Tavolozza grafici",
+    "chart_effect": "Effetti dei grafici",
+    "effect_off": "Disattivati"
   }
 }

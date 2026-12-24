@@ -64,7 +64,7 @@ export function LinkSettingsSection({
         {(count) => <SectionTrigger label={t('links.form.link_settings')} count={count} />}
       </form.Subscribe>
       <AccordionContent className="px-1">
-        <FieldGroup>
+        <FieldGroup className="gap-4">
           <form.Field name="redirectWithQuery">
             {(field) => {
               const badge = getGlobalOverrideBadge(field.state.value, defaultRedirectWithQuery, t)

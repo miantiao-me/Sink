@@ -7,13 +7,18 @@ import {
   BklitCard,
   CompactSegmented,
   FilterPill,
-  Hairline,
+  AnalyticsSkeleton,
   SkeletonBox,
   type CompactSegmentOption,
 } from '@/components/ui'
 import { canFilterDimensionValue, type DimensionLoadState } from '@/lib/analytics/use-analytics'
 import type { MetricRow, StatsDimension } from '@/lib/api/types'
-import { countryFlag, formatCompactNumber, formatDimensionName } from '@/lib/formatters'
+import {
+  countryFlag,
+  formatCompactNumber,
+  formatDimensionName,
+  formatVisitShare,
+} from '@/lib/formatters'
 import type { AppMessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
 import { ALL_DIMENSIONS, getDimensionLabel } from '@/lib/stats'
@@ -21,6 +26,7 @@ import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_SPACING } from '@/lib/theme/tokens'
 
 import { DimensionCharts } from './dimension-charts'
+import { RankingRows } from './ranking-chart'
 
 type ViewMode = 'list' | 'bar' | 'ring'
 
@@ -51,14 +57,14 @@ export const DimensionCard = memo(function DimensionCard({
   activeFilterValue,
   onToggleFilter,
 }: DimensionCardProps) {
-  const { colors, chartTheme } = useAppTheme()
+  const { colors } = useAppTheme()
   const { t } = useI18n()
   const [mode, setMode] = useState<ViewMode>('list')
 
   const rows = dimensionState.status === 'ready' ? dimensionState.rows : EMPTY_ROWS
   const rowsSum = useMemo(() => rows.reduce((sum, r) => sum + r.count, 0), [rows])
   const totalCount = totalVisits !== undefined && totalVisits > rowsSum ? totalVisits : rowsSum
-  const maxRowCount = rows[0]?.count ?? 1
+  const visibleRows = useMemo(() => rows.slice(0, 10), [rows])
   const title = getDimensionLabel(dimension) || t('analytics.dimension.fallback')
 
   const modeOptions = useMemo<readonly CompactSegmentOption<ViewMode>[]>(
@@ -112,17 +118,33 @@ export const DimensionCard = memo(function DimensionCard({
         variant={mode === 'list' ? 'default' : 'chart'}
       >
         {dimensionState.status === 'loading' ? (
-          <View style={styles.skeletonList}>
-            {[0, 1, 2, 3].map((i) => (
-              <View key={i} style={styles.skeletonRow}>
-                <View style={styles.skeletonTop}>
-                  <SkeletonBox height={13} radius={5} width={`${48 - i * 6}%`} />
-                  <SkeletonBox height={13} radius={5} width={44} />
-                </View>
-                <SkeletonBox height={4} radius={2} width={`${82 - i * 16}%`} />
+          mode === 'list' ? (
+            <View style={styles.listBody}>
+              <AnalyticsSkeleton count={10} />
+            </View>
+          ) : mode === 'bar' ? (
+            <View style={styles.barLoading}>
+              <SkeletonBox height={200} width="100%" />
+              <SkeletonBox height={34} width="80%" radius={17} />
+            </View>
+          ) : (
+            <View style={styles.ringLoading}>
+              <View style={styles.ringPlot}>
+                <SkeletonBox
+                  width="100%"
+                  height={270}
+                  radius={135}
+                  style={{ height: 'auto', aspectRatio: 1 }}
+                />
               </View>
-            ))}
-          </View>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <View key={i} style={styles.legendRow}>
+                  <SkeletonBox width="40%" height={14} />
+                  <SkeletonBox width={40} height={14} />
+                </View>
+              ))}
+            </View>
+          )
         ) : dimensionState.status === 'error' ? (
           <Pressable onPress={onRetry} style={styles.errorState}>
             <RotateCw color={colors.muted} size={15} strokeWidth={2} />
@@ -138,76 +160,62 @@ export const DimensionCard = memo(function DimensionCard({
           </View>
         ) : mode === 'list' ? (
           <View style={styles.listBody}>
-            {rows.slice(0, 10).map((row, idx) => {
-              const canFilter = canFilterDimensionValue(dimension, row.name)
-              const isSelected = canFilter && activeFilterValue === row.name
-              const pct = totalCount > 0 ? Math.round((row.count / totalCount) * 100) : 0
-              const barRatio = maxRowCount > 0 ? Math.max(0.03, row.count / maxRowCount) : 0
+            <RankingRows rows={visibleRows}>
+              {visibleRows.map((row, idx) => {
+                const canFilter = canFilterDimensionValue(dimension, row.name)
+                const isSelected = canFilter && activeFilterValue === row.name
+                const pct = formatVisitShare(row.count, totalCount)
 
-              return (
-                <View key={`${dimension}-${idx}-${row.name}`}>
-                  <Pressable
-                    disabled={!canFilter}
-                    onPress={() => {
-                      if (!canFilter) return
-                      Haptics.selectionAsync().catch(() => {})
-                      onToggleFilter(dimension, row.name)
-                    }}
-                    style={({ pressed }) => [
-                      styles.metricRow,
-                      {
-                        backgroundColor: isSelected
-                          ? colors.surfaceMuted
-                          : canFilter && pressed
-                            ? colors.surfacePressed
-                            : 'transparent',
-                      },
-                    ]}
-                  >
-                    <View style={styles.metricTop}>
-                      <View style={styles.metricNameWrap}>
-                        {dimension === 'country' ? (
-                          <Text style={styles.flag}>{countryFlag(row.name)}</Text>
-                        ) : null}
-                        <Text
-                          numberOfLines={1}
-                          style={[
-                            styles.metricName,
-                            {
-                              color: colors.fg,
-                              fontWeight: isSelected ? '700' : '500',
-                            },
-                          ]}
-                        >
-                          {formatDimensionName(row.name, dimension)}
-                        </Text>
+                return (
+                  <View key={`${dimension}-${idx}-${row.name}`}>
+                    <Pressable
+                      disabled={!canFilter}
+                      onPress={() => {
+                        if (!canFilter) return
+                        Haptics.selectionAsync().catch(() => {})
+                        onToggleFilter(dimension, row.name)
+                      }}
+                      style={({ pressed }) => [
+                        styles.metricRow,
+                        {
+                          backgroundColor: isSelected
+                            ? colors.surfaceMuted
+                            : canFilter && pressed
+                              ? colors.surfacePressed
+                              : 'transparent',
+                        },
+                      ]}
+                    >
+                      <View style={styles.metricTop}>
+                        <View style={styles.metricNameWrap}>
+                          {dimension === 'country' ? (
+                            <Text style={styles.flag}>{countryFlag(row.name)}</Text>
+                          ) : null}
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              styles.metricName,
+                              {
+                                color: colors.fg,
+                                fontWeight: isSelected ? '700' : '500',
+                              },
+                            ]}
+                          >
+                            {formatDimensionName(row.name, dimension)}
+                          </Text>
+                        </View>
+                        <View style={styles.metricRight}>
+                          <Text style={[styles.metricCount, { color: colors.fg }]}>
+                            {formatCompactNumber(row.count)}
+                          </Text>
+                          <Text style={[styles.metricPct, { color: colors.subtle }]}>{pct}</Text>
+                        </View>
                       </View>
-                      <View style={styles.metricRight}>
-                        <Text style={[styles.metricPct, { color: colors.subtle }]}>{pct}%</Text>
-                        <Text style={[styles.metricCount, { color: colors.fg }]}>
-                          {formatCompactNumber(row.count)}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={[styles.barTrack, { backgroundColor: colors.surfaceMuted }]}>
-                      <View
-                        style={[
-                          styles.barFill,
-                          {
-                            width: `${Math.round(barRatio * 100)}%`,
-                            backgroundColor: isSelected
-                              ? chartTheme.lineSecondary
-                              : chartTheme.linePrimary,
-                          },
-                        ]}
-                      />
-                    </View>
-                  </Pressable>
-                  {idx < Math.min(rows.length, 10) - 1 ? <Hairline /> : null}
-                </View>
-              )
-            })}
+                    </Pressable>
+                  </View>
+                )
+              })}
+            </RankingRows>
           </View>
         ) : (
           <DimensionCharts
@@ -224,23 +232,22 @@ export const DimensionCard = memo(function DimensionCard({
 })
 
 const styles = StyleSheet.create({
-  section: { gap: 10 },
+  section: { gap: BKLIT_SPACING.cardGap },
   dimStrip: {
     flexDirection: 'row',
     gap: 8,
     paddingVertical: 2,
   },
-  skeletonList: {
-    paddingHorizontal: BKLIT_SPACING.cardPad,
-    paddingBottom: 14,
-    paddingTop: 6,
-    gap: 16,
-  },
-  skeletonRow: { gap: 8 },
-  skeletonTop: {
+  barLoading: { gap: 8, paddingBottom: 2 },
+  ringLoading: { paddingTop: 4, alignItems: 'center', gap: 2 },
+  ringPlot: { width: '100%', maxWidth: 270, marginBottom: 10 },
+  legendRow: {
+    height: 44,
+    width: '100%',
+    paddingHorizontal: 12,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
   },
   center: {
     paddingVertical: 44,
@@ -255,23 +262,25 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyText: { fontSize: 13 },
-  listBody: { paddingBottom: 6 },
+  listBody: { paddingBottom: 4 },
   metricRow: {
     paddingHorizontal: BKLIT_SPACING.cardPad,
-    paddingVertical: 11,
-    gap: 7,
+    paddingBottom: 12,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   metricTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 8,
+    minHeight: 20,
   },
   metricNameWrap: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 8,
   },
   flag: { fontSize: 15 },
   metricName: { fontSize: 14, flexShrink: 1 },
@@ -280,7 +289,7 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     gap: 8,
   },
-  metricPct: { fontSize: 11, fontVariant: ['tabular-nums'] },
+  metricPct: { minWidth: 46, textAlign: 'right', fontSize: 11, fontVariant: ['tabular-nums'] },
   metricCount: {
     fontSize: 14,
     fontWeight: '600',
@@ -288,10 +297,4 @@ const styles = StyleSheet.create({
     minWidth: 36,
     textAlign: 'right',
   },
-  barTrack: {
-    height: 4,
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  barFill: { height: '100%', borderRadius: 2 },
 })

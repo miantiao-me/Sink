@@ -33,8 +33,9 @@
   },
   "sidebar": {
     "subtitle": "Raccourcisseur de liens",
-    "platform": "Plateforme",
-    "settings": "Paramètres",
+    "management": "Gestion des liens",
+    "analytics": "Statistiques",
+    "maintenance": "Maintenance",
     "import": "Importer",
     "export": "Exporter",
     "coffee": "Offrez-moi un café",

@@ -332,6 +332,7 @@
   "analytics.top_links.open_a11y": "/{slug} 세부 정보 열기",
   "analytics.top_links.show_top5": "상위 5개 보기",
   "analytics.top_links.show_top_n": "상위 {count}개 모두 보기",
+  "analytics.dimension.none": "(없음)",
   "analytics.dimension.fallback": "세부 분석",
   "analytics.dimension.note_list": "행을 탭하여 교차 필터링",
   "analytics.dimension.note_bar": "상위 6개 항목 · 칩을 탭하여 필터링",

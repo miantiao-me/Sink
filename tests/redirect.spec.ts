@@ -736,6 +736,14 @@ describe('proxied link gates', { concurrent: false }, () => {
   })
 })
 
+it('renders the robot page for missing short links in browsers', async () => {
+  const response = await fetch(`/missing-${crypto.randomUUID()}`, {
+    headers: { accept: 'text/html' },
+  })
+  expect(response.status).toBe(404)
+  expect(await response.text()).toContain('alt="404"')
+})
+
 describe('not found redirect', { concurrent: false }, () => {
   const notFoundRedirect = 'https://example.com/not-found'
   let previous: string | undefined

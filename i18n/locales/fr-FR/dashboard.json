@@ -1,6 +1,7 @@
 {
   "dashboard": {
     "title": "Tableau de bord",
+    "top_count": "Top {count}",
     "visits": "Visites",
     "views": "Vues",
     "visitors": "Visiteurs",
@@ -20,6 +21,12 @@
     "stats_error": "Échec du chargement des statistiques.",
     "view_list": "Vue liste",
     "view_bar": "Vue barres",
+    "view_donut": "Diagramme en anneau",
+    "view_lollipop": "Diagramme en sucettes",
+    "other_categories": "Autres",
+    "view_treemap": "Carte proportionnelle",
+    "view_map": "Carte choroplèthe",
+    "view_dot_map": "Carte en points",
     "view_ring": "Vue anneau",
     "none": "(Aucun)",
     "filter_placeholder": "Filtrer les liens...",

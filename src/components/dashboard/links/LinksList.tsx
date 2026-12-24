@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { LinkCountersContext } from '@/hooks/use-link-counters'
 import { useLinksStore } from '@/stores/useLinksStore'
 
@@ -12,6 +13,22 @@ import { DeleteLinkDialog } from './DeleteLinkDialog'
 import { LinkCard } from './LinkCard'
 import { LinkSkeleton } from './LinkSkeleton'
 import { type LinkFeedFilters, useLinksFeed } from './use-links-feed'
+
+export function LinksListSkeleton() {
+  const tagged = useLinksStore((state) => Boolean(state.tag))
+  const { t } = useTranslation()
+  return (
+    <div className="space-y-3">
+      <Skeleton className="ml-auto h-6 w-16" />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }, (_, index) => (
+          <LinkSkeleton key={index} tagged={tagged} />
+        ))}
+      </div>
+      <output className="sr-only">{t('dashboard.loading')}</output>
+    </div>
+  )
+}
 
 export function LinksList() {
   const status = useLinksStore((state) => state.status)
@@ -110,12 +127,7 @@ function FilteredLinks({ filters }: { filters: LinkFeedFilters }) {
           </section>
         </div>
       ) : listStatus === 'loading' ? (
-        <output aria-live="polite" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }, (_, index) => (
-            <LinkSkeleton key={index} />
-          ))}
-          <span className="sr-only">{t('dashboard.loading')}</span>
-        </output>
+        <LinksListSkeleton />
       ) : null}
 
       {links.length > 0 || listStatus === 'ready' ? (

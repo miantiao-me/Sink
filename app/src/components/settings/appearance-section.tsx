@@ -60,7 +60,7 @@ export function AppearanceSection({ onOpenLanguage }: AppearanceSectionProps) {
       : getAppLocaleLabelWithFlag(localePreference)
 
   const activePaletteName = useMemo(
-    () => BKLIT_PALETTES.find((p) => p.id === paletteId)?.name ?? 'Sink Default',
+    () => BKLIT_PALETTES.find((p) => p.id === paletteId)?.name ?? 'Primary',
     [paletteId],
   )
 

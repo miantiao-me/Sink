@@ -171,6 +171,7 @@ const styles = StyleSheet.create({
   heroUrl: {
     fontFamily: MONO_FONT,
     fontSize: 19,
+    lineHeight: 24,
     fontWeight: '700',
     letterSpacing: -0.3,
     textAlign: 'center',
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
   },
   quickBtn: {
     flex: 1,
-    minHeight: 54,
+    minHeight: 56,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -218,6 +219,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   quickBtnLabel: {
+    textAlign: 'center',
     fontSize: 12,
     fontWeight: '600',
   },

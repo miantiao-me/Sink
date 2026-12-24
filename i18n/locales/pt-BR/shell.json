@@ -33,8 +33,9 @@
   },
   "sidebar": {
     "subtitle": "Encurtador de links",
-    "platform": "Plataforma",
-    "settings": "Configurações",
+    "management": "Gestão de links",
+    "analytics": "Estatísticas",
+    "maintenance": "Manutenção",
     "import": "Importar",
     "export": "Exportar",
     "coffee": "Pague-me um café",

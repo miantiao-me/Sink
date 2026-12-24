@@ -332,6 +332,7 @@
   "analytics.top_links.open_a11y": "Apri dettagli /{slug}",
   "analytics.top_links.show_top5": "Mostra Top 5",
   "analytics.top_links.show_top_n": "Mostra tutta la Top {count}",
+  "analytics.dimension.none": "(Nessuno)",
   "analytics.dimension.fallback": "Dettaglio",
   "analytics.dimension.note_list": "Tocca una riga per filtrare",
   "analytics.dimension.note_bar": "Top 6 · Tocca un chip per filtrare",
