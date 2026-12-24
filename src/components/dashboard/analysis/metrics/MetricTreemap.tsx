@@ -8,7 +8,7 @@ import {
   TreemapTooltip,
 } from '@/components/charts/treemap'
 import { CardContent } from '@/components/ui/card'
-import { formatNumber } from '@/lib/number'
+import { formatNumber, formatPercent } from '@/lib/number'
 import type { MetricItem } from '@/types'
 
 export default function MetricTreemap({ items, name }: { items: MetricItem[]; name: string }) {
@@ -39,7 +39,8 @@ export default function MetricTreemap({ items, name }: { items: MetricItem[]; na
             <div className="max-w-64 px-3 py-2 text-xs wrap-anywhere">
               <p className="font-medium">{info.name}</p>
               <p className="tabular-nums">
-                {formatNumber(info.value, i18n.language)} · {(info.shareOfTotal * 100).toFixed(1)}%
+                {formatNumber(info.value, i18n.language)} ·{' '}
+                {formatPercent(info.shareOfTotal * 100, i18n.language)}
               </p>
             </div>
           )}

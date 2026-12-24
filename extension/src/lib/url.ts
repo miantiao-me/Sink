@@ -1,4 +1,4 @@
-import { isHttpUrl, normalizeDomain } from '#shared/utils/domain'
+import { isHttpUrl } from '#shared/utils/domain'
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1'])
 
@@ -42,16 +42,7 @@ export function isShortenableTabUrl(url: string | undefined): url is string {
   return Boolean(url && isHttpUrl(url))
 }
 
-export function buildShortUrl(instanceOrigin: string, slug: string, domain?: string): string {
-  const normalizedOrigin = stripTrailingSlashes(instanceOrigin)
-  const cleanSlug = slug.replace(/^\/+/, '')
-  const normalizedDomain = domain ? normalizeDomain(domain) : undefined
-  if (normalizedDomain) {
-    const protocol = normalizedOrigin.startsWith('http://') ? 'http:' : 'https:'
-    return `${protocol}//${normalizedDomain}/${cleanSlug}`
-  }
-  return `${normalizedOrigin}/${cleanSlug}`
-}
+export { buildShortUrl } from '#shared/utils/domain'
 
 export function buildDashboardLinkUrl(instanceOrigin: string, slug: string): string {
   return `${stripTrailingSlashes(instanceOrigin)}/dashboard/link?slug=${encodeURIComponent(slug)}`

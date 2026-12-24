@@ -19,6 +19,8 @@
     "loading": "加载中",
     "no_data": "暂无数据",
     "stats_error": "加载统计数据失败。",
+    "rate_limited": "请求过于频繁，请稍后再试。",
+    "no_visits": "该时间段暂无访问记录",
     "view_list": "列表视图",
     "view_bar": "柱状图视图",
     "view_donut": "圆环占比图",

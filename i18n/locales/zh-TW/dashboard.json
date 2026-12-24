@@ -19,6 +19,8 @@
     "loading": "載入中",
     "no_data": "暫無數據",
     "stats_error": "載入統計資料失敗。",
+    "rate_limited": "請求過於頻繁，請稍後再試。",
+    "no_visits": "此期間暫無瀏覽紀錄",
     "view_list": "清單檢視",
     "view_bar": "長條圖檢視",
     "view_donut": "圓環占比圖",

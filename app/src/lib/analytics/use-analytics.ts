@@ -25,7 +25,7 @@ export interface AnalyticsSnapshot {
   counters: LinkCounters
   previousCounters: LinkCounters | null
   views: ViewDataPoint[]
-  topLinks: MetricRow[]
+  topLinks: Exclude<DimensionLoadState, { status: 'loading' }>
   /** `null` when the server doesn't expose `/api/stats/heatmap`. */
   heatmapRows: HeatmapRow[] | null
 }
@@ -128,7 +128,7 @@ export function useAnalytics(
           : { phase: 'loading' },
       )
       const { start, end, unit } = windowRange
-      const prevRange = computePreviousRange(windowRange, preset)
+      const prevRange = computePreviousRange(windowRange)
 
       try {
         const [counterRows, viewRows] = await Promise.all([
@@ -137,7 +137,7 @@ export function useAnalytics(
         ])
         if (signal.aborted) return
 
-        const [prevCounterRows, heatmapResult, topLinksRows] = await Promise.all([
+        const [prevCounterRows, heatmapResult, topLinks] = await Promise.all([
           api
             .counters({
               startAt: prevRange.start,
@@ -154,19 +154,22 @@ export function useAnalytics(
               return { ok: false as const, rows: null }
             }),
           filters.slug
-            ? Promise.resolve<MetricRow[]>([])
+            ? Promise.resolve({ status: 'ready' as const, rows: [] })
             : api
                 .metrics({
                   type: 'slug',
                   startAt: start,
                   endAt: end,
-                  limit: 10,
                   filters,
                   signal,
                 })
+                .then((rows) => ({ status: 'ready' as const, rows }))
                 .catch((err) => {
                   optionalDataFailure(err)
-                  return []
+                  return {
+                    status: 'error' as const,
+                    message: getUserErrorMessage(err, translate('analytics.breakdown_error')),
+                  }
                 }),
         ])
 
@@ -206,7 +209,7 @@ export function useAnalytics(
                   : ZERO_COUNTERS
                 : null,
               views: viewRows,
-              topLinks: topLinksRows,
+              topLinks,
               heatmapRows,
             },
           }
@@ -225,7 +228,7 @@ export function useAnalytics(
         )
       }
     },
-    [api, filters, handleAuthFailure, preset, windowRange],
+    [api, filters, handleAuthFailure, windowRange],
   )
 
   // Debounced core load when range/filters change (paused while Live tab is active).
@@ -264,7 +267,6 @@ export function useAnalytics(
             type: activeDimension,
             startAt: windowRange.start,
             endAt: windowRange.end,
-            limit: 10,
             filters,
             signal: controller.signal,
           })

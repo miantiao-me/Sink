@@ -2,7 +2,8 @@ const DOMAIN_MAX_LENGTH = 255
 
 export function isHttpUrl(value: string): boolean {
   try {
-    const { protocol } = new URL(value)
+    const { protocol, hostname } = new URL(value)
+    if (!hostname) return false
     return protocol === 'http:' || protocol === 'https:'
   } catch {
     return false
@@ -35,11 +36,12 @@ export function normalizeDomain(value: string): string | undefined {
 
 /** Parses `NUXT_PUBLIC_DOMAINS` (comma-separated hosts/origins) into unique normalized hosts. */
 export function parseConfiguredDomains(raw: unknown): string[] {
-  if (typeof raw !== 'string') return []
+  const parts: unknown[] = typeof raw === 'string' ? raw.split(',') : Array.isArray(raw) ? raw : []
 
   const domains: string[] = []
   const seen = new Set<string>()
-  for (const part of raw.split(',')) {
+  for (const part of parts) {
+    if (typeof part !== 'string') continue
     const normalized = normalizeDomain(part)
     if (normalized && !seen.has(normalized)) {
       seen.add(normalized)
@@ -47,4 +49,22 @@ export function parseConfiguredDomains(raw: unknown): string[] {
     }
   }
   return domains
+}
+
+/** Keep the original path and fragment, including a query-like fragment in a hash router. */
+export function duplicateTarget(input: string) {
+  const value = input.trim()
+  if (!isHttpUrl(value)) return undefined
+  const hash = value.indexOf('#')
+  const query = value.indexOf('?')
+  if (query < 0 || (hash >= 0 && hash < query)) return value
+  return value.slice(0, query) + (hash < 0 ? '' : value.slice(hash))
+}
+
+export function buildShortUrl(origin: string, slug: string, domain?: string) {
+  const host = domain && normalizeDomain(domain)
+  const base = host
+    ? `${origin.startsWith('http://') ? 'http' : 'https'}://${host}`
+    : origin.replace(/\/+$/, '')
+  return `${base}/${slug.replace(/^\/+/, '')}`
 }

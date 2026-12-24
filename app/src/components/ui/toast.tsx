@@ -6,11 +6,13 @@ import { toast, Toaster } from 'sonner-native'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS } from '@/lib/theme/tokens'
 
+import { FEEDBACK_DURATION } from '../../../../shared/config/feedback'
+
 const FEEDBACK_ID = 'feedback'
 
 export function showToast(message: string, tone: 'default' | 'error' = 'default') {
   const error = tone === 'error'
-  const duration = error ? 3400 : 2200
+  const duration = error ? FEEDBACK_DURATION.error : FEEDBACK_DURATION.success
   const feedback = error
     ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
     : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)

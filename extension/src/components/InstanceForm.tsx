@@ -2,6 +2,7 @@ import { useForm } from '@tanstack/react-form'
 import { ChevronDown, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { type ClipboardEvent, useId, useState } from 'react'
 
+import { parseAccessHeaders } from '#shared/utils/access'
 import { parseConfiguredDomains } from '#shared/utils/domain'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -9,7 +10,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 import { ExtensionInput } from '~/components/ExtensionInput'
-import { parseAccessHeaders } from '~/lib/access'
 import { formatSinkError, SinkApiError, verifyInstance } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
 import { shouldShowFieldError } from '~/lib/link-form'
@@ -73,7 +73,7 @@ export function InstanceForm({
           setSubmitError(t('options.form.permission_denied', { origin }))
           return
         }
-        const { config } = await verifyInstance(auth)
+        const { config, verify } = await verifyInstance(auth)
         const configuredDomains = parseConfiguredDomains(config.domains)
         const selectedDomain =
           defaultDomain && configuredDomains.includes(defaultDomain) ? defaultDomain : undefined
@@ -83,6 +83,8 @@ export function InstanceForm({
           ...auth,
           defaultDomain: selectedDomain,
           cachedConfig: config,
+          disableOg: verify.disableOg,
+          redirectWithQuery: verify.redirectWithQuery,
           lastVerifiedAt: Date.now(),
         })
         onSaved?.(saved)

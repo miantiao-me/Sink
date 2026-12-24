@@ -8,6 +8,7 @@ import {
 import type { CSSProperties } from 'react'
 import { Toaster } from 'sonner'
 
+import { FEEDBACK_DURATION } from '#shared/config/feedback'
 import { useThemeStore } from '@/stores/useThemeStore'
 
 export function AppToaster() {
@@ -15,6 +16,8 @@ export function AppToaster() {
 
   return (
     <Toaster
+      position="top-center"
+      duration={FEEDBACK_DURATION.success}
       theme={theme}
       className="toaster group"
       icons={{

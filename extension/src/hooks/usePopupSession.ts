@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { toast } from 'sonner'
 
 import type { Link } from '#shared/schemas/link'
 import type { LinkSearchItem } from '#shared/types/link'
+import { toast } from '#shared/utils/browser-toast'
+import { duplicateTarget } from '#shared/utils/domain'
 import { formatSinkError, queryLinkBySlug, searchLinksByExactUrl, SinkApiError } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
 import { hasOriginPermission, requestOriginPermission } from '~/lib/permissions'
@@ -43,7 +44,12 @@ async function loadPopupView(
   const tabTitle = tab?.title?.trim() || undefined
   if (!isShortenableTabUrl(tabUrl)) return { kind: 'ready', tabUrl: null, tabTitle }
 
-  const matches = await searchLinksByExactUrl(instance, tabUrl, 5, signal)
+  const matches = await searchLinksByExactUrl(
+    instance,
+    duplicateTarget(tabUrl) ?? tabUrl,
+    5,
+    signal,
+  )
   const primary = matches[0]
   if (!primary) return { kind: 'ready', tabUrl, tabTitle }
   return {

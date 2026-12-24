@@ -4,6 +4,7 @@ import { runApiRequest } from '#shared/utils/api-requests'
 import { toErrorMessage } from '#shared/utils/error'
 
 import { getAuthToken, removeAuthToken } from './auth-token'
+import { i18n } from './i18n'
 
 export type ApiRequestOptions = Omit<FetchOptions<'json'>, 'headers'> & {
   headers?: Record<string, string>
@@ -79,6 +80,8 @@ export async function apiFetchText(
 
 /** Extracts a concise server message from FetchError responses without raw HTTP method/URL noise. */
 export function getApiErrorMessage(error: unknown): string {
+  if (error instanceof Error && 'status' in error && error.status === 429)
+    return i18n.t('dashboard.rate_limited')
   if (error instanceof FetchError) {
     const data = error.data as
       | { message?: unknown; statusText?: unknown; statusMessage?: unknown }

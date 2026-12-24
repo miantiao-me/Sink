@@ -55,7 +55,11 @@ export const VisitTrendCard = memo(function VisitTrendCard({
         <LegendChip color={chartTheme.linePrimary} label={t('analytics.visits')} />
         <LegendChip color={chartTheme.lineSecondary} label={t('analytics.visitors')} />
       </View>
-      {data ? (
+      {views?.length === 0 ? (
+        <View style={[styles.plot, styles.empty]}>
+          <Text style={{ color: colors.muted }}>{t('analytics.dimension.no_data')}</Text>
+        </View>
+      ) : data ? (
         <VisitTrendChart data={data} mode={mode} unit={unit} />
       ) : (
         <SkeletonBox height={200} width="100%" style={styles.plot} />
@@ -75,6 +79,7 @@ function LegendChip({ color, label }: { color: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
+  empty: { width: '100%', alignItems: 'center', justifyContent: 'center' },
   plot: { height: 'auto', aspectRatio: TREND_ASPECT_RATIO },
   legend: {
     justifyContent: 'flex-end',

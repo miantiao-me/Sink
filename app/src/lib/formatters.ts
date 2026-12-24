@@ -1,5 +1,9 @@
+import { buildShortUrl, isHttpUrl as isValidDestinationURL } from '../../../shared/utils/domain'
+import { formatCompactCount, formatPercent } from '../../../shared/utils/number'
 import type { SinkLink, StatsBucket, StatsDimension, ViewDataPoint } from './api/types'
 import { getActiveIntlLocale, t } from './i18n'
+
+export { isValidDestinationURL }
 
 const SLUG_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz'
 const URL_IN_TEXT_RE = /https?:\/\/[^\s<>[\]{}"']+/i
@@ -49,17 +53,6 @@ export function normalizeServerURL(input: string): string | null {
   }
 }
 
-export function isValidDestinationURL(input: string): boolean {
-  const s = input.trim()
-  if (!s) return false
-  try {
-    const parsed = new URL(s)
-    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && Boolean(parsed.hostname)
-  } catch {
-    return false
-  }
-}
-
 export function parseClipboardURL(text: string): string | null {
   const url = text.trim()
   if (!/^https?:\/\/[^\s/\\?#][^\s\\<>"`]*$/i.test(url)) return null
@@ -82,19 +75,6 @@ export function extractFirstURL(text: string): string | null {
   }
   cleaned = cleaned.replace(/[.,;:!?]+$/, '')
   return isValidDestinationURL(cleaned) ? cleaned : null
-}
-
-export function stripUrlQuery(input: string): string | null {
-  const s = input.trim()
-  if (!isValidDestinationURL(s)) return null
-  try {
-    const parsed = new URL(s)
-    parsed.search = ''
-    parsed.hash = ''
-    return parsed.toString()
-  } catch {
-    return null
-  }
 }
 
 export function extractInstanceDisplay(url: string): string {
@@ -144,16 +124,8 @@ export function formatDestinationPreview(url: string): string {
 }
 
 export function buildShortURL(baseURL: string | null, slug: string, domain?: string): string {
-  const cleanSlug = slug.replace(/^\/+/, '')
-  if (domain && domain.trim()) {
-    const normalizedDomain = normalizeServerURL(domain)
-    if (normalizedDomain) {
-      return `${normalizedDomain}/${cleanSlug}`
-    }
-  }
-  if (!baseURL) return cleanSlug
-  const cleanBase = baseURL.replace(/\/+$/, '')
-  return `${cleanBase}/${cleanSlug}`
+  if (!baseURL && !domain) return slug.replace(/^\/+/, '')
+  return buildShortUrl(baseURL ?? '', slug, domain)
 }
 
 export function resolveAssetURL(baseURL: string | null, pathOrUrl?: string): string | null {
@@ -282,30 +254,11 @@ export function validateNewTag(
 }
 
 export function formatVisitShare(count: number, total: number): string {
-  const share = total > 0 ? count / total : 0
-  const formatter = new Intl.NumberFormat(getActiveIntlLocale(), {
-    style: 'percent',
-    maximumFractionDigits: 1,
-  })
-  return share > 0 && share < 0.001 ? `<${formatter.format(0.001)}` : formatter.format(share)
+  return formatPercent(total > 0 ? (count / total) * 100 : 0, getActiveIntlLocale())
 }
 
-export function formatCompactNumber(value: number): string {
-  const abs = Math.abs(value)
-  if (abs < 1000) return Math.round(value).toLocaleString(getActiveIntlLocale())
-  if (abs < 1_000_000) {
-    const n = value / 1000
-    return `${trimTrailingZero(n.toFixed(abs < 100_000 ? 1 : 0))}K`
-  }
-  if (abs < 1_000_000_000) {
-    const n = value / 1_000_000
-    return `${trimTrailingZero(n.toFixed(abs < 100_000_000 ? 1 : 0))}M`
-  }
-  return `${trimTrailingZero((value / 1_000_000_000).toFixed(1))}B`
-}
-
-function trimTrailingZero(s: string): string {
-  return s.endsWith('.0') ? s.slice(0, -2) : s
+export function formatCompactNumber(value: number) {
+  return formatCompactCount(value, getActiveIntlLocale())
 }
 
 export function formatVisitCount(visits: number): string {

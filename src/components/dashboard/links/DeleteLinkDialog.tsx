@@ -1,8 +1,8 @@
 import { LoaderCircle } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
+import { toast } from '#shared/utils/browser-toast'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -51,7 +51,7 @@ export function DeleteLinkDialog(props: DeleteLinkDialogProps) {
           return
         }
         close()
-        toast(t('links.delete_success'))
+        toast.success(t('links.delete_success'))
         notifyLinkUpdate(props.link, 'delete')
         return
       }

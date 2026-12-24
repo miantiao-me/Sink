@@ -1,4 +1,9 @@
 import {
+  DEFAULT_SLUG_LENGTH,
+  DEFAULT_MAX_URL_LENGTH,
+} from '../../../../shared/config/link-defaults'
+import { parseConfiguredDomains } from '../../../../shared/utils/domain'
+import {
   APIError,
   type LogEvent,
   type PublicInstanceConfig,
@@ -20,21 +25,6 @@ export function toSafeInt(value: unknown): number {
     return Number.isFinite(parsed) ? parsed : 0
   }
   return 0
-}
-
-/** Parses Retry-After header (delta seconds or HTTP-date), with a minimum delay of 0.5s. */
-export function parseRetryAfterSeconds(header: string | null): number {
-  if (!header) return 1
-  const trimmed = header.trim()
-  const numeric = Number(trimmed)
-  if (Number.isFinite(numeric)) {
-    return Math.max(numeric, 0.5)
-  }
-  const timestamp = Date.parse(trimmed)
-  if (!Number.isNaN(timestamp)) {
-    return Math.max((timestamp - Date.now()) / 1000, 0.5)
-  }
-  return 1
 }
 
 export function extractErrorDetail(body: unknown): string | undefined {
@@ -201,32 +191,15 @@ export function parseVerifyResponse(data: unknown): VerifyResponse {
   }
 }
 
-function normalizeConfigDomain(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, '')
-    .replace(/\/+$/, '')
-}
-
 export function parsePublicConfig(data: unknown): PublicInstanceConfig | null {
   if (!isRecord(data)) return null
-  const rawDomains =
-    typeof data.domains === 'string'
-      ? data.domains.split(',').map(normalizeConfigDomain).filter(Boolean)
-      : Array.isArray(data.domains)
-        ? data.domains
-            .filter((d): d is string => typeof d === 'string')
-            .map(normalizeConfigDomain)
-            .filter(Boolean)
-        : []
   const slugLen = toSafeInt(data.slugDefaultLength)
   const maxUrlLen = toSafeInt(data.maxUrlLength)
   return {
     previewMode: Boolean(data.previewMode),
-    slugDefaultLength: slugLen > 0 ? slugLen : 6,
-    maxUrlLength: maxUrlLen >= 256 ? maxUrlLen : 16_384,
-    domains: Array.from(new Set(rawDomains)).sort(),
+    slugDefaultLength: slugLen > 0 ? slugLen : DEFAULT_SLUG_LENGTH,
+    maxUrlLength: maxUrlLen >= 256 ? maxUrlLen : DEFAULT_MAX_URL_LENGTH,
+    domains: parseConfiguredDomains(data.domains),
     linkProxyEnabled: Boolean(data.linkProxyEnabled),
   }
 }

@@ -197,6 +197,7 @@ async function requestJson<T>(
 
 export function formatSinkError(error: unknown, t: Translator): string {
   if (error instanceof SinkApiError) {
+    if (error.status === 429) return t('error.rate_limited')
     if (error.code === 'unauthorized') return t('error.unauthorized')
     if (error.code === 'access') return t('error.access')
     if (error.code === 'forbidden') return t('error.forbidden')
@@ -284,13 +285,17 @@ export async function listLinks(
 }
 
 export async function createLink(
-  profile: InstanceAuth,
+  profile: InstanceAuth & Pick<InstanceProfile, 'disableOg' | 'redirectWithQuery'>,
   payload: CreateLinkPayload,
   signal?: AbortSignal,
 ): Promise<CreateLinkResponse> {
   const response = await requestJson<CreateLinkResponse>(profile, '/api/link/create', {
     method: 'POST',
-    body: payload,
+    body: {
+      ...payload,
+      disableOg: profile.disableOg,
+      redirectWithQuery: profile.redirectWithQuery,
+    },
     signal,
   })
   return {

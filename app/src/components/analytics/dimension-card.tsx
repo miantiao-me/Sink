@@ -25,6 +25,7 @@ import { ALL_DIMENSIONS, DIMENSION_LABEL_KEYS } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_SPACING } from '@/lib/theme/tokens'
 
+import { metricTotal } from '../../../../shared/utils/analytics-range'
 import { DimensionCharts } from './dimension-charts'
 import { RankingRows } from './ranking-chart'
 
@@ -62,8 +63,7 @@ export const DimensionCard = memo(function DimensionCard({
   const [mode, setMode] = useState<ViewMode>('list')
 
   const rows = dimensionState.status === 'ready' ? dimensionState.rows : EMPTY_ROWS
-  const rowsSum = useMemo(() => rows.reduce((sum, r) => sum + r.count, 0), [rows])
-  const totalCount = totalVisits !== undefined && totalVisits > rowsSum ? totalVisits : rowsSum
+  const totalCount = metricTotal(dimension, rows, totalVisits)
   const visibleRows = useMemo(() => rows.slice(0, 10), [rows])
   const title = t(DIMENSION_LABEL_KEYS[dimension]) || t('analytics.dimension.fallback')
 
@@ -219,6 +219,7 @@ export const DimensionCard = memo(function DimensionCard({
           </View>
         ) : (
           <DimensionCharts
+            totalCount={totalCount}
             activeFilterValue={activeFilterValue}
             dimension={dimension}
             mode={mode}

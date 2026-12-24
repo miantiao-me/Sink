@@ -1,8 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { SinkAPI } from '@/lib/api/client'
-import { parseRetryAfterSeconds, toSafeInt } from '@/lib/api/parsers'
+import { toSafeInt } from '@/lib/api/parsers'
 import { APIError } from '@/lib/api/types'
+
+import { parseRetryAfterSeconds } from '../../../shared/utils/rate-limit'
 
 function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -12,6 +14,22 @@ function jsonResponse(body: unknown, status = 200, headers: Record<string, strin
 }
 
 describe('SinkAPI client', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+  it('keeps all server-ranked rows for percentages before the UI truncates the list', async () => {
+    const data = Array.from({ length: 12 }, (_, i) => ({ name: String(i), count: 12 - i }))
+    const api = new SinkAPI('https://sink.test', 'test-only', {
+      fetchImpl: async (input) => {
+        expect(
+          new URL(input instanceof Request ? input.url : input).searchParams.has('limit'),
+        ).toBe(false)
+        return jsonResponse({ data })
+      },
+    })
+    expect(await api.metrics({ type: 'country', startAt: 100, endAt: 200 })).toEqual(data)
+  })
+
   it('coalesces identical concurrent GET requests into one network call', async () => {
     let calls = 0
     const fetchMock = vi.fn(async () => {
@@ -40,6 +58,7 @@ describe('SinkAPI client', () => {
   })
 
   it('retries HTTP 429 once respecting Retry-After', async () => {
+    vi.useFakeTimers()
     const sleepCalls: number[] = []
     let attempt = 0
     const fetchMock = vi.fn(async () => {
@@ -60,6 +79,7 @@ describe('SinkAPI client', () => {
       fetchImpl: fetchMock as unknown as typeof fetch,
       sleepImpl: async (ms) => {
         sleepCalls.push(ms)
+        vi.advanceTimersByTime(ms)
       },
     })
 
@@ -81,7 +101,10 @@ describe('SinkAPI client', () => {
 
   it('allows only one retry when several reads are throttled at once', async () => {
     const fetchImpl = vi.fn(async () => jsonResponse({}, 429, { 'Retry-After': '2' }))
-    const sleepImpl = vi.fn(async () => {})
+    vi.useFakeTimers()
+    const sleepImpl = vi.fn(async (ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms)
+    })
     const api = new SinkAPI('https://sink.cool', 'tok', { fetchImpl, sleepImpl })
     await Promise.allSettled([api.counters(), api.listLinks(), api.verify()])
     expect(sleepImpl).toHaveBeenCalledTimes(1)

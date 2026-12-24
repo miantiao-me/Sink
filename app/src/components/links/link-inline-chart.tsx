@@ -11,7 +11,6 @@ import {
   isAbortError,
   ZERO_COUNTERS,
   type LinkCounters,
-  type StatsRangePreset,
   type ViewDataPoint,
 } from '@/lib/api/types'
 import { buildChartPoints, formatCompactNumber } from '@/lib/formatters'
@@ -21,13 +20,9 @@ import { computeRangeWindow } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS } from '@/lib/theme/tokens'
 
-type InlineWindow = Extract<StatsRangePreset, 'last24h' | 'last7d' | 'last30d'>
+import { SHORT_WINDOWS } from '../../../../shared/utils/analytics-range'
 
-const INLINE_WINDOWS: readonly { value: InlineWindow; label: string }[] = [
-  { value: 'last24h', label: '24H' },
-  { value: 'last7d', label: '7D' },
-  { value: 'last30d', label: '30D' },
-]
+type InlineWindow = `last${(typeof SHORT_WINDOWS)[number]}`
 
 type InlineChartState =
   | { status: 'loading' }
@@ -189,7 +184,10 @@ export const LinkInlineChart = memo(function LinkInlineChart({
 
         <CompactSegmented
           onChange={handleWindowChange}
-          options={INLINE_WINDOWS}
+          options={SHORT_WINDOWS.map((key) => ({
+            value: `last${key}` as const,
+            label: t(`analytics.short.${key}`),
+          }))}
           value={windowKey}
         />
       </View>
@@ -205,6 +203,12 @@ export const LinkInlineChart = memo(function LinkInlineChart({
             {t('detail.tap_to_retry', { message: state.message })}
           </Text>
         </Pressable>
+      ) : state.views.length === 0 ? (
+        <View style={styles.chartSlot}>
+          <Text style={[styles.errorText, { color: colors.muted }]}>
+            {t('analytics.dimension.no_data')}
+          </Text>
+        </View>
       ) : (
         <View style={[styles.chartReadyWrap, state.swapping && styles.swappingDim]}>
           <VisitTrendChart data={points} unit={range.unit} height={INLINE_CHART_HEIGHT} />

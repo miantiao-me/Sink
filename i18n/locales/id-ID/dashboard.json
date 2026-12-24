@@ -19,6 +19,8 @@
     "loading": "Memuat",
     "no_data": "Tidak ada data",
     "stats_error": "Gagal memuat statistik.",
+    "rate_limited": "Terlalu banyak permintaan. Coba lagi sebentar lagi.",
+    "no_visits": "Tidak ada kunjungan pada periode ini",
     "view_list": "Tampilan daftar",
     "view_bar": "Grafik batang",
     "view_donut": "Diagram donat",

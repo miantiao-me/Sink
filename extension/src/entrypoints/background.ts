@@ -1,3 +1,4 @@
+import { duplicateTarget } from '#shared/utils/domain'
 import { createLink, formatSinkError, searchLinksByExactUrl } from '~/lib/client'
 import { copyTextInTab } from '~/lib/clipboard'
 import { resolveLocale, translate } from '~/lib/i18n'
@@ -88,7 +89,7 @@ async function quickShortenUrl(rawUrl: string | undefined, tabId?: number): Prom
   }
 
   try {
-    const existing = await searchLinksByExactUrl(instance, rawUrl, 1)
+    const existing = await searchLinksByExactUrl(instance, duplicateTarget(rawUrl) ?? rawUrl, 1)
     let shortUrl: string
 
     if (existing[0]) {

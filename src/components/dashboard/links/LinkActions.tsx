@@ -1,8 +1,8 @@
 import { Copy, CopyCheck, Ellipsis, Eraser, Link2, QrCode, SquarePen, UserCog } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
+import { toast } from '#shared/utils/browser-toast'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,

@@ -4,7 +4,7 @@ import { memo, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { AnalyticsSkeleton, BklitCard, Hairline, MONO_FONT, SkeletonBox } from '@/components/ui'
-import type { MetricRow } from '@/lib/api/types'
+import type { DimensionLoadState } from '@/lib/analytics/use-analytics'
 import { formatCompactNumber, formatVisitShare } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
@@ -13,13 +13,15 @@ import { BKLIT_SPACING } from '@/lib/theme/tokens'
 import { RankingRows } from './ranking-chart'
 
 interface TopLinksCardProps {
-  rows?: MetricRow[]
+  state: DimensionLoadState
+  onRetry: () => void
   onFilterSlug: (slug: string) => void
   onOpenLinkDetail: (slug: string) => void
 }
 
 export const TopLinksCard = memo(function TopLinksCard({
-  rows,
+  state,
+  onRetry,
   onFilterSlug,
   onOpenLinkDetail,
 }: TopLinksCardProps) {
@@ -27,119 +29,136 @@ export const TopLinksCard = memo(function TopLinksCard({
   const { t } = useI18n()
   const [expanded, setExpanded] = useState(false)
 
+  const rows = state.status === 'ready' ? state.rows : undefined
   const visibleRows = useMemo(() => rows?.slice(0, expanded ? 10 : 5) ?? [], [expanded, rows])
-
-  if (rows?.length === 0) return null
 
   const totalCount = rows?.reduce((sum, r) => sum + r.count, 0) ?? 0
 
   return (
     <BklitCard note={t('analytics.top_links.note')} title={t('analytics.top_links.title')}>
-      <View style={styles.body}>
-        {!rows ? <AnalyticsSkeleton count={5} links /> : null}
-        {rows && (
-          <RankingRows rows={visibleRows} links>
-            {visibleRows.map((row, idx) => {
-              const cleanSlug = row.name.replace(/^\/+/, '')
-              const pct = formatVisitShare(row.count, totalCount)
+      {state.status === 'error' ? (
+        <Pressable accessibilityRole="button" style={styles.message} onPress={onRetry}>
+          <Text style={{ color: colors.muted }}>
+            {t('detail.tap_to_retry', { message: state.message })}
+          </Text>
+        </Pressable>
+      ) : rows?.length === 0 ? (
+        <View style={styles.message}>
+          <Text style={{ color: colors.muted }}>{t('analytics.dimension.no_data')}</Text>
+        </View>
+      ) : (
+        <View style={styles.body}>
+          {!rows ? <AnalyticsSkeleton count={5} links /> : null}
+          {rows && (
+            <RankingRows rows={visibleRows} links>
+              {visibleRows.map((row, idx) => {
+                const cleanSlug = row.name.replace(/^\/+/, '')
+                const pct = formatVisitShare(row.count, totalCount)
 
-              return (
-                <View key={`${cleanSlug}-${idx}`}>
-                  <View style={styles.rowWrap}>
-                    <Pressable
-                      onPress={() => {
-                        Haptics.selectionAsync().catch(() => {})
-                        onFilterSlug(cleanSlug)
-                      }}
-                      style={({ pressed }) => [
-                        styles.rowMain,
-                        {
-                          backgroundColor: pressed ? colors.surfacePressed : 'transparent',
-                        },
-                      ]}
-                    >
-                      <View style={styles.rowTop}>
-                        <Text
-                          ellipsizeMode="middle"
-                          numberOfLines={1}
-                          style={[styles.slug, { color: colors.fg }]}
-                        >
-                          /{cleanSlug}
-                        </Text>
-                        <View style={styles.countGroup}>
-                          <Text style={[styles.count, { color: colors.fg }]}>
-                            {formatCompactNumber(row.count)}
+                return (
+                  <View key={`${cleanSlug}-${idx}`}>
+                    <View style={styles.rowWrap}>
+                      <Pressable
+                        onPress={() => {
+                          Haptics.selectionAsync().catch(() => {})
+                          onFilterSlug(cleanSlug)
+                        }}
+                        style={({ pressed }) => [
+                          styles.rowMain,
+                          {
+                            backgroundColor: pressed ? colors.surfacePressed : 'transparent',
+                          },
+                        ]}
+                      >
+                        <View style={styles.rowTop}>
+                          <Text
+                            ellipsizeMode="middle"
+                            numberOfLines={1}
+                            style={[styles.slug, { color: colors.fg }]}
+                          >
+                            /{cleanSlug}
                           </Text>
-                          <Text style={[styles.pct, { color: colors.subtle }]}>{pct}</Text>
+                          <View style={styles.countGroup}>
+                            <Text style={[styles.count, { color: colors.fg }]}>
+                              {formatCompactNumber(row.count)}
+                            </Text>
+                            <Text style={[styles.pct, { color: colors.subtle }]}>{pct}</Text>
+                          </View>
                         </View>
-                      </View>
-                    </Pressable>
+                      </Pressable>
 
-                    <Pressable
-                      accessibilityLabel={t('analytics.top_links.open_a11y', {
-                        slug: cleanSlug,
-                      })}
-                      hitSlop={6}
-                      onPress={() => onOpenLinkDetail(cleanSlug)}
-                      style={({ pressed }) => [
-                        styles.openBtn,
-                        {
-                          backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
-                        },
-                      ]}
-                    >
-                      <ArrowUpRight color={colors.muted} size={16} strokeWidth={2} />
-                    </Pressable>
+                      <Pressable
+                        accessibilityLabel={t('analytics.top_links.open_a11y', {
+                          slug: cleanSlug,
+                        })}
+                        hitSlop={6}
+                        onPress={() => onOpenLinkDetail(cleanSlug)}
+                        style={({ pressed }) => [
+                          styles.openBtn,
+                          {
+                            backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
+                          },
+                        ]}
+                      >
+                        <ArrowUpRight color={colors.muted} size={16} strokeWidth={2} />
+                      </Pressable>
+                    </View>
                   </View>
-                </View>
-              )
-            })}
-          </RankingRows>
-        )}
+                )
+              })}
+            </RankingRows>
+          )}
 
-        {!rows ? (
-          <>
-            <Hairline insetLeft={0} />
-            <View style={styles.expandBtn}>
-              <SkeletonBox width={96} height={14} />
-            </View>
-          </>
-        ) : rows.length > 5 ? (
-          <>
-            <Hairline insetLeft={0} />
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync().catch(() => {})
-                setExpanded((v) => !v)
-              }}
-              style={({ pressed }) => [
-                styles.expandBtn,
-                {
-                  backgroundColor: pressed ? colors.surfacePressed : 'transparent',
-                },
-              ]}
-            >
-              <Text style={[styles.expandLabel, { color: colors.muted }]}>
-                {expanded
-                  ? t('analytics.top_links.show_top5')
-                  : t('analytics.top_links.show_top_n', {
-                      count: Math.min(rows.length, 10),
-                    })}
-              </Text>
-              {expanded ? (
-                <ChevronUp color={colors.muted} size={14} strokeWidth={2.2} />
-              ) : (
-                <ChevronDown color={colors.muted} size={14} strokeWidth={2.2} />
-              )}
-            </Pressable>
-          </>
-        ) : null}
-      </View>
+          {!rows ? (
+            <>
+              <Hairline insetLeft={0} />
+              <View style={styles.expandBtn}>
+                <SkeletonBox width={96} height={14} />
+              </View>
+            </>
+          ) : rows.length > 5 ? (
+            <>
+              <Hairline insetLeft={0} />
+              <Pressable
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {})
+                  setExpanded((v) => !v)
+                }}
+                style={({ pressed }) => [
+                  styles.expandBtn,
+                  {
+                    backgroundColor: pressed ? colors.surfacePressed : 'transparent',
+                  },
+                ]}
+              >
+                <Text style={[styles.expandLabel, { color: colors.muted }]}>
+                  {expanded
+                    ? t('analytics.top_links.show_top5')
+                    : t('analytics.top_links.show_top_n', {
+                        count: Math.min(rows.length, 10),
+                      })}
+                </Text>
+                {expanded ? (
+                  <ChevronUp color={colors.muted} size={14} strokeWidth={2.2} />
+                ) : (
+                  <ChevronDown color={colors.muted} size={14} strokeWidth={2.2} />
+                )}
+              </Pressable>
+            </>
+          ) : null}
+        </View>
+      )}
     </BklitCard>
   )
 })
 
 const styles = StyleSheet.create({
+  message: {
+    minHeight: 160,
+    paddingHorizontal: BKLIT_SPACING.cardPad,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   body: { paddingBottom: 4 },
   rowWrap: {
     flexDirection: 'row',

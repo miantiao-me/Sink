@@ -1,8 +1,9 @@
-import { addDays, addHours, format, startOfDay, startOfHour, subDays, subHours } from 'date-fns'
+import { addDays, addHours, format, startOfDay, startOfHour } from 'date-fns'
 
 import type { ViewDataPoint } from '#shared/types/metrics'
+import { analyticsRange, type SHORT_WINDOWS } from '#shared/utils/analytics-range'
 
-export type StatsWindow = '24h' | '7d' | '30d'
+export type StatsWindow = (typeof SHORT_WINDOWS)[number]
 
 interface StatsRange {
   startAt: number
@@ -22,16 +23,9 @@ export function getClientTimeZone(): string {
 }
 
 export function getStatsRange(window: StatsWindow, nowMs = Date.now()): StatsRange {
-  const now = new Date(nowMs)
-  const endAt = Math.floor(nowMs / 1000)
-
-  switch (window) {
-    case '24h':
-      return { startAt: Math.floor(subHours(now, 24).getTime() / 1000), endAt, unit: 'hour' }
-    case '30d':
-      return { startAt: Math.floor(subDays(now, 30).getTime() / 1000), endAt, unit: 'day' }
-    case '7d':
-      return { startAt: Math.floor(subDays(now, 7).getTime() / 1000), endAt, unit: 'day' }
+  return {
+    ...analyticsRange(`last-${window}`, new Date(nowMs)),
+    unit: window === '24h' ? 'hour' : 'day',
   }
 }
 
@@ -79,9 +73,7 @@ export function fillTrendSeries(
   return series
 }
 
-export function formatNumberCount(value: number, locale = 'en'): string {
-  return new Intl.NumberFormat(locale).format(value)
-}
+export { formatNumber as formatNumberCount } from '#shared/utils/number'
 
 export function formatShortDate(unixSeconds: number, locale = 'en'): string {
   const date = new Date(unixSeconds * 1000)

@@ -88,12 +88,12 @@ function EditLinkContent({
           <Skeleton className="h-9 w-full" />
         </div>
         {parseConfiguredDomains(instance.cachedConfig?.domains).length > 0 && <OptionSkeleton />}
+        <OptionSkeleton comment />
+        <OptionSkeleton />
         <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
           <OptionSkeleton />
           <OptionSkeleton />
         </div>
-        <OptionSkeleton comment />
-        <OptionSkeleton />
         <div className="flex justify-end gap-2">
           <Skeleton className="h-8 w-20" />
           <Skeleton className="h-8 w-16" />

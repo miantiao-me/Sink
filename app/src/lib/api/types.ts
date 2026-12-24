@@ -1,3 +1,4 @@
+import type { CounterData, MetricItem, HeatmapDataPoint } from '../../../../shared/types/metrics'
 import { t } from '../i18n'
 
 export interface SinkLink {
@@ -91,11 +92,10 @@ export interface UploadImageResponse {
   key: string
 }
 
-export interface LinkCounters {
-  visits: number
-  visitors: number
-  referers: number
-}
+export type LinkCounters = CounterData
+export type MetricRow = Pick<MetricItem, 'name' | 'count'>
+export type HeatmapRow = HeatmapDataPoint
+export type { ViewDataPoint } from '../../../../shared/types/metrics'
 
 export const ZERO_COUNTERS: LinkCounters = {
   visits: 0,
@@ -150,26 +150,6 @@ export interface StatsFilters {
   os?: string
   language?: string
   timezone?: string
-}
-
-export interface ViewDataPoint {
-  time: string
-  visits: number
-  visitors: number
-}
-
-export interface MetricRow {
-  name: string
-  count: number
-}
-
-export interface HeatmapRow {
-  /** 1 = Monday .. 7 = Sunday (ClickHouse/Analytics Engine toDayOfWeek) */
-  weekday: number
-  /** 0 .. 23 */
-  hour: number
-  visits: number
-  visitors: number
 }
 
 export interface LogEvent {
@@ -257,6 +237,7 @@ function formatAPIErrorMessage(
     case 'notFound':
       return options?.detail ?? t('errors.not_found')
     case 'httpStatus':
+      if (options?.statusCode === 429) return t('errors.rate_limited')
       return options?.detail ?? t('errors.http_status', { status: options?.statusCode ?? 0 })
     case 'transport':
       return t('errors.transport')

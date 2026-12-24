@@ -19,6 +19,8 @@
     "loading": "Đang tải",
     "no_data": "Không có dữ liệu",
     "stats_error": "Không thể tải dữ liệu thống kê.",
+    "rate_limited": "Quá nhiều yêu cầu. Vui lòng thử lại sau.",
+    "no_visits": "Không có lượt truy cập trong giai đoạn này",
     "view_list": "Dạng danh sách",
     "view_bar": "Biểu đồ cột",
     "view_donut": "Biểu đồ vành khuyên",

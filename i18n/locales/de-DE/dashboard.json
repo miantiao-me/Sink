@@ -19,6 +19,8 @@
     "loading": "Laden",
     "no_data": "Keine Daten",
     "stats_error": "Statistiken konnten nicht geladen werden.",
+    "rate_limited": "Zu viele Anfragen. Versuche es gleich noch einmal.",
+    "no_visits": "Keine Besuche in diesem Zeitraum",
     "view_list": "Listenansicht",
     "view_bar": "Balkendiagramm",
     "view_donut": "Donutdiagramm",

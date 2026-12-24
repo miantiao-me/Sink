@@ -2,8 +2,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
+import { toast } from '#shared/utils/browser-toast'
 import { CheckConfigForm } from '@/components/dashboard/check/ConfigForm'
 import { CheckResultsTable } from '@/components/dashboard/check/ResultsTable'
 import { CheckStatusTabs } from '@/components/dashboard/check/StatusTabs'
@@ -105,8 +105,8 @@ function CheckPage() {
       setActiveFilter('abnormal')
       setSelectedSlugs(new Set())
       const outcome = await startCheck(config)
-      if (outcome === 'stopped') toast(t('check.messages.stopped'))
-      else if (outcome === 'completed') toast(t('check.messages.completed'))
+      if (outcome === 'stopped') toast.info(t('check.messages.stopped'))
+      else if (outcome === 'completed') toast.success(t('check.messages.completed'))
     } catch (error) {
       reportLoadFailure(error)
     }

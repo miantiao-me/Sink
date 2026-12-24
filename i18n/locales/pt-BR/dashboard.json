@@ -19,6 +19,8 @@
     "loading": "Carregando",
     "no_data": "Sem dados",
     "stats_error": "Falha ao carregar estatísticas.",
+    "rate_limited": "Muitas solicitações. Tente novamente em instantes.",
+    "no_visits": "Nenhuma visita neste período",
     "view_list": "Lista",
     "view_bar": "Gráfico de barras",
     "view_donut": "Gráfico de rosca",

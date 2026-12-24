@@ -1,6 +1,8 @@
 import * as Haptics from 'expo-haptics'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { DEFAULT_SLUG_LENGTH, DUPLICATE_CHECK_DELAY } from '../../../../shared/config/link-defaults'
+import { duplicateTarget } from '../../../../shared/utils/domain'
 import {
   appendTagsFromInput,
   buildLinkPayload,
@@ -14,12 +16,7 @@ import {
 } from '../api/payload'
 import { APIError, getUserErrorMessage, isAbortError, type SinkLink } from '../api/types'
 import { copyAppText } from '../clipboard'
-import {
-  buildShortURL,
-  generateRandomSlug,
-  isValidDestinationURL,
-  stripUrlQuery,
-} from '../formatters'
+import { buildShortURL, generateRandomSlug, isValidDestinationURL } from '../formatters'
 import { getAppLocale, t } from '../i18n'
 import { useSession } from '../session/provider'
 import { useLinksStore } from './provider'
@@ -88,6 +85,8 @@ export function useLinkEditor({
     createInitialEditorFields(existing, prefillUrl, globalDefaults),
   )
   const [fields, setFields] = useState<LinkEditorFields>(baselineFields)
+  const latestFields = useRef(fields)
+  latestFields.current = fields
   const [tagDraft, setTagDraft] = useState('')
   const [duplicateLink, setDuplicateLink] = useState<SinkLink | null>(null)
   const [phase, setPhase] = useState<EditorPhase>(() =>
@@ -127,17 +126,14 @@ export function useLinkEditor({
   }, [cachedExisting, fetchLinkBySlug, globalDefaults, slug])
 
   // Debounced duplicate destination URL check via POST /api/link/search (Sink & Slite parity).
-  const currentUrl = fields.url
+  const targetUrl = duplicateTarget(fields.url)
   useEffect(() => {
     if (!api || phase.status !== 'editing') {
       setDuplicateLink(null)
       return
     }
-    const targetUrl = stripUrlQuery(currentUrl)
-    if (!targetUrl) {
-      setDuplicateLink(null)
-      return
-    }
+    setDuplicateLink(null)
+    if (!targetUrl) return
     const controller = new AbortController()
     const timer = setTimeout(async () => {
       try {
@@ -151,13 +147,13 @@ export function useLinkEditor({
           setDuplicateLink(null)
         }
       }
-    }, 350)
+    }, DUPLICATE_CHECK_DELAY)
 
     return () => {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [api, currentUrl, existing?.slug, phase.status])
+  }, [api, targetUrl, existing?.slug, phase.status])
 
   const dirty = useMemo(
     () => isEditorDirty(fields, baselineFields, isEditing, tagDraft),
@@ -216,7 +212,7 @@ export function useLinkEditor({
   const randomizeSlug = useCallback(() => {
     Haptics.selectionAsync().catch(() => {})
     clearErrorKind('slug')
-    const len = instanceConfig?.slugDefaultLength ?? 6
+    const len = instanceConfig?.slugDefaultLength ?? DEFAULT_SLUG_LENGTH
     patchFields({ slug: generateRandomSlug(len) })
   }, [clearErrorKind, instanceConfig?.slugDefaultLength, patchFields])
 
@@ -231,6 +227,8 @@ export function useLinkEditor({
     try {
       const suggestion = await api.aiSlug(target)
       if (!mountedRef.current) return
+      if (latestFields.current.url.trim() !== target || latestFields.current.slug !== fields.slug)
+        return
       patchFields({ slug: suggestion })
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
     } catch (err) {
@@ -247,7 +245,7 @@ export function useLinkEditor({
         setPhase((prev) => (prev.status === 'editing' ? { ...prev, busy: 'idle' } : prev))
       }
     }
-  }, [api, fields.url, handleAuthFailure, onToast, patchFields, phase])
+  }, [api, fields.url, fields.slug, handleAuthFailure, onToast, patchFields, phase])
 
   const suggestAiOg = useCallback(async () => {
     if (!api || phase.status !== 'editing' || phase.busy !== 'idle') return
@@ -260,15 +258,18 @@ export function useLinkEditor({
     try {
       const og = await api.ogAi(target, getAppLocale())
       if (!mountedRef.current) return
+      const current = latestFields.current
+      if (current.url.trim() !== target) return
       if (!og.title && !og.description) {
-        onToast(t('editor.toast_ai_og_empty'))
-      } else {
-        setFields((prev) => ({
-          ...prev,
-          title: og.title || prev.title,
-          description: og.description || prev.description,
-        }))
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
+        onToast(t('editor.toast_ai_og_empty'), 'error')
+        return
+      }
+      const patch: Partial<LinkEditorFields> = {}
+      if (og.title && current.title === fields.title) patch.title = og.title
+      if (og.description && current.description === fields.description)
+        patch.description = og.description
+      if (patch.title || patch.description) {
+        patchFields(patch)
         onToast(t('editor.toast_ai_og_generated'))
       }
     } catch (err) {
@@ -285,7 +286,16 @@ export function useLinkEditor({
         setPhase((prev) => (prev.status === 'editing' ? { ...prev, busy: 'idle' } : prev))
       }
     }
-  }, [api, fields.url, handleAuthFailure, onToast, phase])
+  }, [
+    api,
+    fields.url,
+    fields.title,
+    fields.description,
+    handleAuthFailure,
+    onToast,
+    patchFields,
+    phase,
+  ])
 
   const uploadMedia = useCallback(
     async (kind: 'image' | 'favicon') => {
@@ -309,7 +319,7 @@ export function useLinkEditor({
           api,
           kind,
           currentSlug: trimmedSlug,
-          slugDefaultLength: instanceConfig?.slugDefaultLength ?? 6,
+          slugDefaultLength: instanceConfig?.slugDefaultLength ?? DEFAULT_SLUG_LENGTH,
         })
         if (!mountedRef.current || result.status === 'cancelled') return
 

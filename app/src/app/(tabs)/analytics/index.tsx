@@ -98,8 +98,8 @@ export default function AnalyticsScreen() {
     if (routeSlug) router.setParams({ slug: undefined })
   }
 
-  const topSlugs =
-    analytics.state.phase === 'ready' ? analytics.state.data.topLinks.map((r) => r.name) : []
+  const topLinks = analytics.state.phase === 'ready' ? analytics.state.data.topLinks : undefined
+  const topSlugs = topLinks?.status === 'ready' ? topLinks.rows.slice(0, 10).map((r) => r.name) : []
 
   const openLinkBySlug = useCallback((slug: string) => {
     const clean = slug.replace(/^\/+/, '')
@@ -147,7 +147,8 @@ export default function AnalyticsScreen() {
       <TopLinksCard
         onFilterSlug={analytics.setSlugFilter}
         onOpenLinkDetail={openLinkBySlug}
-        rows={data?.topLinks}
+        state={data?.topLinks ?? { status: 'loading' }}
+        onRetry={() => analytics.reload()}
       />
     ) : null
     const dimensionCard = (

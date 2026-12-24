@@ -18,6 +18,8 @@ export interface InstanceProfile {
   cfAccessClientId?: string
   cfAccessClientSecret?: string
   defaultDomain?: string
+  disableOg?: boolean
+  redirectWithQuery?: boolean
   cachedConfig?: PublicRuntimeConfig
   lastVerifiedAt?: number
 }

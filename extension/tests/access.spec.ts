@@ -1,6 +1,6 @@
 import { expect, it } from 'vite-plus/test'
 
-import { parseAccessHeaders } from '~/lib/access'
+import { parseAccessHeaders } from '#shared/utils/access'
 
 it('pastes both service token headers in either order', () => {
   expect(

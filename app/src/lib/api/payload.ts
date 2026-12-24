@@ -1,12 +1,17 @@
+import {
+  SLUG_PATTERN,
+  MAX_SLUG_LENGTH,
+  DEFAULT_MAX_URL_LENGTH,
+  RESERVED_SLUGS as reserved,
+} from '../../../../shared/config/link-defaults'
+import { LINK_PASSWORD_MASK_PREFIX } from '../../../../shared/utils/link-password'
 import { isValidDestinationURL, normalizeTags, validateNewTag } from '../formatters'
 import { getActiveIntlLocale, t } from '../i18n'
 import type { LinkPayload, SinkLink } from './types'
 
-export const LINK_PASSWORD_MASK_PREFIX = '__SINK_MASKED__'
-export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i
-export const MAX_SLUG_LENGTH = 2048
-export const DEFAULT_MAX_URL_LENGTH = 16_384
-const RESERVED_SLUGS = new Set(['dashboard'])
+export { LINK_PASSWORD_MASK_PREFIX, SLUG_PATTERN, MAX_SLUG_LENGTH, DEFAULT_MAX_URL_LENGTH }
+
+const RESERVED_SLUGS = new Set<string>(reserved)
 
 export interface LinkGlobalDefaults {
   disableOg?: boolean

@@ -1,8 +1,8 @@
 import { Eye, EyeOff, Sparkles } from 'lucide-react'
 import { useId, useState } from 'react'
-import { toast } from 'sonner'
 
 import type { Link } from '#shared/schemas/link'
+import { toast } from '#shared/utils/browser-toast'
 import { parseConfiguredDomains } from '#shared/utils/domain'
 import { cleanTrackingParams } from '#shared/utils/url-clean'
 import { Button } from '@/components/ui/button'
@@ -145,72 +145,6 @@ export function LinkOptionsFields({
         </form.Field>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
-        <form.Field
-          name="tags"
-          validators={{
-            onBlur: validate,
-            onSubmit: validate,
-          }}
-        >
-          {(field) => {
-            const showError = shouldShowFieldError(field.state.meta, form.state.submissionAttempts)
-            const errorId = `${formId}-tags-error`
-            return (
-              <Field className="gap-1" data-invalid={showError || undefined}>
-                <FieldLabel htmlFor={`${formId}-tags`} className="text-xs">
-                  {t('popup.form.tags')}
-                </FieldLabel>
-                <ExtensionInput
-                  id={`${formId}-tags`}
-                  density="compact"
-                  placeholder={t('popup.form.tags_placeholder')}
-                  value={field.state.value}
-                  aria-invalid={showError}
-                  aria-describedby={showError ? errorId : undefined}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-                {showError ? (
-                  <FieldError id={errorId}>{String(field.state.meta.errors[0])}</FieldError>
-                ) : null}
-              </Field>
-            )
-          }}
-        </form.Field>
-
-        <form.Field name="expiration">
-          {(field) => (
-            <Field className="gap-1">
-              <FieldLabel htmlFor={`${formId}-expiration`} className="text-xs">
-                {t('popup.form.expiration')}
-              </FieldLabel>
-              <Select
-                value={field.state.value}
-                onValueChange={(value) => {
-                  if (value) field.handleChange(value as ExpirationPreset)
-                }}
-              >
-                <SelectTrigger id={`${formId}-expiration`} size="sm" className="w-full min-w-0">
-                  <SelectValue>
-                    <span className="truncate">{t(EXPIRATION_LABEL_KEYS[field.state.value])}</span>
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {canKeepExpiration ? (
-                    <SelectItem value="keep">{t('popup.form.exp_keep')}</SelectItem>
-                  ) : null}
-                  <SelectItem value="never">{t('popup.form.exp_never')}</SelectItem>
-                  <SelectItem value="1d">{t('popup.form.exp_1d')}</SelectItem>
-                  <SelectItem value="7d">{t('popup.form.exp_7d')}</SelectItem>
-                  <SelectItem value="30d">{t('popup.form.exp_30d')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
-        </form.Field>
-      </div>
-
       <form.Field name="comment">
         {(field) => (
           <Field className="gap-1">
@@ -242,48 +176,113 @@ export function LinkOptionsFields({
         )}
       </form.Field>
 
-      <form.Field name="password">
-        {(field) => (
-          <Field className="gap-1">
-            <FieldLabel htmlFor={`${formId}-password`} className="text-xs">
-              {t('popup.form.password')}
-            </FieldLabel>
-            <div className="relative">
+      <form.Field
+        name="tags"
+        validators={{
+          onBlur: validate,
+          onSubmit: validate,
+        }}
+      >
+        {(field) => {
+          const showError = shouldShowFieldError(field.state.meta, form.state.submissionAttempts)
+          const errorId = `${formId}-tags-error`
+          return (
+            <Field className="gap-1" data-invalid={showError || undefined}>
+              <FieldLabel htmlFor={`${formId}-tags`} className="text-xs">
+                {t('popup.form.tags')}
+              </FieldLabel>
               <ExtensionInput
-                id={`${formId}-password`}
+                id={`${formId}-tags`}
                 density="compact"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
-                className="pr-8"
-                placeholder={
-                  link?.password
-                    ? t('popup.form.password_keep_placeholder')
-                    : t('popup.form.password_placeholder')
-                }
+                placeholder={t('popup.form.tags_placeholder')}
                 value={field.state.value}
+                aria-invalid={showError}
+                aria-describedby={showError ? errorId : undefined}
                 onBlur={field.handleBlur}
                 onChange={(e) => field.handleChange(e.target.value)}
               />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label={
-                  showPassword ? t('popup.form.hide_password') : t('popup.form.show_password')
-                }
-                className="absolute top-1/2 right-1 -translate-y-1/2"
-                onClick={() => setShowPassword((prev) => !prev)}
-              >
-                {showPassword ? (
-                  <EyeOff className="size-3.5" aria-hidden="true" />
-                ) : (
-                  <Eye className="size-3.5" aria-hidden="true" />
-                )}
-              </Button>
-            </div>
-          </Field>
-        )}
+              {showError ? (
+                <FieldError id={errorId}>{String(field.state.meta.errors[0])}</FieldError>
+              ) : null}
+            </Field>
+          )
+        }}
       </form.Field>
+
+      <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
+        <form.Field name="expiration">
+          {(field) => (
+            <Field className="gap-1">
+              <FieldLabel htmlFor={`${formId}-expiration`} className="text-xs">
+                {t('popup.form.expiration')}
+              </FieldLabel>
+              <Select
+                value={field.state.value}
+                onValueChange={(value) => {
+                  if (value) field.handleChange(value as ExpirationPreset)
+                }}
+              >
+                <SelectTrigger id={`${formId}-expiration`} size="sm" className="w-full min-w-0">
+                  <SelectValue>
+                    <span className="truncate">{t(EXPIRATION_LABEL_KEYS[field.state.value])}</span>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {canKeepExpiration ? (
+                    <SelectItem value="keep">{t('popup.form.exp_keep')}</SelectItem>
+                  ) : null}
+                  <SelectItem value="never">{t('popup.form.exp_never')}</SelectItem>
+                  <SelectItem value="1d">{t('popup.form.exp_1d')}</SelectItem>
+                  <SelectItem value="7d">{t('popup.form.exp_7d')}</SelectItem>
+                  <SelectItem value="30d">{t('popup.form.exp_30d')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+        </form.Field>
+        <form.Field name="password">
+          {(field) => (
+            <Field className="gap-1">
+              <FieldLabel htmlFor={`${formId}-password`} className="text-xs">
+                {t('popup.form.password')}
+              </FieldLabel>
+              <div className="relative">
+                <ExtensionInput
+                  id={`${formId}-password`}
+                  density="compact"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  className="pr-8"
+                  placeholder={
+                    link?.password
+                      ? t('popup.form.password_keep_placeholder')
+                      : t('popup.form.password_placeholder')
+                  }
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={
+                    showPassword ? t('popup.form.hide_password') : t('popup.form.show_password')
+                  }
+                  className="absolute top-1/2 right-1 -translate-y-1/2"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-3.5" aria-hidden="true" />
+                  ) : (
+                    <Eye className="size-3.5" aria-hidden="true" />
+                  )}
+                </Button>
+              </div>
+            </Field>
+          )}
+        </form.Field>
+      </div>
     </>
   )
 }

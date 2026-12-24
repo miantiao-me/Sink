@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import { formatCompactCount } from '#shared/utils/number'
 import { Bar } from '@/components/charts/bar'
 import { BarChart } from '@/components/charts/bar-chart'
 import { ChartEffect } from '@/components/dashboard/ChartEffect'
@@ -25,7 +26,9 @@ export function MetricRanking({
   const rows = items?.slice(0, limit) ?? []
   const count = (item: MetricItem) => (
     <span className="flex shrink-0 items-baseline justify-end gap-2 tabular-nums">
-      {formatNumber(item.count, i18n.language)}
+      <span title={formatNumber(item.count, i18n.language)}>
+        {formatCompactCount(item.count, i18n.language)}
+      </span>
       <span className="w-12 text-right text-xs text-muted-foreground">
         {item.percent != null && formatPercent(item.percent, i18n.language)}
       </span>

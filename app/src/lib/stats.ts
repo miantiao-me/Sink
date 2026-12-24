@@ -1,5 +1,11 @@
 import type { HeatmapColumn, LiveLinePoint, RingData } from '@/components/charts'
 
+import {
+  analyticsRange,
+  analyticsUnit,
+  computePreviousRange as previousRange,
+  type AnalysisDatePreset,
+} from '../../../shared/utils/analytics-range'
 import type {
   HeatmapRow,
   MetricRow,
@@ -11,6 +17,8 @@ import type {
 } from './api/types'
 import { formatDimensionName, parseStatsTime } from './formatters'
 import { t, type AppMessageKey } from './i18n'
+
+export { computePercentDelta } from '../../../shared/utils/analytics-range'
 
 export const ALL_DIMENSIONS: readonly StatsDimension[] = [
   'country',
@@ -89,11 +97,15 @@ export interface RangeWindow {
   unit: StatsBucket
 }
 
-export function startOfLocalDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0)
-}
-
-const DAYS_BACK = { today: 0, last7d: 6, last30d: 29, last90d: 89 }
+const PRESETS = {
+  today: 'today',
+  last24h: 'last-24h',
+  thisWeek: 'this-week',
+  last7d: 'last-7d',
+  thisMonth: 'this-month',
+  last30d: 'last-30d',
+  last90d: 'last-90d',
+} satisfies Record<Exclude<StatsRangePreset, 'custom'>, AnalysisDatePreset>
 
 export function computeRangeWindow(
   preset: StatsRangePreset,
@@ -101,62 +113,24 @@ export function computeRangeWindow(
   customEnd: Date,
   now = new Date(),
 ): RangeWindow {
+  if (preset !== 'custom') {
+    const { startAt: start, endAt: end } = analyticsRange(PRESETS[preset], now)
+    return { start, end, unit: analyticsUnit(start, end) }
+  }
+  const start = Math.floor(new Date(customStart).setHours(0, 0, 0, 0) / 1000)
+  const lastDay = new Date(Math.max(start * 1000, customEnd.getTime()))
+  const endOfDay = Math.floor(lastDay.setHours(23, 59, 59, 0) / 1000)
   const nowSec = Math.floor(now.getTime() / 1000)
-  if (preset === 'last24h') {
-    return { start: nowSec - 86_400, end: nowSec, unit: 'hour' }
-  }
-
-  const firstDay = startOfLocalDay(preset === 'custom' ? customStart : now)
-  if (preset === 'thisMonth') {
-    firstDay.setDate(1)
-  } else if (preset !== 'custom') {
-    const daysBack = preset === 'thisWeek' ? (firstDay.getDay() + 6) % 7 : DAYS_BACK[preset]
-    firstDay.setDate(firstDay.getDate() - daysBack)
-  }
-
-  const start = Math.floor(firstDay.getTime() / 1000)
-  let end = nowSec
-  if (preset === 'custom') {
-    const lastDay = new Date(Math.max(firstDay.getTime(), customEnd.getTime()))
-    end = Math.floor(lastDay.setHours(23, 59, 59, 0) / 1000)
-    if (start <= nowSec) end = Math.min(end, nowSec)
-  }
-
-  return { start, end, unit: end - start <= 2 * 86_400 ? 'hour' : 'day' }
+  const end = start <= nowSec ? Math.min(nowSec, endOfDay) : endOfDay
+  return { start, end, unit: analyticsUnit(start, end) }
 }
 
-/**
- * Computes the comparison window for KPI deltas:
- * - For "today", compares against the same elapsed time window yesterday
- *   (start - 24h .. end - 24h) rather than yesterday evening.
- * - For multi-day windows, compares against the immediately preceding equal span.
- */
-export function computePreviousRange(
-  range: RangeWindow,
-  preset?: StatsRangePreset,
-): {
-  start: number
-  end: number
-} {
-  if (preset === 'today') {
-    return {
-      start: Math.max(0, range.start - 86_400),
-      end: Math.max(0, range.end - 86_400),
-    }
-  }
-  const duration = Math.max(60, range.end - range.start)
-  const end = range.start - 1
-  const start = Math.max(0, end - duration)
+export function computePreviousRange(range: RangeWindow) {
+  const { startAt: start, endAt: end } = previousRange(
+    { startAt: range.start, endAt: range.end },
+    range.end,
+  )
   return { start, end }
-}
-
-/**
- * Returns rounded percentage delta vs previous period, or `null` when
- * there is no meaningful baseline (both 0 or previous is 0).
- */
-export function computePercentDelta(current: number, previous: number): number | null {
-  if (previous <= 0) return null
-  return Math.round(((current - previous) / previous) * 100)
 }
 
 /**
@@ -290,9 +264,9 @@ export function toRingMetricData(
   rows: MetricRow[],
   dimension: StatsDimension,
   seriesColors: readonly string[],
+  total = rows.reduce((sum, r) => sum + r.count, 0),
 ): RingMetricDatum[] {
   const top = rows.slice(0, 5)
-  const total = rows.reduce((sum, r) => sum + r.count, 0)
   const maxValue = Math.max(total, 1)
 
   return top.map((row, index) => ({

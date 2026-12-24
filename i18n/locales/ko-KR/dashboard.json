@@ -19,6 +19,8 @@
     "loading": "불러오는 중",
     "no_data": "데이터 없음",
     "stats_error": "통계 데이터를 불러오지 못했습니다.",
+    "rate_limited": "요청이 너무 많습니다. 잠시 후 다시 시도하세요.",
+    "no_visits": "이 기간에 방문 기록이 없습니다",
     "view_list": "목록 보기",
     "view_bar": "막대 차트 보기",
     "view_donut": "도넛 차트",

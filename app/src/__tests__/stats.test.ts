@@ -19,12 +19,13 @@ describe('Stats range & visualization transforms', () => {
     expect(today.unit).toBe('hour')
     expect(today.end).toBeGreaterThanOrEqual(today.start)
 
-    const prevToday = computePreviousRange(today, 'today')
-    expect(prevToday.start).toBe(today.start - 86_400)
-    expect(prevToday.end).toBe(today.end - 86_400)
+    const prevToday = computePreviousRange(today)
+    expect(prevToday.start).toBe(today.start - (today.end - today.start) - 1)
+    expect(prevToday.end).toBe(today.start - 1)
 
     const last7 = computeRangeWindow('last7d', now, now, now)
     expect(last7.unit).toBe('day')
+    expect(last7.start).toBe(new Date(2026, 9, 13, 15, 30).getTime() / 1000)
 
     const last24h = computeRangeWindow('last24h', now, now, now)
     expect(last24h.unit).toBe('hour')
@@ -41,7 +42,7 @@ describe('Stats range & visualization transforms', () => {
     expect(last90d.unit).toBe('day')
     expect(last90d.end - last90d.start).toBeGreaterThan(80 * 86_400)
 
-    const prev7 = computePreviousRange(last7, 'last7d')
+    const prev7 = computePreviousRange(last7)
     expect(prev7.end).toBe(last7.start - 1)
     expect(prev7.end - prev7.start).toBe(last7.end - last7.start)
 

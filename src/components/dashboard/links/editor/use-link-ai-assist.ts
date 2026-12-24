@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
+import { toast } from '#shared/utils/browser-toast'
 import { apiFetch, getApiErrorMessage } from '@/lib/api'
 
 interface LinkAiFormAdapter {

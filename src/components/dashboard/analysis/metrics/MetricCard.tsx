@@ -2,6 +2,7 @@ import { LoaderCircle } from 'lucide-react'
 import { lazy, Suspense, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { metricTotal } from '#shared/utils/analytics-range'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { useAnalysisCounters, useAnalysisMetrics } from '@/hooks/use-analysis-queries'
@@ -42,7 +43,7 @@ export function MetricCard({ type, name, linkId, viewMode }: MetricCardProps) {
 
   const { metrics, totalCount } = useMemo(() => {
     const raw = query.data ?? []
-    const total = raw.reduce((acc, cur) => acc + Number(cur.count), 0)
+    const total = metricTotal(type, raw, visits)
     const denominator = referrers ? visits : total
     const computed: MetricItem[] = raw.map((item) => ({
       ...item,
@@ -50,7 +51,7 @@ export function MetricCard({ type, name, linkId, viewMode }: MetricCardProps) {
       percent: denominator ? (Number(item.count) / denominator) * 100 : undefined,
     }))
     return { metrics: computed, totalCount: total }
-  }, [query.data, referrers, visits])
+  }, [query.data, referrers, visits, type])
 
   const hasMore = viewMode !== 'list' && (viewMode === 'treemap' || metrics.length > 5)
   const showInitialSkeleton = query.isPending && !query.isPlaceholderData

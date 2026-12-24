@@ -1,7 +1,7 @@
 import { Check, ExternalLink, LoaderCircle, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
 
+import { toast } from '#shared/utils/browser-toast'
 import { parseConfiguredDomains } from '#shared/utils/domain'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'

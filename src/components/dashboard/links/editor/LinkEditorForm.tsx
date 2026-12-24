@@ -3,12 +3,12 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { ExternalLink, Shuffle, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { APP_CONFIG } from '#shared/config/app'
 import { MAX_URL_LENGTH, nanoid, SlugSchema } from '#shared/schemas/link'
-import { parseConfiguredDomains } from '#shared/utils/domain'
+import { toast } from '#shared/utils/browser-toast'
+import { buildShortUrl, parseConfiguredDomains } from '#shared/utils/domain'
 import { cleanTrackingParams } from '#shared/utils/url-clean'
 import { DomainFilter } from '@/components/dashboard/DomainFilter'
 import { Accordion } from '@/components/ui/accordion'
@@ -116,14 +116,15 @@ export function LinkEditorForm({
       })
       onSuccess(savedLink)
       if (isEdit) {
-        toast(t('links.update_success'))
+        toast.success(t('links.update_success'))
       } else {
         const shortUrl =
           responseShortLink ||
-          `${window.location.protocol}//${savedLink.domain || window.location.host}/${savedLink.slug}`
+          buildShortUrl(window.location.origin, savedLink.slug, savedLink.domain)
         const copied = await copyToClipboard(shortUrl)
         toast.success(copied ? t('links.create_and_copied') : t('links.create_success'), {
           description: shortUrl,
+          duration: 6000,
           action: {
             label: t('links.view_detail'),
             onClick: () => {
@@ -172,7 +173,7 @@ export function LinkEditorForm({
   const host = typeof window !== 'undefined' ? window.location.host : ''
   const protocol = typeof window !== 'undefined' ? window.location.protocol : 'https:'
   const shortDuplicateLink = duplicateLink
-    ? `${protocol}//${duplicateLink.domain || host}/${duplicateLink.slug}`
+    ? buildShortUrl(`${protocol}//${host}`, duplicateLink.slug, duplicateLink.domain)
     : ''
 
   const hasDomainOptions = useMemo(

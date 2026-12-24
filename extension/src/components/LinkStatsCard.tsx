@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Flame, MousePointerClick, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import { SHORT_WINDOWS as WINDOWS } from '#shared/utils/analytics-range'
+import { formatCompactCount } from '#shared/utils/number'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsTrigger } from '@/components/ui/tabs'
@@ -27,8 +29,6 @@ interface LinkStatsCardProps {
   locale: string
   t: Translator
 }
-
-const WINDOWS: readonly StatsWindow[] = ['24h', '7d', '30d']
 
 const WINDOW_TITLE_KEYS: Record<StatsWindow, MessageKey> = {
   '24h': 'stats.last_24h',
@@ -179,7 +179,7 @@ export function LinkStatsCard({ instance, linkId, slug, locale, t }: LinkStatsCa
                       title={formatNumberCount(metric.value, locale)}
                       className="truncate font-mono text-sm font-semibold text-foreground tabular-nums"
                     >
-                      {formatNumberCount(metric.value, locale)}
+                      {formatCompactCount(metric.value, locale)}
                     </span>
                   )}
                 </div>

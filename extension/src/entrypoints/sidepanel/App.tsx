@@ -1,7 +1,7 @@
 import { ChevronDown, ExternalLink, LoaderCircle, RefreshCw, Settings } from 'lucide-react'
 import { useCallback, useState } from 'react'
-import { toast } from 'sonner'
 
+import { toast } from '#shared/utils/browser-toast'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
-import type { UnixRange } from '#shared/utils/analytics-range'
+import { analyticsUnit, type UnixRange } from '#shared/utils/analytics-range'
 import { apiFetch } from '@/lib/api'
 import { getTimeZone } from '@/lib/time'
 import type { AnalysisFilters } from '@/stores/useAnalysisStore'
@@ -17,22 +17,13 @@ export interface RawMetricRow {
   count: number
 }
 
-const ONE_HOUR = 60 * 60
-const ONE_DAY = 24 * 60 * 60
-
-function getUnit(startAt: number, endAt: number): 'minute' | 'hour' | 'day' {
-  if (startAt && endAt && endAt - startAt <= ONE_HOUR) return 'minute'
-  if (startAt && endAt && endAt - startAt <= ONE_DAY) return 'hour'
-  return 'day'
-}
-
 export function useAnalysisViews(
   { startAt, endAt }: UnixRange,
   filters: AnalysisFilters,
   linkId?: string,
   isPaused = false,
 ) {
-  const unit = getUnit(startAt, endAt)
+  const unit = analyticsUnit(startAt, endAt)
 
   const query = useQuery({
     queryKey: ['stats-views', linkId ?? null, unit, startAt, endAt, filters],

@@ -98,12 +98,12 @@ export function AnalysisChartBody({
   )
 
   const chartSummary = useMemo(() => {
-    if (!views.length) return t('dashboard.no_data')
+    if (!views.length) return t('dashboard.no_visits')
     const peak = views.reduce<ViewDataPoint | undefined>(
       (best, item) => (!best || item.visits > best.visits ? item : best),
       undefined,
     )
-    if (!peak) return t('dashboard.no_data')
+    if (!peak) return t('dashboard.no_visits')
 
     const peakDate = parseTimeToDate(peak.time)
     const peakTime = Number.isFinite(peakDate.getTime())
@@ -182,7 +182,7 @@ export function AnalysisChartBody({
             aspectClass,
           )}
         >
-          {t('dashboard.no_data')}
+          {t('dashboard.no_visits')}
         </output>
       ) : isAreaMode ? (
         <div

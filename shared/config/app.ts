@@ -1,3 +1,10 @@
+import {
+  DEFAULT_MAX_URL_LENGTH,
+  DEFAULT_SLUG_LENGTH,
+  SLUG_PATTERN,
+  RESERVED_SLUGS,
+} from './link-defaults'
+export { DEFAULT_MAX_URL_LENGTH, DEFAULT_SLUG_LENGTH }
 export const APP_CONFIG = {
   title: 'Sink',
   documentation: 'https://docs.sink.cool',
@@ -8,13 +15,11 @@ export const APP_CONFIG = {
   description: 'A Simple / Speedy / Secure Link Shortener with Analytics, 100% run on Cloudflare.',
   image: 'https://sink.cool/banner.png',
   previewTTL: 300, // 5 minutes
-  slugRegex: /^[a-z0-9]+(?:-[a-z0-9]+)*$/i,
-  reserveSlug: ['dashboard'] as const,
+  slugRegex: SLUG_PATTERN,
+  reserveSlug: RESERVED_SLUGS,
 } as const
 
-export const DEFAULT_SLUG_LENGTH = 6
 export const DEFAULT_KV_BATCH_LIMIT = 50
-export const DEFAULT_MAX_URL_LENGTH = 16_384
 export const MIN_CONFIGURED_URL_LENGTH = 256
 // Leaves room under Cloudflare's 128 KB response-header limit after URL encoding.
 export const MAX_CONFIGURED_URL_LENGTH = 24_000

@@ -1,8 +1,8 @@
 import { useQueries, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
 
 import type { LinkSortBy, LinkStatus } from '#shared/types/link'
+import { toast } from '#shared/utils/browser-toast'
 import type { SidePanelLinkRecord } from '~/components/SidePanelLinkItem'
 import {
   deleteLink,

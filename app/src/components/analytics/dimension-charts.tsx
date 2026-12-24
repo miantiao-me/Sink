@@ -15,6 +15,7 @@ import { useAppTheme } from '@/lib/theme/provider'
 import { ChartText, needsChartFont } from './chart-text'
 import { RankingChart } from './ranking-chart'
 interface DimensionChartsProps {
+  totalCount: number
   mode: 'bar' | 'ring'
   dimension: StatsDimension
   rows: MetricRow[]
@@ -23,6 +24,7 @@ interface DimensionChartsProps {
 }
 
 export function DimensionCharts({
+  totalCount,
   mode,
   dimension,
   rows,
@@ -39,9 +41,9 @@ export function DimensionCharts({
     [dimension, locale, rows],
   )
   const ringData = useMemo(
-    () => toRingMetricData(rows, dimension, chartTheme.series),
+    () => toRingMetricData(rows, dimension, chartTheme.series, totalCount),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [chartTheme.series, dimension, locale, rows],
+    [chartTheme.series, dimension, locale, rows, totalCount],
   )
 
   if (mode === 'bar') {

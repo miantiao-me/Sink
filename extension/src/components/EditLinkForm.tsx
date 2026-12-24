@@ -1,7 +1,7 @@
 import { LoaderCircle } from 'lucide-react'
-import { toast } from 'sonner'
 
 import type { Link } from '#shared/schemas/link'
+import { toast } from '#shared/utils/browser-toast'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import { parseQuery, parseURL, withQuery } from 'ufo'
 
 import { UrlSchema } from '#shared/schemas/link'
+import { toast } from '#shared/utils/browser-toast'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'

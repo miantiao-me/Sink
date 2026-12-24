@@ -11,6 +11,7 @@
     "dev:extension": "pnpm --filter @sink/extension dev",
     "build:extension": "pnpm --filter @sink/extension build",
     "zip:extension": "pnpm --filter @sink/extension zip",
+    "test:layout": "node scripts/check-layout.mjs",
     "test:extension": "pnpm --filter @sink/extension test -- --run",
     "check": "vp -C . check",
     "check:docs": "pnpm --filter @sink/docs check",

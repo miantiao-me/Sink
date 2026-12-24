@@ -87,7 +87,7 @@ export function MetricChartView({
   }))
 
   if (groupTail) {
-    const value = totalCount - data.reduce((sum, item) => sum + item.value, 0)
+    const value = items.slice(limit).reduce((sum, item) => sum + item.count, 0)
     data.push({
       label: t('dashboard.other_categories'),
       rawName: '',

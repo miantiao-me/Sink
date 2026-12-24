@@ -22,6 +22,7 @@ import { useAdaptiveLayout } from '@/lib/theme/layout'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
 
+import { parseAccessHeaders } from '../../../../shared/utils/access'
 import { CfAccessFields } from './cf-access-fields'
 import { QRScannerModal } from './qr-scanner-modal'
 
@@ -91,6 +92,16 @@ export function ConnectForm({
     clearError()
   }
 
+  function applyAccessHeaders(value: string) {
+    const headers = parseAccessHeaders(value)
+    if (!headers) return false
+    if (headers.id) setCfIdText(headers.id)
+    if (headers.secret) setCfSecretText(headers.secret)
+    setAccessOpen(true)
+    clearError()
+    return true
+  }
+
   const hasId = Boolean(cfIdText.trim())
   const hasSecret = Boolean(cfSecretText.trim())
   const canSubmit =
@@ -131,6 +142,7 @@ export function ConnectForm({
       showToast(t('common.clipboard_empty'), 'error')
       return
     }
+    if (applyAccessHeaders(raw)) return
     const parsed = parseConnectQRPayload(raw)
     if (parsed) {
       changeServer(parsed.serverURL, parsed.token)
@@ -264,11 +276,11 @@ export function ConnectForm({
           clientId={cfIdText}
           clientSecret={cfSecretText}
           onChangeClientId={(val) => {
-            setCfIdText(val)
+            if (!applyAccessHeaders(val)) setCfIdText(val)
             clearError()
           }}
           onChangeClientSecret={(val) => {
-            setCfSecretText(val)
+            if (!applyAccessHeaders(val)) setCfSecretText(val)
             clearError()
           }}
           onToggleOpen={() => setAccessOpen((v) => !v)}

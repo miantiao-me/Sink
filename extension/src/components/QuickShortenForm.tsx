@@ -1,9 +1,9 @@
 import { ChevronDown, LoaderCircle, Shuffle, Sparkles } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import { toast } from 'sonner'
 
 import { DEFAULT_SLUG_LENGTH } from '#shared/config/app'
 import { type Link, nanoid } from '#shared/schemas/link'
+import { toast } from '#shared/utils/browser-toast'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'

@@ -19,6 +19,8 @@
     "loading": "Chargement",
     "no_data": "Aucune donnée",
     "stats_error": "Échec du chargement des statistiques.",
+    "rate_limited": "Trop de demandes. Réessayez dans un instant.",
+    "no_visits": "Aucune visite sur cette période",
     "view_list": "Vue liste",
     "view_bar": "Vue barres",
     "view_donut": "Diagramme en anneau",

@@ -1,19 +1,12 @@
 import { UtmValueSchema } from '#shared/schemas/analytics'
+import { ANALYSIS_DATE_PRESETS, type AnalysisDatePreset } from '#shared/utils/analytics-range'
 import { normalizeDomain } from '#shared/utils/domain'
+
+export { ANALYSIS_DATE_PRESETS }
 
 export type DashboardQueryValue = string | null | (string | null)[] | undefined
 export type DashboardQuery = Record<string, DashboardQueryValue>
 export type DashboardQueryOutput = Record<string, string | string[]>
-
-export const ANALYSIS_DATE_PRESETS = [
-  'today',
-  'last-24h',
-  'this-week',
-  'last-7d',
-  'this-month',
-  'last-30d',
-  'last-90d',
-] as const
 
 export const REALTIME_WINDOWS = [
   'today',
@@ -31,7 +24,7 @@ export const LINK_STATUSES = ['active', 'expired'] as const
 export const ANALYSIS_VIEWS = ['trend', 'heatmap'] as const
 export const HEATMAP_METRICS = ['visits', 'visitors'] as const
 
-export type AnalysisDatePreset = (typeof ANALYSIS_DATE_PRESETS)[number]
+export type { AnalysisDatePreset } from '#shared/utils/analytics-range'
 export type RealtimeWindow = (typeof REALTIME_WINDOWS)[number]
 export type DashboardLinkSort = (typeof LINK_SORTS)[number]
 export type DashboardLinkStatusQuery = (typeof LINK_STATUSES)[number]

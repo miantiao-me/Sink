@@ -1,3 +1,5 @@
+import { DUPLICATE_CHECK_LIMIT } from '../../../../shared/config/link-defaults'
+import { RequestCooldown } from '../../../../shared/utils/rate-limit'
 import { getClientTimeZone } from '../formatters'
 import { t } from '../i18n'
 import {
@@ -9,7 +11,6 @@ import {
   parseLink,
   parseLogEvent,
   parsePublicConfig,
-  parseRetryAfterSeconds,
   parseSearchLinkItem,
   parseTagSummary,
   parseVerifyResponse,
@@ -77,7 +78,7 @@ export class SinkAPI {
   readonly cfAccessClientSecret?: string
   private readonly fetchImpl: FetchLike
   private readonly sleepImpl: SleepLike
-  private blockedUntil = 0
+  private readonly cooldown = new RequestCooldown()
   private readonly inFlightGets = new Map<string, Promise<unknown>>()
 
   constructor(baseURL: string, token: string, options?: SinkAPIOptions) {
@@ -141,7 +142,7 @@ export class SinkAPI {
   private async rawFetch(url: string, init: RequestInit): Promise<Response> {
     const signal = init.signal ?? undefined
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
-    if (this.blockedUntil > Date.now()) throw statusToAPIError(429)
+    if (this.cooldown.active) throw statusToAPIError(429)
 
     let retried = false
     while (true) {
@@ -156,15 +157,13 @@ export class SinkAPI {
       }
       if (response.status !== 429) return response
 
-      const now = Date.now()
-      const delay = Math.ceil(parseRetryAfterSeconds(response.headers.get('Retry-After')) * 1000)
-      const alreadyLimited = this.blockedUntil > now
-      this.blockedUntil = Math.max(this.blockedUntil, now + delay)
+      const alreadyLimited = this.cooldown.active
+      const delay = this.cooldown.extend(response.headers.get('Retry-After'))
       // Only the first throttled read may retry. Never replay a write or retry early.
       if (init.method !== 'GET' || retried || alreadyLimited || delay > 30_000) return response
       retried = true
       await this.sleepImpl(delay, signal)
-      if (this.blockedUntil > now + delay) return response
+      if (this.cooldown.active) return response
     }
   }
 
@@ -290,7 +289,7 @@ export class SinkAPI {
   async searchByExactUrl(url: string, signal?: AbortSignal): Promise<SinkLink[]> {
     try {
       const data = await this.requestJSON('POST', 'api/link/search', {
-        body: { url, limit: 10 },
+        body: { url, limit: DUPLICATE_CHECK_LIMIT },
         signal,
       })
       const rawList = extractSearchRows(data) ?? []
@@ -461,7 +460,7 @@ export class SinkAPI {
         type: params.type,
         startAt: params.startAt,
         endAt: params.endAt,
-        limit: params.limit ?? 10,
+        limit: params.limit,
         id: params.id,
         ...params.filters,
       },

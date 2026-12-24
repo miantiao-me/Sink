@@ -1,12 +1,6 @@
-import {
-  endOfDay,
-  startOfDay,
-  startOfMonth,
-  startOfWeek,
-  subDays,
-  subHours,
-  subMinutes,
-} from 'date-fns'
+import { endOfDay, startOfDay, subHours, subMinutes } from 'date-fns'
+
+import { analyticsRange } from '#shared/utils/analytics-range'
 
 import type { AnalysisDatePreset, RealtimeWindow } from './dashboard-query'
 
@@ -64,20 +58,8 @@ export function getWeekdayNames(
 }
 
 export function computeDateRange(name: AnalysisDatePreset): [number, number] {
-  const current = new Date()
-  const endAt = date2unix(current)
-
-  const presets: Record<AnalysisDatePreset, () => [number, number]> = {
-    today: () => [date2unix(current, 'start'), endAt],
-    'last-24h': () => [date2unix(subHours(current, 24)), endAt],
-    'this-week': () => [date2unix(startOfWeek(current, { weekStartsOn: 1 }), 'start'), endAt],
-    'last-7d': () => [date2unix(subDays(current, 7)), endAt],
-    'this-month': () => [date2unix(startOfMonth(current), 'start'), endAt],
-    'last-30d': () => [date2unix(subDays(current, 30)), endAt],
-    'last-90d': () => [date2unix(subDays(current, 90)), endAt],
-  }
-
-  return presets[name]?.() ?? presets['last-7d']()
+  const { startAt, endAt } = analyticsRange(name)
+  return [startAt, endAt]
 }
 
 export function computeRealtimeRange(name: RealtimeWindow): [number, number] {
