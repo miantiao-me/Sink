@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { lazy, Suspense } from 'react'
 
 import type { Link } from '#shared/schemas/link'
 import { parseConfiguredDomains } from '#shared/utils/domain'
@@ -9,7 +10,9 @@ import { formatSinkError, queryLinkBySlug } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
 import type { InstanceProfile } from '~/lib/storage'
 
-import { EditLinkForm } from './EditLinkForm'
+const EditLinkForm = lazy(() =>
+  import('./EditLinkForm').then(({ EditLinkForm }) => ({ default: EditLinkForm })),
+)
 
 export interface EditLinkDialogProps {
   open: boolean
@@ -79,35 +82,38 @@ function EditLinkContent({
         <AlertDescription className="text-xs">{formatSinkError(query.error, t)}</AlertDescription>
       </Alert>
     )
-  if (query.isPending || !query.isFetchedAfterMount)
-    return (
-      <div className="flex flex-col gap-3" aria-busy="true">
-        <span className="sr-only">{t('edit.loading')}</span>
-        <div className="flex flex-col gap-1">
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-9 w-full" />
-        </div>
-        {parseConfiguredDomains(instance.cachedConfig?.domains).length > 0 && <OptionSkeleton />}
-        <OptionSkeleton comment />
-        <OptionSkeleton />
-        <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
-          <OptionSkeleton />
-          <OptionSkeleton />
-        </div>
-        <div className="flex justify-end gap-2">
-          <Skeleton className="h-8 w-20" />
-          <Skeleton className="h-8 w-16" />
-        </div>
+  const loading = (
+    <div className="flex flex-col gap-3" aria-busy="true">
+      <span className="sr-only">{t('edit.loading')}</span>
+      <div className="flex flex-col gap-1">
+        <Skeleton className="h-5 w-24" />
+        <Skeleton className="h-9 w-full" />
       </div>
-    )
+      {parseConfiguredDomains(instance.cachedConfig?.domains).length > 0 && <OptionSkeleton />}
+      <OptionSkeleton comment />
+      <OptionSkeleton />
+      <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
+        <OptionSkeleton />
+        <OptionSkeleton />
+      </div>
+      <div className="flex justify-end gap-2">
+        <Skeleton className="h-8 w-20" />
+        <Skeleton className="h-8 w-16" />
+      </div>
+    </div>
+  )
+  if (query.isPending || !query.isFetchedAfterMount) return loading
+
   return (
-    <EditLinkForm
-      instance={instance}
-      link={query.data}
-      t={t}
-      onCancel={onCancel}
-      onSaved={onSaved}
-    />
+    <Suspense fallback={loading}>
+      <EditLinkForm
+        instance={instance}
+        link={query.data}
+        t={t}
+        onCancel={onCancel}
+        onSaved={onSaved}
+      />
+    </Suspense>
   )
 }
 

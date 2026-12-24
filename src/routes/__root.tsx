@@ -117,7 +117,7 @@ function RootComponent() {
       })
     }
     const initialLocale = detectInitialLocale()
-    if (initialLocale !== i18n.language) void setAppLocale(initialLocale).finally(reveal)
+    if (initialLocale !== i18n.language) void setAppLocale(initialLocale).then(reveal, reveal)
     else reveal()
     void useRuntimeConfigStore.getState().loadConfig()
     return cleanupTheme

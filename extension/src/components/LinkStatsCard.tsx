@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Flame, MousePointerClick, Users } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 
 import { SHORT_WINDOWS as WINDOWS } from '#shared/utils/analytics-range'
 import { formatCompactCount } from '#shared/utils/number'
@@ -20,7 +20,9 @@ import {
 } from '~/lib/stats'
 import type { InstanceProfile } from '~/lib/storage'
 
-import { SparklineChart } from './SparklineChart'
+const SparklineChart = lazy(() =>
+  import('./SparklineChart').then(({ SparklineChart }) => ({ default: SparklineChart })),
+)
 
 interface LinkStatsCardProps {
   instance: InstanceProfile
@@ -190,18 +192,20 @@ export function LinkStatsCard({ instance, linkId, slug, locale, t }: LinkStatsCa
           {viewsQuery.isPending ? (
             <TrendSkeleton />
           ) : (
-            <SparklineChart
-              points={trendPoints}
-              locale={locale}
-              key={JSON.stringify([targetKey, windowKey])}
-              visitsLabel={t('stats.visits')}
-              visitorsLabel={t('stats.visitors')}
-              emptyLabel={t('stats.no_data')}
-              ariaLabel={t('stats.sparkline_label', {
-                total: totalTrendVisits,
-                points: trendPoints.length,
-              })}
-            />
+            <Suspense fallback={<TrendSkeleton />}>
+              <SparklineChart
+                points={trendPoints}
+                locale={locale}
+                key={JSON.stringify([targetKey, windowKey])}
+                visitsLabel={t('stats.visits')}
+                visitorsLabel={t('stats.visitors')}
+                emptyLabel={t('stats.no_data')}
+                ariaLabel={t('stats.sparkline_label', {
+                  total: totalTrendVisits,
+                  points: trendPoints.length,
+                })}
+              />
+            </Suspense>
           )}
         </>
       )}

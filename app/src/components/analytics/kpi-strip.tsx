@@ -76,7 +76,7 @@ export const KpiStrip = memo(function KpiStrip({ counters, previousCounters }: K
 
             {/* Reserve fixed height so toggling presets with/without deltas never shifts charts below */}
             <View style={styles.deltaRow}>
-              {item.value === undefined ? (
+              {previousCounters === undefined ? (
                 <SkeletonBox width="44%" height={12} />
               ) : delta !== null ? (
                 <>

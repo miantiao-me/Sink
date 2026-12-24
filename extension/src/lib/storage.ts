@@ -65,11 +65,14 @@ function normalizePreferences(raw?: Partial<ExtensionPreferences> | null): Exten
 }
 
 export async function getActiveInstance(): Promise<InstanceProfile | null> {
-  const [instances, activeId] = await Promise.all([
-    instancesStorage.getValue(),
-    activeInstanceIdStorage.getValue(),
-  ])
-  if (!instances.length) return null
+  const [instances, activeId] = await storage.getItems([instancesStorage, activeInstanceIdStorage])
+  return selectActiveInstance(
+    instances!.value as InstanceProfile[],
+    activeId!.value as string | null,
+  )
+}
+
+function selectActiveInstance(instances: InstanceProfile[], activeId: string | null) {
   return instances.find((item) => item.id === activeId) ?? instances[0] ?? null
 }
 
@@ -145,17 +148,15 @@ export function useExtensionStorage(): ExtensionStorageSnapshot {
   useEffect(() => {
     let active = true
 
-    void Promise.all([
-      instancesStorage.getValue(),
-      activeInstanceIdStorage.getValue(),
-      preferencesStorage.getValue(),
-    ]).then(([nextInstances, nextActiveId, nextPrefs]) => {
-      if (!active) return
-      setInstances(nextInstances)
-      setActiveId(nextActiveId)
-      setPreferences(normalizePreferences(nextPrefs))
-      setReady(true)
-    })
+    void storage
+      .getItems([instancesStorage, activeInstanceIdStorage, preferencesStorage])
+      .then(([nextInstances, nextActiveId, nextPrefs]) => {
+        if (!active) return
+        setInstances(nextInstances!.value as InstanceProfile[])
+        setActiveId(nextActiveId!.value as string | null)
+        setPreferences(normalizePreferences(nextPrefs!.value as ExtensionPreferences))
+        setReady(true)
+      })
 
     // Watch each item independently so preference edits never recreate `activeInstance` references.
     const unwatchInstances = instancesStorage.watch((next) => {
@@ -177,7 +178,7 @@ export function useExtensionStorage(): ExtensionStorageSnapshot {
   }, [])
 
   const activeInstance = useMemo(
-    () => instances.find((item) => item.id === activeId) ?? instances[0] ?? null,
+    () => selectActiveInstance(instances, activeId),
     [instances, activeId],
   )
 

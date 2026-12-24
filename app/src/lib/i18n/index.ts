@@ -65,6 +65,7 @@ const MESSAGES: Record<AppLocale, Record<AppMessageKey, string>> = {
 }
 
 let activeLocaleOverride: AppLocale | null = null
+let deviceLocale: string | undefined
 
 /**
  * Resolves any BCP-47 or script/short locale tag (e.g. `zh-Hans`, `zh_CN`,
@@ -120,7 +121,12 @@ export function detectRawDeviceLocale(): string {
 }
 
 export function getSystemAppLocale(): AppLocale {
-  return resolveAppLocale(detectRawDeviceLocale())
+  return resolveAppLocale((deviceLocale ??= detectRawDeviceLocale()))
+}
+
+export function refreshSystemAppLocale(): AppLocale {
+  deviceLocale = detectRawDeviceLocale()
+  return getSystemAppLocale()
 }
 
 /**
@@ -137,7 +143,7 @@ export function getAppLocale(): AppLocale {
 }
 
 export function getActiveIntlLocale(): string {
-  return activeLocaleOverride ?? detectRawDeviceLocale()
+  return activeLocaleOverride ?? (deviceLocale ??= detectRawDeviceLocale())
 }
 
 export function t(

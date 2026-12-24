@@ -8,10 +8,11 @@ import {
 } from 'fumadocs-ui/layouts/notebook/page'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
 import { Blocks, Link2, Rocket, SlidersHorizontal } from 'lucide-react'
+import { use } from 'react'
 
 import { baseOptions } from '@/lib/layout.shared'
 import { GITHUB_REPO_URL } from '@/lib/seo'
-import { source } from '@/lib/source'
+import { docsClient, source } from '@/lib/source'
 
 const mdxComponents = {
   ...defaultMdxComponents,
@@ -46,19 +47,20 @@ export function DocsNotFoundView({ locale }: { locale: string }) {
 
 export function DocsPageView({ locale, slugs }: DocsPageViewProps) {
   const page = source.getPage(slugs, locale)
+  const content = page && docsClient.getPage(page.path)
   const tree = source.getPageTree(locale)
   const isHome = slugs.length === 0
 
-  if (!page) {
+  if (!page || !content) {
     return <DocsNotFoundView locale={locale} />
   }
 
-  const MDXContent = page.data.body
+  const { body: MDXContent, toc } = use(content.load())
   const filePath = page.path
 
   return (
     <DocsLayout tree={tree} {...baseOptions(locale)}>
-      <DocsPage toc={isHome ? [] : page.data.toc}>
+      <DocsPage toc={isHome ? [] : toc}>
         <DocsTitle className="tracking-tight">{page.data.title}</DocsTitle>
         <DocsDescription>{page.data.description}</DocsDescription>
         <DocsBody>

@@ -16,5 +16,5 @@ pnpm preview:docs                                         # preview static build
 ## Constraints & gotchas
 
 - **Bilingual dot-suffix convention**: `src/lib/i18n.ts` configures `en` (default, hidden prefix) and `zh-CN` with `parser: 'dot'`. Every English page `content/docs/.../<name>.mdx` pairs with `<name>.zh-CN.mdx`, and `meta.json` pairs with `meta.zh-CN.json`; keep both locales in sync.
-- **Isomorphic static source**: `src/lib/source.ts` intentionally rebuilds virtual files in `buildIsomorphicSource()` for browser bundles because the `fumadocs-mdx` macro leaves `docs.toFumadocsSource()` empty on the client. Do not simplify it away or pure static client navigation breaks.
+- **Isomorphic static source**: `src/lib/source.ts` builds the browser page tree from frontmatter and `meta.json` because `docs.toFumadocsSource()` is empty in the browser. Route loaders preload the current MDX body through `docsClient` so static client navigation works without a server runtime.
 - **Deployment & outputs**: `pnpm --filter @sink/docs deploy` publishes `docs/dist/client` directly to production (`sink-docs`)—treat as production-mutating. `docs/dist/`, `docs/.tanstack/`, and `docs/src/routeTree.gen.ts` are generated and gitignored.

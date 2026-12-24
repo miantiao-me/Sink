@@ -23,11 +23,11 @@ const FILTER_DEBOUNCE_MS = 400
 
 export interface AnalyticsSnapshot {
   counters: LinkCounters
-  previousCounters: LinkCounters | null
+  previousCounters?: LinkCounters | null
   views: ViewDataPoint[]
   topLinks: DimensionLoadState
   /** `null` when the server doesn't expose `/api/stats/heatmap`. */
-  heatmapRows: HeatmapRow[] | null
+  heatmapRows?: HeatmapRow[] | null
 }
 
 /** Explicit discriminated union eliminates hasLoaded/swapping/error contradictions. */
@@ -45,6 +45,12 @@ export type DimensionLoadState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; rows: MetricRow[] }
+
+function readCounters(row: LinkCounters | undefined): LinkCounters {
+  return row
+    ? { visits: row.visits, visitors: row.visitors, referers: row.referers }
+    : ZERO_COUNTERS
+}
 
 function createDefaultCustomRange(): { start: Date; end: Date } {
   const end = new Date()
@@ -137,6 +143,18 @@ export function useAnalytics(
         ])
         if (signal.aborted) return
 
+        setState((prev) => ({
+          phase: 'ready',
+          sync: prev.phase === 'ready' ? prev.sync : 'swapping',
+          error: null,
+          data: {
+            counters: readCounters(counterRows[0]),
+            views: viewRows,
+            topLinks: prev.phase === 'ready' ? prev.data.topLinks : { status: 'loading' },
+            heatmapRows: prev.phase === 'ready' ? prev.data.heatmapRows : undefined,
+          },
+        }))
+
         const [prevCounterRows, heatmapResult, topLinks] = await Promise.all([
           api
             .counters({
@@ -175,44 +193,17 @@ export function useAnalytics(
 
         if (signal.aborted) return
 
-        const first = counterRows[0]
-        const prevFirst = prevCounterRows?.[0]
-
         setState((prev) => {
-          // Preserve previous heatmap rows on transient 5xx/network failure so
-          // the card isn't falsely hidden as "unsupported by server".
-          const heatmapRows = heatmapResult.ok
-            ? heatmapResult.rows
-            : prev.phase === 'ready'
-              ? prev.data.heatmapRows
-              : null
+          if (signal.aborted || prev.phase !== 'ready') return prev
 
           return {
-            phase: 'ready',
+            ...prev,
             sync: 'idle',
-            error: null,
             data: {
-              counters: first
-                ? {
-                    visits: first.visits,
-                    visitors: first.visitors,
-                    referers: first.referers,
-                  }
-                : ZERO_COUNTERS,
-              previousCounters: prevCounterRows
-                ? prevFirst
-                  ? {
-                      visits: prevFirst.visits,
-                      visitors: prevFirst.visitors,
-                      referers: prevFirst.referers,
-                    }
-                  : ZERO_COUNTERS
-                : null,
-              views: viewRows,
-              // Keep the ranking available when returning from a single-link view.
-              topLinks:
-                topLinks ?? (prev.phase === 'ready' ? prev.data.topLinks : { status: 'loading' }),
-              heatmapRows,
+              ...prev.data,
+              previousCounters: prevCounterRows ? readCounters(prevCounterRows[0]) : null,
+              topLinks: topLinks ?? prev.data.topLinks,
+              heatmapRows: heatmapResult.ok ? heatmapResult.rows : (prev.data.heatmapRows ?? null),
             },
           }
         })
@@ -225,7 +216,20 @@ export function useAnalytics(
 
         setState((prev) =>
           prev.phase === 'ready'
-            ? { ...prev, sync: 'idle', error: message }
+            ? {
+                ...prev,
+                sync: 'idle',
+                error: message,
+                data: {
+                  ...prev.data,
+                  previousCounters: prev.data.previousCounters ?? null,
+                  topLinks:
+                    prev.data.topLinks.status === 'loading'
+                      ? { status: 'error', message }
+                      : prev.data.topLinks,
+                  heatmapRows: prev.data.heatmapRows ?? null,
+                },
+              }
             : { phase: 'error', message },
         )
       }

@@ -18,6 +18,7 @@ import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite-plus'
 
 import { loadDeployEnv, resolveDeployBindings } from './cloudflare.config'
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from './shared/config/locales'
 
 const WORKER_WRAPPER_SOURCE = `import handler, { $DurableObject } from './index.mjs'
 
@@ -94,6 +95,22 @@ export default defineConfig({
     },
   },
   environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: SUPPORTED_LOCALES.filter(({ code }) => code !== DEFAULT_LOCALE).map(
+                ({ code }) => ({
+                  name: `locale-${code}`,
+                  test: (id) => id.replaceAll('\\', '/').includes(`/i18n/locales/${code}/`),
+                }),
+              ),
+            },
+          },
+        },
+      },
+    },
     ssr: {
       resolve: {
         noExternal: true,

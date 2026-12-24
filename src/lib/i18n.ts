@@ -33,14 +33,20 @@ function mergeNamespaceModules(
   return merged
 }
 
-const loadedLocales = new Set<LocaleCode>([DEFAULT_LOCALE])
+const localeLoads = new Map<LocaleCode, Promise<LocaleCode>>()
 
 function readLocaleCookie(): string | undefined {
   if (typeof document === 'undefined') return undefined
   const match = document.cookie
     .split('; ')
     .find((entry) => entry.startsWith(`${LOCALE_COOKIE_KEY}=`))
-  return match ? decodeURIComponent(match.slice(LOCALE_COOKIE_KEY.length + 1)) : undefined
+  if (!match) return undefined
+
+  try {
+    return decodeURIComponent(match.slice(LOCALE_COOKIE_KEY.length + 1))
+  } catch {
+    return undefined
+  }
 }
 
 export function writeLocaleCookie(code: LocaleCode): void {
@@ -59,20 +65,28 @@ export function detectInitialLocale(): LocaleCode {
   return DEFAULT_LOCALE
 }
 
-export async function ensureLocaleLoaded(code: string): Promise<LocaleCode> {
+export function ensureLocaleLoaded(code: string): Promise<LocaleCode> {
   const target = matchSupportedLocale(code) ?? DEFAULT_LOCALE
-  if (loadedLocales.has(target)) return target
+  if (target === DEFAULT_LOCALE) return Promise.resolve(target)
+  const existing = localeLoads.get(target)
+  if (existing) return existing
 
   const prefix = `../../i18n/locales/${target}/`
   const loaders = Object.entries(allLocaleModules)
     .filter(([path]) => path.startsWith(prefix))
     .map(([, load]) => load())
 
-  const loaded = await Promise.all(loaders)
-  const bundle = mergeNamespaceModules(loaded)
-  i18n.addResourceBundle(target, 'translation', bundle, true, true)
-  loadedLocales.add(target)
-  return target
+  const loading = Promise.all(loaders)
+    .then((loaded) => {
+      i18n.addResourceBundle(target, 'translation', mergeNamespaceModules(loaded), true, true)
+      return target
+    })
+    .catch((error: unknown) => {
+      localeLoads.delete(target)
+      throw error
+    })
+  localeLoads.set(target, loading)
+  return loading
 }
 
 export async function setAppLocale(code: string): Promise<void> {
@@ -100,5 +114,8 @@ if (!i18n.isInitialized) {
     returnNull: false,
   })
 }
+
+// Start downloads while the prerendered English document is still hydrating.
+if (typeof window !== 'undefined') void ensureLocaleLoaded(detectInitialLocale()).catch(() => {})
 
 export { i18n }

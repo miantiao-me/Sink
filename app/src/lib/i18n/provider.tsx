@@ -14,9 +14,9 @@ import { AppState } from 'react-native'
 import {
   type AppLocale,
   type AppMessageKey,
-  getSystemAppLocale,
   type LocalePreference,
   matchAppLocale,
+  refreshSystemAppLocale,
   setActiveAppLocaleOverride,
   t as translate,
 } from './index'
@@ -40,7 +40,7 @@ function parseSavedPreference(raw: string | null): LocalePreference {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<LocalePreference>('auto')
-  const [systemLocale, setSystemLocale] = useState<AppLocale>(() => getSystemAppLocale())
+  const [systemLocale, setSystemLocale] = useState<AppLocale>(refreshSystemAppLocale)
   const preferenceRef = useRef<LocalePreference>(preference)
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
-        setSystemLocale(getSystemAppLocale())
+        setSystemLocale(refreshSystemAppLocale())
       }
     })
     return () => sub.remove()
