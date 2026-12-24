@@ -6,7 +6,7 @@ import { createServer } from 'node:http'
 import { resolve, extname } from 'node:path'
 import { promisify } from 'node:util'
 
-const root = resolve('extension/.output/chrome-mv3')
+const root = resolve(import.meta.dirname, '../../extension/.output/chrome-mv3')
 const mime = {
   '.js': 'text/javascript',
   '.css': 'text/css',
@@ -61,7 +61,7 @@ async function check(url, width, selector, count, ready) {
   console.log(width, url, after)
 }
 try {
-  await browser('--init-script', resolve('scripts/layout-fixture.js'), 'open', 'about:blank')
+  await browser('--init-script', resolve(import.meta.dirname, 'fixture.js'), 'open', 'about:blank')
   const cards = '#dashboard-main [data-slot=card]'
   for (const width of [375, 1440]) {
     await check(

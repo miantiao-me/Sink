@@ -3,7 +3,7 @@ import { getValidatedQuery } from 'nitro/h3'
 
 import { SearchLinksQuerySchema } from '#shared/schemas/link'
 
-import { searchLinks } from '../../utils/link-store'
+import { searchLinks } from '../../services/link-store'
 
 defineRouteMeta({
   openAPI: {

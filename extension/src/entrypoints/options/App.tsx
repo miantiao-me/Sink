@@ -1,8 +1,8 @@
 import { ExtensionShell } from '~/components/ExtensionShell'
 import { OptionsInstancesCard } from '~/components/OptionsInstancesCard'
 import { OptionsPreferencesCard } from '~/components/OptionsPreferencesCard'
-import { useI18n } from '~/lib/i18n'
-import { useExtensionStorage } from '~/lib/storage'
+import { useExtensionStorage } from '~/hooks/useExtensionStorage'
+import { useI18n } from '~/hooks/useI18n'
 
 export function OptionsApp() {
   const { ready, instances, activeInstance, preferences } = useExtensionStorage()

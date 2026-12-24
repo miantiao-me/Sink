@@ -17,7 +17,8 @@ import {
 import { t as translate } from '../i18n'
 import { useI18n } from '../i18n/provider'
 import { useSession } from '../session/provider'
-import { buildFilterChips, computePreviousRange, computeRangeWindow } from '../stats'
+import { buildFilterChips, canFilterDimensionValue } from './dimensions'
+import { computePreviousRange, computeRangeWindow } from './range'
 
 const FILTER_DEBOUNCE_MS = 400
 
@@ -55,12 +56,6 @@ function readCounters(row: LinkCounters | undefined): LinkCounters {
 function createDefaultCustomRange(): { start: Date; end: Date } {
   const end = new Date()
   return { start: new Date(end.getTime() - 7 * 86_400_000), end }
-}
-
-/** Sink & Slite only filter empty strings on UTM columns (untagged visits). */
-export function canFilterDimensionValue(dim: StatsDimension, rawName: string): boolean {
-  if (rawName.length > 0) return true
-  return dim === 'utm_source' || dim === 'utm_campaign'
 }
 
 export function useAnalytics(

@@ -2,7 +2,7 @@ import { defineHandler, defineRouteMeta } from 'nitro'
 
 import { ExactUrlSearchSchema } from '#shared/schemas/link'
 
-import { searchLinks } from '../../utils/link-store'
+import { searchLinks } from '../../services/link-store'
 import { parseValidatedBody } from '../../utils/validation'
 
 defineRouteMeta({

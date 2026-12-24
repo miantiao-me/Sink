@@ -1,6 +1,6 @@
 import { defineHandler, defineRouteMeta } from 'nitro'
 
-import { listTags } from '../../utils/link-store'
+import { listTags } from '../../services/link-store'
 
 defineRouteMeta({
   openAPI: {

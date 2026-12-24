@@ -1,7 +1,7 @@
 import { defineHandler, defineRouteMeta } from 'nitro'
 import { createError } from 'nitro/h3'
 
-import { listOwners } from '../../utils/link-store'
+import { listOwners } from '../../services/link-store'
 import { isAdmin } from '../../utils/ownership'
 
 defineRouteMeta({

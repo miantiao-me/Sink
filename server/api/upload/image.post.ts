@@ -4,8 +4,8 @@ import { createError, readFormData } from 'nitro/h3'
 import { nanoid, SlugSchema } from '#shared/schemas/link'
 import { IMAGE_UPLOAD_KINDS, isIconType, isImageUploadKind } from '#shared/utils/image'
 
+import { getLinkOwner, normalizeSlug } from '../../services/link-store'
 import { requireCloudflareEnv } from '../../utils/bindings'
-import { getLinkOwner, normalizeSlug } from '../../utils/link-store'
 import { canAccessLink, isAdmin } from '../../utils/ownership'
 import { requireR2Bucket } from '../../utils/r2'
 

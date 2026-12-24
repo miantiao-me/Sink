@@ -10,8 +10,8 @@ import {
   buildLocationsQuery,
   buildMetricsQuery,
   buildViewsQuery,
-} from '../../server/utils/analytics-queries'
-import { compileAnalyticsQuery } from '../../server/utils/analytics-sql'
+} from '../../server/services/analytics/queries'
+import { compileAnalyticsQuery } from '../../server/services/analytics/sql'
 import type { FilterQuery, Query } from '../../shared/schemas/query'
 import { db, deleteStoredLinks } from '../utils'
 

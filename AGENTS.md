@@ -44,6 +44,7 @@ pnpm test --run                           # full root Vitest suite (non-watch)
 pnpm test --run tests/api/link.spec.ts    # single test file
 pnpm test --run -t 'creates new link'     # tests matching a name
 pnpm test:extension                       # extension Vitest suite (supports file/name args)
+pnpm test:layout                          # browser layout checks for Web and Chrome extension pages
 pnpm build:docs                           # static Fumadocs export to docs/dist/client
 ```
 
@@ -56,7 +57,8 @@ pnpm build:docs                           # static Fumadocs export to docs/dist/
 - `src/` (React 19 + TanStack Start/Router): `/` and `__root.tsx` are SSR-prerendered (`prerender.routes: ['/']`); `/dashboard/**` runs client-only (`ssr: false`), and `/dashboard` redirects to `/dashboard/links`. Use `@tanstack/react-query` + `apiFetch` (`src/lib/api.ts`) for server state and `zustand` (`src/stores/*`) for client-only state.
 - `server/` (Nitro v3 + H3 v2, `cloudflare_module` preset) targets Cloudflare Workers with Static Assets exclusively (Cloudflare Pages is unsupported). `shared/` owns cross-runtime Zod schemas, types, and utilities (`#shared/...`); never import `src/**` from `server/**`.
 - Runtime env vars use `SINK_*` with `NITRO_*` / `NUXT_PUBLIC_*` / `NUXT_*` fallbacks in `server/config/runtime.ts`; public config is served unauthenticated by `GET /api/config`. When adding a non-secret runtime var, also add it to the allowlists in `cloudflare.config.ts` (`PUBLIC_RUNTIME_VAR_NAMES` / `SERVER_RUNTIME_VAR_NAMES`) so `cf deploy` forwards it as a Worker var—never add secrets (`SINK_SITE_TOKEN`, `SINK_WEBHOOK_SECRET`).
-- D1 is the authoritative link store; KV is a write-through read cache and temporary fallback until D1 records a completed KV-to-D1 migration. Always persist links through `server/utils/link-store.ts`; direct KV writes lose authoritative data.
+- D1 is the authoritative link store; KV is a write-through read cache and temporary fallback until D1 records a completed KV-to-D1 migration. Always persist links through `server/services/link-store/index.ts`; direct KV writes lose authoritative data.
+- `server/services/analytics/` owns Analytics Engine access logs, query construction, ownership filters, and query execution for API routes and MCP tools.
 - `shared/schemas/link.ts` maintains separate create, edit, import, stored, and legacy-KV contracts—do not merge them or drop legacy KV parsing.
 - Middleware order in `server/middleware/` is load-bearing: `0.openapi.ts` (injects Zod JSON Schemas into `/_docs/openapi.json` because Nitro's `defineRouteMeta` is static-only; update it when changing documented request bodies) -> `1.redirect.ts` (public short-link resolution first) -> `2.auth.ts` (authenticates `/api/**` except `GET /api/config` via site token or Cloudflare Access) -> `3.link-store-gate.ts` (blocks link-store routes while KV-to-D1 migration is pending).
 - Workers bindings (`DB`, `KV`, `ANALYTICS`, `ANALYTICS_SQL`, `AI`, `R2`, `ASSETS`) are declared in `cloudflare.config.ts`; run `pnpm gen:types` after changing bindings to regenerate `.cloudflare/types/index.d.ts`.

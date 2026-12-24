@@ -17,8 +17,8 @@ import {
   requireD1Database,
   requireKvNamespace,
 } from '../../utils/bindings'
-import { getExpiration } from '../../utils/time'
-import { buildD1LinkValues } from './d1/shared'
+import { buildD1LinkValues } from './d1/rows'
+import { getExpiration } from './expiration'
 
 const MIGRATION_CURSOR_PREFIX = 'migration:v1:'
 

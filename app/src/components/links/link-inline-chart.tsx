@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { CounterText } from '@/components/analytics/chart-text'
 import { VisitTrendChart } from '@/components/analytics/visit-trend-chart'
 import { BklitCard, CompactSegmented, SkeletonBox } from '@/components/ui'
+import { computeRangeWindow } from '@/lib/analytics/range'
 import { isSyntheticSearchId } from '@/lib/api/parsers'
 import {
   APIError,
@@ -16,7 +17,6 @@ import {
 import { buildChartPoints } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useSession } from '@/lib/session/provider'
-import { computeRangeWindow } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS } from '@/lib/theme/tokens'
 

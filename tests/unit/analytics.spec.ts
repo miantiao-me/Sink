@@ -1,9 +1,9 @@
 import type { H3Event } from 'nitro/h3'
 
-import { collectAccessLog, writeAccessLog } from '../../server/utils/access-log'
-import { readAccessLog } from '../../server/utils/analytics-fields'
-import { createAnalyticsQuery } from '../../server/utils/analytics-sql'
-import { useWAE } from '../../server/utils/cloudflare'
+import { collectAccessLog, writeAccessLog } from '../../server/services/analytics/access-log'
+import { executeAnalyticsQuery } from '../../server/services/analytics/client'
+import { readAccessLog } from '../../server/services/analytics/fields'
+import { createAnalyticsQuery } from '../../server/services/analytics/sql'
 
 function makeEnvEvent(env: Record<string, unknown> = {}): H3Event {
   return {
@@ -127,16 +127,16 @@ describe('writeAccessLog', () => {
   })
 })
 
-describe('useWAE', () => {
+describe('executeAnalyticsQuery', () => {
   it('returns empty data when no ANALYTICS_SQL binding exists', async () => {
-    await expect(useWAE(makeEnvEvent(), query)).resolves.toEqual({ data: [] })
+    await expect(executeAnalyticsQuery(makeEnvEvent(), query)).resolves.toEqual({ data: [] })
   })
 
   it('queries the ANALYTICS_SQL binding directly', async () => {
     const result = { data: [{ visits: 5 }] }
     const execute = vi.fn().mockResolvedValue(result)
 
-    await expect(useWAE(bindingEvent(execute), query)).resolves.toEqual(result)
+    await expect(executeAnalyticsQuery(bindingEvent(execute), query)).resolves.toEqual(result)
     expect(execute).toHaveBeenCalledWith(request)
   })
 
@@ -146,7 +146,7 @@ describe('useWAE', () => {
       .mockRejectedValueOnce({ retryable: true })
       .mockResolvedValue({ data: [] })
 
-    await expect(useWAE(bindingEvent(execute), query)).resolves.toEqual({ data: [] })
+    await expect(executeAnalyticsQuery(bindingEvent(execute), query)).resolves.toEqual({ data: [] })
     expect(execute).toHaveBeenCalledTimes(2)
   })
 
@@ -160,7 +160,7 @@ describe('useWAE', () => {
         )
       const log = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-      await expect(useWAE(bindingEvent(execute), query)).rejects.toMatchObject({
+      await expect(executeAnalyticsQuery(bindingEvent(execute), query)).rejects.toMatchObject({
         status: 502,
         statusText:
           'Analytics query failed. Verify the ANALYTICS_SQL binding and dataset configuration.',

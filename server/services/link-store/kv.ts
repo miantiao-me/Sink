@@ -5,7 +5,7 @@ import { parseLegacyKvLink } from '#shared/schemas/link'
 import { toErrorMessage } from '#shared/utils/error'
 
 import { getKvNamespace, requireCloudflareEnv } from '../../utils/bindings'
-import { getExpiration } from '../../utils/time'
+import { getExpiration } from './expiration'
 
 export interface LegacyKvLinkResult {
   link: Link | null

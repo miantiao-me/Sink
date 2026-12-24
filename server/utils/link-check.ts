@@ -4,7 +4,7 @@ import { getHeader } from 'nitro/h3'
 import type { LinkCheckRequest, LinkCheckResponse, LinkCheckResult } from '#shared/types/link-check'
 import { toErrorMessage } from '#shared/utils/error'
 
-import { listLinks } from './link-store'
+import { listLinks } from '../services/link-store'
 import { isPublicHttpUrl } from './public-url'
 import { fetchTrustedTarget } from './trusted-outbound'
 

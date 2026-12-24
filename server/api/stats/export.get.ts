@@ -4,8 +4,8 @@ import { getValidatedQuery, setResponseHeader } from 'nitro/h3'
 import { generateCsv } from '#shared/utils/csv'
 import { createExportFilename } from '#shared/utils/export-file'
 
-import { buildAccessExportQuery, StatsExportQuerySchema } from '../../utils/analytics-queries'
-import { useWAE } from '../../utils/cloudflare'
+import { executeAnalyticsQuery } from '../../services/analytics/client'
+import { buildAccessExportQuery, StatsExportQuerySchema } from '../../services/analytics/queries'
 
 const CsvColumns = ['slug', 'url', 'viewer', 'views', 'referer'] as const
 
@@ -18,7 +18,7 @@ defineRouteMeta({
 
 export default defineHandler(async (event) => {
   const query = await getValidatedQuery(event, StatsExportQuerySchema)
-  const { data } = await useWAE(event, await buildAccessExportQuery(query, event))
+  const { data } = await executeAnalyticsQuery(event, await buildAccessExportQuery(query, event))
   const csv = generateCsv(
     [...CsvColumns],
     data.map((row) => CsvColumns.map((column) => row[column])),

@@ -4,11 +4,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 
 import { Ring, RingChart, RingGrid } from '@/components/charts'
 import { useChartHaptics } from '@/components/ui'
-import { canFilterDimensionValue } from '@/lib/analytics/use-analytics'
+import { toBarMetricData, toRingMetricData } from '@/lib/analytics/chart-data'
+import { canFilterDimensionValue } from '@/lib/analytics/dimensions'
 import type { MetricRow, StatsDimension } from '@/lib/api/types'
 import { formatCompactNumber, formatVisitShare } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
-import { toBarMetricData, toRingMetricData } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 
 import { RankingChart } from './ranking-chart'

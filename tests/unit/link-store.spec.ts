@@ -1,6 +1,6 @@
 import type { H3Event } from 'nitro/h3'
 
-import { createLinks } from '../../server/utils/link-store'
+import { createLinks } from '../../server/services/link-store'
 import type { Link } from '../../shared/schemas/link'
 
 const mocks = vi.hoisted(() => ({

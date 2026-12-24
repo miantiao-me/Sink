@@ -11,7 +11,14 @@ import {
   SkeletonBox,
   type CompactSegmentOption,
 } from '@/components/ui'
-import { canFilterDimensionValue, type DimensionLoadState } from '@/lib/analytics/use-analytics'
+import {
+  ALL_DIMENSIONS,
+  DIMENSION_LABEL_KEYS,
+  canFilterDimensionValue,
+  defaultDimensionView,
+  type DimensionView as ViewMode,
+} from '@/lib/analytics/dimensions'
+import type { DimensionLoadState } from '@/lib/analytics/use-analytics'
 import type { MetricRow, StatsDimension } from '@/lib/api/types'
 import {
   countryFlag,
@@ -20,12 +27,6 @@ import {
   formatVisitShare,
 } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
-import {
-  ALL_DIMENSIONS,
-  DIMENSION_LABEL_KEYS,
-  defaultDimensionView,
-  type DimensionView as ViewMode,
-} from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_SPACING } from '@/lib/theme/tokens'
 

@@ -3,7 +3,7 @@ import { drizzle } from 'drizzle-orm/d1'
 import type { H3Event } from 'nitro/h3'
 
 import type { Link } from '#shared/schemas/link'
-import type { LinkOwner, LinkSearchItem } from '#shared/types/link'
+import type { LinkOwner, LinkSearchItem, LinkSortBy } from '#shared/types/link'
 
 import { links, linkTags, tags } from '../../../database/schema'
 import { getRequestDrizzle, requireD1Database } from '../../../utils/bindings'
@@ -11,22 +11,34 @@ import { getOwnerScope } from '../../../utils/ownership'
 import type { LinkPageFilters } from '../pagination'
 import { encodeLinkCursor, getLinkPage } from '../pagination'
 import {
-  addTagsToLinksFromDatabase,
   commonLinkConditions,
   exactTagCondition,
   indexedKeywordSlugs,
   keywordCondition,
-  type LinkDatabase,
   type LinkFilterOptions,
   linkFilterCondition,
-  linkTagsColumn,
-  type ListLinksOptions,
-  type ListLinksResult,
   normalizeLinkFilters,
   ownerCondition,
-  rowToLink,
-  type SearchLinksOptions,
-} from './shared'
+} from './filters'
+import { addTagsToLinksFromDatabase, type LinkDatabase, linkTagsColumn, rowToLink } from './rows'
+
+interface ListLinksOptions extends Pick<LinkFilterOptions, 'tag' | 'domain' | 'owner' | 'status'> {
+  limit: number
+  cursor?: string
+  sort?: LinkSortBy
+  backfillExpiration?: boolean
+  includeOwner?: boolean
+}
+
+interface ListLinksResult {
+  links: (Link & { ownerEmail?: string | null })[]
+  list_complete: boolean
+  cursor?: string
+}
+
+interface SearchLinksOptions extends LinkFilterOptions {
+  limit?: number
+}
 
 const listLinkFields = { ...getTableColumns(links), tags: linkTagsColumn }
 

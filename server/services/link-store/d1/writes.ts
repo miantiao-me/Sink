@@ -7,12 +7,10 @@ import type { Link } from '#shared/schemas/link'
 import { links, linkTags, linkTombstones, tags } from '../../../database/schema'
 import { getRequestDrizzle } from '../../../utils/bindings'
 import { getOwnerScope, ownerEmailForNewLink } from '../../../utils/ownership'
-import {
-  buildD1LinkValues,
-  type ExpectedLinkVersion,
-  type LinkDatabase,
-  ownerCondition,
-} from './shared'
+import { ownerCondition } from './filters'
+import { buildD1LinkValues, type LinkDatabase } from './rows'
+
+export type ExpectedLinkVersion = Pick<Link, 'id' | 'updatedAt'>
 
 function buildCreateLinkStatements(
   event: H3Event,

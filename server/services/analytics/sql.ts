@@ -8,7 +8,7 @@ import {
 } from 'kysely'
 import { createError } from 'nitro/h3'
 
-import type { AnalyticsRow } from './analytics-fields'
+import type { AnalyticsRow } from './fields'
 
 type AnalyticsDatabase = Record<string, AnalyticsRow>
 

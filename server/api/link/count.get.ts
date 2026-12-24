@@ -3,7 +3,7 @@ import { getValidatedQuery } from 'nitro/h3'
 
 import { LinkFilterQuerySchema } from '#shared/schemas/link'
 
-import { countLinks } from '../../utils/link-store'
+import { countLinks } from '../../services/link-store'
 
 defineRouteMeta({
   openAPI: {

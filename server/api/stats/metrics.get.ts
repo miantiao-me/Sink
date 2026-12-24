@@ -1,10 +1,10 @@
 import { defineHandler } from 'nitro'
 import { getValidatedQuery } from 'nitro/h3'
 
-import { buildMetricsQuery, MetricsQuerySchema } from '../../utils/analytics-queries'
-import { useWAE } from '../../utils/cloudflare'
+import { executeAnalyticsQuery } from '../../services/analytics/client'
+import { buildMetricsQuery, MetricsQuerySchema } from '../../services/analytics/queries'
 
 export default defineHandler(async (event) => {
   const query = await getValidatedQuery(event, MetricsQuerySchema)
-  return useWAE(event, await buildMetricsQuery(query, event))
+  return executeAnalyticsQuery(event, await buildMetricsQuery(query, event))
 })

@@ -11,10 +11,10 @@ import { InstanceForm } from '~/components/InstanceForm'
 import { PermissionCard } from '~/components/PermissionCard'
 import { QuickShortenForm } from '~/components/QuickShortenForm'
 import { ShortLinkResultCard } from '~/components/ShortLinkResultCard'
+import { useExtensionStorage } from '~/hooks/useExtensionStorage'
+import { useI18n } from '~/hooks/useI18n'
 import { usePopupSession } from '~/hooks/usePopupSession'
-import { useI18n } from '~/lib/i18n'
 import { openSidePanelForCurrentWindow } from '~/lib/messages'
-import { useExtensionStorage } from '~/lib/storage'
 import { buildShortUrl } from '~/lib/url'
 
 export function PopupApp() {

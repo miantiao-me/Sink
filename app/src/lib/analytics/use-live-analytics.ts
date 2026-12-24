@@ -4,7 +4,7 @@ import { AppState } from 'react-native'
 import { APIError, getUserErrorMessage, isAbortError, type StatsFilters } from '../api/types'
 import { t } from '../i18n'
 import { useSession } from '../session/provider'
-import { buildLiveSeries } from '../stats'
+import { buildLiveSeries } from './chart-data'
 import { loadLiveSnapshot } from './live-snapshot'
 
 const LIVE_WINDOW_SECONDS = {

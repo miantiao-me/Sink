@@ -3,11 +3,11 @@ import type { Compilable } from 'kysely'
 import type { H3Event } from 'nitro/h3'
 import { createError } from 'nitro/h3'
 
-import { getDevAnalyticsCredentials } from '../config/runtime'
-import { compileAnalyticsQuery } from './analytics-sql'
-import { getCloudflareEnv } from './bindings'
+import { getDevAnalyticsCredentials } from '../../config/runtime'
+import { getCloudflareEnv } from '../../utils/bindings'
+import { compileAnalyticsQuery } from './sql'
 
-export async function useWAE<Row extends Record<string, unknown>>(
+export async function executeAnalyticsQuery<Row extends Record<string, unknown>>(
   event: H3Event,
   query: Compilable<Row>,
 ) {

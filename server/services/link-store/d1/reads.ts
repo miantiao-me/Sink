@@ -6,13 +6,8 @@ import type { Link } from '#shared/schemas/link'
 import { linkMigrationRuns, links } from '../../../database/schema'
 import { getRequestDrizzle } from '../../../utils/bindings'
 import { canAccessLink, getOwnerScope } from '../../../utils/ownership'
-import {
-  activeCondition,
-  linkTagsColumn,
-  normalizeUrlWithoutQuery,
-  rowsToLinks,
-  rowToLink,
-} from './shared'
+import { activeCondition } from './filters'
+import { linkTagsColumn, normalizeUrlWithoutQuery, rowsToLinks, rowToLink } from './rows'
 
 /** Not owner-gated: backs public redirect resolution and create/upsert conflict detection. */
 export async function d1GetActiveLink(

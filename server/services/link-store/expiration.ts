@@ -2,7 +2,7 @@ import type { H3Event } from 'nitro/h3'
 
 import { APP_CONFIG } from '#shared/config/app'
 
-import { getRuntimeConfig } from '../config/runtime'
+import { getRuntimeConfig } from '../../config/runtime'
 
 export function getExpiration(event: H3Event, expiration: number | undefined) {
   const { previewMode } = getRuntimeConfig(event).public
@@ -13,17 +13,4 @@ export function getExpiration(event: H3Event, expiration: number | undefined) {
   }
 
   return expiration
-}
-
-export function isValidTimezone(tz: string): boolean {
-  try {
-    new Intl.DateTimeFormat(undefined, { timeZone: tz }).resolvedOptions()
-    return true
-  } catch {
-    return false
-  }
-}
-
-export function getSafeTimezone(tz: string): string {
-  return isValidTimezone(tz) ? tz : 'Etc/UTC'
 }

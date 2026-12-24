@@ -24,10 +24,10 @@ import { UTM_MAX_LENGTH } from '#shared/schemas/analytics'
 import { normalizeDomain } from '#shared/utils/domain'
 import { getFlag } from '#shared/utils/flag'
 
-import { getRuntimeConfig } from '../config/runtime'
-import type { AccessLogFields } from './analytics-fields'
-import { blobFields, doubleFields } from './analytics-fields'
-import { getCloudflareContext } from './bindings'
+import { getRuntimeConfig } from '../../config/runtime'
+import { getCloudflareContext } from '../../utils/bindings'
+import type { AccessLogFields } from './fields'
+import { blobFields, doubleFields } from './fields'
 
 export interface WebhookClickContext {
   country: string

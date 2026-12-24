@@ -1,8 +1,11 @@
 import { defineHandler, defineRouteMeta } from 'nitro'
 import { getValidatedQuery } from 'nitro/h3'
 
-import { BatchMetricsQuerySchema, buildBatchMetricsQueries } from '../../../utils/analytics-queries'
-import { useWAE } from '../../../utils/cloudflare'
+import { executeAnalyticsQuery } from '../../../services/analytics/client'
+import {
+  BatchMetricsQuerySchema,
+  buildBatchMetricsQueries,
+} from '../../../services/analytics/queries'
 
 defineRouteMeta({
   openAPI: {
@@ -25,7 +28,7 @@ export default defineHandler(async (event) => {
   const query = await getValidatedQuery(event, BatchMetricsQuerySchema)
   const statements = await buildBatchMetricsQueries(query, event)
   const results = await Promise.allSettled(
-    statements.map(([, statement]) => useWAE(event, statement)),
+    statements.map(([, statement]) => executeAnalyticsQuery(event, statement)),
   )
 
   return {

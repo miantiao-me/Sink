@@ -6,8 +6,9 @@ import { CounterText } from '@/components/analytics/chart-text'
 import { BklitCard, SkeletonBox } from '@/components/ui'
 import type { LinkCounters } from '@/lib/api/types'
 import { useI18n } from '@/lib/i18n/provider'
-import { computePercentDelta } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
+
+import { computePercentDelta } from '../../../../shared/utils/analytics-range'
 
 interface KpiStripProps {
   counters?: LinkCounters

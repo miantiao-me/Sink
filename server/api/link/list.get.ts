@@ -3,8 +3,8 @@ import { getValidatedQuery } from 'nitro/h3'
 
 import { ListLinksQuerySchema } from '#shared/schemas/link'
 
+import { listLinks } from '../../services/link-store'
 import { sanitizeLinksPassword } from '../../utils/link-password'
-import { listLinks } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {

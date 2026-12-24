@@ -17,16 +17,16 @@ import type { Link } from '#shared/schemas/link'
 import { isHttpUrl } from '#shared/utils/domain'
 
 import { getRuntimeConfig, type ServerRuntimeConfig } from '../config/runtime'
-import { proxyLinkRequest } from '../services/link-proxy'
 import {
   type AccessLogResult,
   collectAccessLog,
   getNormalizedRequestHost,
   writeAccessLog,
-} from '../utils/access-log'
+} from '../services/analytics/access-log'
+import { proxyLinkRequest } from '../services/link-proxy'
+import { getLink } from '../services/link-store'
 import { getCloudflareContext } from '../utils/bindings'
 import { verifyLinkPassword } from '../utils/link-password'
-import { getLink } from '../utils/link-store'
 import { type RedirectLocale, resolveRedirectLocale } from '../utils/redirect-i18n'
 import {
   generateCloakingHtml,

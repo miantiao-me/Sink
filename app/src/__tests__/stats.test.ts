@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  buildFilterChips,
   buildHeatmapGrid,
   buildLiveSeries,
-  computePercentDelta,
-  computePreviousRange,
-  computeRangeWindow,
   createHeatmapLevelMapper,
-  defaultDimensionView,
   toBarMetricData,
   toRingMetricData,
-} from '@/lib/stats'
+} from '@/lib/analytics/chart-data'
+import { buildFilterChips, defaultDimensionView } from '@/lib/analytics/dimensions'
+import { computePreviousRange, computeRangeWindow } from '@/lib/analytics/range'
+
+import { computePercentDelta } from '../../../shared/utils/analytics-range'
 
 describe('Stats range & visualization transforms', () => {
   it('selects hourly buckets for short ranges and daily buckets for 7d/30d', () => {

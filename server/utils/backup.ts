@@ -1,8 +1,8 @@
 import type { Link } from '#shared/schemas/link'
 
+import { iterateAllAuthoritativeLinks } from '../services/link-store'
 import { readCompletedLinkMigrationMarker } from '../services/link-store/migration'
 import { createBackupJsonStream, uploadBackupParts } from './backup-json-stream'
-import { iterateAllAuthoritativeLinks } from './link-store'
 
 export interface BackupData {
   version: string

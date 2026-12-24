@@ -6,11 +6,10 @@ import { z } from 'zod'
 import type { FilterQuery, Query } from '#shared/schemas/query'
 import { FilterQuerySchema, QuerySchema } from '#shared/schemas/query'
 
-import { getRuntimeConfig } from '../config/runtime'
-import { blobFields, doubleFields, logsMap } from './analytics-fields'
-import { createAnalyticsQuery } from './analytics-sql'
-import { buildAnalyticsFilter } from './query-filter'
-import { getSafeTimezone } from './time'
+import { getRuntimeConfig } from '../../config/runtime'
+import { blobFields, doubleFields, logsMap } from './fields'
+import { buildAnalyticsFilter } from './filters'
+import { createAnalyticsQuery } from './sql'
 
 const viewUnits = { minute: '%Y-%m-%d %H:%i', hour: '%Y-%m-%d %H', day: '%Y-%m-%d' } as const
 
@@ -55,6 +54,15 @@ export type MetricsQuery = z.infer<typeof MetricsQuerySchema>
 type BatchMetricsQuery = z.infer<typeof BatchMetricsQuerySchema>
 export type HeatmapQuery = z.infer<typeof HeatmapQuerySchema>
 export type StatsExportQuery = z.infer<typeof StatsExportQuerySchema>
+
+function getSafeTimezone(timezone: string): string {
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: timezone }).resolvedOptions()
+    return timezone
+  } catch {
+    return 'Etc/UTC'
+  }
+}
 
 function distinctCount(column: string): RawBuilder<number> {
   return sql<number>`COUNT(DISTINCT ${sql.ref(column)})`

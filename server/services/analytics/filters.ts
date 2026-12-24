@@ -6,10 +6,10 @@ import { createError } from 'nitro/h3'
 
 import type { FilterQuery } from '#shared/schemas/query'
 
-import { links } from '../database/schema'
-import { blobsMap, logsMap } from './analytics-fields'
-import { getRequestDrizzle } from './bindings'
-import { getOwnerScope } from './ownership'
+import { links } from '../../database/schema'
+import { getRequestDrizzle } from '../../utils/bindings'
+import { getOwnerScope } from '../../utils/ownership'
+import { blobsMap, logsMap } from './fields'
 
 function queryValues(value: string): string[] {
   // oxlint-disable-next-line no-control-regex

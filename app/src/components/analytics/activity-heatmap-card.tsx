@@ -9,10 +9,14 @@ import {
   useChartHaptics,
   type CompactSegmentOption,
 } from '@/components/ui'
+import {
+  buildHeatmapGrid,
+  createHeatmapLevelMapper,
+  getWeekdaysMon,
+} from '@/lib/analytics/chart-data'
 import type { HeatmapRow } from '@/lib/api/types'
 import { formatCompactNumber, formatVisitCount } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
-import { buildHeatmapGrid, createHeatmapLevelMapper, getWeekdaysMon } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 
 type HeatmapMetric = 'visits' | 'visitors'

@@ -4,8 +4,8 @@ import { getRequestHost, getRequestProtocol } from 'nitro/h3'
 import type { Link } from '#shared/schemas/link'
 import { toErrorMessage } from '#shared/utils/error'
 
-import { getRuntimeConfig } from '../config/runtime'
-import type { ExpectedLinkVersion } from '../services/link-store/d1'
+import { getRuntimeConfig } from '../../config/runtime'
+import { getCloudflareContext } from '../../utils/bindings'
 import {
   d1CreateLink,
   d1CreateLinks,
@@ -14,14 +14,9 @@ import {
   d1GetActiveLinkVersions,
   d1HasActiveLinkVersion,
   d1UpdateLink,
-} from '../services/link-store/d1'
-import {
-  deleteLinkCache,
-  isActiveLinkExpiration,
-  putLinkCache,
-  readLegacyKvLink,
-} from '../services/link-store/kv'
-import { getCloudflareContext } from './bindings'
+  type ExpectedLinkVersion,
+} from './d1'
+import { deleteLinkCache, isActiveLinkExpiration, putLinkCache, readLegacyKvLink } from './kv'
 
 export {
   d1CountLinks as countLinks,
@@ -34,8 +29,8 @@ export {
   d1ListTags as listTags,
   d1SearchLinks as searchLinks,
   d1SetLinkOwner as setLinkOwner,
-} from '../services/link-store/d1'
-export { insertMigratedKvLink as migrateKvLink } from '../services/link-store/migration'
+} from './d1'
+export { insertMigratedKvLink as migrateKvLink } from './migration'
 
 export function normalizeSlug(event: H3Event, slug: string): string {
   const { caseSensitive } = getRuntimeConfig(event)

@@ -6,8 +6,8 @@ import type { ExportData } from '#shared/schemas/link'
 import { ListLinksQuerySchema } from '#shared/schemas/link'
 
 import { getRuntimeConfig } from '../../config/runtime'
+import { listLinks } from '../../services/link-store'
 import { protectLinkPasswordForExport } from '../../utils/link-password'
-import { listLinks } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {

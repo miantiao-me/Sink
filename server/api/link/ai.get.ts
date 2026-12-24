@@ -6,8 +6,8 @@ import { z } from 'zod'
 import { APP_CONFIG } from '#shared/config/app'
 
 import { getRuntimeConfig } from '../../config/runtime'
+import { normalizeSlug } from '../../services/link-store'
 import { type AiChatMessage, runAiJsonCompletion } from '../../utils/ai'
-import { normalizeSlug } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {

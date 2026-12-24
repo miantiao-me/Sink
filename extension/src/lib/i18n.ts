@@ -1,5 +1,3 @@
-import { useMemo } from 'react'
-
 import { DEFAULT_LOCALE, type LocaleCode, matchSupportedLocale } from '#shared/config/locales'
 
 import deDeMessages from './locales/de-DE.json'
@@ -14,7 +12,6 @@ import ptPtMessages from './locales/pt-PT.json'
 import viVnMessages from './locales/vi-VN.json'
 import zhCnMessages from './locales/zh-CN.json'
 import zhTwMessages from './locales/zh-TW.json'
-import type { LocalePreference } from './storage'
 
 export type MessageKey = keyof typeof enUsMessages
 type SupportedLocale = LocaleCode
@@ -33,11 +30,6 @@ const MESSAGES: Record<SupportedLocale, Record<MessageKey, string>> = {
   'vi-VN': viVnMessages,
   'zh-CN': zhCnMessages,
   'zh-TW': zhTwMessages,
-}
-
-export function normalizeLocalePreference(raw?: string | null): LocalePreference {
-  if (!raw || raw === 'auto') return 'auto'
-  return matchSupportedLocale(raw) ?? 'auto'
 }
 
 export function resolveLocale(preference = 'auto'): SupportedLocale {
@@ -63,17 +55,4 @@ export function translate(
     }
   }
   return text
-}
-
-export function useI18n(preference: LocalePreference): {
-  locale: SupportedLocale
-  t: Translator
-} {
-  return useMemo(() => {
-    const locale = resolveLocale(preference)
-    return {
-      locale,
-      t: (key, vars) => translate(locale, key, vars),
-    }
-  }, [preference])
 }

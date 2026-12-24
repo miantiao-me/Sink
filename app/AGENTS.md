@@ -44,6 +44,7 @@ After changing signing variables, run `pnpm prebuild:clean` before `pnpm ios` / 
 - `src/components/charts/`: Vendored Bklit UI native charts (Skia + Reanimated + Gesture Handler), excluded from root Oxlint and Oxfmt—do not hand-edit.
 - `src/components/ui/`: Bklit-styled cross-platform UI primitives.
 - `src/lib/api/`: Pure TypeScript Sink REST client (`SinkAPI`) with GET coalescing, single 429 `Retry-After` retry, explicit error types, and payload assembly.
+- `src/lib/analytics/`: Analytics loaders, date ranges, dimension filters, and chart data transformations.
 - `src/lib/theme/`: Bklit light/dark surface tokens and 6 chart palettes (`Primary`, `Ocean`, `Sunset`, `Grove`, `Vivid`, `Monochrome`) synced with root `DESIGN.md` and `shared/config/chart-palettes.ts`.
 - `src/lib/i18n/` & `src/locales/`: 12-locale i18n engine (`I18nProvider` persisted via `expo-secure-store` with system auto-detection + manual selector) and JSON dictionaries aligned with root `i18n/config.json`; verified by root `pnpm locales:check`.
 - `src/lib/session/`: `expo-secure-store` credential persistence and auth failure escalation.

@@ -8,9 +8,9 @@ import { nanoid } from '#shared/schemas/link'
 import { normalizeDomain } from '#shared/utils/domain'
 
 import { getRuntimeConfig } from '../../config/runtime'
+import { createLinks, normalizeSlug } from '../../services/link-store'
 import { normalizeLinkPasswordForStorage } from '../../utils/link-password'
 import { assertLinkWritesAllowed, assertProxyPermission } from '../../utils/link-processing'
-import { createLinks, normalizeSlug } from '../../utils/link-store'
 import { parseValidated } from '../../utils/validation'
 
 defineRouteMeta({

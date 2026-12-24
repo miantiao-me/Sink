@@ -4,7 +4,7 @@ import type { Link } from '#shared/schemas/link'
 import type { LinkClickedWebhook } from '#shared/schemas/webhook'
 
 import { getRuntimeConfig } from '../config/runtime'
-import type { WebhookClickContext } from './access-log'
+import type { WebhookClickContext } from '../services/analytics/access-log'
 import { getCloudflareContext } from './bindings'
 
 const WEBHOOK_TIMEOUT_MS = 10_000
