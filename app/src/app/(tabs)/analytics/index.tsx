@@ -131,7 +131,6 @@ export default function AnalyticsScreen() {
 
   const renderOverviewCards = () => {
     const data = analytics.state.phase === 'ready' ? analytics.state.data : undefined
-    const swapping = analytics.state.phase === 'ready' && analytics.state.sync === 'swapping'
 
     const kpiStrip = (
       <KpiStrip counters={data?.counters} previousCounters={data?.previousCounters} />
@@ -167,7 +166,7 @@ export default function AnalyticsScreen() {
 
     if (layout.isRegularWidth) {
       return (
-        <View style={[styles.twoColGrid, { gap: layout.foldGap }, swapping && styles.swappingDim]}>
+        <View style={[styles.twoColGrid, { gap: layout.foldGap }]}>
           <View style={styles.gridCol}>
             {kpiStrip}
             {trendCard}
@@ -182,7 +181,7 @@ export default function AnalyticsScreen() {
     }
 
     return (
-      <View style={[styles.cardsStack, swapping && styles.swappingDim]}>
+      <View style={styles.cardsStack}>
         {kpiStrip}
         {trendCard}
         {topLinksCard}
@@ -375,8 +374,5 @@ const styles = StyleSheet.create({
   },
   cardsStack: {
     gap: BKLIT_SPACING.cardGap,
-  },
-  swappingDim: {
-    opacity: 0.6,
   },
 })

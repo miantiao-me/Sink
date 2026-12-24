@@ -335,8 +335,6 @@
   "analytics.dimension.none": "(Không có)",
   "analytics.dimension.fallback": "Phân tích",
   "analytics.dimension.note_list": "Chạm một dòng để lọc chéo",
-  "analytics.dimension.note_bar": "Top 6 · Chạm thẻ để lọc chéo",
-  "analytics.dimension.note_ring": "Tỷ lệ truy cập · Chạm chú giải để lọc",
   "analytics.dimension.view_list": "Dạng danh sách",
   "analytics.dimension.view_bar": "Biểu đồ cột",
   "analytics.dimension.view_ring": "Biểu đồ vòng",

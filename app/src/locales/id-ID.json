@@ -335,8 +335,6 @@
   "analytics.dimension.none": "(Tidak ada)",
   "analytics.dimension.fallback": "Rincian",
   "analytics.dimension.note_list": "Ketuk baris untuk filter silang",
-  "analytics.dimension.note_bar": "6 Teratas · Ketuk label untuk filter silang",
-  "analytics.dimension.note_ring": "Porsi kunjungan · Ketuk legenda untuk filter",
   "analytics.dimension.view_list": "Tampilan daftar",
   "analytics.dimension.view_bar": "Grafik batang",
   "analytics.dimension.view_ring": "Grafik cincin",

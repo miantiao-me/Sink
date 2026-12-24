@@ -60,7 +60,7 @@ export const VisitTrendCard = memo(function VisitTrendCard({
           <Text style={{ color: colors.muted }}>{t('analytics.dimension.no_data')}</Text>
         </View>
       ) : data ? (
-        <VisitTrendChart data={data} mode={mode} unit={unit} />
+        <VisitTrendChart key={mode} data={data} mode={mode} unit={unit} />
       ) : (
         <SkeletonBox height={200} width="100%" style={styles.plot} />
       )}

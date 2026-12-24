@@ -25,7 +25,7 @@ export interface AnalyticsSnapshot {
   counters: LinkCounters
   previousCounters: LinkCounters | null
   views: ViewDataPoint[]
-  topLinks: Exclude<DimensionLoadState, { status: 'loading' }>
+  topLinks: DimensionLoadState
   /** `null` when the server doesn't expose `/api/stats/heatmap`. */
   heatmapRows: HeatmapRow[] | null
 }
@@ -154,7 +154,7 @@ export function useAnalytics(
               return { ok: false as const, rows: null }
             }),
           filters.slug
-            ? Promise.resolve({ status: 'ready' as const, rows: [] })
+            ? Promise.resolve(null)
             : api
                 .metrics({
                   type: 'slug',
@@ -209,7 +209,9 @@ export function useAnalytics(
                   : ZERO_COUNTERS
                 : null,
               views: viewRows,
-              topLinks,
+              // Keep the ranking available when returning from a single-link view.
+              topLinks:
+                topLinks ?? (prev.phase === 'ready' ? prev.data.topLinks : { status: 'loading' }),
               heatmapRows,
             },
           }

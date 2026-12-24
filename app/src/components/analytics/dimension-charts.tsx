@@ -1,10 +1,9 @@
 import * as Haptics from 'expo-haptics'
-import { useMemo } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useMemo, useState } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import { Ring, RingCenter, RingChart, RingGrid, RingLabels } from '@/components/charts'
-import { RingContext } from '@/components/charts/ring-context'
-import { FilterPill, useChartHaptics } from '@/components/ui'
+import { Ring, RingChart, RingGrid } from '@/components/charts'
+import { useChartHaptics } from '@/components/ui'
 import { canFilterDimensionValue } from '@/lib/analytics/use-analytics'
 import type { MetricRow, StatsDimension } from '@/lib/api/types'
 import { formatCompactNumber, formatVisitShare } from '@/lib/formatters'
@@ -12,18 +11,20 @@ import { useI18n } from '@/lib/i18n/provider'
 import { toBarMetricData, toRingMetricData } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 
-import { ChartText, needsChartFont } from './chart-text'
 import { RankingChart } from './ranking-chart'
+
 interface DimensionChartsProps {
+  height: number
   totalCount: number
   mode: 'bar' | 'ring'
   dimension: StatsDimension
   rows: MetricRow[]
   activeFilterValue?: string
-  onToggleFilter?: (dimension: StatsDimension, rawName: string) => void
+  onToggleFilter: (dimension: StatsDimension, rawName: string) => void
 }
 
 export function DimensionCharts({
+  height,
   totalCount,
   mode,
   dimension,
@@ -46,74 +47,79 @@ export function DimensionCharts({
     [chartTheme.series, dimension, locale, rows, totalCount],
   )
 
-  if (mode === 'bar') {
-    return (
-      <View style={styles.barWrap}>
-        <RankingChart rows={rows.slice(0, barData.length)} dimension={dimension} />
-        {onToggleFilter ? (
-          <ScrollView
-            contentContainerStyle={styles.filterPills}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-          >
-            {barData.map((item, idx) => {
-              const canFilter = canFilterDimensionValue(dimension, item.rawName)
-              if (!canFilter) return null
-              const selected = activeFilterValue === item.rawName
-              return (
-                <FilterPill
-                  active={selected}
-                  count={formatCompactNumber(item.count)}
-                  key={`${item.rawName}-${idx}`}
-                  label={`${idx + 1}. ${item.fullName}`}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {})
-                    onToggleFilter(dimension, item.rawName)
-                  }}
-                />
-              )
-            })}
-          </ScrollView>
-        ) : null}
-      </View>
-    )
-  }
+  const [active, setActive] = useState<number | null>(null)
+  const items =
+    mode === 'bar'
+      ? barData.map((item) => ({
+          label: item.fullName,
+          rawName: item.rawName,
+          value: item.count,
+          color: chartTheme.linePrimary,
+        }))
+      : ringData
+  const plotHeight = height - Math.ceil(items.length / 2) * 44 - 8
+  const current = active === null ? undefined : items[active]
 
   return (
-    <View style={styles.ringWrap}>
-      <RingChart
-        animationDuration={500}
-        baseInnerRadius={44}
-        data={ringData.map((row, index) => ({
-          ...row,
-          label: `#${index + 1} · ${formatVisitShare(row.value, row.maxValue)}`,
-        }))}
-        onActiveIndexChange={haptics.onActiveIndexChange}
-        ringGap={5}
-        strokeWidth={11}
-        style={styles.ringChart}
-        theme={chartTheme}
-        trackColor={colors.surfaceMuted}
-      >
-        <RingGrid />
-        {ringData.map((item, index) => (
-          <Ring index={index} key={`${item.label}-${index}`} />
-        ))}
-        <ChartText context={RingContext} locale={locale}>
-          <RingLabels colorByRing format={(_, index) => ringData[index].label} />
-        </ChartText>
-        <RingCenter
-          formatValue={formatCompactNumber}
-          defaultLabel={
-            needsChartFont(locale) ? `Top ${ringData.length}` : t('analytics.dimension.top_visits')
-          }
-        />
-      </RingChart>
-
-      <View style={styles.ringLegend}>
-        {ringData.map((item, idx) => {
-          const canFilter =
-            Boolean(onToggleFilter) && canFilterDimensionValue(dimension, item.rawName)
+    <View style={styles.wrap}>
+      <View style={{ height: plotHeight, justifyContent: 'center', alignItems: 'center' }}>
+        {mode === 'bar' ? (
+          <RankingChart
+            rows={rows.slice(0, items.length)}
+            dimension={dimension}
+            height={plotHeight}
+          />
+        ) : (
+          <View
+            style={{
+              width: '100%',
+              maxWidth: Math.min(plotHeight, 270),
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <RingChart
+              baseInnerRadius={56}
+              data={ringData}
+              onActiveIndexChange={(index) => {
+                setActive(index)
+                haptics.onActiveIndexChange(index)
+              }}
+              padding={10}
+              ringGap={4}
+              strokeWidth={11}
+              theme={chartTheme}
+              trackColor={colors.surfaceMuted}
+            >
+              <RingGrid showLabels={false} />
+              {ringData.map((item, index) => (
+                <Ring animate={false} index={index} key={`${item.rawName}-${index}`} />
+              ))}
+            </RingChart>
+            <View pointerEvents="none" style={styles.center}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.total, { color: colors.fg }]}
+              >
+                {formatCompactNumber(
+                  current?.value ?? ringData.reduce((sum, item) => sum + item.value, 0),
+                )}
+              </Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.caption, { color: colors.muted }]}
+              >
+                {current ? current.label : t('analytics.dimension.top_visits')}
+              </Text>
+            </View>
+          </View>
+        )}
+      </View>
+      <View style={styles.legend}>
+        {items.map((item, idx) => {
+          const canFilter = canFilterDimensionValue(dimension, item.rawName)
           const selected = canFilter && activeFilterValue === item.rawName
           return (
             <Pressable
@@ -122,12 +128,12 @@ export function DimensionCharts({
               disabled={!canFilter}
               key={`${item.label}-${idx}`}
               onPress={() => {
-                if (!canFilter || !onToggleFilter) return
+                if (!canFilter) return
                 Haptics.selectionAsync().catch(() => {})
                 onToggleFilter(dimension, item.rawName)
               }}
               style={({ pressed }) => [
-                styles.ringLegendItem,
+                styles.legendItem,
                 {
                   backgroundColor: selected
                     ? colors.surfaceMuted
@@ -137,13 +143,15 @@ export function DimensionCharts({
                 },
               ]}
             >
-              <View
-                style={[styles.ringDot, { backgroundColor: item.color ?? chartTheme.linePrimary }]}
-              />
+              {mode === 'bar' ? (
+                <Text style={[styles.legendVal, { color: colors.muted }]}>{idx + 1}.</Text>
+              ) : (
+                <View style={[styles.dot, { backgroundColor: item.color }]} />
+              )}
               <Text
                 numberOfLines={1}
                 style={[
-                  styles.ringLegendLabel,
+                  styles.legendLabel,
                   {
                     color: colors.fg,
                     fontWeight: selected ? '700' : '500',
@@ -152,8 +160,10 @@ export function DimensionCharts({
               >
                 {item.label}
               </Text>
-              <Text style={[styles.ringLegendVal, { color: colors.muted }]}>
-                {formatCompactNumber(item.value)}
+              <Text style={[styles.legendVal, { color: colors.muted }]}>
+                {mode === 'ring'
+                  ? formatVisitShare(item.value, totalCount)
+                  : formatCompactNumber(item.value)}
               </Text>
             </Pressable>
           )
@@ -164,30 +174,13 @@ export function DimensionCharts({
 }
 
 const styles = StyleSheet.create({
-  barWrap: {
-    gap: 8,
-  },
-  filterPills: {
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 8,
-    paddingBottom: 2,
-  },
-  ringWrap: {
-    alignItems: 'center',
-    gap: 12,
-    paddingTop: 4,
-  },
-  ringChart: {
-    width: '100%',
-    maxWidth: 270,
-  },
-  ringLegend: {
-    width: '100%',
-    paddingHorizontal: 4,
-    gap: 2,
-  },
-  ringLegendItem: {
+  wrap: { paddingHorizontal: 10, paddingBottom: 4, gap: 8 },
+  center: { position: 'absolute', width: 64, alignItems: 'center' },
+  total: { fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  caption: { fontSize: 11, fontVariant: ['tabular-nums'] },
+  legend: { flexDirection: 'row', flexWrap: 'wrap' },
+  legendItem: {
+    width: '50%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -195,17 +188,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 8,
   },
-  ringDot: {
+  dot: {
     width: 8,
     height: 8,
     borderRadius: 4,
   },
-  ringLegendLabel: {
+  legendLabel: {
     flex: 1,
     fontSize: 13,
     fontWeight: '500',
   },
-  ringLegendVal: {
+  legendVal: {
     fontSize: 13,
     fontVariant: ['tabular-nums'],
     fontWeight: '600',

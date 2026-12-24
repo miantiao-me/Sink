@@ -335,8 +335,6 @@
   "analytics.dimension.none": "(Nessuno)",
   "analytics.dimension.fallback": "Dettaglio",
   "analytics.dimension.note_list": "Tocca una riga per filtrare",
-  "analytics.dimension.note_bar": "Top 6 · Tocca un chip per filtrare",
-  "analytics.dimension.note_ring": "Quota visite · Tocca la legenda per filtrare",
   "analytics.dimension.view_list": "Vista elenco",
   "analytics.dimension.view_bar": "Grafico a barre",
   "analytics.dimension.view_ring": "Grafico ad anello",

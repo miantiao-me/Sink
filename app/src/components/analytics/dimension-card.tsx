@@ -19,9 +19,13 @@ import {
   formatDimensionName,
   formatVisitShare,
 } from '@/lib/formatters'
-import type { AppMessageKey } from '@/lib/i18n'
 import { useI18n } from '@/lib/i18n/provider'
-import { ALL_DIMENSIONS, DIMENSION_LABEL_KEYS } from '@/lib/stats'
+import {
+  ALL_DIMENSIONS,
+  DIMENSION_LABEL_KEYS,
+  defaultDimensionView,
+  type DimensionView as ViewMode,
+} from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_SPACING } from '@/lib/theme/tokens'
 
@@ -29,15 +33,7 @@ import { metricTotal } from '../../../../shared/utils/analytics-range'
 import { DimensionCharts } from './dimension-charts'
 import { RankingRows } from './ranking-chart'
 
-type ViewMode = 'list' | 'bar' | 'ring'
-
 const EMPTY_ROWS: MetricRow[] = []
-
-const MODE_NOTE_KEYS: Record<ViewMode, AppMessageKey> = {
-  list: 'analytics.dimension.note_list',
-  bar: 'analytics.dimension.note_bar',
-  ring: 'analytics.dimension.note_ring',
-}
 
 interface DimensionCardProps {
   dimension: StatsDimension
@@ -60,11 +56,16 @@ export const DimensionCard = memo(function DimensionCard({
 }: DimensionCardProps) {
   const { colors } = useAppTheme()
   const { t } = useI18n()
-  const [mode, setMode] = useState<ViewMode>('list')
+  const [views, setViews] = useState<Partial<Record<StatsDimension, ViewMode>>>({})
+  const mode = views[dimension] ?? defaultDimensionView(dimension)
 
   const rows = dimensionState.status === 'ready' ? dimensionState.rows : EMPTY_ROWS
   const totalCount = metricTotal(dimension, rows, totalVisits)
   const visibleRows = useMemo(() => rows.slice(0, 10), [rows])
+  const count = dimensionState.status === 'loading' ? 10 : visibleRows.length
+  const legendRows = Math.ceil(Math.min(6, count) / 2)
+  // Reserve the same space for the ranking and for a plot with a two-column legend.
+  const height = Math.max(count * 44, 208 + legendRows * 44)
   const title = t(DIMENSION_LABEL_KEYS[dimension]) || t('analytics.dimension.fallback')
 
   const modeOptions = useMemo<readonly CompactSegmentOption<ViewMode>[]>(
@@ -112,39 +113,33 @@ export const DimensionCard = memo(function DimensionCard({
       </ScrollView>
 
       <BklitCard
-        note={t(MODE_NOTE_KEYS[mode])}
-        right={<CompactSegmented onChange={setMode} options={modeOptions} size="sm" value={mode} />}
+        note={t('analytics.dimension.note_list')}
+        right={
+          <CompactSegmented
+            onChange={(value: ViewMode) => setViews((prev) => ({ ...prev, [dimension]: value }))}
+            options={modeOptions}
+            size="sm"
+            value={mode}
+          />
+        }
         title={title}
-        variant={mode === 'list' ? 'default' : 'chart'}
       >
         {dimensionState.status === 'loading' ? (
-          mode === 'list' ? (
-            <View style={styles.listBody}>
+          <View style={styles.listBody}>
+            {mode === 'list' ? (
               <AnalyticsSkeleton count={10} />
-            </View>
-          ) : mode === 'bar' ? (
-            <View style={styles.barLoading}>
-              <SkeletonBox height={200} width="100%" />
-              <SkeletonBox height={34} width="80%" radius={17} />
-            </View>
-          ) : (
-            <View style={styles.ringLoading}>
-              <View style={styles.ringPlot}>
-                <SkeletonBox
-                  width="100%"
-                  height={270}
-                  radius={135}
-                  style={{ height: 'auto', aspectRatio: 1 }}
-                />
+            ) : (
+              <View style={styles.chartLoading}>
+                <SkeletonBox height={height - 140} width="100%" />
+                {[0, 1, 2].map((i) => (
+                  <View key={i} style={styles.legendRow}>
+                    <SkeletonBox width="42%" height={14} />
+                    <SkeletonBox width="42%" height={14} />
+                  </View>
+                ))}
               </View>
-              {[0, 1, 2, 3, 4].map((i) => (
-                <View key={i} style={styles.legendRow}>
-                  <SkeletonBox width="40%" height={14} />
-                  <SkeletonBox width={40} height={14} />
-                </View>
-              ))}
-            </View>
-          )
+            )}
+          </View>
         ) : dimensionState.status === 'error' ? (
           <Pressable onPress={onRetry} style={styles.errorState}>
             <RotateCw color={colors.muted} size={15} strokeWidth={2} />
@@ -178,6 +173,7 @@ export const DimensionCard = memo(function DimensionCard({
                       style={({ pressed }) => [
                         styles.metricRow,
                         {
+                          minHeight: height / count,
                           backgroundColor: isSelected
                             ? colors.surfaceMuted
                             : canFilter && pressed
@@ -219,6 +215,7 @@ export const DimensionCard = memo(function DimensionCard({
           </View>
         ) : (
           <DimensionCharts
+            height={height}
             totalCount={totalCount}
             activeFilterValue={activeFilterValue}
             dimension={dimension}
@@ -239,9 +236,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 2,
   },
-  barLoading: { gap: 8, paddingBottom: 2 },
-  ringLoading: { paddingTop: 4, alignItems: 'center', gap: 2 },
-  ringPlot: { width: '100%', maxWidth: 270, marginBottom: 10 },
+  chartLoading: { paddingHorizontal: BKLIT_SPACING.cardPad, paddingTop: 8 },
   legendRow: {
     height: 44,
     width: '100%',
@@ -267,7 +262,6 @@ const styles = StyleSheet.create({
   metricRow: {
     paddingHorizontal: BKLIT_SPACING.cardPad,
     paddingBottom: 12,
-    minHeight: 44,
     justifyContent: 'center',
   },
   metricTop: {

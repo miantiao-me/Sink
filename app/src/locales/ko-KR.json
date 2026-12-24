@@ -335,8 +335,6 @@
   "analytics.dimension.none": "(없음)",
   "analytics.dimension.fallback": "세부 분석",
   "analytics.dimension.note_list": "행을 탭하여 교차 필터링",
-  "analytics.dimension.note_bar": "상위 6개 항목 · 칩을 탭하여 필터링",
-  "analytics.dimension.note_ring": "방문 비율 · 범례를 탭하여 필터링",
   "analytics.dimension.view_list": "목록 보기",
   "analytics.dimension.view_bar": "막대 차트 보기",
   "analytics.dimension.view_ring": "링 차트 보기",

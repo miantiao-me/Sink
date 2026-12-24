@@ -37,6 +37,22 @@ export const ALL_DIMENSIONS: readonly StatsDimension[] = [
   'domain',
 ]
 
+export type DimensionView = 'list' | 'bar' | 'ring'
+
+export function defaultDimensionView(dimension: StatsDimension): DimensionView {
+  switch (dimension) {
+    case 'deviceType':
+    case 'browserType':
+      return 'ring'
+    case 'os':
+    case 'browser':
+    case 'device':
+      return 'bar'
+    default:
+      return 'list'
+  }
+}
+
 export const DIMENSION_LABEL_KEYS: Record<StatsDimension, AppMessageKey> = {
   slug: 'analytics.dim.slug',
   country: 'analytics.dim.country',

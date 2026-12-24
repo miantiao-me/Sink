@@ -8,6 +8,7 @@ import {
   computePreviousRange,
   computeRangeWindow,
   createHeatmapLevelMapper,
+  defaultDimensionView,
   toBarMetricData,
   toRingMetricData,
 } from '@/lib/stats'
@@ -111,6 +112,15 @@ describe('Stats range & visualization transforms', () => {
     expect(level(20)).toBe(2)
     expect(level(30)).toBe(3)
     expect(level(40)).toBe(4)
+  })
+
+  it('uses share views for types, comparison views for clients and rankings for long names', () => {
+    expect(defaultDimensionView('deviceType')).toBe('ring')
+    expect(defaultDimensionView('browserType')).toBe('ring')
+    expect(defaultDimensionView('browser')).toBe('bar')
+    expect(defaultDimensionView('os')).toBe('bar')
+    expect(defaultDimensionView('utm_campaign')).toBe('list')
+    expect(defaultDimensionView('domain')).toBe('list')
   })
 
   it('maps top metrics into Bklit bar and ring series', () => {

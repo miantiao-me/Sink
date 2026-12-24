@@ -335,8 +335,6 @@
   "analytics.dimension.none": "（无）",
   "analytics.dimension.fallback": "维度分布",
   "analytics.dimension.note_list": "点击任意行进行交叉筛选",
-  "analytics.dimension.note_bar": "前 6 项分布 · 点击标签交叉筛选",
-  "analytics.dimension.note_ring": "访问占比 · 点击图例行进行筛选",
   "analytics.dimension.view_list": "列表视图",
   "analytics.dimension.view_bar": "柱状图视图",
   "analytics.dimension.view_ring": "环形图视图",

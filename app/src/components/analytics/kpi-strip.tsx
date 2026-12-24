@@ -2,10 +2,9 @@ import { Flame, MousePointerClick, Users, TrendingDown, TrendingUp } from 'lucid
 import { memo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
-import { NumberFlowView } from '@/components/charts'
+import { CounterText } from '@/components/analytics/chart-text'
 import { BklitCard, SkeletonBox } from '@/components/ui'
 import type { LinkCounters } from '@/lib/api/types'
-import { formatCompactNumber } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { computePercentDelta } from '@/lib/stats'
 import { useAppTheme } from '@/lib/theme/provider'
@@ -71,13 +70,7 @@ export const KpiStrip = memo(function KpiStrip({ counters, previousCounters }: K
               {item.value === undefined ? (
                 <SkeletonBox width="72%" height={22} />
               ) : (
-                <NumberFlowView
-                  color={colors.fg}
-                  fontSize={22}
-                  fontWeight="700"
-                  format={formatCompactNumber}
-                  value={item.value}
-                />
+                <CounterText color={colors.fg} value={item.value} />
               )}
             </View>
 

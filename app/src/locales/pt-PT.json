@@ -335,8 +335,6 @@
   "analytics.dimension.none": "(Nenhum)",
   "analytics.dimension.fallback": "Discriminação",
   "analytics.dimension.note_list": "Toque numa linha para filtrar",
-  "analytics.dimension.note_bar": "Top 6 · Toque numa etiqueta para filtrar",
-  "analytics.dimension.note_ring": "Quota de visitas · Toque na legenda para filtrar",
   "analytics.dimension.view_list": "Vista de lista",
   "analytics.dimension.view_bar": "Gráfico de barras",
   "analytics.dimension.view_ring": "Gráfico de anel",

@@ -30,7 +30,8 @@ export const TopLinksCard = memo(function TopLinksCard({
   const [expanded, setExpanded] = useState(false)
 
   const rows = state.status === 'ready' ? state.rows : undefined
-  const visibleRows = useMemo(() => rows?.slice(0, expanded ? 10 : 5) ?? [], [expanded, rows])
+  const rankedRows = useMemo(() => rows?.slice(0, 10) ?? [], [rows])
+  const visibleRows = expanded ? rankedRows : rankedRows.slice(0, 5)
 
   const totalCount = rows?.reduce((sum, r) => sum + r.count, 0) ?? 0
 
@@ -50,7 +51,7 @@ export const TopLinksCard = memo(function TopLinksCard({
         <View style={styles.body}>
           {!rows ? <AnalyticsSkeleton count={5} links /> : null}
           {rows && (
-            <RankingRows rows={visibleRows} links>
+            <RankingRows rows={rankedRows} visibleCount={visibleRows.length} links>
               {visibleRows.map((row, idx) => {
                 const cleanSlug = row.name.replace(/^\/+/, '')
                 const pct = formatVisitShare(row.count, totalCount)

@@ -335,8 +335,6 @@
   "analytics.dimension.none": "(Aucun)",
   "analytics.dimension.fallback": "Répartition",
   "analytics.dimension.note_list": "Touchez une ligne pour filtrer",
-  "analytics.dimension.note_bar": "Top 6 · Touchez une pastille pour filtrer",
-  "analytics.dimension.note_ring": "Part des visites · Touchez la légende pour filtrer",
   "analytics.dimension.view_list": "Vue liste",
   "analytics.dimension.view_bar": "Vue barres",
   "analytics.dimension.view_ring": "Vue anneau",

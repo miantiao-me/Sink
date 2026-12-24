@@ -22,7 +22,7 @@ export function MetricRanking({
   title: string
 }) {
   const { i18n } = useTranslation()
-  const limit = 8
+  const limit = 9
   const rows = items?.slice(0, limit) ?? []
   const count = (item: MetricItem) => (
     <span className="flex shrink-0 items-baseline justify-end gap-2 tabular-nums">

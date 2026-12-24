@@ -1,55 +1,76 @@
-import { matchFont, type SkFont } from '@shopify/react-native-skia'
-import { useContext, useMemo, type Context, type ReactNode } from 'react'
-import { Platform } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 
-import { type AppLocale } from '@/lib/i18n'
+import { useI18n } from '@/lib/i18n/provider'
+import { useAppTheme } from '@/lib/theme/provider'
 
-// Skia draws glyphs from a single typeface without native Text's font fallback.
-const families: Partial<Record<AppLocale, string>> =
-  Platform.OS === 'ios'
-    ? {
-        'zh-CN': 'PingFang SC',
-        'zh-TW': 'PingFang TC',
-        'ja-JP': 'Hiragino Sans',
-        'ko-KR': 'Apple SD Gothic Neo',
-      }
-    : {
-        'zh-CN': 'Noto Sans CJK SC',
-        'zh-TW': 'Noto Sans CJK TC',
-        'ja-JP': 'Noto Sans CJK JP',
-        'ko-KR': 'Noto Sans CJK KR',
-      }
+import { formatCompactCount } from '../../../../shared/utils/number'
 
-// RingCenter and LiveTooltip use private fonts, so keep their labels numeric.
-export function needsChartFont(locale: AppLocale) {
-  return Boolean(families[locale])
-}
-
-export function ChartText<T extends { fonts: object }>({
-  context: Provider,
-  locale,
-  children,
+export function CounterText({
+  value,
+  color,
+  fontSize = 22,
 }: {
-  context: Context<T | null>
-  locale: AppLocale
-  children: ReactNode
+  value: number
+  color: string
+  fontSize?: number
 }) {
-  const chart = useContext(Provider)
-  const fontFamily = families[locale]
-  const fonts = chart?.fonts
-  const localized = useMemo(() => {
-    if (!fontFamily || !fonts) return null
-    return Object.fromEntries(
-      Object.entries<SkFont>(fonts as Record<string, SkFont>).map(([key, font]) => [
-        key,
-        matchFont({
-          fontFamily,
-          fontSize: font.getSize(),
-          fontWeight: key === 'tooltipStrong' ? '600' : '500',
-        }),
-      ]),
-    )
-  }, [fontFamily, fonts])
-  if (!chart || !localized) return children
-  return <Provider value={{ ...chart, fonts: localized }}>{children}</Provider>
+  const { locale } = useI18n()
+  return (
+    <Text
+      adjustsFontSizeToFit
+      numberOfLines={1}
+      maxFontSizeMultiplier={1.2}
+      style={[styles.counter, { color, fontSize }]}
+    >
+      {formatCompactCount(value, locale)}
+    </Text>
+  )
 }
+
+export function ChartTicks({
+  labels,
+  barGap,
+  left = 16,
+}: {
+  labels: string[]
+  barGap?: number
+  left?: number
+}) {
+  const { colors } = useAppTheme()
+  return (
+    <View pointerEvents="none" style={[styles.ticks, { left }]}>
+      {barGap !== undefined && <View style={{ flex: barGap / 2 }} />}
+      {labels.map((label, index) => (
+        <Text
+          key={index}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          maxFontSizeMultiplier={1.2}
+          style={[
+            styles.tick,
+            {
+              color: colors.muted,
+              textAlign:
+                barGap !== undefined || labels.length === 1
+                  ? 'center'
+                  : index === 0
+                    ? 'left'
+                    : index === labels.length - 1
+                      ? 'right'
+                      : 'center',
+            },
+          ]}
+        >
+          {label}
+        </Text>
+      ))}
+      {barGap !== undefined && <View style={{ flex: barGap / 2 }} />}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  counter: { fontWeight: '700', fontVariant: ['tabular-nums'] },
+  ticks: { position: 'absolute', bottom: 8, right: 16, flexDirection: 'row', alignItems: 'center' },
+  tick: { flex: 1, fontSize: 11, fontVariant: ['tabular-nums'] },
+})

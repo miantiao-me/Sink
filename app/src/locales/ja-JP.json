@@ -335,8 +335,6 @@
   "analytics.dimension.none": "（なし）",
   "analytics.dimension.fallback": "内訳",
   "analytics.dimension.note_list": "行をタップしてクロスフィルター",
-  "analytics.dimension.note_bar": "上位 6 件 · タグをタップして絞り込み",
-  "analytics.dimension.note_ring": "アクセス割合 · 凡例をタップして絞り込み",
   "analytics.dimension.view_list": "リスト表示",
   "analytics.dimension.view_bar": "棒グラフ表示",
   "analytics.dimension.view_ring": "リンググラフ表示",

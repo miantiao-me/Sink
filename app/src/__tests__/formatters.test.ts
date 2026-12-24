@@ -152,6 +152,7 @@ describe('Tags, numbers & relative timestamps', () => {
     expect(formatCompactNumber(0)).toBe('0')
     expect(formatCompactNumber(999)).toBe('999')
     expect(formatCompactNumber(1234)).toBe('1.2K')
+    expect(formatCompactNumber(2500)).toBe('2.5K')
     expect(formatCompactNumber(8000)).toBe('8K')
     expect(formatCompactNumber(1_250_000)).toBe('1.3M')
     expect(formatVisitCount(1)).toBe('1 visit')

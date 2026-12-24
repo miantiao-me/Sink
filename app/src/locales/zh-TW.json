@@ -335,8 +335,6 @@
   "analytics.dimension.none": "（無）",
   "analytics.dimension.fallback": "維度分佈",
   "analytics.dimension.note_list": "點選任一列進行交叉篩選",
-  "analytics.dimension.note_bar": "前 6 項分佈 · 點選標籤交叉篩選",
-  "analytics.dimension.note_ring": "瀏覽佔比 · 點選圖例列進行篩選",
   "analytics.dimension.view_list": "清單檢視",
   "analytics.dimension.view_bar": "長條圖檢視",
   "analytics.dimension.view_ring": "環狀圖檢視",

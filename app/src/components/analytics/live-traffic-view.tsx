@@ -1,16 +1,9 @@
 import * as Haptics from 'expo-haptics'
 import { Pause, Play, Radio, RotateCw, WifiOff } from 'lucide-react-native'
+import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
-import {
-  LiveGrid,
-  LiveLine,
-  LiveLineChart,
-  LiveTooltip,
-  LiveXAxis,
-  LiveYAxis,
-  NumberFlowView,
-} from '@/components/charts'
+import { LiveGrid, LiveLine, LiveLineChart, LiveTooltip } from '@/components/charts'
 import {
   BklitCard,
   CompactSegmented,
@@ -21,35 +14,21 @@ import {
 } from '@/components/ui'
 import { type useLiveAnalytics, type LiveWindowPreset } from '@/lib/analytics/use-live-analytics'
 import type { LogEvent } from '@/lib/api/types'
-import {
-  countryFlag,
-  formatCompactNumber,
-  formatDimensionName,
-  formatRelativeTime,
-  formatVisitCount,
-} from '@/lib/formatters'
-import { getActiveIntlLocale } from '@/lib/i18n'
+import { countryFlag, formatDimensionName, formatRelativeTime } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAdaptiveLayout } from '@/lib/theme/layout'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
 
-import { needsChartFont } from './chart-text'
+import { CounterText } from './chart-text'
+import { LiveAxisBridge, LiveLabels, type AxisState } from './live-labels'
 
+const LIVE_MARGIN = { top: 22, right: 16, bottom: 32, left: 36 }
 const WINDOW_OPTIONS: readonly { value: LiveWindowPreset; label: string }[] = [
   { value: '15m', label: '15m' },
   { value: '30m', label: '30m' },
   { value: '1h', label: '1h' },
 ]
-
-const formatMinuteClock = (ms: number) =>
-  new Date(ms).toLocaleTimeString(getActiveIntlLocale(), {
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-
-const formatIntTick = (v: number) => formatCompactNumber(Math.max(0, Math.round(v)))
 
 interface LiveTrafficViewProps {
   live: ReturnType<typeof useLiveAnalytics>
@@ -58,8 +37,8 @@ interface LiveTrafficViewProps {
 
 export function LiveTrafficView({ live, onOpenLink }: LiveTrafficViewProps) {
   const { colors, chartTheme } = useAppTheme()
-  const { t, locale } = useI18n()
-  const numericLabels = needsChartFont(locale)
+  const { t } = useI18n()
+  const [axis, setAxis] = useState<AxisState | null>(null)
   const layout = useAdaptiveLayout()
   if (live.state.phase === 'error') {
     return (
@@ -86,35 +65,17 @@ export function LiveTrafficView({ live, onOpenLink }: LiveTrafficViewProps) {
           <Text style={[styles.kpiLabel, { color: colors.muted }]}>
             {t('analytics.live_window_visits')}
           </Text>
-          <NumberFlowView
-            color={colors.fg}
-            fontSize={22}
-            fontWeight="700"
-            format={formatCompactNumber}
-            value={live.series.totalVisits}
-          />
+          <CounterText color={colors.fg} value={live.series.totalVisits} />
         </View>
         <View style={styles.kpiItem}>
           <Text style={[styles.kpiLabel, { color: colors.muted }]}>{t('analytics.visitors')}</Text>
-          <NumberFlowView
-            color={colors.fg}
-            fontSize={22}
-            fontWeight="700"
-            format={formatCompactNumber}
-            value={live.windowVisitors}
-          />
+          <CounterText color={colors.fg} value={live.windowVisitors} />
         </View>
         <View style={styles.kpiItem}>
           <Text style={[styles.kpiLabel, { color: colors.muted }]}>
             {t('analytics.live_current_min')}
           </Text>
-          <NumberFlowView
-            color={chartTheme.linePrimary}
-            fontSize={22}
-            fontWeight="700"
-            format={formatCompactNumber}
-            value={live.series.latestValue}
-          />
+          <CounterText color={chartTheme.linePrimary} value={live.series.latestValue} />
         </View>
       </View>
 
@@ -123,36 +84,25 @@ export function LiveTrafficView({ live, onOpenLink }: LiveTrafficViewProps) {
           <SkeletonBox height={196} radius={12} width="100%" />
         </View>
       ) : (
-        <LiveLineChart
-          data={live.series.points}
-          height={196}
-          margin={{ top: 18, right: 16, bottom: 32, left: 36 }}
-          nowOffsetUnits={0.25}
-          numXTicks={4}
-          paused={live.paused || !live.active}
-          theme={chartTheme}
-          value={live.series.latestValue}
-          window={live.windowSeconds}
-        >
-          <LiveGrid allowDecimals={false} />
-          <LiveYAxis allowDecimals={false} formatValue={formatIntTick} />
-          <LiveLine
-            formatValue={(v) =>
-              numericLabels
-                ? `${formatIntTick(v)}/min`
-                : t('analytics.live_per_min', { count: Math.max(0, Math.round(v)) })
-            }
-            pulse={!live.paused && live.active}
-          />
-          <LiveXAxis formatTime={formatMinuteClock} />
-          <LiveTooltip
-            formatTime={formatMinuteClock}
-            formatValue={
-              numericLabels ? formatIntTick : (v) => formatVisitCount(Math.max(0, Math.round(v)))
-            }
-            label={numericLabels ? '/min' : t('analytics.visits')}
-          />
-        </LiveLineChart>
+        <View>
+          <LiveLineChart
+            data={live.series.points}
+            height={196}
+            margin={LIVE_MARGIN}
+            nowOffsetUnits={0.25}
+            numXTicks={4}
+            paused={live.paused || !live.active}
+            theme={chartTheme}
+            value={live.series.latestValue}
+            window={live.windowSeconds}
+          >
+            <LiveGrid allowDecimals={false} />
+            <LiveLine badge={false} pulse={!live.paused && live.active} />
+            <LiveTooltip showPanel={false} />
+            <LiveAxisBridge onChange={setAxis} />
+          </LiveLineChart>
+          {axis && <LiveLabels axis={axis} />}
+        </View>
       )}
     </BklitCard>
   )

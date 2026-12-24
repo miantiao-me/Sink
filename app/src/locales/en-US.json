@@ -335,8 +335,6 @@
   "analytics.dimension.none": "(None)",
   "analytics.dimension.fallback": "Breakdown",
   "analytics.dimension.note_list": "Tap any row to cross-filter",
-  "analytics.dimension.note_bar": "Top 6 breakdown · Tap a pill to cross-filter",
-  "analytics.dimension.note_ring": "Share of visits · Tap a legend row to filter",
   "analytics.dimension.view_list": "List view",
   "analytics.dimension.view_bar": "Bar chart view",
   "analytics.dimension.view_ring": "Ring chart view",

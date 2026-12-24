@@ -2,8 +2,8 @@ import { ArrowUpRight, RotateCw } from 'lucide-react-native'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 
+import { CounterText } from '@/components/analytics/chart-text'
 import { VisitTrendChart } from '@/components/analytics/visit-trend-chart'
-import { NumberFlowView } from '@/components/charts'
 import { BklitCard, CompactSegmented, SkeletonBox } from '@/components/ui'
 import { isSyntheticSearchId } from '@/lib/api/parsers'
 import {
@@ -13,7 +13,7 @@ import {
   type LinkCounters,
   type ViewDataPoint,
 } from '@/lib/api/types'
-import { buildChartPoints, formatCompactNumber } from '@/lib/formatters'
+import { buildChartPoints } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useSession } from '@/lib/session/provider'
 import { computeRangeWindow } from '@/lib/stats'
@@ -231,13 +231,7 @@ function KpiMetric({ color, label, value }: { color: string; label: string; valu
         {value === undefined ? (
           <SkeletonBox height={20} width={44} />
         ) : (
-          <NumberFlowView
-            color={colors.fg}
-            fontSize={20}
-            fontWeight="700"
-            format={formatCompactNumber}
-            value={value}
-          />
+          <CounterText color={colors.fg} fontSize={20} value={value} />
         )}
       </View>
     </View>

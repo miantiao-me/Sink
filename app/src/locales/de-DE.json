@@ -335,8 +335,6 @@
   "analytics.dimension.none": "(Keine)",
   "analytics.dimension.fallback": "Aufschlüsselung",
   "analytics.dimension.note_list": "Zeile antippen zum Kreuzfiltern",
-  "analytics.dimension.note_bar": "Top 6 · Chip antippen zum Filtern",
-  "analytics.dimension.note_ring": "Anteil der Aufrufe · Legende antippen zum Filtern",
   "analytics.dimension.view_list": "Listenansicht",
   "analytics.dimension.view_bar": "Balkendiagramm",
   "analytics.dimension.view_ring": "Ringdiagramm",
