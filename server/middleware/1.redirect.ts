@@ -115,8 +115,6 @@ async function evaluateLinkGate(
   link: Link,
   finalTargetUrl: string,
 ): Promise<GateDecision> {
-  if (!link.password && !link.unsafe) return { kind: 'passed', viaForm: false }
-
   let locale: RedirectLocale | undefined
   const getLocale = () => {
     locale ??= resolveRedirectLocale(event)
@@ -229,7 +227,7 @@ function deliverLinkResponse(
   const { userAgent, targetUrl, deviceRedirectUrl, finalTargetUrl, viaForm, runtimeConfig } =
     options
   const shouldDisableOg = link.disableOg ?? runtimeConfig.disableOg
-  const socialBot = isSocialBot(userAgent)
+  const socialBot = Boolean(shouldDisableOg || link.title || link.image) && isSocialBot(userAgent)
 
   if (socialBot && shouldDisableOg) {
     setHeader(event, 'X-Robots-Tag', 'noindex, nofollow')
@@ -293,7 +291,6 @@ export default defineMiddleware(async (event) => {
     }
 
     const userAgent = getHeader(event, 'user-agent') || ''
-    const query = getQuery(event)
     const shouldRedirectWithQuery = link.redirectWithQuery ?? redirectWithQuery
     const country = cloudflare.cf?.country
     const rawTarget =
@@ -301,13 +298,17 @@ export default defineMiddleware(async (event) => {
         ? link.geo[country.toUpperCase()]!
         : link.url
     const targetUrl = shouldRedirectWithQuery
-      ? withQuery(rawTarget, query as Record<string, string>)
+      ? withQuery(rawTarget, getQuery(event) as Record<string, string>)
       : rawTarget
     const deviceRedirectUrl = getDeviceRedirectUrl(userAgent, link)
     const finalTargetUrl = deviceRedirectUrl ?? targetUrl
 
-    const gate = await evaluateLinkGate(event, slug, link, finalTargetUrl)
-    if (gate.kind === 'challenge') return sendNoStoreHtml(event, gate.html)
+    let viaForm = false
+    if (link.password || link.unsafe) {
+      const gate = await evaluateLinkGate(event, slug, link, finalTargetUrl)
+      if (gate.kind === 'challenge') return sendNoStoreHtml(event, gate.html)
+      viaForm = gate.viaForm
+    }
 
     recordLinkAccess(event, link)
 
@@ -316,7 +317,7 @@ export default defineMiddleware(async (event) => {
       targetUrl,
       deviceRedirectUrl,
       finalTargetUrl,
-      viaForm: gate.viaForm,
+      viaForm,
       runtimeConfig,
     })
   }

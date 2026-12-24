@@ -9,7 +9,7 @@ import { normalizeDomain } from '#shared/utils/domain'
 import { stripUrlQuery } from '#shared/utils/link-search'
 
 import { getRuntimeConfig } from '../../../config/runtime'
-import { links, linkTags } from '../../../database/schema'
+import { links, linkTags, tags } from '../../../database/schema'
 import type { getRequestDrizzle } from '../../../utils/bindings'
 import type { OwnerScope } from '../../../utils/ownership'
 import { getOwnerScope } from '../../../utils/ownership'
@@ -106,7 +106,7 @@ export function normalizeLinkFilters(
   }
 }
 
-function exactTagCondition(db: LinkDatabase, tag: string | undefined) {
+export function exactTagCondition(db: LinkDatabase, tag: string | undefined) {
   return tag
     ? exists(
         db
@@ -130,7 +130,11 @@ export function commonLinkConditions(
   ]
 }
 
-export function linkFilterCondition(db: LinkDatabase, options: LinkFilterOptions, event: H3Event) {
+export function linkFilterCondition(
+  db: LinkDatabase,
+  options: Omit<LinkFilterOptions, 'q'>,
+  event: H3Event,
+) {
   const scope = getOwnerScope(event)
   const conditions = commonLinkConditions(db, scope, normalizeLinkFilters(scope, options))
   if (options.slug) {
@@ -143,29 +147,54 @@ export function linkFilterCondition(db: LinkDatabase, options: LinkFilterOptions
     )
   }
   if (options.url) conditions.push(eq(links.normalizedUrl, normalizeUrlWithoutQuery(options.url)))
-  if (options.q) {
-    const pattern = `%${options.q.toLowerCase().replace(/[!%_]/g, '!$&')}%`
-    conditions.push(
-      or(
-        sql`lower(${links.slug}) like ${pattern} escape '!'`,
-        sql`lower(${links.url}) like ${pattern} escape '!'`,
-        sql`lower(coalesce(${links.comment}, '')) like ${pattern} escape '!'`,
-        sql`exists (select 1 from ${linkTags} where ${linkTags.linkSlug} = ${links.slug} and lower(${linkTags.tagName}) like ${pattern} escape '!')`,
-      )!,
-    )
-  }
-
   return and(...conditions)
 }
 
-export function rowToLink(row: LinkRow): Link {
+function keywordPattern(keyword: string): string {
+  return `%${keyword.toLowerCase().replace(/[!%_]/g, '!$&')}%`
+}
+
+export function keywordCondition(keyword: string) {
+  const pattern = keywordPattern(keyword)
+  return or(
+    sql`lower(${links.slug}) like ${pattern} escape '!'`,
+    sql`lower(${links.url}) like ${pattern} escape '!'`,
+    sql`lower(coalesce(${links.comment}, '')) like ${pattern} escape '!'`,
+    sql`exists (select 1 from ${linkTags} where ${linkTags.linkSlug} = ${links.slug} and lower(${linkTags.tagName}) like ${pattern} escape '!')`,
+  )
+}
+
+export function indexedKeywordSlugs({ q, slug, url, tag }: LinkFilterOptions) {
+  if (!q || slug || url || tag) return undefined
+  const term = q.toLowerCase()
+  // The trigram tokenizer needs three code points. SQLite LIKE stops at a NUL.
+  if (Array.from(term).length < 3 || term.includes('\0')) return undefined
+
+  const phrase = `"${term.replaceAll('"', '""')}"`
+  const pattern = keywordPattern(q)
+  return sql`(
+    select link_search_keys.slug from link_search
+    join link_search_keys on link_search_keys.id = link_search.rowid
+    where link_search match ${phrase}
+    union all
+    select ${linkTags.linkSlug} from ${tags} cross join ${linkTags}
+    where lower(${tags.name}) like ${pattern} escape '!' and ${linkTags.tagName} = ${tags.name}
+  )`
+}
+
+export const linkTagsColumn = sql<string[]>`(
+  select json_group_array(${linkTags.tagName} order by ${linkTags.tagName})
+  from ${linkTags} where ${linkTags.linkSlug} = ${links.slug}
+)`.mapWith((value: string) => JSON.parse(value) as string[])
+
+export function rowToLink(row: LinkRow & { tags?: string[] }): Link {
   const link: Link = {
     id: row.id,
     url: row.url,
     slug: row.slug,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    tags: [],
+    tags: row.tags ?? [],
   }
 
   for (const field of OPTIONAL_LINK_FIELDS) {

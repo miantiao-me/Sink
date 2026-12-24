@@ -21,8 +21,7 @@ import {
   putLinkCache,
   readLegacyKvLink,
 } from '../services/link-store/kv'
-import { readCompletedLinkMigrationMarker } from '../services/link-store/migration'
-import { requireCloudflareEnv } from './bindings'
+import { getCloudflareContext } from './bindings'
 
 export {
   d1CountLinks as countLinks,
@@ -68,11 +67,22 @@ export async function getLink(
   const cached = await readLegacyKvLink(event, slug, cacheTtl)
   if (cached.link) return cached.link
 
-  if (!(await readCompletedLinkMigrationMarker(requireCloudflareEnv(event)))) return null
-
-  const stored = await d1GetActiveLink(event, slug)
+  const stored = await d1GetActiveLink(event, slug, { requireCompletedMigration: true })
   if (!stored) return null
-  await writeThroughCache(event, stored.link, stored.effectiveExpiresAt)
+  const refill = writeThroughCache(event, stored.link, stored.effectiveExpiresAt).catch(
+    async (error: unknown) => {
+      console.error({
+        event: 'link_cache.operation.failed',
+        operation: 'read-through',
+        slug,
+        error: toErrorMessage(error),
+      })
+      await deleteLinkCache(event, slug)
+    },
+  )
+  const context = getCloudflareContext(event)?.context
+  if (context) context.waitUntil(refill)
+  else await refill
   return stored.link
 }
 

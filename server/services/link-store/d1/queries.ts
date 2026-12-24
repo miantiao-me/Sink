@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt } from 'drizzle-orm'
+import { and, asc, count, eq, getTableColumns, gt, inArray, type SQL, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import type { H3Event } from 'nitro/h3'
 
@@ -13,16 +13,54 @@ import { encodeLinkCursor, getLinkPage } from '../pagination'
 import {
   addTagsToLinksFromDatabase,
   commonLinkConditions,
+  exactTagCondition,
+  indexedKeywordSlugs,
+  keywordCondition,
+  type LinkDatabase,
   type LinkFilterOptions,
   linkFilterCondition,
+  linkTagsColumn,
   type ListLinksOptions,
   type ListLinksResult,
   normalizeLinkFilters,
   ownerCondition,
-  rowsToLinks,
   rowToLink,
   type SearchLinksOptions,
 } from './shared'
+
+const listLinkFields = { ...getTableColumns(links), tags: linkTagsColumn }
+
+function tagLinkSlugs(tag: string) {
+  return sql`(select ${linkTags.linkSlug} as slug from ${linkTags} where ${linkTags.tagName} = ${tag})`
+}
+
+function selectLinkPage(
+  db: LinkDatabase,
+  options: { source: SQL; filter?: SQL; scanFilter?: SQL; order: SQL[]; limit: number },
+) {
+  const { source, filter, scanFilter, order, limit } = options
+  const threshold = Math.max(512, limit * 4)
+  const candidates = db
+    .$with('link_candidates', { slug: sql<string>`slug`.as('slug') })
+    .as(sql`select slug from ${source} limit ${threshold + 1}`)
+  const size = sql<number>`(select count(*) from ${candidates})`
+  const selectSlugs = (condition: SQL | undefined) =>
+    db
+      .select({ slug: links.slug })
+      .from(links)
+      .where(condition)
+      .orderBy(...order)
+  const indexed = selectSlugs(and(filter, inArray(links.slug, db.select().from(candidates))))
+  const scan = selectSlugs(and(filter, scanFilter))
+  // LIMIT 0 skips the unused branch before SQLite reads any links from it.
+  const pageSlugs = sql`(
+    select slug from (${indexed.getSQL()} limit case when ${size} <= ${threshold} then ${limit} else 0 end)
+    union all
+    select slug from (${scan.getSQL()} limit case when ${size} > ${threshold} then ${limit} else 0 end)
+  )`
+
+  return { candidates, pageFilter: inArray(links.slug, pageSlugs) }
+}
 
 export async function d1ListLinks(
   event: H3Event,
@@ -35,12 +73,30 @@ export async function d1ListLinks(
     ...normalizeLinkFilters(scope, options),
   } satisfies LinkPageFilters
   const { condition, order } = getLinkPage(filters, options.cursor)
-  const rows = await db
-    .select()
-    .from(links)
-    .where(and(...commonLinkConditions(db, scope, filters), condition))
-    .orderBy(...order)
-    .limit(options.limit + 1)
+  const filter = and(...commonLinkConditions(db, scope, { ...filters, tag: undefined }), condition)
+  const limit = options.limit + 1
+  const tagged = filters.tag
+    ? selectLinkPage(db, {
+        source: tagLinkSlugs(filters.tag),
+        filter,
+        scanFilter: exactTagCondition(db, filters.tag),
+        order,
+        limit,
+      })
+    : undefined
+  const rows = tagged
+    ? await db
+        .with(tagged.candidates)
+        .select(listLinkFields)
+        .from(links)
+        .where(tagged.pageFilter)
+        .orderBy(...order)
+    : await db
+        .select(listLinkFields)
+        .from(links)
+        .where(filter)
+        .orderBy(...order)
+        .limit(limit)
   const hasMore = rows.length > options.limit
   const page = hasMore ? rows.slice(0, options.limit) : rows
   if (options.backfillExpiration) {
@@ -48,7 +104,7 @@ export async function d1ListLinks(
   }
   const last = page.at(-1)
   const includeOwner = options.includeOwner !== false && scope.admin
-  const pageLinks = await rowsToLinks(db, page)
+  const pageLinks = page.map(rowToLink)
   return {
     links: includeOwner
       ? pageLinks.map((link, index) => ({ ...link, ownerEmail: page[index]!.ownerEmail }))
@@ -89,44 +145,59 @@ export async function* d1IterateAllLinks(env: Cloudflare.Env): AsyncIterable<Lin
   } while (lastSlug)
 }
 
+const searchLinkFields = {
+  slug: links.slug,
+  url: links.normalizedUrl,
+  domain: links.domain,
+  comment: links.comment,
+  tags: linkTagsColumn,
+}
+
 export async function d1SearchLinks(
   event: H3Event,
   options: SearchLinksOptions,
 ): Promise<LinkSearchItem[]> {
   const db = getRequestDrizzle(event)
-  let query = db
-    .select({
-      slug: links.slug,
-      url: links.normalizedUrl,
-      domain: links.domain,
-      comment: links.comment,
-    })
-    .from(links)
-    .where(linkFilterCondition(db, options, event))
-    .orderBy(asc(links.slug))
-    .$dynamic()
-  if (options.limit) query = query.limit(options.limit)
-  const rows = await query
-  const result = rows.map((row) => ({
+  const { q, limit, ...filters } = options
+  const indexed =
+    filters.tag && !filters.slug && !filters.url
+      ? tagLinkSlugs(filters.tag)
+      : indexedKeywordSlugs(options)
+  const filter = and(linkFilterCondition(db, filters, event), q ? keywordCondition(q) : undefined)
+  const order = asc(links.slug)
+  const page =
+    indexed && limit
+      ? selectLinkPage(db, { source: indexed, filter, order: [order], limit })
+      : undefined
+  const rows = page
+    ? await db
+        .with(page.candidates)
+        .select(searchLinkFields)
+        .from(links)
+        .where(page.pageFilter)
+        .orderBy(order)
+    : await db
+        .select(searchLinkFields)
+        .from(links)
+        .where(filter)
+        .orderBy(order)
+        .limit(limit || -1)
+  return rows.map((row) => ({
     slug: row.slug,
     url: row.url,
-    tags: [] as string[],
+    tags: row.tags,
     ...(row.domain === null ? {} : { domain: row.domain }),
     ...(row.comment === null ? {} : { comment: row.comment }),
   }))
-  return addTagsToLinksFromDatabase(
-    db,
-    result,
-    result.map((link) => link.slug),
-  )
 }
 
 export async function d1CountLinks(event: H3Event, options: LinkFilterOptions): Promise<number> {
   const db = getRequestDrizzle(event)
+  const { q, ...filters } = options
   const [result] = await db
     .select({ count: count() })
     .from(links)
-    .where(linkFilterCondition(db, options, event))
+    .where(and(linkFilterCondition(db, filters, event), q ? keywordCondition(q) : undefined))
   return result?.count ?? 0
 }
 

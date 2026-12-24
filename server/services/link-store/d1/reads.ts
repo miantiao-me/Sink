@@ -1,30 +1,45 @@
-import { and, eq, or } from 'drizzle-orm'
+import { and, eq, exists, getTableColumns, or } from 'drizzle-orm'
 import type { H3Event } from 'nitro/h3'
 
 import type { Link } from '#shared/schemas/link'
 
-import { links } from '../../../database/schema'
+import { linkMigrationRuns, links } from '../../../database/schema'
 import { getRequestDrizzle } from '../../../utils/bindings'
 import { canAccessLink, getOwnerScope } from '../../../utils/ownership'
-import { activeCondition, normalizeUrlWithoutQuery, rowsToLinks } from './shared'
+import {
+  activeCondition,
+  linkTagsColumn,
+  normalizeUrlWithoutQuery,
+  rowsToLinks,
+  rowToLink,
+} from './shared'
 
 /** Not owner-gated: backs public redirect resolution and create/upsert conflict detection. */
 export async function d1GetActiveLink(
   event: H3Event,
   slug: string,
+  { requireCompletedMigration = false } = {},
 ): Promise<{ link: Link; effectiveExpiresAt: number | null; ownerEmail: string | null } | null> {
   const db = getRequestDrizzle(event)
-  const rows = await db
-    .select()
+  const migrationCompleted = requireCompletedMigration
+    ? exists(
+        db
+          .select({ id: linkMigrationRuns.id })
+          .from(linkMigrationRuns)
+          .where(eq(linkMigrationRuns.status, 'completed')),
+      )
+    : undefined
+  const [row] = await db
+    .select({ ...getTableColumns(links), tags: linkTagsColumn })
     .from(links)
-    .where(and(eq(links.slug, slug), activeCondition()))
+    .where(and(eq(links.slug, slug), activeCondition(), migrationCompleted))
     .limit(1)
-  const row = rows[0]
   if (!row) return null
-  const [link] = await rowsToLinks(db, [row])
-  return link
-    ? { link, effectiveExpiresAt: row.effectiveExpiresAt, ownerEmail: row.ownerEmail }
-    : null
+  return {
+    link: rowToLink(row),
+    effectiveExpiresAt: row.effectiveExpiresAt,
+    ownerEmail: row.ownerEmail,
+  }
 }
 
 /** Owner-gated: returns null (as if not found) for a link the caller cannot access, unless admin. */
