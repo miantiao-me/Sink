@@ -9,6 +9,7 @@ Create and manage links from **Dashboard → Links** or via the [REST API](/api)
 
 - **Slugs:** Leave empty to generate a random lowercase code (default length `6`, configurable via `SINK_SLUG_DEFAULT_LENGTH`). Enabling `SINK_CASE_SENSITIVE=true` preserves letter casing on **custom** slugs (`Docs` ≠ `docs`), while auto-generated slugs stay lowercase.
 - **Tags:** Stored in lowercase. Each link supports up to 10 tags (1–32 characters each).
+- **Duplicating:** Choose **Duplicate** in a link's menu to open the create form with its settings and a new slug. The password and a past expiration are not copied. Uploaded images stay shared with the original link, so deleting its images also removes them from the copy.
 
 ## Multiple domains
 

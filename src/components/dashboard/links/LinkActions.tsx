@@ -1,4 +1,14 @@
-import { Copy, CopyCheck, Ellipsis, Eraser, Link2, QrCode, SquarePen, UserCog } from 'lucide-react'
+import {
+  Copy,
+  CopyCheck,
+  CopyPlus,
+  Ellipsis,
+  Eraser,
+  Link2,
+  QrCode,
+  SquarePen,
+  UserCog,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -23,7 +33,7 @@ import { LinkQRCode } from './QRCode'
 import { QRCodeDialog } from './QRCodeDialog'
 import { ReassignOwnerModal } from './ReassignOwnerModal'
 
-type LinkDialogType = 'qr' | 'edit' | 'delete' | 'owner' | null
+type LinkDialogType = 'qr' | 'edit' | 'duplicate' | 'delete' | 'owner' | null
 
 export interface LinkActionsProps {
   link: DashboardLink
@@ -160,6 +170,10 @@ export function LinkActions({ link, shortLink, icon, showOwnerControls }: LinkAc
               <SquarePen aria-hidden="true" />
               {t('common.edit')}
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => openDialog('duplicate')}>
+              <CopyPlus aria-hidden="true" />
+              {t('links.duplicate')}
+            </DropdownMenuItem>
             {showOwnerControls ? (
               <DropdownMenuItem onClick={() => openDialog('owner')}>
                 <UserCog aria-hidden="true" />
@@ -185,6 +199,11 @@ export function LinkActions({ link, shortLink, icon, showOwnerControls }: LinkAc
         open={activeDialog === 'edit'}
         onOpenChange={(open) => !open && setActiveDialog(null)}
         link={link}
+      />
+      <LinkEditorModal
+        open={activeDialog === 'duplicate'}
+        onOpenChange={(open) => !open && setActiveDialog(null)}
+        duplicateOf={link}
       />
       <DeleteLinkDialog
         open={activeDialog === 'delete'}

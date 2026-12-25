@@ -11,6 +11,7 @@ import {
   maskLinkPassword,
 } from '../../shared/utils/link-password'
 import {
+  createDuplicateLinkValues,
   createLinkFormInitialValues,
   getInitialLinkAdvancedSections,
   getLinkUrlValidationError,
@@ -90,6 +91,61 @@ describe('link form values', () => {
         geo: { US: 'https://us.example.com' },
       }),
     ).toEqual(['og', 'device', 'link_settings', 'geo'])
+  })
+})
+
+describe('duplicate link values', () => {
+  const now = 1_800_000_000
+  const source = {
+    id: 'source-id',
+    slug: 'spring',
+    url: 'https://example.com/sale',
+    domain: 'go.example.com',
+    comment: 'Spring sale',
+    tags: ['sale'],
+    title: 'Sale',
+    image: '/_assets/images/spring/cover.png',
+    cloaking: true,
+    redirectWithQuery: false,
+    geo: { US: 'https://us.example.com' },
+    createdAt: now - 100,
+    updatedAt: now - 50,
+    ownerEmail: 'owner@example.com',
+  }
+
+  it('copies the settings without the identity of the source link', () => {
+    expect(createDuplicateLinkValues(source, now)).toEqual({
+      url: 'https://example.com/sale',
+      domain: 'go.example.com',
+      comment: 'Spring sale',
+      tags: ['sale'],
+      title: 'Sale',
+      image: '/_assets/images/spring/cover.png',
+      cloaking: true,
+      redirectWithQuery: false,
+      geo: { US: 'https://us.example.com' },
+    })
+  })
+
+  it('leaves the masked password out of the form and the create payload', () => {
+    const values = createDuplicateLinkValues(
+      { ...source, password: `${LINK_PASSWORD_MASK_PREFIX}•••ret` },
+      now,
+    )
+
+    expect(values).not.toHaveProperty('password')
+    const form = createLinkFormInitialValues(values)
+    expect(form.password).toBe('')
+    expect(normalizeLinkFormSubmitPayload(form, false).password).toBeUndefined()
+  })
+
+  it('keeps a future expiration and drops one that has passed', () => {
+    expect(createDuplicateLinkValues({ ...source, expiration: now + 60 }, now).expiration).toBe(
+      now + 60,
+    )
+    expect(createDuplicateLinkValues({ ...source, expiration: now }, now)).not.toHaveProperty(
+      'expiration',
+    )
   })
 })
 
