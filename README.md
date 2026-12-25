@@ -41,7 +41,7 @@
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-F69652?style=flat&logo=cloudflareworkers&logoColor=white)
 ![License](https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat)
 
-![Hero](./public/image.png)
+![Sink analytics dashboard](./docs/public/images/sink.cool_dashboard.png)
 
 ---
 
@@ -56,7 +56,7 @@
 - **📱 Smart Routing:** Redirect visitors automatically by device (iOS / Android) or country.
 - **🖼️ Custom Social Previews & QR Codes:** Customize OpenGraph cards and generate styled QR codes for sharing.
 - **🛡️ Team Ready & Portable:** Protect your dashboard with a site token or Cloudflare Access SSO, check broken links in bulk, import/export JSON, and export analytics to CSV.
-- **🌐 Multi-language:** Built-in localization across 11 languages for both the dashboard and redirect pages.
+- **🌐 Multi-language:** Built-in localization across 12 languages for both the dashboard and redirect pages.
 
 > [!TIP]
 > **Who is Sink for?**
@@ -86,7 +86,6 @@ Site Token: SinkCool
 
 <details>
   <summary><b>Screenshots</b></summary>
-  <img alt="Analytics" src="./docs/public/images/sink.cool_dashboard.png"/>
   <img alt="Links" src="./docs/public/images/sink.cool_dashboard_links.png"/>
   <img alt="Link Analytics" src="./docs/public/images/sink.cool_dashboard_link_slug.png"/>
   <img alt="Realtime" src="./docs/public/images/sink.cool_dashboard_realtime.png"/>
