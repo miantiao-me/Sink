@@ -117,6 +117,12 @@ export function LinkCard({
   const tags = link.tags ?? []
   const visibleTags = tags.slice(0, 2)
   const hiddenTagCount = Math.max(0, tags.length - visibleTags.length)
+  const detailSearch = getDashboardLinkDetailSearch(link.slug)
+
+  function showLinkSnapshot() {
+    // Show the list snapshot immediately and revalidate it on the detail route.
+    queryClient.setQueryData(['link-detail', link.slug], link, { updatedAt: 0 })
+  }
 
   return (
     <Card
@@ -147,11 +153,8 @@ export function LinkCard({
                 <Link
                   className="min-w-0 truncate rounded-md leading-5 font-bold outline-none group-hover:underline group-hover:underline-offset-4 after:absolute after:inset-0 after:z-10 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
                   to="/dashboard/link"
-                  search={getDashboardLinkDetailSearch(link.slug)}
-                  onClick={() => {
-                    // Show the list snapshot immediately and revalidate it on the detail route.
-                    queryClient.setQueryData(['link-detail', link.slug], link, { updatedAt: 0 })
-                  }}
+                  search={detailSearch}
+                  onClick={showLinkSnapshot}
                 >
                   {noteText ? (
                     <Tooltip>
@@ -207,13 +210,28 @@ export function LinkCard({
                   </Badge>
                 ) : null}
                 {ownerLabel ? (
-                  <Badge
-                    variant="outline"
-                    className="ml-1 max-w-32 min-w-0 shrink-0 truncate"
-                    title={ownerLabel}
-                  >
-                    {ownerLabel}
-                  </Badge>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Badge
+                          variant="outline"
+                          className="relative z-20 ml-1 max-w-[min(60%,12rem)] min-w-0 shrink"
+                          render={
+                            <Link
+                              to="/dashboard/link"
+                              search={detailSearch}
+                              onClick={showLinkSnapshot}
+                            />
+                          }
+                        >
+                          <span className="min-w-0 truncate">{ownerLabel}</span>
+                        </Badge>
+                      }
+                    />
+                    <TooltipContent>
+                      <span className="min-w-0 wrap-anywhere">{ownerLabel}</span>
+                    </TooltipContent>
+                  </Tooltip>
                 ) : null}
               </div>
 
