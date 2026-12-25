@@ -40,7 +40,7 @@ function RealtimePage() {
   }, [isPaused, visibility, refreshTimeRange])
 
   return (
-    <div className="w-full lg:h-full lg:overflow-hidden">
+    <div className="w-full lg:h-full lg:min-h-80">
       <h1 className="sr-only">{t('nav.realtime')}</h1>
 
       <DashboardHeaderActions>
@@ -66,7 +66,7 @@ function RealtimePage() {
           <RealtimeGlobe className="size-full" />
         </div>
 
-        <RealtimeLogs className="z-10 h-[400px] lg:absolute lg:top-0 lg:right-0 lg:h-full" />
+        <RealtimeLogs className="z-10 h-100 lg:absolute lg:top-0 lg:right-0 lg:h-full" />
       </div>
     </div>
   )

@@ -1,8 +1,8 @@
 import { Copy, CopyCheck, Ellipsis, Eraser, Link2, QrCode, SquarePen, UserCog } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
+import { toast } from '#shared/utils/browser-toast'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -14,6 +14,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { useCopyFeedback } from '@/lib/clipboard'
 import type { DashboardLink } from '@/types/dashboard-links'
 
 import { DeleteLinkDialog } from './DeleteLinkDialog'
@@ -34,23 +35,14 @@ export interface LinkActionsProps {
 export function LinkActions({ link, shortLink, icon, showOwnerControls }: LinkActionsProps) {
   const { t } = useTranslation()
   const isDesktop = useMediaQuery('(min-width: 640px)', true)
-  const [copied, setCopied] = useState(false)
+  const { copied, copy } = useCopyFeedback(1400)
   const [activeDialog, setActiveDialog] = useState<LinkDialogType>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
-    }
-  }, [])
-
-  const handleCopy = () => {
-    void navigator.clipboard?.writeText(shortLink)
-    setCopied(true)
-    toast(t('links.copy_success'))
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
-    copyTimerRef.current = setTimeout(() => setCopied(false), 600)
+  const handleCopy = async () => {
+    const ok = await copy(shortLink)
+    if (ok) toast.success(t('links.copy_success'))
+    else toast.error(t('links.copy_failed'))
   }
 
   const openDialog = (dialog: Exclude<LinkDialogType, null>) => {
@@ -71,10 +63,12 @@ export function LinkActions({ link, shortLink, icon, showOwnerControls }: LinkAc
                 variant="ghost"
                 size={buttonSize}
                 aria-label={copied ? t('links.copy_success') : shortLink}
-                onClick={handleCopy}
+                onClick={() => {
+                  void handleCopy()
+                }}
               >
                 {copied ? (
-                  <CopyCheck aria-hidden="true" className="size-4" />
+                  <CopyCheck aria-hidden="true" className="size-4 text-success" />
                 ) : (
                   <Copy aria-hidden="true" className="size-4" />
                 )}
@@ -95,7 +89,7 @@ export function LinkActions({ link, shortLink, icon, showOwnerControls }: LinkAc
                   <a
                     href={link.url}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="nofollow noopener noreferrer"
                     aria-label={link.url}
                   />
                 }

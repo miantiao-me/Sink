@@ -1,13 +1,13 @@
-import { ImagePlus, Loader2, X } from 'lucide-react'
+import { ImagePlus, LoaderCircle, X } from 'lucide-react'
 import type { ChangeEvent, DragEvent } from 'react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
+import { toast } from '#shared/utils/browser-toast'
 import type { ImageUploadKind } from '#shared/utils/image'
 import { IMAGE_UPLOAD_KINDS, isIconType } from '#shared/utils/image'
 import { Button } from '@/components/ui/button'
-import { apiFetch } from '@/lib/api'
+import { apiFetch, getApiErrorMessage } from '@/lib/api'
 import { resizeFavicon } from '@/lib/favicon'
 import { cn } from '@/lib/utils'
 
@@ -91,7 +91,7 @@ export function ImageUploader({
     } catch (error) {
       console.error(error)
       toast.error(t('links.form.image_upload_failed'), {
-        description: error instanceof Error ? error.message : String(error),
+        description: getApiErrorMessage(error),
       })
     } finally {
       setUploading(false)
@@ -150,7 +150,7 @@ export function ImageUploader({
         >
           <div className="flex flex-col items-center gap-1 px-2 text-center text-muted-foreground">
             {uploading ? (
-              <Loader2 className="size-8 motion-safe:animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-8 motion-safe:animate-spin" aria-hidden="true" />
             ) : (
               <ImagePlus aria-hidden="true" className="size-8" />
             )}

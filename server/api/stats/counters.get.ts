@@ -3,10 +3,10 @@ import { getValidatedQuery } from 'nitro/h3'
 
 import { QuerySchema } from '#shared/schemas/query'
 
-import { buildCountersQuery } from '../../utils/analytics-queries'
-import { useWAE } from '../../utils/cloudflare'
+import { executeAnalyticsQuery } from '../../services/analytics/client'
+import { buildCountersQuery } from '../../services/analytics/queries'
 
 export default defineHandler(async (event) => {
-  const query = await getValidatedQuery(event, QuerySchema.parse)
-  return useWAE(event, await buildCountersQuery(query, event))
+  const query = await getValidatedQuery(event, QuerySchema)
+  return executeAnalyticsQuery(event, await buildCountersQuery(query, event))
 })

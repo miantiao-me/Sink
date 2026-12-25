@@ -17,31 +17,9 @@ export interface CounterData {
   referers: number
 }
 
-export interface LocationData {
-  lat: number
-  lng: number
-  count: number
-}
-
 export interface DateRange {
   startAt: number
   endAt: number
-}
-
-export interface GeoJSONData {
-  features: unknown[]
-  type?: string
-}
-
-export interface CurrentLocation {
-  latitude?: number
-  longitude?: number
-}
-
-export interface AreaData {
-  id: string
-  name: string
-  count: number
 }
 
 export interface HeatmapDataPoint {

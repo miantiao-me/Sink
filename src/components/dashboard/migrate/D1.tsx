@@ -1,5 +1,5 @@
-import { AlertCircle, CheckCircle2, Database, Loader, RefreshCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { AlertCircle, CheckCircle2, Database, LoaderCircle, RefreshCw } from 'lucide-react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -13,17 +13,16 @@ export function MigrateD1() {
   const marker = useMigrationStore((state) => state.marker)
   const totals = useMigrationStore((state) => state.totals)
   const error = useMigrationStore((state) => state.error)
+  const lastRunTrigger = useMigrationStore((state) => state.lastRunTrigger)
   const checkStatus = useMigrationStore((state) => state.checkStatus)
   const runMigration = useMigrationStore((state) => state.runMigration)
 
-  const [manualRunStarted, setManualRunStarted] = useState(false)
-  const [checked, setChecked] = useState(false)
-
   useEffect(() => {
-    void checkStatus().finally(() => setChecked(true))
+    void checkStatus().catch(() => {})
   }, [checkStatus])
 
   const running = phase === 'running'
+  const checking = phase === 'checking'
   const completed = phase === 'completed'
   const markerDate = marker
     ? new Intl.DateTimeFormat(i18n.language, {
@@ -47,10 +46,10 @@ export function MigrateD1() {
       </CardHeader>
       <CardContent className="space-y-4">
         <Alert>
-          {completed && !running ? (
+          {completed ? (
             <CheckCircle2 aria-hidden="true" className="size-4 text-foreground" />
-          ) : running ? (
-            <Loader aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+          ) : running || checking ? (
+            <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
           ) : (
             <AlertCircle aria-hidden="true" className="size-4 text-muted-foreground" />
           )}
@@ -67,7 +66,7 @@ export function MigrateD1() {
             </p>
             {markerDate ? (
               <p className="text-xs">{t('migrate.d1.completed_at', { date: markerDate })}</p>
-            ) : checked && !running ? (
+            ) : !checking && !running ? (
               <p className="text-xs">{t('migrate.d1.no_marker')}</p>
             ) : null}
           </AlertDescription>
@@ -106,7 +105,7 @@ export function MigrateD1() {
             <AlertTitle>{t('migrate.d1.failed')}</AlertTitle>
             <AlertDescription className="break-words">{error}</AlertDescription>
           </Alert>
-        ) : manualRunStarted && completed && !running ? (
+        ) : lastRunTrigger === 'manual' && completed ? (
           <Alert>
             <CheckCircle2 aria-hidden="true" />
             <AlertTitle>{t('migrate.d1.success')}</AlertTitle>
@@ -116,14 +115,13 @@ export function MigrateD1() {
         <Button
           type="button"
           variant="outline"
-          disabled={running}
+          disabled={running || checking}
           onClick={() => {
-            setManualRunStarted(true)
-            void runMigration({ force: true })
+            void runMigration({ force: true, trigger: 'manual' })
           }}
         >
           {running ? (
-            <Loader aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+            <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
           ) : (
             <RefreshCw aria-hidden="true" className="size-4" />
           )}

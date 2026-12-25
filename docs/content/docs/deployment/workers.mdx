@@ -36,7 +36,8 @@ In the Cloudflare dashboard, create a new Worker with **Git integration** and co
 Open **Settings → Build → Variables and secrets** and add your deployment variables. Do **not** commit production resource IDs into `cloudflare.config.ts`.
 
 <Callout type="warn" title="Set DEPLOY_* under Build variables">
-  Variables starting with `DEPLOY_*` are read during `pnpm build` and `pnpm deploy`. Putting them only in Worker runtime variables will cause deployment to fail.
+  Variables starting with `DEPLOY_*` are read during `pnpm build` and `pnpm deploy`. Putting them
+  only in Worker runtime variables will cause deployment to fail.
 </Callout>
 
 | Variable                         | Value                                                                      |
@@ -49,20 +50,21 @@ Open **Settings → Build → Variables and secrets** and add your deployment va
 | `DEPLOY_D1_DATABASE_NAME`        | Optional D1 name override (default `sink`)                                 |
 | `DEPLOY_ANALYTICS_DATASET`       | Optional dataset name override (default `sink`; match with `SINK_DATASET`) |
 
-`pnpm deploy` automatically applies database migrations and deploys your Worker along with its bindings.
+`pnpm deploy` applies D1 migrations and publishes the Sink Worker. Link health checks run in the same Worker.
 
 ## 4. Set your login password
 
 Open **Settings → Variables and Secrets** (runtime variables) and add an **encrypted secret**:
 
-| Variable          | Purpose                                                                                             |
-| ----------------- | --------------------------------------------------------------------------------------------------- |
+| Variable          | Purpose                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
 | `SINK_SITE_TOKEN` | Your dashboard login password and API bearer token (at least 8 characters, no whitespace, keep it stable) |
 
 <Callout type="warn" title="Where to put Secrets vs. other settings">
   Always set `SINK_SITE_TOKEN` as an encrypted **Secret** under **Settings → Variables and Secrets** (along with optional `SINK_WEBHOOK_SECRET`). Without `SINK_SITE_TOKEN`, Sink generates a temporary random password at runtime, and changing it signs out active sessions.
 
-  Put all **non-secret** `DEPLOY_*` and `SINK_*` settings in **Settings → Build → Variables and secrets**. `cloudflare.config.ts` forwards them into Worker plain-text `vars` automatically on every deploy so they remain visible, versioned, and never cleared by `cf deploy`. (Avoid adding plain **Text** variables directly in Worker runtime settings — `cf deploy` clears dashboard plain-text variables.)
+Put all **non-secret** `DEPLOY_*` and `SINK_*` settings in **Settings → Build → Variables and secrets**. `cloudflare.config.ts` forwards them into Worker plain-text `vars` automatically on every deploy so they remain visible, versioned, and never cleared by `cf deploy`. (Avoid adding plain **Text** variables directly in Worker runtime settings — `cf deploy` clears dashboard plain-text variables.)
+
 </Callout>
 
 Analytics queries work out of the box on Cloudflare Workers without an extra API token. See the [Configuration Reference](/configuration) for custom domains, redirect behavior, webhooks, and Cloudflare Access.
@@ -76,7 +78,9 @@ Trigger a deploy from `master` and wait for it to finish.
 3. Create your first short link and open it in a new tab.
 
 <Callout type="info" title="Calling the API right after deploy?">
-  Open **Dashboard → Links** once before calling link or backup APIs. Until that quick storage check completes, link writes and backups return HTTP 423. Upgrading from an older KV-only version? See [Upgrading & Migration](/deployment/upgrading#migrating-from-kv-only-installs).
+  Open **Dashboard → Links** once before calling link or backup APIs. Until that quick storage check
+  completes, link writes and backups return HTTP 423. Upgrading from an older KV-only version? See
+  [Upgrading & Migration](/deployment/upgrading#migrating-from-kv-only-installs).
 </Callout>
 
 ## How redirects and storage work

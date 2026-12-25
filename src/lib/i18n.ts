@@ -1,16 +1,19 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
-import localeConfig from '../../i18n/config.json'
+import {
+  DEFAULT_LOCALE,
+  type LocaleCode,
+  matchSupportedLocale,
+  SUPPORTED_LOCALES,
+} from '#shared/config/locales'
+
+export { DEFAULT_LOCALE, matchSupportedLocale, SUPPORTED_LOCALES }
+export type { LocaleCode }
 
 export const LOCALE_COOKIE_KEY = 'sink_i18n_redirected'
-export const DEFAULT_LOCALE = 'en-US'
-export const SUPPORTED_LOCALES = [...localeConfig.locales].sort((a, b) =>
-  a.code.localeCompare(b.code),
-)
-const SUPPORTED_CODES = new Set(SUPPORTED_LOCALES.map((item) => item.code))
 
-// Eagerly bundle en-US so prerendered SSR HTML and first paint never flash raw keys.
+// Eagerly bundle English so prerendered SSR HTML and first paint never flash raw keys.
 const enModules = import.meta.glob<Record<string, unknown>>('../../i18n/locales/en-US/*.json', {
   eager: true,
   import: 'default',
@@ -30,36 +33,28 @@ function mergeNamespaceModules(
   return merged
 }
 
-const loadedLocales = new Set<string>([DEFAULT_LOCALE])
-
-function matchSupportedLocale(candidate?: string | null): string | undefined {
-  if (!candidate) return undefined
-  const normalized = candidate.trim().replaceAll('_', '-')
-  if (SUPPORTED_CODES.has(normalized)) return normalized
-  const lower = normalized.toLowerCase()
-  const exactInsensitive = SUPPORTED_LOCALES.find((l) => l.code.toLowerCase() === lower)
-  if (exactInsensitive) return exactInsensitive.code
-  if (lower.startsWith('zh-hant') || lower.startsWith('zh-tw') || lower.startsWith('zh-hk'))
-    return 'zh-TW'
-  if (lower.startsWith('zh')) return 'zh-CN'
-  const prefix = lower.split('-')[0]
-  return SUPPORTED_LOCALES.find((l) => l.code.toLowerCase().startsWith(`${prefix}-`))?.code
-}
+const localeLoads = new Map<LocaleCode, Promise<LocaleCode>>()
 
 function readLocaleCookie(): string | undefined {
   if (typeof document === 'undefined') return undefined
   const match = document.cookie
     .split('; ')
     .find((entry) => entry.startsWith(`${LOCALE_COOKIE_KEY}=`))
-  return match ? decodeURIComponent(match.slice(LOCALE_COOKIE_KEY.length + 1)) : undefined
+  if (!match) return undefined
+
+  try {
+    return decodeURIComponent(match.slice(LOCALE_COOKIE_KEY.length + 1))
+  } catch {
+    return undefined
+  }
 }
 
-export function writeLocaleCookie(code: string): void {
+export function writeLocaleCookie(code: LocaleCode): void {
   if (typeof document === 'undefined') return
   document.cookie = `${LOCALE_COOKIE_KEY}=${encodeURIComponent(code)}; path=/; max-age=31536000; SameSite=Lax`
 }
 
-export function detectInitialLocale(): string {
+export function detectInitialLocale(): LocaleCode {
   if (typeof window === 'undefined') return DEFAULT_LOCALE
   const fromCookie = matchSupportedLocale(readLocaleCookie())
   if (fromCookie) return fromCookie
@@ -70,20 +65,28 @@ export function detectInitialLocale(): string {
   return DEFAULT_LOCALE
 }
 
-export async function ensureLocaleLoaded(code: string): Promise<string> {
+export function ensureLocaleLoaded(code: string): Promise<LocaleCode> {
   const target = matchSupportedLocale(code) ?? DEFAULT_LOCALE
-  if (loadedLocales.has(target)) return target
+  if (target === DEFAULT_LOCALE) return Promise.resolve(target)
+  const existing = localeLoads.get(target)
+  if (existing) return existing
 
   const prefix = `../../i18n/locales/${target}/`
   const loaders = Object.entries(allLocaleModules)
     .filter(([path]) => path.startsWith(prefix))
     .map(([, load]) => load())
 
-  const loaded = await Promise.all(loaders)
-  const bundle = mergeNamespaceModules(loaded)
-  i18n.addResourceBundle(target, 'translation', bundle, true, true)
-  loadedLocales.add(target)
-  return target
+  const loading = Promise.all(loaders)
+    .then((loaded) => {
+      i18n.addResourceBundle(target, 'translation', mergeNamespaceModules(loaded), true, true)
+      return target
+    })
+    .catch((error: unknown) => {
+      localeLoads.delete(target)
+      throw error
+    })
+  localeLoads.set(target, loading)
+  return loading
 }
 
 export async function setAppLocale(code: string): Promise<void> {
@@ -104,12 +107,15 @@ if (!i18n.isInitialized) {
     fallbackLng: DEFAULT_LOCALE,
     interpolation: {
       escapeValue: false,
-      // Reuse existing single-brace `{count}` placeholders across all 11 locale packs.
+      // Reuse existing single-brace `{count}` placeholders across all 12 locale packs.
       prefix: '{',
       suffix: '}',
     },
     returnNull: false,
   })
 }
+
+// Start downloads while the prerendered English document is still hydrating.
+if (typeof window !== 'undefined') void ensureLocaleLoaded(detectInitialLocale()).catch(() => {})
 
 export { i18n }

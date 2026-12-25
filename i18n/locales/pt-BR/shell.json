@@ -33,14 +33,25 @@
   },
   "sidebar": {
     "subtitle": "Encurtador de links",
-    "platform": "Plataforma",
-    "settings": "Configurações",
+    "management": "Gestão de links",
+    "analytics": "Estatísticas",
+    "maintenance": "Manutenção",
     "import": "Importar",
     "export": "Exportar",
     "coffee": "Pague-me um café",
     "github": "GitHub",
     "releases": "Versões",
     "stars": "Estrelas",
-    "update": "Nova versão {version} disponível (atual: {current})"
+    "update": "Nova versão {version} disponível (atual: {current})",
+    "pair": {
+      "action": "Parear app móvel",
+      "title": "Parear app móvel",
+      "description": "Escaneie este código QR no aplicativo móvel Sink para conectar automaticamente.",
+      "warning_title": "Contém seu Site Token",
+      "warning_description": "Qualquer pessoa com este código QR pode gerenciar links nesta instância. Escaneie apenas nos seus próprios dispositivos.",
+      "qr_label": "Código QR de pareamento móvel",
+      "copy_uri": "Copiar link de pareamento",
+      "copied": "Link de pareamento copiado"
+    }
   }
 }

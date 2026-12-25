@@ -7,7 +7,10 @@ export async function cleanupExpiredLinks(
 ): Promise<number> {
   if (retentionDays === undefined || retentionDays === null || retentionDays === '') return 0
 
-  const value = String(retentionDays).trim()
+  const value =
+    typeof retentionDays === 'string' || typeof retentionDays === 'number'
+      ? String(retentionDays).trim()
+      : ''
   const days = Number(value)
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(days * 86400)) {
     console.warn(

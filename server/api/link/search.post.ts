@@ -2,7 +2,7 @@ import { defineHandler, defineRouteMeta } from 'nitro'
 
 import { ExactUrlSearchSchema } from '#shared/schemas/link'
 
-import { searchLinks } from '../../utils/link-store'
+import { searchLinks } from '../../services/link-store'
 import { parseValidatedBody } from '../../utils/validation'
 
 defineRouteMeta({
@@ -19,5 +19,5 @@ defineRouteMeta({
 
 export default defineHandler(async (event) => {
   const query = await parseValidatedBody(event, ExactUrlSearchSchema)
-  return await searchLinks(event, query)
+  return searchLinks(event, query)
 })

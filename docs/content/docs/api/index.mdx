@@ -11,7 +11,7 @@ Every Sink deployment publishes live API documentation directly on your domain:
 - `https://your-domain/_docs/swagger` — classic Swagger UI
 - `https://your-domain/_docs/openapi.json` — OpenAPI JSON specification
 
-Public demo reference: [https://sink.cool/_docs/scalar](https://sink.cool/_docs/scalar).
+Public demo reference: [https://sink.cool/\_docs/scalar](https://sink.cool/_docs/scalar).
 
 ## Authentication
 
@@ -32,7 +32,9 @@ To call `/api/**` from browser apps hosted on other origins, set `SINK_API_CORS=
 ## Key behaviors
 
 <Callout type="warn" title="Complete storage setup first">
-  After your first deploy, open **Dashboard → Links** once so Sink finishes its one-time storage check. Until then, link writes and backups return **HTTP 423**. See [Upgrading & Migration](/deployment/upgrading#migrating-from-kv-only-installs).
+  After your first deploy, open **Dashboard → Links** once so Sink finishes its one-time storage
+  check. Until then, link writes and backups return **HTTP 423**. See [Upgrading &
+  Migration](/deployment/upgrading#migrating-from-kv-only-installs).
 </Callout>
 
 - **`upsert`:** Creates the link when the slug is free; if it already exists, returns it with `status: "existing"` without overwriting.
@@ -44,12 +46,12 @@ To call `/api/**` from browser apps hosted on other origins, set `SINK_API_CORS=
 
 Open `/_docs/scalar` on your instance for full request/response schemas.
 
-| Group          | Routes                                                                                                                |
-| -------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Links          | `/api/link/create`, `edit`, `upsert`, `delete`, `query`, `search`, `list`, `count`, `check`, `tags`, `owner`, `owners` |
-| Import/export  | `/api/link/import`, `/api/link/export` — [Import, Export & Backups](/features/data)                                   |
-| Storage setup  | `/api/link/migration/status`, `/api/link/migration/run` — [Upgrading & Migration](/deployment/upgrading)              |
-| AI             | `/api/link/ai`, `/api/link/og-ai` — [Workers AI](/features/ai)                                                        |
-| Analytics      | `/api/stats/**`, `/api/logs/**` — [Analytics & Realtime](/features/analytics)                                         |
-| Utilities      | `/api/config`, `/api/verify`, `/api/location`, `/api/upload/image`, `/api/backup`                                     |
-| MCP            | `/api/mcp` — [Integrations & MCP](/integrations#mcp-server)                                                           |
+| Group         | Routes                                                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Links         | `/api/link/create`, `edit`, `upsert`, `delete`, `query`, `search`, `list`, `count`, `check`, `tags`, `owner`, `owners` |
+| Import/export | `/api/link/import`, `/api/link/export` — [Import, Export & Backups](/features/data)                                    |
+| Storage setup | `/api/link/migration/status`, `/api/link/migration/run` — [Upgrading & Migration](/deployment/upgrading)               |
+| AI            | `/api/link/ai`, `/api/link/og-ai` — [Workers AI](/features/ai)                                                         |
+| Analytics     | `/api/stats/**`, `/api/logs/**` — [Analytics & Realtime](/features/analytics)                                          |
+| Utilities     | `/api/config`, `/api/verify`, `/api/location`, `/api/upload/image`, `/api/backup`                                      |
+| MCP           | `/api/mcp` — [Integrations & MCP](/integrations#mcp-server)                                                            |

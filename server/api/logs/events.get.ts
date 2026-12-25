@@ -3,10 +3,10 @@ import { getValidatedQuery } from 'nitro/h3'
 
 import { QuerySchema } from '#shared/schemas/query'
 
-import type { AnalyticsRow } from '../../utils/analytics-fields'
-import { readAccessLog } from '../../utils/analytics-fields'
-import { buildEventsQuery } from '../../utils/analytics-queries'
-import { useWAE } from '../../utils/cloudflare'
+import { executeAnalyticsQuery } from '../../services/analytics/client'
+import type { AnalyticsRow } from '../../services/analytics/fields'
+import { readAccessLog } from '../../services/analytics/fields'
+import { buildEventsQuery } from '../../services/analytics/queries'
 
 function eventId(event: AnalyticsRow): string {
   const keys = Object.keys(event) as (keyof AnalyticsRow)[]
@@ -42,8 +42,8 @@ function toAccessEvents(events: AnalyticsRow[]) {
 }
 
 export default defineHandler(async (event) => {
-  const query = await getValidatedQuery(event, QuerySchema.parse)
+  const query = await getValidatedQuery(event, QuerySchema)
 
-  const { data } = await useWAE(event, await buildEventsQuery(query, event))
+  const { data } = await executeAnalyticsQuery(event, await buildEventsQuery(query, event))
   return toAccessEvents(data)
 })

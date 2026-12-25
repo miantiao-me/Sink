@@ -1,20 +1,20 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { AlertCircle, Database, Loader } from 'lucide-react'
+import { AlertCircle, Database, LoaderCircle } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DashboardHeaderActions } from '@/components/dashboard/DashboardHeaderActions'
 import { LinkEditorModal } from '@/components/dashboard/links/editor/LinkEditorModal'
 import { LinksFilters } from '@/components/dashboard/links/LinksFilters'
-import { LinksList } from '@/components/dashboard/links/LinksList'
+import { LinksList, LinksListSkeleton } from '@/components/dashboard/links/LinksList'
 import { LinksSearchDialog } from '@/components/dashboard/links/SearchDialog'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { useDashboardLinksRouteState } from '@/hooks/use-dashboard-route-state'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useLinksStore } from '@/stores/useLinksStore'
 import { useMigrationStore } from '@/stores/useMigrationStore'
-import type { DashboardLinkStatus } from '@/types/dashboard-links'
 
 export const Route = createFileRoute('/dashboard/links')({
   ssr: false,
@@ -37,7 +37,7 @@ function LinksPage() {
     void autoMigrate()
   }, [autoMigrate])
 
-  if (migrationPhase !== 'completed') {
+  if (migrationPhase === 'running' || migrationPhase === 'error') {
     return (
       <section className="flex h-full items-center justify-center px-4">
         {migrationError ? (
@@ -53,7 +53,6 @@ function LinksPage() {
             <div className="flex flex-wrap justify-center gap-2">
               <Button
                 type="button"
-                disabled={migrationPhase === 'running'}
                 onClick={() => {
                   void autoMigrate()
                 }}
@@ -75,7 +74,7 @@ function LinksPage() {
           <output aria-live="polite" className="flex flex-col items-center gap-3 text-center">
             <div className="relative">
               <Database className="size-10 text-muted-foreground" aria-hidden="true" />
-              <Loader
+              <LoaderCircle
                 className="absolute -right-3 -bottom-2 size-5 motion-safe:animate-spin"
                 aria-hidden="true"
               />
@@ -90,28 +89,32 @@ function LinksPage() {
     )
   }
 
+  const ready = migrationPhase === 'completed'
   return (
     <Tabs
       value={status}
       onValueChange={(nextStatus) => {
-        if (nextStatus === 'active' || nextStatus === 'expired')
-          setStatus(nextStatus as DashboardLinkStatus)
+        if (nextStatus === 'active' || nextStatus === 'expired') setStatus(nextStatus)
       }}
     >
       <div className="space-y-6">
         <h1 className="sr-only">{t('links.group_title')}</h1>
         <DashboardHeaderActions>
-          <LinksSearchDialog />
-          <LinkEditorModal />
+          {ready ? (
+            <>
+              <LinksSearchDialog />
+              <LinkEditorModal />
+            </>
+          ) : (
+            <>
+              <Skeleton className="h-9 flex-1 sm:w-32 sm:flex-none md:w-48" />
+              <Skeleton className="h-9 w-24" />
+            </>
+          )}
         </DashboardHeaderActions>
 
-        <LinksFilters />
-        <TabsContent value="active">
-          <LinksList />
-        </TabsContent>
-        <TabsContent value="expired">
-          <LinksList />
-        </TabsContent>
+        <LinksFilters enabled={ready} />
+        <TabsContent value={status}>{ready ? <LinksList /> : <LinksListSkeleton />}</TabsContent>
       </div>
     </Tabs>
   )

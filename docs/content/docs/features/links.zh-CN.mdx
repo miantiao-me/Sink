@@ -24,7 +24,8 @@ description: 自定义短码、多域名、过期与密码保护、安全检测�
 - 如需定期清理已过期链接，可配置 `SINK_EXPIRED_LINK_RETENTION_DAYS`，系统会在每日定时任务中自动清理。
 
 <Callout type="warn" title="演示模式（Preview Mode）">
-  `SINK_PREVIEW_MODE=true` 是全站演示开关：新建短链仅保留 5 分钟且无法编辑或删除，仅适用于公开演示站。
+  `SINK_PREVIEW_MODE=true` 是全站演示开关：新建短链仅保留 5
+  分钟且无法编辑或删除，仅适用于公开演示站。
 </Callout>
 
 ## 访问密码与不安全提示
@@ -48,7 +49,9 @@ description: 自定义短码、多域名、过期与密码保护、安全检测�
 - **关闭社交预览：** 可通过 `SINK_DISABLE_OG=true` 全局关闭，或按单条链接覆盖 **社交预览（OpenGraph）**（API 字段 `disableOg: true` / `false`）。关闭后，社交平台抓取器只会收到无元数据的最小 `noindex` 页面，普通浏览器仍正常跳转。
 
 <Callout type="warn" title="页面伪装不等于隐藏来源">
-  页面伪装会用 iframe 加载目标网站以保持地址栏显示短链，但浏览器和开发者工具仍能看到真实地址；禁止被嵌入的网站（及大多数 OAuth、支付页）将无法正常加载。
+  页面伪装会用 iframe
+  加载目标网站以保持地址栏显示短链，但浏览器和开发者工具仍能看到真实地址；禁止被嵌入的网站（及大多数
+  OAuth、支付页）将无法正常加载。
 </Callout>
 
 ## 反向代理模式
@@ -65,7 +68,7 @@ description: 自定义短码、多域名、过期与密码保护、安全检测�
 反向代理模式**默认关闭**：
 
 1. 在 Worker 运行时变量中设置 `SINK_LINK_PROXY_ENABLED=true`（关闭后，已配置代理的链接会自动回退为普通重定向）。
-2. 在 `SINK_OUTBOUND_TRUSTED_ORIGINS` 中配置逗号分隔的精确受信任源站（如 `https://example.com`）。反向代理的每一跳重定向与链接健康检查都要求精确匹配白名单，且最多跟随 5 次重定向。
+2. 在 `SINK_OUTBOUND_TRUSTED_ORIGINS` 中配置逗号分隔的精确受信任源站（如 `https://example.com`）。反向代理会逐跳核对白名单，最多跟随 5 次重定向。
 
 内置安全防护包括：
 
@@ -76,5 +79,5 @@ description: 自定义短码、多域名、过期与密码保护、安全检测�
 
 ## 健康检查与全站跳转规则
 
-- **链接健康检查：** **Dashboard → Check** 由服务端批量探测目标链接可用性（每次最多 10 条、超时 1–30 秒），自动拦截内网与本机地址。
+- **链接健康检查：** **仪表盘 → 检测** 可以探测公开的 HTTP 和 HTTPS 目标，无需逐个配置源站。Sink Worker 会检查每一跳，最多跟随 5 次重定向。每次最多检测 10 条，单条超时可设为 1–30 秒。在 Cloudflare 上，同区请求经过公开入口，适用 WAF 和 Access 规则。
 - **全站跳转设置：** 默认跳转状态码（`SINK_REDIRECT_STATUS_CODE`，默认 `301`）、禁止浏览器缓存（`SINK_REDIRECT_NO_STORE`）、首页重定向（`SINK_HOME_URL`，`302`）与未知短码重定向（`SINK_NOT_FOUND_REDIRECT`，固定 `302`）均可在 [配置参考](/zh-CN/configuration) 中调整。

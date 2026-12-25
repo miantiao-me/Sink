@@ -42,7 +42,7 @@
       "reassign": "Reassign Owner",
       "reassign_description": "Assign this link to a different owner, or leave it empty to unassign it.",
       "email_label": "Owner email",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "Unassign",
       "reassign_success": "Owner updated",
       "reassign_failed": "Failed to update owner"
@@ -157,7 +157,15 @@
       "ai_og_generate": "Generate AI OpenGraph",
       "duplicate_url_hint": "This URL already exists as {shortLink}",
       "proxy_label": "Enable Reverse Proxy",
-      "proxy_description": "Transparently proxies content from the destination URL without a 301/302 redirect. Ideal for subscriptions and APIs. Cannot be combined with link cloaking."
+      "proxy_description": "Transparently proxies content from the destination URL without a 301/302 redirect. Ideal for subscriptions and APIs. Cannot be combined with link cloaking.",
+      "slug_reserved": "This slug is reserved by Sink.",
+      "geo_url_invalid": "Each geo redirect rule needs both a country and a valid URL.",
+      "clean_tracking": "Strip {count} trackers",
+      "cleaned_tracking": "Removed {count} tracking parameters",
+      "exp_preset_1d": "+1 day",
+      "exp_preset_7d": "+7 days",
+      "exp_preset_30d": "+30 days",
+      "exp_preset_1y": "+1 year"
     },
     "dialogs": {
       "discard": {
@@ -168,7 +176,7 @@
       "delete": {
         "title": "Delete {slug}?",
         "description": "This permanently deletes the link and cannot be undone.",
-        "delete_assets": "Also delete uploaded R2 images for this link",
+        "delete_assets": "Also delete uploaded images for this link",
         "action": "Delete link"
       }
     },
@@ -182,6 +190,23 @@
     "create_failed": "Failed to create link",
     "ai_slug_failed": "Failed to generate AI slug",
     "ai_og_failed": "Failed to generate AI OpenGraph",
-    "ai_og_success": "AI OpenGraph generated successfully"
+    "ai_og_success": "AI OpenGraph generated successfully",
+    "create_and_copied": "Link created & copied",
+    "copy_failed": "Failed to copy link",
+    "view_detail": "View details",
+    "batch": {
+      "select_mode": "Select",
+      "done": "Done",
+      "select_loaded": "Select all loaded",
+      "select_item": "Select {slug}",
+      "selected": "{count} selected",
+      "delete_selected": "Delete selected",
+      "delete_title": "Delete {count} links?",
+      "delete_description": "This permanently deletes {count} selected links and cannot be undone.",
+      "delete_confirm": "Delete {count} links",
+      "deleting": "Deleting {completed}/{total}…",
+      "delete_success": "Deleted {count} links",
+      "delete_partial": "Deleted {deleted} links, {failed} failed."
+    }
   }
 }

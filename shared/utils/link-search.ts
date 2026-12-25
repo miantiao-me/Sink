@@ -1,10 +1,11 @@
 import { parseURL, stringifyParsedURL } from 'ufo'
 
+import { MAX_SLUG_LENGTH } from '../config/link-defaults'
 import type { LinkSearchItem } from '../types/link'
 import { normalizeDomain } from './domain'
 
 export const LINK_SEARCH_KEYWORD_MAX_BYTES = 48
-export const MAX_SLUG_LENGTH = 2048
+export { MAX_SLUG_LENGTH } from '../config/link-defaults'
 const MAX_GET_URL_LENGTH = 2048
 
 const textEncoder = new TextEncoder()

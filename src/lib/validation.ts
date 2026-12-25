@@ -5,6 +5,7 @@ export interface FieldLike {
     meta: {
       isTouched: boolean
       isValid: boolean
+      errors?: readonly unknown[]
     }
   }
 }
@@ -30,11 +31,8 @@ export function toFieldErrors(errors: readonly unknown[]): FieldError[] {
 }
 
 export function isInvalid(field: FieldLike): boolean {
-  return field.state.meta.isTouched && !field.state.meta.isValid
-}
-
-export function getAriaInvalid(field: FieldLike): 'true' | undefined {
-  return isInvalid(field) ? 'true' : undefined
+  const { isTouched, isValid, errors } = field.state.meta
+  return isTouched && !isValid && (errors ? errors.length > 0 : true)
 }
 
 export function makeZodValidator<TSchema extends z.ZodType>(schema: TSchema) {

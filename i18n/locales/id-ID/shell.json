@@ -33,14 +33,25 @@
   },
   "sidebar": {
     "subtitle": "Pemendek Tautan",
-    "platform": "Platform",
-    "settings": "Pengaturan",
+    "management": "Pengelolaan tautan",
+    "analytics": "Analitik",
+    "maintenance": "Pemeliharaan",
     "import": "Impor",
     "export": "Ekspor",
     "coffee": "Traktir Kopi",
     "github": "GitHub",
     "releases": "Rilis",
     "stars": "Bintang",
-    "update": "Versi baru {version} tersedia (saat ini: {current})"
+    "update": "Versi baru {version} tersedia (saat ini: {current})",
+    "pair": {
+      "action": "Hubungkan aplikasi seluler",
+      "title": "Hubungkan aplikasi seluler",
+      "description": "Pindai kode QR ini di aplikasi seluler Sink untuk terhubung secara otomatis.",
+      "warning_title": "Berisi Site Token Anda",
+      "warning_description": "Siapa pun yang memiliki kode QR ini dapat mengelola tautan di instans ini. Pindai hanya di perangkat Anda sendiri.",
+      "qr_label": "Kode QR pemasangan aplikasi seluler",
+      "copy_uri": "Salin tautan pemasangan",
+      "copied": "Tautan pemasangan disalin"
+    }
   }
 }

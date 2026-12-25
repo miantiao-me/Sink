@@ -4,24 +4,49 @@ Expo SDK 58 React Native client (`@sink/app`) for [Sink](https://sink.cool) / Sl
 
 ## Stack & Commands
 
-- **Package manager & tooling**: `pnpm` 12 with an isolated `app/pnpm-workspace.yaml` (`nodeLinker: hoisted` for Metro/autolinking compatibility; excluded from the root workspace). Unlike the root repo, `app/` intentionally uses standalone `oxlint`, `vitest`, and `typescript` 7 (excluded from `expo install` in `package.json`) rather than Vite+ (`vp`).
-- Run all commands from `app/`.
+- **Package manager & tooling**: `pnpm` 12 with an isolated `app/pnpm-workspace.yaml` (`nodeLinker: hoisted` for Metro/autolinking compatibility; excluded from the root workspace). `app/` uses standalone `vitest` and `typescript` 7 (excluded from `expo install` in `package.json`), while formatting, linting, and type-aware checks are unified through the root Vite+ config (`vite.config.ts`, invoked via `vp -C .. check app` or root `pnpm check` / `pnpm check:app`).
+- Run commands from `app/` (or run `pnpm check:app` from the repo root):
+
+```bash
+cd app
+pnpm install
+pnpm check                                # runs root `vp -C .. check app` (Oxfmt + Oxlint + typecheck)
+pnpm check-types                          # standalone TS 7 `tsc --noEmit`
+pnpm test                                 # single file: pnpm test src/__tests__/formatters.test.ts (no `--` before path)
+```
+
 - **Add Expo / native modules**: always run `npx expo install <pkg>` inside `app/` so versions match Expo SDK 58.
 - **Update Bklit native charts**: `npx shadcn@latest add @bklit/native-charts`
-- **Typecheck**: `pnpm check-types`
-- **Lint**: `pnpm lint`
-- **Tests**: `pnpm test` (single file: `pnpm test src/__tests__/formatters.test.ts`; do **not** pass `--` before the path or Vitest runs all files)
 - **Native dev build** (required to test iOS Share Extension / Android Share Intent):
-  - `pnpm prebuild` (or `pnpm prebuild:clean`)
-  - `pnpm ios` / `pnpm android`
+
+```bash
+pnpm prebuild          # or: pnpm prebuild:clean
+pnpm ios               # or: pnpm android
+```
+
+## Signing & Identifiers
+
+`app.config.ts` never hardcodes a personal Apple Developer Team ID. Expo CLI loads gitignored `app/.env.local` automatically before `prebuild` / `ios` / `android`; shell or CI env vars take precedence. Copy `.env.example` to `.env.local` for local overrides:
+
+| Variable                                | Default                          | Purpose                               |
+| --------------------------------------- | -------------------------------- | ------------------------------------- |
+| `APPLE_TEAM_ID`                         | _(unset)_                        | Apple Developer Team ID for Xcode     |
+| `IOS_BUNDLE_IDENTIFIER`                 | `cool.sink`                      | iOS main app bundle identifier        |
+| `IOS_SHARE_EXTENSION_BUNDLE_IDENTIFIER` | `${IOS_BUNDLE_IDENTIFIER}.share` | iOS Share Extension bundle identifier |
+| `IOS_APP_GROUP_IDENTIFIER`              | `group.${IOS_BUNDLE_IDENTIFIER}` | Shared App Group for Share Extension  |
+| `ANDROID_PACKAGE`                       | `cool.sink`                      | Android application ID                |
+
+After changing signing variables, run `pnpm prebuild:clean` before `pnpm ios` / `pnpm android`.
 
 ## Architecture
 
 - `src/app/`: Expo Router routes only (`(auth)`, `(tabs)`, modals, `+native-intent.ts`). Keep business logic and UI primitives outside `src/app/`.
-- `src/components/charts/`: Vendored Bklit UI native charts (Skia + Reanimated + Gesture Handler), excluded from Oxlint—do not hand-edit.
+- `src/components/charts/`: Vendored Bklit UI native charts (Skia + Reanimated + Gesture Handler), excluded from root Oxlint and Oxfmt—do not hand-edit.
 - `src/components/ui/`: Bklit-styled cross-platform UI primitives.
 - `src/lib/api/`: Pure TypeScript Sink REST client (`SinkAPI`) with GET coalescing, single 429 `Retry-After` retry, explicit error types, and payload assembly.
-- `src/lib/theme/`: Bklit light/dark surface tokens and 6 official chart palettes (`Primary`, `Ocean`, `Sunset`, `Grove`, `Vivid`, `Monochrome`).
+- `src/lib/analytics/`: Analytics loaders, date ranges, dimension filters, and chart data transformations.
+- `src/lib/theme/`: Bklit light/dark surface tokens and 6 chart palettes (`Primary`, `Ocean`, `Sunset`, `Grove`, `Vivid`, `Monochrome`) synced with root `DESIGN.md` and `shared/config/chart-palettes.ts`.
+- `src/lib/i18n/` & `src/locales/`: 12-locale i18n engine (`I18nProvider` persisted via `expo-secure-store` with system auto-detection + manual selector) and JSON dictionaries aligned with root `i18n/config.json`; verified by root `pnpm locales:check`.
 - `src/lib/session/`: `expo-secure-store` credential persistence and auth failure escalation.
-- Signing & identifiers: configure local overrides (`APPLE_TEAM_ID`, bundle IDs, Android package) in gitignored `app/.env.local` (see `app/README.md`); never hardcode personal Team IDs in `app.config.ts`.
+- `assets/images/`: Platform icons (`sink-icon.png`, `android-icon-{foreground,background,monochrome}.png`, `splash-icon.png`), regenerated via root `pnpm build:icons`.
 - `/ios` and `/android` are generated via Expo CNG (`expo prebuild`) and gitignored. Never hand-edit them; configure native behavior in `app.config.ts` and `plugins/`.

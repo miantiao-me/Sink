@@ -11,7 +11,7 @@ description: 在线 OpenAPI 文档、Bearer 身份认证、CORS 开关与接口�
 - `https://你的域名/_docs/swagger` — 经典 Swagger 界面
 - `https://你的域名/_docs/openapi.json` — OpenAPI JSON 规范文件
 
-公开演示参考：[https://sink.cool/_docs/scalar](https://sink.cool/_docs/scalar)。
+公开演示参考：[https://sink.cool/\_docs/scalar](https://sink.cool/_docs/scalar)。
 
 ## 身份认证
 
@@ -32,7 +32,8 @@ Authorization: Bearer YOUR_SITE_TOKEN
 ## 接口要点
 
 <Callout type="warn" title="先完成一次性存储检查">
-  首次部署后，请先打开一次 **Dashboard → Links** 完成存储初始化。在此之前，链接写入与备份接口会返回 **HTTP 423**。详见 [升级与数据迁移](/zh-CN/deployment/upgrading#从旧版纯-kv-实例迁移)。
+  首次部署后，请先打开一次 **Dashboard → Links** 完成存储初始化。在此之前，链接写入与备份接口会返回
+  **HTTP 423**。详见 [升级与数据迁移](/zh-CN/deployment/upgrading#从旧版纯-kv-实例迁移)。
 </Callout>
 
 - **`upsert`：** 短码空闲时创建；若已存在则返回现有记录与 `status: "existing"`，不会覆盖。

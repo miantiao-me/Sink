@@ -33,14 +33,25 @@
   },
   "sidebar": {
     "subtitle": "短链接服务",
-    "platform": "平台",
-    "settings": "设置",
+    "management": "链接管理",
+    "analytics": "数据分析",
+    "maintenance": "维护",
     "import": "导入",
     "export": "导出",
     "coffee": "请我喝杯咖啡",
     "github": "GitHub",
     "releases": "版本发布",
     "stars": "Stars",
-    "update": "新版本 {version} 可用（当前: {current}）"
+    "update": "新版本 {version} 可用（当前: {current}）",
+    "pair": {
+      "action": "配对移动端 App",
+      "title": "配对移动端 App",
+      "description": "在 Sink 移动端 App 中扫描此二维码即可自动连接当前实例。",
+      "warning_title": "包含您的 Site Token",
+      "warning_description": "持有此二维码的人可管理本实例全部短链，请仅在您自己的设备上扫描。",
+      "qr_label": "移动端配对二维码",
+      "copy_uri": "复制配对链接",
+      "copied": "配对链接已复制"
+    }
   }
 }

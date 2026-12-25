@@ -1,19 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
-import { generateCsv } from '#shared/utils/csv'
-import { toErrorMessage } from '#shared/utils/error'
-import { createExportFilename } from '#shared/utils/export-file'
+import { toast } from '#shared/utils/browser-toast'
 import { CheckConfigForm } from '@/components/dashboard/check/ConfigForm'
 import { CheckResultsTable } from '@/components/dashboard/check/ResultsTable'
 import { CheckStatusTabs } from '@/components/dashboard/check/StatusTabs'
+import { DeleteLinkDialog } from '@/components/dashboard/links/DeleteLinkDialog'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { useLinkCheck } from '@/hooks/use-link-check'
-import { saveAsCsv } from '@/lib/file'
-import type { LinkCheckConfig, LinkCheckResult } from '@/types'
+import { getApiErrorMessage } from '@/lib/api'
+import { exportAbnormalCheckResultsCsv, isAbnormalLinkCheckResult } from '@/lib/link-check'
+import type { LinkCheckConfig } from '@/types'
 
 export const Route = createFileRoute('/dashboard/check')({
   ssr: false,
@@ -26,110 +27,96 @@ function CheckPage() {
     hasLinks,
     totalCount,
     results,
-    loadingLinks,
-    checking,
-    wasStopped,
+    phase,
     loadLinks,
+    reloadLinks,
     startCheck,
     stopCheck,
     clearResults,
+    removeResultsBySlugs,
   } = useLinkCheck()
 
+  const checking = phase === 'checking'
+  const wasStopped = phase === 'stopped'
   const [activeFilter, setActiveFilter] = useState('abnormal')
+  const [selectedSlugs, setSelectedSlugs] = useState<Set<string>>(() => new Set())
+  const [batchDeleteOpen, setBatchDeleteOpen] = useState(false)
 
-  const checkedCount = results.length
+  const handleToggleSlug = useCallback((slug: string) => {
+    setSelectedSlugs((prev) => {
+      const next = new Set(prev)
+      if (next.has(slug)) next.delete(slug)
+      else next.add(slug)
+      return next
+    })
+  }, [])
+
+  const handleToggleAll = useCallback((slugs: string[], checked: boolean) => {
+    setSelectedSlugs((prev) => {
+      const next = new Set(prev)
+      for (const slug of slugs) {
+        if (checked) next.add(slug)
+        else next.delete(slug)
+      }
+      return next
+    })
+  }, [])
+
+  const processedCount = results.length
   const normalCount = useMemo(() => results.filter((item) => item.ok).length, [results])
-  const abnormalCount = useMemo(() => results.filter((item) => !item.ok).length, [results])
+  const abnormalCount = useMemo(() => results.filter(isAbnormalLinkCheckResult).length, [results])
+  const checkedCount = normalCount + abnormalCount
+  const hasSkipped = processedCount > checkedCount
   const networkErrorCount = useMemo(
-    () => results.filter((item) => item.status === 0).length,
+    () => results.filter((item) => item.status === 0 && !item.skipped).length,
     [results],
   )
-  const progress = totalCount ? Math.round((checkedCount / totalCount) * 100) : 0
+  const progress = totalCount ? Math.round((processedCount / totalCount) * 100) : 0
   const hasResults = results.length > 0
-  const completed = hasLinks && checkedCount === totalCount && !checking && !wasStopped
+  const completed = hasLinks && processedCount === totalCount && !checking && !wasStopped
 
   const filteredResults = useMemo(() => {
     if (activeFilter === 'all') return results
-    if (activeFilter === 'abnormal') return results.filter((result) => !result.ok)
+    if (activeFilter === 'abnormal') return results.filter(isAbnormalLinkCheckResult)
+    if (activeFilter === 'skipped') return results.filter((result) => result.skipped)
     if (activeFilter.startsWith('status:')) {
       const code = Number(activeFilter.replace('status:', ''))
-      return results.filter((result) => result.status === code)
+      return results.filter((result) => !result.skipped && result.status === code)
     }
     return results
   }, [activeFilter, results])
 
   const emptyMessage = !hasResults
     ? t('check.empty.not_started')
-    : completed && activeFilter === 'abnormal' && abnormalCount === 0
+    : completed && !hasSkipped && activeFilter === 'abnormal' && abnormalCount === 0
       ? t('check.empty.no_broken_links')
       : t('check.empty.no_matching_results')
 
-  const reloadLinks = useCallback(async () => {
-    try {
-      await loadLinks()
-      setActiveFilter('abnormal')
-    } catch (error) {
-      console.error(error)
-      toast.error(t('check.messages.load_failed'), {
-        description: toErrorMessage(error),
-      })
-    }
-  }, [loadLinks, t])
+  const reportLoadFailure = useCallback(
+    (error: unknown) => {
+      toast.error(t('check.messages.load_failed'), { description: getApiErrorMessage(error) })
+    },
+    [t],
+  )
 
   useEffect(() => {
-    void loadLinks().catch((error) => {
-      console.error(error)
-      toast.error(t('check.messages.load_failed'), {
-        description: toErrorMessage(error),
-      })
-    })
-  }, [loadLinks, t])
+    void loadLinks().catch(reportLoadFailure)
+  }, [loadLinks, reportLoadFailure])
 
   const handleStart = async (config: LinkCheckConfig) => {
     try {
       setActiveFilter('abnormal')
+      setSelectedSlugs(new Set())
       const outcome = await startCheck(config)
-      if (outcome === 'stopped') toast(t('check.messages.stopped'))
-      else if (outcome === 'completed') toast(t('check.messages.completed'))
+      if (outcome === 'stopped') toast.info(t('check.messages.stopped'))
+      else if (outcome === 'completed') toast.success(t('check.messages.completed'))
     } catch (error) {
-      console.error(error)
-      toast.error(t('check.messages.load_failed'), {
-        description: toErrorMessage(error),
-      })
+      reportLoadFailure(error)
     }
   }
 
   const handleExport = () => {
-    const rows = results.filter((result) => !result.ok)
-    if (!rows.length) return
-
-    const resultText = (result: LinkCheckResult) => {
-      if (result.status === 0) return t('check.result.network_error')
-      return result.ok ? t('check.result.normal') : t('check.result.broken')
-    }
-
-    const header = [
-      'slug',
-      'url',
-      'status',
-      'result',
-      'error',
-      'duration',
-      'checkedAt',
-      'detailUrl',
-    ]
-    const body = rows.map((result) => [
-      result.slug,
-      result.url,
-      result.status,
-      resultText(result),
-      result.error ?? '',
-      result.duration,
-      result.checkedAt,
-      `${window.location.origin}/dashboard/link?slug=${encodeURIComponent(result.slug)}`,
-    ])
-
-    saveAsCsv(generateCsv(header, body), createExportFilename('sink-link-check', 'csv'))
+    exportAbnormalCheckResultsCsv(results, (key) => t(key), window.location.origin)
   }
 
   const statCards = [
@@ -158,8 +145,7 @@ function CheckPage() {
         </CardHeader>
         <CardContent>
           <CheckConfigForm
-            checking={checking}
-            loadingLinks={loadingLinks}
+            phase={phase}
             hasLinks={hasLinks}
             hasResults={hasResults}
             exportDisabled={checking || abnormalCount === 0}
@@ -170,10 +156,16 @@ function CheckPage() {
             onClear={() => {
               clearResults()
               setActiveFilter('abnormal')
+              setSelectedSlugs(new Set())
             }}
             onExport={handleExport}
             onReload={() => {
               void reloadLinks()
+                .then(() => {
+                  setActiveFilter('abnormal')
+                  setSelectedSlugs(new Set())
+                })
+                .catch(reportLoadFailure)
             }}
           />
         </CardContent>
@@ -204,7 +196,7 @@ function CheckPage() {
           <CardDescription className="tabular-nums">
             {wasStopped
               ? t('check.progress.stopped')
-              : t('check.progress.description', { checked: checkedCount, total: totalCount })}
+              : t('check.progress.description', { checked: processedCount, total: totalCount })}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -212,7 +204,7 @@ function CheckPage() {
             value={progress}
             aria-label={t('check.progress.title')}
             aria-valuetext={t('check.progress.description', {
-              checked: checkedCount,
+              checked: processedCount,
               total: totalCount,
             })}
           />
@@ -227,10 +219,63 @@ function CheckPage() {
           <CardDescription>{t('check.results.description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <CheckStatusTabs value={activeFilter} onChange={setActiveFilter} results={results} />
-          <CheckResultsTable results={filteredResults} emptyMessage={emptyMessage} />
+          {hasSkipped ? (
+            <p className="text-sm text-muted-foreground">
+              {t('check.results.skipped_description')}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CheckStatusTabs value={activeFilter} onChange={setActiveFilter} results={results} />
+            {selectedSlugs.size > 0 ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {t('links.batch.selected', { count: selectedSlugs.size })}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelectedSlugs(new Set())}
+                >
+                  {t('dashboard.clear_selection')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  disabled={checking || phase === 'loading'}
+                  onClick={() => setBatchDeleteOpen(true)}
+                >
+                  <Trash2 aria-hidden="true" className="size-4" />
+                  {t('links.batch.delete_selected')}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+          <CheckResultsTable
+            results={filteredResults}
+            emptyMessage={emptyMessage}
+            selectedSlugs={selectedSlugs}
+            selectionDisabled={checking || phase === 'loading'}
+            onToggleSlug={handleToggleSlug}
+            onToggleAll={handleToggleAll}
+          />
         </CardContent>
       </Card>
+
+      <DeleteLinkDialog
+        open={batchDeleteOpen}
+        onOpenChange={setBatchDeleteOpen}
+        slugs={[...selectedSlugs]}
+        onDeleted={(deletedSlugs) => {
+          removeResultsBySlugs(deletedSlugs)
+          setSelectedSlugs((prev) => {
+            const next = new Set(prev)
+            for (const slug of deletedSlugs) next.delete(slug)
+            return next
+          })
+        }}
+      />
     </div>
   )
 }

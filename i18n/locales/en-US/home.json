@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "GitHub Repo"
+      "github_repo": "GitHub Repo",
+      "description": "A Simple, Speedy, Secure, and Serverless Link Shortener with Analytics, Running Entirely on Cloudflare."
     },
     "features": {
       "title": "Features",
@@ -40,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "Near-real-time Analytics",
-        "description": "3D globe and event logs updated by periodic polling and client-side replay"
+        "description": "3D globe and live activity feed updated continuously"
       },
       "qr_code": {
         "title": "QR Code",
@@ -52,7 +53,7 @@
       },
       "multi_language": {
         "title": "Multi-language",
-        "description": "Full i18n support for dashboard and redirect pages"
+        "description": "Localized interface for both the dashboard and redirect pages"
       }
     },
     "cta": {
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "Loved by Users",
-      "subtitle": "See what developers are saying about Sink"
+      "subtitle": "See what developers are saying about Sink",
+      "show_all": "Show all {count} posts",
+      "show_less": "Show fewer posts"
     }
   }
 }

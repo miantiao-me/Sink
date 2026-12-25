@@ -1,32 +1,54 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   CalendarPlus2,
+  EyeOff,
   Flame,
   Hourglass,
+  Lock,
   MousePointerClick,
+  Server,
   ShieldAlert,
+  Split,
   Users,
 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { parseURL } from 'ufo'
 
+import { SinkLogo } from '@/components/SinkLogo'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
 import { useLinkCountersContext } from '@/hooks/use-link-counters'
+import { getFaviconUrl } from '@/lib/geo-chart'
 import { longDate, shortDate } from '@/lib/time'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/useAuthStore'
 import type { DashboardLink } from '@/types/dashboard-links'
 
 import { LinkActions } from './LinkActions'
 
-export function LinkCard({ link }: { link: DashboardLink }) {
+export interface LinkCardProps {
+  link: DashboardLink
+  selectable?: boolean
+  selected?: boolean
+  onToggleSelect?: (slug: string) => void
+}
+
+export function LinkCard({
+  link,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
+}: LinkCardProps) {
+  const queryClient = useQueryClient()
   const { t, i18n } = useTranslation()
   const isAdmin = useAuthStore((state) => state.isAdmin)
   const accessEnabled = useAuthStore((state) => state.accessEnabled)
@@ -70,35 +92,66 @@ export function LinkCard({ link }: { link: DashboardLink }) {
   const shortLink = `${protocol}//${displayHost}/${link.slug}`
 
   const targetHost = parseURL(link.url).host
-  const linkIcon =
-    link.favicon ||
-    (targetHost ? `https://favicon.domain.pizza/${targetHost}?large=true` : '/icon.png')
+  const linkIcon = link.favicon || getFaviconUrl(targetHost)
   const isExpired = Boolean(link.expiration && link.expiration <= nowUnix)
+  const hasRouting = Boolean(
+    (link.geo && Object.keys(link.geo).length > 0) || link.apple || link.google,
+  )
+  const featureBadges = [
+    link.password ? { key: 'password', icon: Lock, label: t('links.form.password_label') } : null,
+    hasRouting
+      ? {
+          key: 'routing',
+          icon: Split,
+          label:
+            link.geo && Object.keys(link.geo).length > 0
+              ? t('links.form.geo_routing')
+              : t('links.form.device_redirect'),
+        }
+      : null,
+    link.cloaking ? { key: 'cloaking', icon: EyeOff, label: t('links.form.cloaking_label') } : null,
+    link.proxy ? { key: 'proxy', icon: Server, label: t('links.form.proxy_label') } : null,
+  ].filter((item): item is NonNullable<typeof item> => item !== null)
   const noteText = link.comment?.trim() ?? ''
   const noteTitle = noteText.split('\n')[0]?.trim() ?? ''
-  const summaryText = link.title?.trim() || link.description?.trim() || ''
   const tags = link.tags ?? []
   const visibleTags = tags.slice(0, 2)
   const hiddenTagCount = Math.max(0, tags.length - visibleTags.length)
 
   return (
-    <Card size="sm" className="relative isolate h-full min-w-0">
+    <Card
+      size="sm"
+      className={cn('relative isolate h-full min-w-0', selected && 'ring-2 ring-primary/60')}
+    >
       <CardContent className="flex h-full min-w-0 flex-1 flex-col gap-3">
-        <div className="flex min-w-0 items-start gap-2">
+        <div className="flex min-h-10 min-w-0 items-center gap-2">
+          {selectable ? (
+            <div className="relative z-20 flex">
+              <Checkbox
+                checked={selected}
+                aria-label={t('links.batch.select_item', { slug: link.slug })}
+                onCheckedChange={() => onToggleSelect?.(link.slug)}
+              />
+            </div>
+          ) : null}
           <div className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3">
             <Avatar>
               <AvatarImage src={linkIcon} alt={link.slug} loading="lazy" />
               <AvatarFallback>
-                <img src="/icon.png" alt={link.slug} loading="lazy" />
+                <SinkLogo size={24} />
               </AvatarFallback>
             </Avatar>
 
             <div className="min-w-0 flex-1 overflow-hidden">
               <div className="flex min-w-0 items-center">
                 <Link
-                  className="min-w-0 truncate rounded-md leading-5 font-bold outline-none group-hover:underline group-hover:underline-offset-4 after:absolute after:inset-0 after:z-10 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                  className="min-w-0 truncate rounded-md leading-5 font-bold outline-none group-hover:underline group-hover:underline-offset-4 after:absolute after:inset-0 after:z-10 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
                   to="/dashboard/link"
                   search={getDashboardLinkDetailSearch(link.slug)}
+                  onClick={() => {
+                    // Show the list snapshot immediately and revalidate it on the detail route.
+                    queryClient.setQueryData(['link-detail', link.slug], link, { updatedAt: 0 })
+                  }}
                 >
                   {noteText ? (
                     <Tooltip>
@@ -130,6 +183,24 @@ export function LinkCard({ link }: { link: DashboardLink }) {
                     <span className="sr-only">{t('links.unsafe')}</span>
                   </span>
                 ) : null}
+                {featureBadges.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <Tooltip key={item.key}>
+                      <TooltipTrigger
+                        render={
+                          <span
+                            className="relative z-20 ml-1 inline-flex shrink-0 text-muted-foreground"
+                            aria-label={item.label}
+                          >
+                            <Icon aria-hidden="true" className="size-3.5" />
+                          </span>
+                        }
+                      />
+                      <TooltipContent>{item.label}</TooltipContent>
+                    </Tooltip>
+                  )
+                })}
                 {isExpired ? (
                   <Badge variant="destructive" className="ml-1 shrink-0">
                     {t('links.expired')}
@@ -156,7 +227,6 @@ export function LinkCard({ link }: { link: DashboardLink }) {
                   </span>
                 </p>
               ) : null}
-              {summaryText ? <p className="truncate text-sm">{summaryText}</p> : null}
             </div>
           </div>
 
@@ -172,7 +242,7 @@ export function LinkCard({ link }: { link: DashboardLink }) {
           {link.url}
         </p>
 
-        <div className="mt-auto flex flex-col space-y-3">
+        <div className="mt-auto flex flex-col gap-3">
           {tags.length > 0 ? (
             <div className="flex h-5 w-full min-w-0 items-center gap-1">
               {visibleTags.map((tag) => (
@@ -181,7 +251,7 @@ export function LinkCard({ link }: { link: DashboardLink }) {
                 </Badge>
               ))}
               {hiddenTagCount > 0 ? (
-                <Badge variant="outline" className="shrink-0 text-muted-foreground">
+                <Badge variant="outline" className="shrink-0 text-muted-foreground tabular-nums">
                   +{hiddenTagCount}
                 </Badge>
               ) : null}

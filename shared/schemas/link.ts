@@ -6,7 +6,7 @@ import {
   resolveConfiguredMaxUrlLength,
   resolveConfiguredSlugLength,
 } from '../config/app'
-import { normalizeDomain } from '../utils/domain'
+import { isHttpUrl, normalizeDomain } from '../utils/domain'
 import { LINK_PASSWORD_MASK_PREFIX } from '../utils/link-password'
 import {
   isWithinLinkSearchKeywordLimit,
@@ -17,6 +17,8 @@ import {
 const { slugRegex, reserveSlug } = APP_CONFIG
 const reservedSlugs = new Set(reserveSlug.map((slug) => slug.toLowerCase()))
 
+// Module-level limits read `process.env` once at load time (populated via `nodejs_compat`
+// in Workers) because OpenAPI generation and frontend forms rely on static schemas.
 const slugDefaultLength = resolveConfiguredSlugLength()
 export const MAX_URL_LENGTH = resolveConfiguredMaxUrlLength()
 
@@ -100,7 +102,7 @@ export const UrlSchema = z
   .min(1, 'URL is required')
   .max(MAX_URL_LENGTH, `URL must not exceed ${MAX_URL_LENGTH} characters`)
   .url('URL format is invalid')
-export const SlugSchema = z.string().trim().max(MAX_SLUG_LENGTH).regex(new RegExp(slugRegex))
+export const SlugSchema = z.string().trim().max(MAX_SLUG_LENGTH).regex(slugRegex)
 // `server/middleware/1.redirect.ts` skips reserved slugs before it looks a link up, so a
 // link written to one never redirects. Reject them where new links come in, and compare
 // case-insensitively because write paths lowercase the slug unless `caseSensitive` is set.
@@ -114,15 +116,10 @@ const FaviconSchema = z
   .string()
   .trim()
   .max(128)
-  .refine((value) => {
-    if (value.startsWith('/')) return !value.startsWith('//')
-    try {
-      const { protocol } = new URL(value)
-      return protocol === 'http:' || protocol === 'https:'
-    } catch {
-      return false
-    }
-  }, 'favicon must be an http(s) URL or a relative path')
+  .refine(
+    (value) => (value.startsWith('/') ? !value.startsWith('//') : isHttpUrl(value)),
+    'favicon must be an http(s) URL or a relative path',
+  )
 const DomainSchema = z
   .string()
   .trim()
@@ -298,7 +295,12 @@ export const ExactUrlSearchSchema = SearchLinksQuerySchema.pick({ url: true, lim
   url: UrlSchema.describe('Normalized target URL to match exactly.'),
 })
 
-export const ListLinksQuerySchema = z.object({
+export const ListLinksQuerySchema = LinkFilterQuerySchema.pick({
+  tag: true,
+  domain: true,
+  owner: true,
+  status: true,
+}).extend({
   limit: LinkQueryLimitSchema,
   cursor: z
     .string()
@@ -307,10 +309,6 @@ export const ListLinksQuerySchema = z.object({
     .optional()
     .describe('Pagination cursor returned by a previous call.'),
   sort: z.enum(['az', 'za', 'newest', 'oldest']).default('newest'),
-  tag: LinkTagFilterSchema.optional(),
-  domain: DomainSchema.optional().describe('Exact domain filter (host).'),
-  owner: LinkOwnerFilterSchema.optional(),
-  status: LinkStatusFilterSchema,
 })
 
 export const LinkSlugQuerySchema = z.object({
@@ -318,7 +316,7 @@ export const LinkSlugQuerySchema = z.object({
 })
 
 export const DeleteLinkSchema = z.object({
-  slug: SlugSchema.min(1),
+  slug: SlugSchema,
   deleteAssets: z
     .boolean()
     .optional()
@@ -327,8 +325,12 @@ export const DeleteLinkSchema = z.object({
 })
 
 export const SetLinkOwnerSchema = z.object({
-  slug: SlugSchema.min(1),
-  ownerEmail: z.string().nullable(),
+  slug: SlugSchema,
+  ownerEmail: z.preprocess((value) => {
+    if (typeof value !== 'string') return value
+    const trimmed = value.trim().toLowerCase()
+    return trimmed || null
+  }, z.email('Invalid owner email').nullable()),
 })
 
 export function parseLegacyKvLink(value: unknown, slug: string) {

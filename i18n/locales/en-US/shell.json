@@ -33,14 +33,25 @@
   },
   "sidebar": {
     "subtitle": "Link Shortener",
-    "platform": "Platform",
-    "settings": "Settings",
+    "management": "Link management",
+    "analytics": "Analytics",
+    "maintenance": "Maintenance",
     "import": "Import",
     "export": "Export",
     "coffee": "Buy me a coffee",
     "github": "GitHub",
     "releases": "Releases",
     "stars": "Stars",
-    "update": "New version {version} available (current: {current})"
+    "update": "New version {version} available (current: {current})",
+    "pair": {
+      "action": "Pair mobile app",
+      "title": "Pair mobile app",
+      "description": "Scan this QR code in the Sink mobile app to connect automatically.",
+      "warning_title": "Contains your Site Token",
+      "warning_description": "Anyone with this QR code can manage links on this instance. Only scan it on your own devices.",
+      "qr_label": "Mobile app pairing QR code",
+      "copy_uri": "Copy pairing link",
+      "copied": "Pairing link copied"
+    }
   }
 }

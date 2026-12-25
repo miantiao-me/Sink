@@ -1,14 +1,18 @@
 import { createFileRoute, Outlet, redirect, useLocation } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { DashboardHeaderActionsProvider } from '@/components/dashboard/DashboardHeaderActions'
+import { LinksSearchDialog } from '@/components/dashboard/links/SearchDialog'
 import { PageBreadcrumb } from '@/components/dashboard/PageBreadcrumb'
 import { AppSidebar } from '@/components/dashboard/sidebar/AppSidebar'
 import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { useDashboardRoute } from '@/hooks/use-dashboard-route'
+import { parseSearchStringToQuery } from '@/hooks/use-dashboard-route-state'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { apiFetch } from '@/lib/api'
+import { parseDashboardSlug } from '@/lib/dashboard-query'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
 import type { VerifyResponse } from '@/types'
@@ -41,18 +45,23 @@ export const Route = createFileRoute('/dashboard')({
 function DashboardLayout() {
   const { t } = useTranslation()
   const { pathname, searchStr } = useLocation()
-  const { pageTitle } = useDashboardRoute()
-  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const wide = useMediaQuery('(min-width: 1280px)')
+  const [sidebarPreference, setSidebarPreference] = useState<
+    Partial<Record<'wide' | 'compact', boolean>>
+  >({})
+  const layout = wide ? 'wide' : 'compact'
+  const { currentPage, pageTitle } = useDashboardRoute()
   const [headerActionsEl, setHeaderActionsEl] = useState<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 })
-  }, [pathname, searchStr])
+  const detailSlug =
+    currentPage === 'link' ? parseDashboardSlug(parseSearchStringToQuery(searchStr).slug) : ''
 
   if (pathname === '/dashboard/login') return <Outlet />
 
   return (
-    <SidebarProvider>
+    <SidebarProvider
+      open={sidebarPreference[layout] ?? wide}
+      onOpenChange={(open) => setSidebarPreference((prev) => ({ ...prev, [layout]: open }))}
+    >
       <a
         href="#dashboard-main"
         className="fixed top-4 left-4 z-50 -translate-y-24 rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring"
@@ -60,13 +69,16 @@ function DashboardLayout() {
         {t('layouts.links.skip_to_content')}
       </a>
       <AppSidebar />
-      <SidebarInset className="max-h-svh overflow-hidden md:max-h-[calc(100svh-1rem)]">
+      <SidebarInset className="max-h-svh overflow-hidden md:max-h-[calc(100svh-1rem)] md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0">
         <div className="flex h-full flex-col">
           <header className="z-20 flex shrink-0 flex-col gap-2 border-b bg-background p-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:h-16 sm:flex-row sm:items-center sm:gap-2 sm:py-0">
             <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
               <SidebarTrigger className="-ml-1" />
               <Separator orientation="vertical" className="mr-2 h-4 data-vertical:self-center" />
-              <PageBreadcrumb title={t(pageTitle ?? 'dashboard.title')} />
+              <PageBreadcrumb
+                title={detailSlug || t(pageTitle ?? 'dashboard.title')}
+                parent={detailSlug ? { label: t('nav.links'), to: '/dashboard/links' } : undefined}
+              />
             </div>
 
             <div
@@ -77,13 +89,13 @@ function DashboardLayout() {
 
           <div
             id="dashboard-main"
-            ref={scrollRef}
             tabIndex={-1}
-            className="flex-1 overflow-x-hidden overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+            className="flex-1 [scrollbar-gutter:stable] overflow-x-hidden overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
           >
             <DashboardHeaderActionsProvider target={headerActionsEl}>
               <Outlet />
             </DashboardHeaderActionsProvider>
+            {pathname !== '/dashboard/links' ? <LinksSearchDialog headless /> : null}
           </div>
         </div>
       </SidebarInset>

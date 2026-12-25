@@ -33,14 +33,25 @@
   },
   "sidebar": {
     "subtitle": "Accorcia i tuoi Link",
-    "platform": "Piattaforma",
-    "settings": "Impostazioni",
+    "management": "Gestione link",
+    "analytics": "Statistiche",
+    "maintenance": "Manutenzione",
     "import": "Importa",
     "export": "Esporta",
     "coffee": "Offrimi un caffè",
     "github": "GitHub",
     "releases": "Versioni",
     "stars": "Stelle",
-    "update": "Nuova versione {version} disponibile (attuale: {current})"
+    "update": "Nuova versione {version} disponibile (attuale: {current})",
+    "pair": {
+      "action": "Associa app mobile",
+      "title": "Associa app mobile",
+      "description": "Scansiona questo codice QR nell’app mobile Sink per connetterti automaticamente.",
+      "warning_title": "Contiene il tuo Site Token",
+      "warning_description": "Chiunque abbia questo codice QR può gestire i link di questa istanza. Scansionalo solo sui tuoi dispositivi.",
+      "qr_label": "Codice QR di associazione mobile",
+      "copy_uri": "Copia link di associazione",
+      "copied": "Link di associazione copiato"
+    }
   }
 }

@@ -33,14 +33,25 @@
   },
   "sidebar": {
     "subtitle": "Encurtador de links",
-    "platform": "Plataforma",
-    "settings": "Definições",
+    "management": "Gestão de ligações",
+    "analytics": "Estatísticas",
+    "maintenance": "Manutenção",
     "import": "Importar",
     "export": "Exportar",
     "coffee": "Paga-me um café",
     "github": "GitHub",
     "releases": "Versões",
     "stars": "Estrelas",
-    "update": "Nova versão {version} disponível (atual: {current})"
+    "update": "Nova versão {version} disponível (atual: {current})",
+    "pair": {
+      "action": "Emparelhar app móvel",
+      "title": "Emparelhar app móvel",
+      "description": "Leia este código QR na aplicação móvel Sink para ligar automaticamente.",
+      "warning_title": "Contém o seu Site Token",
+      "warning_description": "Qualquer pessoa com este código QR pode gerir ligações nesta instância. Leia apenas nos seus próprios dispositivos.",
+      "qr_label": "Código QR de emparelhamento móvel",
+      "copy_uri": "Copiar ligação de emparelhamento",
+      "copied": "Ligação de emparelhamento copiada"
+    }
   }
 }

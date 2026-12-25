@@ -28,12 +28,13 @@
     },
     "progress": {
       "title": "Fortschritt",
-      "description": "{checked} von {total} Links geprüft",
+      "description": "{checked} von {total} Links verarbeitet",
       "stopped": "Prüfung gestoppt"
     },
     "results": {
       "title": "Ergebnisse",
-      "description": "Standardmäßig werden fehlerhafte Ergebnisse angezeigt. Filtern Sie über die Tabs nach Statuscode."
+      "description": "Standardmäßig werden fehlerhafte Ergebnisse angezeigt. Filtern Sie über die Tabs nach Statuscode.",
+      "skipped_description": "Einige Ziele wurden übersprungen, weil ihre Adressen nicht öffentlich geprüft werden können."
     },
     "tabs": {
       "abnormal": "Fehlerhaft ({count})",
@@ -52,7 +53,8 @@
     "result": {
       "normal": "In Ordnung",
       "broken": "Defekt",
-      "network_error": "Netzwerkfehler"
+      "network_error": "Netzwerkfehler",
+      "skipped": "Übersprungen"
     },
     "empty": {
       "not_started": "Noch keine Ergebnisse.",
@@ -71,6 +73,10 @@
         "action": "Ergebnisse löschen"
       }
     },
-    "duration_ms": "{duration} ms"
+    "duration_ms": "{duration} ms",
+    "batch": {
+      "select_all": "Alle sichtbaren Links auswählen",
+      "select_row": "{slug} auswählen"
+    }
   }
 }

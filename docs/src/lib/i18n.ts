@@ -9,7 +9,7 @@ export const i18n = defineI18n({
 })
 
 export const i18nUI = defineI18nUI(i18n, {
-  'en': {
+  en: {
     displayName: 'English',
   },
   'zh-CN': {

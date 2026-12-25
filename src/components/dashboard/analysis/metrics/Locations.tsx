@@ -1,39 +1,29 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useCallback, useId, useMemo } from 'react'
+import { Grid2x2, MapIcon } from 'lucide-react'
+import { useCallback, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { getFlag } from '#shared/utils/flag'
+import { useElementSize } from '@/components/charts/chart-parent-size'
 import type { ChoroplethFeature } from '@/components/charts/choropleth'
 import {
   ChoroplethChart,
+  ChoroplethDotGrid,
   ChoroplethFeatureComponent,
   ChoroplethGraticule,
   ChoroplethTooltip,
 } from '@/components/charts/choropleth'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAnalysisMetrics } from '@/hooks/use-analysis-queries'
 import { useWorldGeoJson } from '@/hooks/use-world-geojson'
-import { apiFetch } from '@/lib/api'
+import {
+  formatCountryFeatureName,
+  getScaledFeatureColor,
+  resolveCountryCode,
+} from '@/lib/geo-chart'
 import { getRegionName } from '@/lib/intl'
 import { formatNumber } from '@/lib/number'
 import { cn } from '@/lib/utils'
 import { useAnalysisStore } from '@/stores/useAnalysisStore'
-
-const SCALE_COLORS = [
-  'var(--chart-scale-01)',
-  'var(--chart-scale-02)',
-  'var(--chart-scale-03)',
-  'var(--chart-scale-04)',
-  'var(--chart-scale-05)',
-] as const
-
-function resolveCountryCode(feature: ChoroplethFeature): string {
-  const props = feature.properties as { ISO_A2?: string } | undefined
-  if (props?.ISO_A2) return props.ISO_A2.toUpperCase()
-  if (typeof feature.id === 'string') return feature.id.toUpperCase()
-  return ''
-}
 
 export function AnalysisLocations({ linkId, className }: { linkId?: string; className?: string }) {
   const { t, i18n } = useTranslation()
@@ -41,31 +31,20 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
   const filters = useAnalysisStore((state) => state.filters)
   const summaryId = `locations-summary-${useId()}`
 
+  const [dots, setDots] = useState(false)
+  const mapRef = useRef<HTMLDivElement>(null)
+  const { width, height } = useElementSize(mapRef)
   const geoQuery = useWorldGeoJson()
-  const metricsQuery = useQuery({
-    queryKey: ['stats-country-map', linkId ?? null, dateRange.startAt, dateRange.endAt, filters],
-    placeholderData: keepPreviousData,
-    queryFn: async ({ signal }) => {
-      const result = await apiFetch<{ data: Array<{ name: string; count: number }> }>(
-        '/api/stats/metrics',
-        {
-          signal,
-          query: {
-            ...filters,
-            type: 'country',
-            ...(linkId ? { id: linkId } : {}),
-            startAt: dateRange.startAt,
-            endAt: dateRange.endAt,
-          },
-        },
-      )
-      return Array.isArray(result.data)
-        ? result.data.map((item) => ({ code: item.name.toUpperCase(), count: Number(item.count) }))
-        : []
-    },
-  })
+  const metricsQuery = useAnalysisMetrics('country', dateRange, filters, { linkId })
 
-  const areaData = useMemo(() => metricsQuery.data ?? [], [metricsQuery.data])
+  const areaData = useMemo(
+    () =>
+      (metricsQuery.data ?? []).map((item) => ({
+        code: item.name.toUpperCase(),
+        count: Number(item.count),
+      })),
+    [metricsQuery.data],
+  )
 
   const { countByCode, maxCount, totalVisits, topAreas } = useMemo(() => {
     const map = new Map<string, number>()
@@ -86,33 +65,18 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
   })
 
   const getFeatureColor = useCallback(
-    (feature: ChoroplethFeature) => {
-      const code = resolveCountryCode(feature)
-      const count = countByCode.get(code) ?? 0
-      if (count <= 0 || maxCount <= 0) return 'var(--muted)'
-      const bucket = Math.min(
-        SCALE_COLORS.length - 1,
-        Math.floor((count / maxCount) * SCALE_COLORS.length),
-      )
-      return SCALE_COLORS[bucket] ?? 'var(--chart-1)'
-    },
+    (feature: ChoroplethFeature) =>
+      getScaledFeatureColor(countByCode.get(resolveCountryCode(feature)) ?? 0, maxCount),
     [countByCode, maxCount],
   )
 
   const getFeatureName = useCallback(
-    (feature: ChoroplethFeature) => {
-      const code = resolveCountryCode(feature)
-      if (!code) return feature.properties?.name ?? ''
-      return `${getFlag(code)} ${getRegionName(code, i18n.language)}`.trim()
-    },
+    (feature: ChoroplethFeature) => formatCountryFeatureName(feature, i18n.language),
     [i18n.language],
   )
 
   const getFeatureValue = useCallback(
-    (feature: ChoroplethFeature) => {
-      const code = resolveCountryCode(feature)
-      return countByCode.get(code) ?? 0
-    },
+    (feature: ChoroplethFeature) => countByCode.get(resolveCountryCode(feature)) ?? 0,
     [countByCode],
   )
 
@@ -125,56 +89,71 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
     (metricsQuery.isPending && !metricsQuery.isPlaceholderData) || geoQuery.isPending
   const hasError = geoQuery.isError || metricsQuery.isError
 
+  const handleRetry = () => {
+    if (geoQuery.isError) void geoQuery.refetch()
+    if (metricsQuery.isError) void metricsQuery.refetch()
+  }
+
   return (
-    <Card className={cn('flex flex-col lg:h-[500px]', className)}>
-      <CardHeader>
-        <CardTitle>
-          <h2>{t('dashboard.locations')}</h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent
-        className="relative min-h-64 flex-1 overflow-hidden"
+    <section className={cn('flex min-w-0 flex-col gap-2 lg:h-125', className)}>
+      <div className="flex h-9 items-center justify-between gap-2">
+        <h2 className="mr-auto truncate text-sm font-medium">{t('dashboard.locations')}</h2>
+        {areaData.length > 0 ? (
+          <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-chart-label">
+            <span className="font-mono tabular-nums">0</span>
+            <div className="flex items-center gap-0.5" aria-hidden="true">
+              {[0, 1, 8, 27, 64].map((level) => (
+                <span
+                  key={level}
+                  className="size-2.5 rounded-[2px]"
+                  style={{ backgroundColor: getScaledFeatureColor(level, 64) }}
+                />
+              ))}
+            </div>
+            <span className="font-mono tabular-nums">{formatValue(maxCount)}</span>
+          </div>
+        ) : null}
+        <div className="flex items-center gap-1">
+          <Button
+            size="icon-sm"
+            variant={dots ? 'ghost' : 'secondary'}
+            aria-label={t('dashboard.view_map')}
+            aria-pressed={!dots}
+            onClick={() => setDots(false)}
+          >
+            <MapIcon aria-hidden="true" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant={dots ? 'secondary' : 'ghost'}
+            aria-label={t('dashboard.view_dot_map')}
+            aria-pressed={dots}
+            onClick={() => setDots(true)}
+          >
+            <Grid2x2 aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+      <div
+        ref={mapRef}
+        className="relative min-h-56 flex-1 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10"
         aria-busy={metricsQuery.isFetching || geoQuery.isPending}
       >
         {hasError ? (
           <div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-sm text-destructive"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-destructive"
             role="alert"
           >
-            {geoQuery.isError ? (
-              <div className="flex flex-col items-center gap-2">
-                <span>{t('dashboard.realtime.stats_error')}</span>
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="text-destructive"
-                  aria-label={`${t('common.try_again')}: ${t('dashboard.locations')}`}
-                  onClick={() => {
-                    void geoQuery.refetch()
-                  }}
-                >
-                  {t('common.try_again')}
-                </Button>
-              </div>
-            ) : null}
-            {metricsQuery.isError ? (
-              <div className="flex flex-col items-center gap-2">
-                <span>{t('dashboard.realtime.stats_error')}</span>
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="text-destructive"
-                  aria-label={`${t('common.try_again')}: ${t('dashboard.metrics.country')}`}
-                  onClick={() => {
-                    void metricsQuery.refetch()
-                  }}
-                >
-                  {t('common.try_again')}
-                </Button>
-              </div>
-            ) : null}
+            <span>{t('dashboard.stats_error')}</span>
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="text-destructive"
+              onClick={handleRetry}
+            >
+              {t('common.try_again')}
+            </Button>
           </div>
         ) : showSkeleton ? (
           <output aria-busy="true" className="absolute inset-0 block overflow-hidden">
@@ -193,17 +172,34 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
           >
             <ChoroplethChart
               data={geoQuery.data}
-              aspectRatio="16 / 9"
+              aspectRatio="auto"
+              scale={Math.min(width / (2 * Math.PI), height / 3.6)}
+              center={[0, 32]}
+              translate={[width / 2, height / 2]}
+              animationDuration={500}
+              zoomTransition={{ duration: 450 }}
               zoomEnabled
               clickToZoom
               className="h-full w-full"
             >
-              <ChoroplethGraticule />
-              <ChoroplethFeatureComponent
-                getFeatureColor={getFeatureColor}
-                stroke="var(--background)"
-                strokeWidth={0.5}
-              />
+              {!dots && <ChoroplethGraticule />}
+              {dots ? (
+                <ChoroplethDotGrid
+                  getFeatureColor={getFeatureColor}
+                  fadedOpacity={0.78}
+                  showOcean={false}
+                  dotSize={0.86}
+                  gap={width < 600 ? 3 : 5}
+                  edgeFade={0}
+                />
+              ) : (
+                <ChoroplethFeatureComponent
+                  getFeatureColor={getFeatureColor}
+                  fadedOpacity={0.78}
+                  stroke="var(--background)"
+                  strokeWidth={0.5}
+                />
+              )}
               <ChoroplethTooltip
                 getFeatureName={getFeatureName}
                 getFeatureValue={getFeatureValue}
@@ -227,7 +223,7 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
             </ul>
           </div>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }

@@ -8,5 +8,6 @@
   "i18n-ally.sortKeys": true,
   "i18n-ally.sourceLanguage": "en-US",
   "i18n-ally.displayLanguage": "en-US",
-  "i18n-ally.enabledFrameworks": ["react-i18next"]
+  "i18n-ally.enabledFrameworks": ["react-i18next"],
+  "oxc.fmt.disableNestedConfig": true
 }

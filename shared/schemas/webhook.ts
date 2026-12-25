@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const WebhookClickSchema = z
   .object({
     id: z.string().regex(/^clk_[^.]+$/),
-    timestamp: z.string().datetime(),
+    timestamp: z.iso.datetime(),
     country: z.string(),
     region: z.string(),
     city: z.string(),
@@ -25,7 +25,7 @@ export const LinkClickedWebhookSchema = z
   .object({
     id: z.string().regex(/^evt_[^.]+$/),
     event: z.literal('link.clicked'),
-    createdAt: z.string().datetime(),
+    createdAt: z.iso.datetime(),
     data: z
       .object({
         click: WebhookClickSchema,

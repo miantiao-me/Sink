@@ -33,14 +33,25 @@
   },
   "sidebar": {
     "subtitle": "Raccourcisseur de liens",
-    "platform": "Plateforme",
-    "settings": "Paramètres",
+    "management": "Gestion des liens",
+    "analytics": "Statistiques",
+    "maintenance": "Maintenance",
     "import": "Importer",
     "export": "Exporter",
     "coffee": "Offrez-moi un café",
     "github": "GitHub",
     "releases": "Versions",
     "stars": "Stars",
-    "update": "Nouvelle version {version} disponible (actuelle : {current})"
+    "update": "Nouvelle version {version} disponible (actuelle : {current})",
+    "pair": {
+      "action": "Associer l’app mobile",
+      "title": "Associer l’app mobile",
+      "description": "Scannez ce QR code dans l’application mobile Sink pour vous connecter automatiquement.",
+      "warning_title": "Contient votre Site Token",
+      "warning_description": "Toute personne disposant de ce QR code peut gérer les liens de cette instance. Ne le scannez que sur vos propres appareils.",
+      "qr_label": "QR code d’association mobile",
+      "copy_uri": "Copier le lien d’association",
+      "copied": "Lien d’association copié"
+    }
   }
 }

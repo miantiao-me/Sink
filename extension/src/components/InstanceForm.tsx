@@ -1,15 +1,18 @@
 import { useForm } from '@tanstack/react-form'
-import { LoaderCircle, ShieldCheck } from 'lucide-react'
-import { useId, useState } from 'react'
-import { z } from 'zod'
+import { ChevronDown, LoaderCircle, ShieldCheck } from 'lucide-react'
+import { type ClipboardEvent, useId, useState } from 'react'
 
+import { parseAccessHeaders } from '#shared/utils/access'
 import { parseConfiguredDomains } from '#shared/utils/domain'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { formatSinkError, verifyInstance } from '~/lib/client'
+import { cn } from '@/lib/utils'
+import { ExtensionInput } from '~/components/ExtensionInput'
+import { formatSinkError, SinkApiError, verifyInstance } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
+import { shouldShowFieldError } from '~/lib/link-form'
 import { requestOriginPermission } from '~/lib/permissions'
 import { type InstanceProfile, upsertInstanceProfile } from '~/lib/storage'
 import { normalizeInstanceOrigin } from '~/lib/url'
@@ -18,18 +21,9 @@ export interface InstanceFormProps {
   initialValue?: InstanceProfile
   compact?: boolean
   t: Translator
-  onSaved: (profile: InstanceProfile) => void
+  onSaved?: (profile: InstanceProfile) => void
   onCancel?: () => void
 }
-
-const InstanceSchema = z.object({
-  origin: z
-    .string()
-    .trim()
-    .refine((value) => Boolean(normalizeInstanceOrigin(value))),
-  siteToken: z.string().trim().min(8),
-  defaultDomain: z.string().trim(),
-})
 
 export function InstanceForm({
   initialValue,
@@ -39,58 +33,81 @@ export function InstanceForm({
   onCancel,
 }: InstanceFormProps) {
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [accessOpen, setAccessOpen] = useState(
+    Boolean(initialValue?.cfAccessClientId || initialValue?.cfAccessClientSecret),
+  )
   const formId = useId()
 
   const form = useForm({
     defaultValues: {
       origin: initialValue?.origin ?? '',
       siteToken: initialValue?.siteToken ?? '',
+      cfAccessClientId: initialValue?.cfAccessClientId ?? '',
+      cfAccessClientSecret: initialValue?.cfAccessClientSecret ?? '',
       defaultDomain: initialValue?.defaultDomain ?? '',
     },
     onSubmit: async ({ value }) => {
       setSubmitError(null)
-      const parsed = InstanceSchema.safeParse(value)
-      if (!parsed.success) return
+      const origin = normalizeInstanceOrigin(value.origin)
+      const siteToken = value.siteToken.trim()
+      if (!origin || siteToken.length < 8) return
 
-      const origin = normalizeInstanceOrigin(parsed.data.origin)
-      if (!origin) {
-        setSubmitError(t('options.form.origin_invalid'))
+      const cfAccessClientId = value.cfAccessClientId.trim()
+      const cfAccessClientSecret = value.cfAccessClientSecret.trim()
+      if (Boolean(cfAccessClientId) !== Boolean(cfAccessClientSecret)) {
+        setAccessOpen(true)
+        setSubmitError(t('options.form.cf_access_pair_required'))
         return
       }
 
-      const granted = await requestOriginPermission(origin)
-      if (!granted) {
-        setSubmitError(t('options.form.permission_denied', { origin }))
-        return
+      const defaultDomain = value.defaultDomain.trim()
+      const auth = {
+        origin,
+        siteToken,
+        cfAccessClientId: cfAccessClientId || undefined,
+        cfAccessClientSecret: cfAccessClientSecret || undefined,
       }
-
       try {
-        const { config } = await verifyInstance(origin, parsed.data.siteToken)
+        const granted = await requestOriginPermission(origin)
+        if (!granted) {
+          setSubmitError(t('options.form.permission_denied', { origin }))
+          return
+        }
+        const { config, verify } = await verifyInstance(auth)
         const configuredDomains = parseConfiguredDomains(config.domains)
         const selectedDomain =
-          parsed.data.defaultDomain && configuredDomains.includes(parsed.data.defaultDomain)
-            ? parsed.data.defaultDomain
-            : undefined
+          defaultDomain && configuredDomains.includes(defaultDomain) ? defaultDomain : undefined
 
         const saved = await upsertInstanceProfile({
           id: initialValue?.id,
-          origin,
-          siteToken: parsed.data.siteToken,
+          ...auth,
           defaultDomain: selectedDomain,
           cachedConfig: config,
+          disableOg: verify.disableOg,
+          redirectWithQuery: verify.redirectWithQuery,
           lastVerifiedAt: Date.now(),
         })
-        onSaved(saved)
+        onSaved?.(saved)
       } catch (error) {
+        if (error instanceof SinkApiError && error.code === 'access') setAccessOpen(true)
         setSubmitError(formatSinkError(error, t))
       }
     },
   })
 
+  function pasteAccessHeaders(event: ClipboardEvent<HTMLInputElement>) {
+    const headers = parseAccessHeaders(event.clipboardData.getData('text'))
+    if (!headers) return
+    event.preventDefault()
+    if (headers.id) form.setFieldValue('cfAccessClientId', headers.id)
+    if (headers.secret) form.setFieldValue('cfAccessClientSecret', headers.secret)
+    setSubmitError(null)
+  }
+
   return (
     <form
       noValidate
-      className="flex flex-col gap-3.5"
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
         event.stopPropagation()
@@ -108,18 +125,16 @@ export function InstanceForm({
           }}
         >
           {(field) => {
-            const showError =
-              (field.state.meta.isTouched || form.state.submissionAttempts > 0) &&
-              field.state.meta.errors.length > 0
+            const showError = shouldShowFieldError(field.state.meta, form.state.submissionAttempts)
             const errorId = `${formId}-origin-error`
             const hintId = `${formId}-origin-hint`
             return (
-              <Field className="gap-1.5" data-invalid={showError || undefined}>
+              <Field className="gap-1" data-invalid={showError || undefined}>
                 <FieldLabel htmlFor={`${formId}-origin`}>{t('options.form.origin')}</FieldLabel>
                 <FieldDescription id={hintId} className="text-xs">
                   {t('options.form.origin_hint')}
                 </FieldDescription>
-                <Input
+                <ExtensionInput
                   id={`${formId}-origin`}
                   type="url"
                   inputMode="url"
@@ -129,7 +144,16 @@ export function InstanceForm({
                   aria-invalid={showError}
                   aria-describedby={showError ? `${hintId} ${errorId}` : hintId}
                   onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value
+                    const previousOrigin = normalizeInstanceOrigin(field.state.value)
+                    if (previousOrigin && normalizeInstanceOrigin(next) !== previousOrigin) {
+                      form.setFieldValue('siteToken', '')
+                      form.setFieldValue('cfAccessClientId', '')
+                      form.setFieldValue('cfAccessClientSecret', '')
+                    }
+                    field.handleChange(next)
+                  }}
                 />
                 {showError ? (
                   <FieldError id={errorId}>{String(field.state.meta.errors[0])}</FieldError>
@@ -149,18 +173,12 @@ export function InstanceForm({
           }}
         >
           {(field) => {
-            const showError =
-              (field.state.meta.isTouched || form.state.submissionAttempts > 0) &&
-              field.state.meta.errors.length > 0
+            const showError = shouldShowFieldError(field.state.meta, form.state.submissionAttempts)
             const errorId = `${formId}-token-error`
-            const hintId = `${formId}-token-hint`
             return (
-              <Field className="gap-1.5" data-invalid={showError || undefined}>
+              <Field className="gap-1" data-invalid={showError || undefined}>
                 <FieldLabel htmlFor={`${formId}-token`}>{t('options.form.token')}</FieldLabel>
-                <FieldDescription id={hintId} className="text-xs">
-                  {t('options.form.token_hint')}
-                </FieldDescription>
-                <Input
+                <ExtensionInput
                   id={`${formId}-token`}
                   type="password"
                   autoComplete="off"
@@ -168,7 +186,7 @@ export function InstanceForm({
                   placeholder={t('options.form.token_placeholder')}
                   value={field.state.value}
                   aria-invalid={showError}
-                  aria-describedby={showError ? `${hintId} ${errorId}` : hintId}
+                  aria-describedby={showError ? errorId : undefined}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
@@ -181,6 +199,69 @@ export function InstanceForm({
         </form.Field>
       </FieldGroup>
 
+      <Collapsible open={accessOpen} onOpenChange={setAccessOpen}>
+        <CollapsibleTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="w-full justify-between px-1 text-muted-foreground"
+            />
+          }
+        >
+          <span>{t('options.form.cf_access_title')}</span>
+          <ChevronDown
+            className={cn('size-3.5 transition-transform duration-150', accessOpen && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </CollapsibleTrigger>
+        <CollapsibleContent className="pt-2">
+          <div className="flex flex-col gap-3">
+            <p className="text-xs text-muted-foreground">{t('options.form.cf_access_hint')}</p>
+            <form.Field name="cfAccessClientId">
+              {(field) => (
+                <Field className="gap-1">
+                  <FieldLabel htmlFor={`${formId}-cf-id`}>
+                    {t('options.form.cf_access_client_id')}
+                  </FieldLabel>
+                  <ExtensionInput
+                    id={`${formId}-cf-id`}
+                    density="compact"
+                    onPaste={pasteAccessHeaders}
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                  />
+                </Field>
+              )}
+            </form.Field>
+            <form.Field name="cfAccessClientSecret">
+              {(field) => (
+                <Field className="gap-1">
+                  <FieldLabel htmlFor={`${formId}-cf-secret`}>
+                    {t('options.form.cf_access_client_secret')}
+                  </FieldLabel>
+                  <ExtensionInput
+                    id={`${formId}-cf-secret`}
+                    density="compact"
+                    onPaste={pasteAccessHeaders}
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                  />
+                </Field>
+              )}
+            </form.Field>
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+
       {submitError ? (
         <Alert variant="destructive">
           <AlertDescription className="text-xs">{submitError}</AlertDescription>
@@ -189,7 +270,7 @@ export function InstanceForm({
 
       <form.Subscribe selector={(state) => state.isSubmitting}>
         {(isSubmitting) => (
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex flex-col-reverse gap-2 min-[480px]:flex-row min-[480px]:justify-end">
             {onCancel ? (
               <Button type="button" variant="outline" size="sm" onClick={onCancel}>
                 {t('common.cancel')}
@@ -202,7 +283,7 @@ export function InstanceForm({
               disabled={isSubmitting}
             >
               {isSubmitting ? (
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                <LoaderCircle className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
               ) : (
                 <ShieldCheck className="size-3.5" aria-hidden="true" />
               )}

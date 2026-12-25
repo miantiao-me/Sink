@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { APP_CONFIG } from '#shared/config/app'
+import { SinkLogo } from '@/components/SinkLogo'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 import { LoginForm } from './LoginForm'
@@ -12,9 +13,7 @@ export function LoginCard() {
     <Card className="w-full max-w-sm">
       <CardHeader className="space-y-1.5">
         <div className="flex items-center gap-2.5">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full">
-            <img src="/sink.png" alt="" width={28} height={28} className="size-full rounded-full" />
-          </span>
+          <SinkLogo size={28} />
           <span className="text-xs font-medium text-muted-foreground">{APP_CONFIG.title}</span>
         </div>
         <CardTitle>

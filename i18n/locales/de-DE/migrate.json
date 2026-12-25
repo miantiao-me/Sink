@@ -16,7 +16,7 @@
       "skipped": "Übersprungen",
       "expired": "Abgelaufen",
       "failed_count": "Fehlgeschlagen",
-      "no_marker": "Keine Abschlussmarkierung gefunden."
+      "no_marker": "Noch nicht abgeschlossen."
     },
     "access_export": {
       "title": "Zugriffsdaten exportieren",

@@ -1,49 +1,51 @@
-import * as Haptics from "expo-haptics";
-import type { ReactNode } from "react";
+import * as Haptics from 'expo-haptics'
+import type { ReactNode } from 'react'
 import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
+  type GestureResponderEvent,
   type StyleProp,
   type ViewStyle,
-} from "react-native";
-import { useAppTheme } from "@/lib/theme/provider";
-import { BKLIT_RADIUS } from "@/lib/theme/tokens";
+} from 'react-native'
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
+import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_RADIUS } from '@/lib/theme/tokens'
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive'
 
 interface BklitButtonProps {
-  label: string;
-  onPress: () => void;
-  variant?: ButtonVariant;
-  size?: "sm" | "md" | "lg";
-  icon?: ReactNode;
-  loading?: boolean;
-  disabled?: boolean;
-  fullWidth?: boolean;
-  style?: StyleProp<ViewStyle>;
+  label: string
+  onPress: () => void
+  variant?: ButtonVariant
+  size?: 'sm' | 'md' | 'lg'
+  icon?: ReactNode
+  loading?: boolean
+  disabled?: boolean
+  fullWidth?: boolean
+  style?: StyleProp<ViewStyle>
 }
 
 export function BklitButton({
   label,
   onPress,
-  variant = "primary",
-  size = "md",
+  variant = 'primary',
+  size = 'md',
   icon,
   loading = false,
   disabled = false,
   fullWidth = false,
   style,
 }: BklitButtonProps) {
-  const { colors } = useAppTheme();
-  const isDisabled = disabled || loading;
+  const { colors } = useAppTheme()
+  const isDisabled = disabled || loading
 
   const palette = {
     primary: {
       bg: colors.primary,
       fg: colors.primaryFg,
-      border: "transparent",
+      border: 'transparent',
     },
     secondary: {
       bg: colors.surfaceMuted,
@@ -51,18 +53,18 @@ export function BklitButton({
       border: colors.border,
     },
     ghost: {
-      bg: "transparent",
+      bg: 'transparent',
       fg: colors.fg,
-      border: "transparent",
+      border: 'transparent',
     },
     destructive: {
       bg: colors.negativeBg,
       fg: colors.negative,
-      border: "transparent",
+      border: 'transparent',
     },
-  }[variant];
+  }[variant]
 
-  const height = size === "sm" ? 36 : size === "lg" ? 50 : 44;
+  const height = size === 'sm' ? 36 : size === 'lg' ? 50 : 44
 
   return (
     <Pressable
@@ -70,8 +72,8 @@ export function BklitButton({
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        onPress();
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+        onPress()
       }}
       style={({ pressed }) => [
         styles.button,
@@ -79,7 +81,7 @@ export function BklitButton({
           height,
           backgroundColor: palette.bg,
           borderColor: palette.border,
-          borderWidth: variant === "secondary" ? StyleSheet.hairlineWidth : 0,
+          borderWidth: variant === 'secondary' ? StyleSheet.hairlineWidth : 0,
           opacity: isDisabled ? 0.42 : pressed ? 0.8 : 1,
           transform: [{ scale: pressed && !isDisabled ? 0.98 : 1 }],
         },
@@ -94,56 +96,49 @@ export function BklitButton({
           {icon}
           <Text
             numberOfLines={1}
-            style={[
-              size === "sm" ? styles.labelSm : styles.labelMd,
-              { color: palette.fg },
-            ]}
+            style={[size === 'sm' ? styles.labelSm : styles.labelMd, { color: palette.fg }]}
           >
             {label}
           </Text>
         </>
       )}
     </Pressable>
-  );
+  )
 }
 
 interface IconButtonProps {
-  onPress: () => void;
-  accessibilityLabel: string;
-  children: ReactNode;
-  variant?: "surface" | "ghost" | "primary";
-  size?: number;
-  disabled?: boolean;
-  style?: StyleProp<ViewStyle>;
+  onPress: (event: GestureResponderEvent) => void
+  accessibilityLabel: string
+  children: ReactNode
+  variant?: 'surface' | 'ghost' | 'primary'
+  size?: number
+  disabled?: boolean
+  style?: StyleProp<ViewStyle>
 }
 
 export function IconButton({
   onPress,
   accessibilityLabel,
   children,
-  variant = "surface",
-  size = 40,
+  variant = 'ghost',
+  size = 36,
   disabled = false,
   style,
 }: IconButtonProps) {
-  const { colors } = useAppTheme();
+  const { colors } = useAppTheme()
 
   const bg =
-    variant === "primary"
-      ? colors.primary
-      : variant === "surface"
-        ? colors.card
-        : "transparent";
+    variant === 'primary' ? colors.primary : variant === 'surface' ? colors.card : 'transparent'
 
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       disabled={disabled}
-      hitSlop={6}
-      onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        onPress();
+      hitSlop={Math.max(0, (44 - size) / 2)}
+      onPress={(event) => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+        onPress(event)
       }}
       style={({ pressed }) => [
         styles.iconButton,
@@ -152,8 +147,8 @@ export function IconButton({
           height: size,
           borderRadius: size / 2,
           backgroundColor: bg,
-          borderColor: variant === "surface" ? colors.border : "transparent",
-          borderWidth: variant === "surface" ? StyleSheet.hairlineWidth : 0,
+          borderColor: variant === 'surface' ? colors.border : 'transparent',
+          borderWidth: variant === 'surface' ? StyleSheet.hairlineWidth : 0,
           opacity: disabled ? 0.4 : pressed ? 0.72 : 1,
           transform: [{ scale: pressed && !disabled ? 0.94 : 1 }],
         },
@@ -162,34 +157,34 @@ export function IconButton({
     >
       {children}
     </Pressable>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   button: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
     paddingHorizontal: 16,
     borderRadius: BKLIT_RADIUS.control,
-    borderCurve: "continuous",
+    borderCurve: 'continuous',
   },
   fullWidth: {
-    width: "100%",
+    width: '100%',
   },
   labelMd: {
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: '600',
     letterSpacing: -0.2,
   },
   labelSm: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: '600',
     letterSpacing: -0.1,
   },
   iconButton: {
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-});
+})

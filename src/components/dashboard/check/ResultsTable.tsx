@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
   TableBody,
@@ -11,30 +12,54 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { getDashboardLinkDetailUrl, getLinkCheckResultLabelKey } from '@/lib/link-check'
 import type { LinkCheckResult } from '@/types'
 
 export interface CheckResultsTableProps {
   results: LinkCheckResult[]
   emptyMessage: string
-}
-
-function getResultLabel(result: LinkCheckResult): string {
-  if (result.status === 0) return 'check.result.network_error'
-  return result.ok ? 'check.result.normal' : 'check.result.broken'
+  selectedSlugs?: Set<string>
+  selectionDisabled?: boolean
+  onToggleSlug?: (slug: string) => void
+  onToggleAll?: (slugs: string[], checked: boolean) => void
 }
 
 function getResultVariant(result: LinkCheckResult): 'secondary' | 'destructive' {
-  return result.status === 0 || !result.ok ? 'destructive' : 'secondary'
+  return result.skipped || result.ok ? 'secondary' : 'destructive'
 }
 
-export function CheckResultsTable({ results, emptyMessage }: CheckResultsTableProps) {
+export function CheckResultsTable({
+  results,
+  emptyMessage,
+  selectedSlugs,
+  selectionDisabled = false,
+  onToggleSlug,
+  onToggleAll,
+}: CheckResultsTableProps) {
   const { t } = useTranslation()
+  const selectable = Boolean(selectedSlugs && onToggleSlug && onToggleAll)
+  const visibleSlugs = results.map((item) => item.slug)
+  const allVisibleSelected =
+    selectable && visibleSlugs.length > 0 && visibleSlugs.every((slug) => selectedSlugs!.has(slug))
+  const someVisibleSelected =
+    selectable && visibleSlugs.some((slug) => selectedSlugs!.has(slug)) && !allVisibleSelected
 
   return (
     <div className="overflow-x-auto">
       <Table className="min-w-6xl table-fixed">
         <TableHeader>
           <TableRow>
+            {selectable ? (
+              <TableHead className="w-10">
+                <Checkbox
+                  checked={allVisibleSelected}
+                  indeterminate={someVisibleSelected}
+                  disabled={selectionDisabled || visibleSlugs.length === 0}
+                  aria-label={t('check.batch.select_all')}
+                  onCheckedChange={(checked) => onToggleAll?.(visibleSlugs, checked === true)}
+                />
+              </TableHead>
+            ) : null}
             <TableHead className="w-40">{t('check.table.slug')}</TableHead>
             <TableHead className="w-96">{t('check.table.url')}</TableHead>
             <TableHead className="w-24">{t('check.table.status')}</TableHead>
@@ -47,17 +72,34 @@ export function CheckResultsTable({ results, emptyMessage }: CheckResultsTablePr
         <TableBody>
           {results.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+              <TableCell
+                colSpan={selectable ? 8 : 7}
+                className="h-24 text-center text-muted-foreground"
+              >
                 {emptyMessage}
               </TableCell>
             </TableRow>
           ) : (
             results.map((result, index) => {
               const variant = getResultVariant(result)
-              const detailHref = `/dashboard/link?slug=${encodeURIComponent(result.slug)}`
+              const detailHref = getDashboardLinkDetailUrl(result.slug)
+              const isSelected = Boolean(selectedSlugs?.has(result.slug))
               return (
-                <TableRow key={`${result.slug}-${result.status}-${result.checkedAt}-${index}`}>
-                  <TableCell className="font-medium">
+                <TableRow
+                  key={`${result.slug}-${result.status}-${result.checkedAt}-${index}`}
+                  data-state={isSelected ? 'selected' : undefined}
+                >
+                  {selectable ? (
+                    <TableCell>
+                      <Checkbox
+                        checked={isSelected}
+                        disabled={selectionDisabled}
+                        aria-label={t('check.batch.select_row', { slug: result.slug })}
+                        onCheckedChange={() => onToggleSlug?.(result.slug)}
+                      />
+                    </TableCell>
+                  ) : null}
+                  <TableCell className="font-mono font-medium">
                     <div className="truncate" title={result.slug}>
                       {result.slug}
                     </div>
@@ -67,27 +109,30 @@ export function CheckResultsTable({ results, emptyMessage }: CheckResultsTablePr
                       {result.url}
                     </div>
                   </TableCell>
-                  <TableCell className="tabular-nums">
-                    <Badge variant={variant}>{result.status}</Badge>
+                  <TableCell className="font-mono tabular-nums">
+                    {result.skipped ? '—' : <Badge variant={variant}>{result.status}</Badge>}
                   </TableCell>
                   <TableCell>
                     <Badge variant={variant}>
-                      {result.status === 0 ? (
+                      {result.skipped ? null : result.status === 0 ? (
                         <WifiOff aria-hidden="true" className="size-3.5" />
                       ) : result.ok ? (
                         <CircleCheck aria-hidden="true" className="size-3.5" />
                       ) : (
                         <CircleX aria-hidden="true" className="size-3.5" />
                       )}
-                      {t(getResultLabel(result))}
+                      {t(getLinkCheckResultLabelKey(result))}
                     </Badge>
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">
                     {t('check.duration_ms', { duration: result.duration })}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    <div className="max-h-20 overflow-hidden break-all" title={result.error || '-'}>
-                      {result.error || '-'}
+                    <div
+                      className="max-h-20 overflow-hidden break-all"
+                      title={result.skipped ? undefined : result.error}
+                    >
+                      {result.skipped ? '—' : result.error || '—'}
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
@@ -100,7 +145,7 @@ export function CheckResultsTable({ results, emptyMessage }: CheckResultsTablePr
                           <a
                             href={result.url}
                             target="_blank"
-                            rel="noopener noreferrer"
+                            rel="nofollow noopener noreferrer"
                             aria-label={t('check.actions.original')}
                           />
                         }

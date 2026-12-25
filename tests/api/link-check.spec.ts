@@ -89,11 +89,55 @@ describe('/api/link/check', { concurrent: false }, () => {
         url: link.url,
         status: 0,
         ok: false,
+        skipped: true,
         error: 'URL is not allowed for server-side checking',
       })
     } finally {
       fetchSpy.mockRestore()
       await deleteStoredLinks([link.slug])
+    }
+  })
+
+  it('probes public destinations without a trusted origin list and skips private redirects', async () => {
+    const candidates = [
+      { slug: uniqueSlug(0), url: 'https://example.com/missing' },
+      { slug: uniqueSlug(1), url: 'https://example.org/' },
+      { slug: uniqueSlug(2), url: 'https://example.com/redirect' },
+      { slug: uniqueSlug(3), url: 'https://example.com/private-redirect' },
+    ]
+    for (const link of candidates)
+      expect((await postJson('/api/link/create', link)).status).toBe(201)
+
+    const previous = env.SINK_OUTBOUND_TRUSTED_ORIGINS
+    env.SINK_OUTBOUND_TRUSTED_ORIGINS = ''
+    const privateUrl = 'http://localhost/link-check'
+    const fetchedUrls: string[] = []
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof Request ? input.url : input.href
+      fetchedUrls.push(url)
+      if (url.endsWith('/redirect')) return Response.redirect(candidates[1]!.url)
+      if (url.endsWith('/private-redirect')) return Response.redirect(privateUrl)
+      return new Response(null, { status: url.endsWith('/missing') ? 404 : 200 })
+    })
+
+    try {
+      const response = await postJson('/api/link/check', { limit: 10, timeout: 1 })
+      expect(response.status).toBe(200)
+      const { results } = (await response.json()) as LinkCheckResponse
+      const [missing, publicLink, publicRedirect, privateRedirect] = candidates.map(({ slug }) =>
+        results.find((item) => item.slug === slug),
+      )
+      expect(missing).toMatchObject({ ok: false, status: 404 })
+      expect(missing).not.toHaveProperty('skipped')
+      expect(publicLink).toMatchObject({ ok: true, status: 200 })
+      expect(publicRedirect).toMatchObject({ ok: true, status: 200 })
+      expect(privateRedirect).toMatchObject({ ok: false, status: 0, skipped: true })
+      expect(fetchedUrls).not.toContain(privateUrl)
+    } finally {
+      env.SINK_OUTBOUND_TRUSTED_ORIGINS = previous ?? ''
+      fetchSpy.mockRestore()
+      await deleteStoredLinks(candidates.map((link) => link.slug))
     }
   })
 

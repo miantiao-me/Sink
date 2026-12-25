@@ -10,8 +10,8 @@ import {
   buildLocationsQuery,
   buildMetricsQuery,
   buildViewsQuery,
-} from '../../server/utils/analytics-queries'
-import { compileAnalyticsQuery } from '../../server/utils/analytics-sql'
+} from '../../server/services/analytics/queries'
+import { compileAnalyticsQuery } from '../../server/services/analytics/sql'
 import type { FilterQuery, Query } from '../../shared/schemas/query'
 import { db, deleteStoredLinks } from '../utils'
 
@@ -110,6 +110,15 @@ describe('analytics query builders', () => {
         )
         expect(compiled.params).not.toContain(`613A7A:${otherSlug}`)
       }
+      const scoped = compileAnalyticsQuery(
+        await buildCountersQuery({ slug: ownSlug }, nonAdminEvent),
+      )
+      expect(scoped.params).toEqual([ownSlug, `613A7A:${ownSlug}`])
+      const outsideScope = compileAnalyticsQuery(
+        await buildCountersQuery({ slug: otherSlug }, nonAdminEvent),
+      )
+      expect(outsideScope.query).toContain('1 = 0')
+
       const missingIds = Array.from({ length: 101 }, (_, i) => `other-${i}`)
       await expect(
         buildCountersQuery({ id: [id, ...missingIds].join(',') }, nonAdminEvent),

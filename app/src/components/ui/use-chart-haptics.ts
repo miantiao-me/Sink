@@ -1,9 +1,5 @@
-import {
-  impactAsync,
-  ImpactFeedbackStyle,
-  selectionAsync,
-} from "expo-haptics";
-import { useCallback } from "react";
+import { impactAsync, ImpactFeedbackStyle, selectionAsync } from 'expo-haptics'
+import { useCallback } from 'react'
 
 /**
  * Matches Bklit Mobile's native chart haptic feedback:
@@ -12,13 +8,13 @@ import { useCallback } from "react";
 export function useChartHaptics() {
   const onActiveIndexChange = useCallback((index: number | null) => {
     if (index !== null) {
-      selectionAsync().catch(() => {});
+      selectionAsync().catch(() => {})
     }
-  }, []);
+  }, [])
 
   const onSelectionChange = useCallback(() => {
-    impactAsync(ImpactFeedbackStyle.Light).catch(() => {});
-  }, []);
+    impactAsync(ImpactFeedbackStyle.Light).catch(() => {})
+  }, [])
 
-  return { onActiveIndexChange, onSelectionChange };
+  return { onActiveIndexChange, onSelectionChange }
 }

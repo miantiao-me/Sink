@@ -1,48 +1,77 @@
+import { SiX } from '@icons-pack/react-simple-icons'
+import { Minus, Plus } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { siteContainerClassName } from '@/components/home/SiteChrome'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import testimonials from '@/data/testimonials.json'
+import { cn } from '@/lib/utils'
 
-interface Testimonial {
-  id: string
-  name: string
-  username: string
-  content: string
-  url: string
-  verified: boolean
-  date: string
-}
-
-const typedTestimonials = testimonials as Testimonial[]
+// 1 featured (2-col) + 7 standard = 9 cells (3 full rows on desktop lg:grid-cols-3).
+const COLLAPSED_COUNT = 8
 
 export function HomeTestimonials() {
   const { t } = useTranslation()
+  const [expanded, setExpanded] = useState(false)
+  const hasMore = testimonials.length > COLLAPSED_COUNT
+  const visible = expanded ? testimonials : testimonials.slice(0, COLLAPSED_COUNT)
 
   return (
-    <section className="space-y-6">
-      <div className="mx-auto max-w-xl space-y-1.5 text-center">
-        <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
-          {t('home.testimonials.title')}
-        </h2>
-        <p className="text-sm text-pretty text-muted-foreground">
-          {t('home.testimonials.subtitle')}
-        </p>
-      </div>
+    <section className="relative w-full">
+      <div className={siteContainerClassName}>
+        <div className="flex flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:px-6 sm:text-left md:py-10">
+          <div className="space-y-1.5">
+            <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
+              {t('home.testimonials.title')}
+            </h2>
+            <p className="text-sm text-pretty text-muted-foreground">
+              {t('home.testimonials.subtitle')}
+            </p>
+          </div>
 
-      <div className="-m-0.5 columns-1 gap-3 sm:columns-2 lg:columns-3">
-        {typedTestimonials.map((testimonial) => (
-          <div key={testimonial.id} className="break-inside-avoid p-0.5 pb-3.5">
-            <a
-              href={testimonial.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${testimonial.name} (@${testimonial.username})`}
-              className="block rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          {hasMore ? (
+            <Button
+              variant="link"
+              type="button"
+              aria-expanded={expanded}
+              aria-controls="home-testimonials-grid"
+              onClick={() => setExpanded((prev) => !prev)}
             >
-              <Card size="sm" className="transition-colors hover:bg-accent/50">
-                <CardContent className="grid grid-cols-[auto_1fr] gap-3">
-                  <Avatar className="size-8">
+              {expanded
+                ? t('home.testimonials.show_less')
+                : t('home.testimonials.show_all', { count: testimonials.length })}
+              {expanded ? (
+                <Minus aria-hidden="true" className="size-4 text-muted-foreground" />
+              ) : (
+                <Plus aria-hidden="true" className="size-4 text-muted-foreground" />
+              )}
+            </Button>
+          ) : null}
+        </div>
+
+        <div
+          id="home-testimonials-grid"
+          className="grid gap-px border-t border-border/75 bg-border/75 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {visible.map((testimonial, index) => {
+            const featured = index === 0
+            return (
+              <figure
+                key={testimonial.id}
+                className={cn(
+                  'group relative flex min-w-0 flex-col gap-3 bg-sidebar p-5 transition-colors hover:bg-background sm:p-6',
+                  featured && 'sm:col-span-2',
+                )}
+              >
+                <figcaption className="flex min-w-0 items-center gap-3">
+                  <Avatar
+                    className={cn(
+                      'shrink-0 outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10',
+                      featured ? 'size-10' : 'size-8',
+                    )}
+                  >
                     <AvatarImage
                       alt={testimonial.name}
                       src={`https://unavatar.webp.se/x/${testimonial.username}`}
@@ -52,9 +81,16 @@ export function HomeTestimonials() {
                     <AvatarFallback>{testimonial.name.slice(0, 2)}</AvatarFallback>
                   </Avatar>
 
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1">
-                      <h3 className="truncate text-sm font-medium">{testimonial.name}</h3>
+                      <span
+                        className={cn(
+                          'truncate font-medium text-foreground',
+                          featured ? 'text-[15px]' : 'text-sm',
+                        )}
+                      >
+                        {testimonial.name}
+                      </span>
                       {testimonial.verified ? (
                         <svg
                           className="size-3.5 shrink-0 text-info"
@@ -66,22 +102,43 @@ export function HomeTestimonials() {
                         </svg>
                       ) : null}
                     </div>
-
                     <span className="block truncate font-mono text-xs text-muted-foreground">
                       @{testimonial.username}
                     </span>
-
-                    <blockquote className="mt-2.5">
-                      <p className="text-sm text-pretty text-foreground/90">
-                        {testimonial.content}
-                      </p>
-                    </blockquote>
                   </div>
-                </CardContent>
-              </Card>
-            </a>
-          </div>
-        ))}
+
+                  <Button
+                    nativeButton={false}
+                    variant="ghost"
+                    size="icon"
+                    render={
+                      <a
+                        href={testimonial.url}
+                        target="_blank"
+                        rel="nofollow noopener noreferrer"
+                        aria-label={`${testimonial.name} (@${testimonial.username})`}
+                      />
+                    }
+                  >
+                    <SiX aria-hidden="true" className="size-3.5" />
+                  </Button>
+                </figcaption>
+
+                <blockquote
+                  cite={testimonial.url}
+                  className={cn(
+                    'text-pretty whitespace-pre-line text-foreground/90',
+                    featured
+                      ? 'text-lg leading-snug font-medium tracking-tight sm:text-xl'
+                      : 'text-sm leading-relaxed',
+                  )}
+                >
+                  {testimonial.content}
+                </blockquote>
+              </figure>
+            )
+          })}
+        </div>
       </div>
     </section>
   )

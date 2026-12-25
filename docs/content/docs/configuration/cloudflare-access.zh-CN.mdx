@@ -9,12 +9,12 @@ Cloudflare Access 为**可选功能**。如果你希望团队成员通过 Google
 
 用 Cloudflare Access 保护 `/dashboard`，同时让 `/api` 交由 Sink 自身鉴权（同时接受**已验证的 Access JWT** 或 `Authorization: Bearer <SINK_SITE_TOKEN>`）。这样浏览器用户走 SSO 登录，而脚本、浏览器扩展和 MCP 工具仍可直接使用站内令牌。
 
-| 路径        | 是否由 Access 保护 | 效果                                             |
-| ----------- | ------------------ | ------------------------------------------------ |
-| `/dashboard` | **是**             | 浏览器用户必须先通过 Cloudflare Access 登录      |
-| `/api`      | **否（推荐）**     | 支持已验证的 Access 会话，也支持 `SINK_SITE_TOKEN` |
-| 短链路径    | **否**             | 访客可自由打开短链接                             |
-| `/_docs`    | 可选               | 如不希望公开 OpenAPI 文档可一并保护              |
+| 路径         | 是否由 Access 保护 | 效果                                               |
+| ------------ | ------------------ | -------------------------------------------------- |
+| `/dashboard` | **是**             | 浏览器用户必须先通过 Cloudflare Access 登录        |
+| `/api`       | **否（推荐）**     | 支持已验证的 Access 会话，也支持 `SINK_SITE_TOKEN` |
+| 短链路径     | **否**             | 访客可自由打开短链接                               |
+| `/_docs`     | 可选               | 如不希望公开 OpenAPI 文档可一并保护                |
 
 ### 配置步骤
 
@@ -47,9 +47,11 @@ SINK_CF_ACCESS_AUD=paste-application-aud-here
 ## 安全提示
 
 <Callout type="warn" title="覆盖所有指向该 Worker 的域名">
-  如果仍有其他域名指向同一个 Sink Worker 且未配置 Access 策略，该域名仍可通过 `SINK_SITE_TOKEN` 登录。请为所有入口域名配置保护。
+  如果仍有其他域名指向同一个 Sink Worker 且未配置 Access 策略，该域名仍可通过 `SINK_SITE_TOKEN`
+  登录。请为所有入口域名配置保护。
 </Callout>
 
 <Callout type="info" title="合理设置会话有效期">
-  Sink 在本地校验 Access JWT（签名、签发者、受众与过期时间）。吊销会话后，旧 JWT 在过期前仍可能有效，请按安全要求设置合适的会话时长。
+  Sink 在本地校验 Access JWT（签名、签发者、受众与过期时间）。吊销会话后，旧 JWT
+  在过期前仍可能有效，请按安全要求设置合适的会话时长。
 </Callout>

@@ -13,7 +13,7 @@ import { useMediaQuery } from '@/hooks/use-media-query'
 import { apiFetch } from '@/lib/api'
 import type { DashboardSlugFilters } from '@/lib/dashboard-query'
 import { cn } from '@/lib/utils'
-import type { DashboardLinkSearchItem } from '@/types/dashboard-links'
+import type { DashboardLinkListResponse, DashboardLinkSearchItem } from '@/types/dashboard-links'
 
 type FilterLink = Pick<DashboardLinkSearchItem, 'slug'>
 
@@ -54,15 +54,24 @@ export function DashboardFilters({
   const emitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const searchLinks = useCallback(
-    (query: string, signal: AbortSignal) => {
+    async (query: string, signal: AbortSignal) => {
+      if (!query) {
+        const { links } = await apiFetch<DashboardLinkListResponse>('/api/link/list', {
+          signal,
+          query: { status: 'all', limit: 50 },
+        })
+        return links
+      }
+
       const selector = resolveSearchSelector(query)
-      if (!selector) return Promise.resolve([])
+      if (!selector) return []
 
       return apiFetch<FilterLink[]>('/api/link/search', {
         signal,
         query: {
           ...selector,
           limit: 50,
+          status: 'all',
         },
       })
     },
@@ -74,7 +83,7 @@ export function DashboardFilters({
     searchFor,
     reset: resetSearch,
     retry: retrySearch,
-  } = useDebouncedSearch({ search: searchLinks })
+  } = useDebouncedSearch({ search: searchLinks, allowEmpty: true })
 
   useEffect(() => {
     return () => {
@@ -84,7 +93,9 @@ export function DashboardFilters({
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open)
-    if (!open) {
+    if (open) {
+      searchFor('')
+    } else {
       resetSearch()
       setSearchTerm('')
     }
@@ -122,9 +133,9 @@ export function DashboardFilters({
 
   const triggerButton = (
     <Button
+      type="button"
       variant="outline"
       aria-expanded={isOpen}
-      aria-haspopup="listbox"
       aria-label={ariaLabelledby ? undefined : (ariaLabel ?? t('dashboard.realtime.filter_label'))}
       aria-labelledby={ariaLabelledby}
       className="flex w-full justify-between sm:w-48"
@@ -157,7 +168,7 @@ export function DashboardFilters({
       {selectedLinks.length > 0 ? (
         <div className="flex min-w-0 shrink-0 items-center gap-2 border-b px-3 py-1.5">
           <p className="flex min-w-0 flex-1 items-center gap-1 text-xs text-muted-foreground">
-            <span className="shrink-0">
+            <span className="shrink-0 tabular-nums">
               {t('dashboard.selected_count', { count: selectedLinks.length })}
             </span>
             <span aria-hidden="true">·</span>
@@ -203,6 +214,7 @@ export function DashboardFilters({
                 <button
                   key={link.slug}
                   type="button"
+                  aria-pressed={checked}
                   onClick={() => toggleSlug(link.slug)}
                   className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
                 >
@@ -236,7 +248,7 @@ export function DashboardFilters({
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="h-[70dvh] gap-0 overscroll-contain rounded-t-xl p-0 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        className="gap-0 overscroll-contain rounded-t-xl p-0 pb-[calc(1rem+env(safe-area-inset-bottom))] data-[side=bottom]:h-[70dvh]"
       >
         <SheetHeader className="sr-only">
           <SheetTitle>{t('dashboard.realtime.filter_label')}</SheetTitle>

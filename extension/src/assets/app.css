@@ -1,5 +1,6 @@
 @import '../../../src/styles/globals.css';
 @source '../../../src/components/ui';
+@source '../../../src/components/charts/sparkline.tsx';
 @source '..';
 
 /* Map <meta name="color-scheme"> back to CSS color-scheme so system default works before JS. */
@@ -21,19 +22,29 @@ body {
   padding: 0;
 }
 
-/* Popup window footprint: compact, crisp, zero horizontal overflow. */
+/* The browser owns the native popup frame. Keep the document corners clear. */
+:root:has(body[data-surface='popup']),
+body[data-surface='popup'] {
+  background: transparent;
+  border-radius: var(--radius-xl);
+}
+
 body[data-surface='popup'] {
   width: 396px;
-  min-height: 320px;
   max-height: 600px;
   overflow-x: hidden;
   overflow-y: auto;
 }
 
 body[data-surface='sidepanel'] {
-  min-width: 320px;
+  width: 100%;
   min-height: 100vh;
   overflow-x: hidden;
+}
+
+:root:has(body[data-surface='sidepanel']),
+:root:has(body[data-surface='options']) {
+  scrollbar-gutter: stable;
 }
 
 body[data-surface='options'] {

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
@@ -28,7 +29,18 @@ export default defineConfig({
       pages: [
         { path: '/' },
         { path: '/zh-CN' },
-        { path: '/api/search', prerender: { enabled: true, autoSubfolderIndex: false, outputPath: '/api/search' } },
+        {
+          path: '/404',
+          prerender: { enabled: true, autoSubfolderIndex: false, outputPath: '/404.html' },
+        },
+        {
+          path: '/sitemap.xml',
+          prerender: { enabled: true, autoSubfolderIndex: false, outputPath: '/sitemap.xml' },
+        },
+        {
+          path: '/api/search',
+          prerender: { enabled: true, autoSubfolderIndex: false, outputPath: '/api/search' },
+        },
       ],
     }),
     viteReact(),

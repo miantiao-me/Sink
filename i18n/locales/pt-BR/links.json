@@ -42,7 +42,7 @@
       "reassign": "Reatribuir Proprietário",
       "reassign_description": "Atribua este link a outro proprietário ou deixe em branco para torná-lo não atribuído.",
       "email_label": "E-mail do proprietário",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "Remover atribuição",
       "reassign_success": "Proprietário atualizado",
       "reassign_failed": "Falha ao atualizar o proprietário"
@@ -157,7 +157,15 @@
       "ai_og_generate": "Gerar OpenGraph da IA",
       "duplicate_url_hint": "Esta URL já existe como {shortLink}",
       "proxy_label": "Habilitar proxy reverso",
-      "proxy_description": "Encaminha de forma transparente o conteúdo do URL de destino sem redirecionamento 301/302. Ideal para assinaturas e APIs. Não pode ser combinado com mascaramento de link."
+      "proxy_description": "Encaminha de forma transparente o conteúdo do URL de destino sem redirecionamento 301/302. Ideal para assinaturas e APIs. Não pode ser combinado com mascaramento de link.",
+      "slug_reserved": "Este slug é reservado pelo Sink.",
+      "geo_url_invalid": "Cada regra geográfica precisa de um país e de uma URL válida.",
+      "clean_tracking": "Remover {count} rastreadores",
+      "cleaned_tracking": "{count} parâmetros de rastreamento removidos",
+      "exp_preset_1d": "+1 dia",
+      "exp_preset_7d": "+7 dias",
+      "exp_preset_30d": "+30 dias",
+      "exp_preset_1y": "+1 ano"
     },
     "dialogs": {
       "discard": {
@@ -168,7 +176,7 @@
       "delete": {
         "title": "Excluir {slug}?",
         "description": "O link será excluído permanentemente. Esta ação não pode ser desfeita.",
-        "delete_assets": "Também excluir imagens R2 enviadas para este link",
+        "delete_assets": "Também excluir imagens enviadas para este link",
         "action": "Excluir link"
       }
     },
@@ -182,6 +190,23 @@
     "create_failed": "Falha ao criar link",
     "ai_slug_failed": "Falha ao gerar slug via IA",
     "ai_og_failed": "Falha ao gerar OpenGraph da IA",
-    "ai_og_success": "OpenGraph da IA gerado com sucesso"
+    "ai_og_success": "OpenGraph da IA gerado com sucesso",
+    "create_and_copied": "Link criado e copiado",
+    "copy_failed": "Falha ao copiar link",
+    "view_detail": "Ver detalhes",
+    "batch": {
+      "select_mode": "Selecionar",
+      "done": "Concluir",
+      "select_loaded": "Selecionar todos carregados",
+      "select_item": "Selecionar {slug}",
+      "selected": "{count} selecionados",
+      "delete_selected": "Excluir selecionados",
+      "delete_title": "Excluir {count} links?",
+      "delete_description": "Isso exclui permanentemente {count} links selecionados e não pode ser desfeito.",
+      "delete_confirm": "Excluir {count} links",
+      "deleting": "Excluindo {completed}/{total}…",
+      "delete_success": "{count} links excluídos",
+      "delete_partial": "{deleted} links excluídos, {failed} falharam."
+    }
   }
 }

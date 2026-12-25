@@ -5,12 +5,6 @@ import type { EditLink, Link } from '#shared/schemas/link'
 import { normalizeDomain } from '#shared/utils/domain'
 
 import { getRuntimeConfig } from '../config/runtime'
-import { getCloudflareEnv } from './bindings'
-import {
-  hashLinkPassword,
-  normalizeLinkPasswordForStorage,
-  sanitizeLinkPassword,
-} from './link-password'
 import {
   buildShortLink,
   createLink,
@@ -19,7 +13,13 @@ import {
   getAuthoritativeLink,
   normalizeSlug,
   updateLink,
-} from './link-store'
+} from '../services/link-store'
+import { getCloudflareEnv } from './bindings'
+import {
+  hashLinkPassword,
+  normalizeLinkPasswordForStorage,
+  sanitizeLinkPassword,
+} from './link-password'
 import { canAccessLink, isAdmin } from './ownership'
 import { deleteLinkAssets } from './r2'
 import { isSafeUrl } from './safe-browsing'

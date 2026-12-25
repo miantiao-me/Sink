@@ -48,7 +48,7 @@ export default defineHandler((event) => {
     userEmail,
     accessEnabled: isCloudflareAccessConfigured(cfAccessTeamDomain, cfAccessAud),
     isAdmin: isAdmin(event),
-    disableOg: Boolean(disableOg),
-    redirectWithQuery: Boolean(redirectWithQuery),
+    disableOg,
+    redirectWithQuery,
   }
 })

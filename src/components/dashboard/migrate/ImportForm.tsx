@@ -17,13 +17,7 @@ export function MigrateImportForm() {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const {
-    selectedFile,
-    parsedData,
-    parseError,
-    validationErrors,
-    isImporting,
-    importProgress,
-    importResult,
+    state,
     handleFile,
     importLinks,
     downloadSuccessItems,
@@ -46,7 +40,7 @@ export function MigrateImportForm() {
         <CardDescription>{t('migrate.import.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {!parsedData && !parseError && !importResult ? (
+        {state.phase === 'idle' ? (
           <div>
             <FieldLabel htmlFor="links-import-file" className="mb-2">
               {t('migrate.import.dropzone')}
@@ -72,14 +66,14 @@ export function MigrateImportForm() {
           </div>
         ) : null}
 
-        {parseError ? (
+        {state.phase === 'parse-error' ? (
           <Alert variant="destructive">
             <AlertCircle aria-hidden="true" />
-            <AlertTitle>{parseError}</AlertTitle>
+            <AlertTitle>{state.error}</AlertTitle>
             <AlertDescription>
-              {validationErrors.length > 0 ? (
+              {state.validationErrors.length > 0 ? (
                 <div className="mt-2 space-y-1">
-                  {validationErrors.map((error, index) => (
+                  {state.validationErrors.map((error, index) => (
                     <p key={index} className="font-mono text-sm">
                       {error}
                     </p>
@@ -91,7 +85,6 @@ export function MigrateImportForm() {
                 variant="outline"
                 size="sm"
                 className="mt-3"
-                disabled={isImporting}
                 onClick={resetForm}
               >
                 {t('common.try_again')}
@@ -100,14 +93,14 @@ export function MigrateImportForm() {
           </Alert>
         ) : null}
 
-        {parsedData && !importResult ? (
+        {state.phase === 'ready' || state.phase === 'importing' ? (
           <div className="space-y-4">
             <div className="rounded-lg border bg-muted/30 p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="font-medium">{selectedFile?.name}</p>
+                  <p className="font-medium">{state.file.name}</p>
                   <p className="text-sm text-muted-foreground tabular-nums">
-                    {t('migrate.import.links_found', { count: parsedData.links.length })}
+                    {t('migrate.import.links_found', { count: state.data.links.length })}
                   </p>
                 </div>
                 <Button
@@ -115,7 +108,7 @@ export function MigrateImportForm() {
                   variant="ghost"
                   size="icon"
                   aria-label={t('migrate.import.import_more')}
-                  disabled={isImporting}
+                  disabled={state.phase === 'importing'}
                   onClick={resetForm}
                 >
                   <XCircle aria-hidden="true" className="size-4" />
@@ -123,16 +116,16 @@ export function MigrateImportForm() {
               </div>
             </div>
 
-            {isImporting ? (
+            {state.phase === 'importing' ? (
               <output aria-live="polite" className="block space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span>{t('migrate.import.importing')}</span>
-                  <span className="tabular-nums">{importProgress}%</span>
+                  <span className="tabular-nums">{state.progress}%</span>
                 </div>
                 <Progress
-                  value={importProgress}
+                  value={state.progress}
                   aria-label={t('migrate.import.importing')}
-                  aria-valuetext={`${importProgress}%`}
+                  aria-valuetext={`${state.progress}%`}
                 />
               </output>
             ) : (
@@ -150,7 +143,7 @@ export function MigrateImportForm() {
           </div>
         ) : null}
 
-        {importResult ? (
+        {state.phase === 'complete' ? (
           <div className="space-y-4">
             <Alert>
               <AlertTitle>{t('migrate.import.result.title')}</AlertTitle>
@@ -159,19 +152,19 @@ export function MigrateImportForm() {
                   <div className="flex items-center gap-2 text-sm">
                     <CheckCircle aria-hidden="true" className="size-4" />
                     <span className="tabular-nums">
-                      {t('migrate.import.result.success')}: {importResult.success}
+                      {t('migrate.import.result.success')}: {state.result.success}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <SkipForward aria-hidden="true" className="size-4 text-muted-foreground" />
                     <span className="tabular-nums">
-                      {t('migrate.import.result.skipped')}: {importResult.skipped}
+                      {t('migrate.import.result.skipped')}: {state.result.skipped}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-destructive">
                     <XCircle aria-hidden="true" className="size-4 text-destructive" />
                     <span className="tabular-nums">
-                      {t('migrate.import.result.failed')}: {importResult.failed}
+                      {t('migrate.import.result.failed')}: {state.result.failed}
                     </span>
                   </div>
                 </div>
@@ -179,16 +172,16 @@ export function MigrateImportForm() {
             </Alert>
 
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" disabled={isImporting} onClick={resetForm}>
+              <Button type="button" variant="outline" onClick={resetForm}>
                 {t('migrate.import.import_more')}
               </Button>
-              {importResult.success > 0 ? (
+              {state.result.success > 0 ? (
                 <Button type="button" className="tabular-nums" onClick={downloadSuccessItems}>
                   <Download aria-hidden="true" className="size-4" />
-                  {t('migrate.import.download_success', { count: importResult.success })}
+                  {t('migrate.import.download_success', { count: state.result.success })}
                 </Button>
               ) : null}
-              {importResult.skipped > 0 ? (
+              {state.result.skipped > 0 ? (
                 <Button
                   type="button"
                   variant="secondary"
@@ -196,10 +189,10 @@ export function MigrateImportForm() {
                   onClick={downloadSkippedItems}
                 >
                   <Download aria-hidden="true" className="size-4" />
-                  {t('migrate.import.download_skipped', { count: importResult.skipped })}
+                  {t('migrate.import.download_skipped', { count: state.result.skipped })}
                 </Button>
               ) : null}
-              {importResult.failed > 0 ? (
+              {state.result.failed > 0 ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -207,7 +200,7 @@ export function MigrateImportForm() {
                   onClick={downloadFailedItems}
                 >
                   <Download aria-hidden="true" className="size-4" />
-                  {t('migrate.import.download_failed', { count: importResult.failed })}
+                  {t('migrate.import.download_failed', { count: state.result.failed })}
                 </Button>
               ) : null}
             </div>

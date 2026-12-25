@@ -314,7 +314,9 @@ describe('d1 link integration', () => {
     const redirect = await fetch(`/${link.slug}`, { redirect: 'manual' })
     expect(redirect.status).toBe(301)
     expect(redirect.headers.get('Location')).toBe(link.url)
-    expect(await getStoredLink(link.slug)).toMatchObject({ slug: link.slug, url: link.url })
+    await vi.waitFor(async () => {
+      expect(await getStoredLink(link.slug)).toMatchObject({ slug: link.slug, url: link.url })
+    })
   })
 
   it('writes legacy KV links to D1 only through explicit migration', async () => {
@@ -932,16 +934,49 @@ describe('d1 link integration', () => {
     ).toBe(400)
   })
 
+  it('returns literal keyword matches in slug order and reflects changes to indexed links', async () => {
+    const prefix = `keyword-${crypto.randomUUID()}`
+    const keyword = '字%_"!'
+    const first = makeLink(`${prefix}-a`, { comment: keyword })
+    const last = makeLink(`${prefix}-z`, { comment: keyword })
+    const rows = await env.DB.prepare(`
+      with recursive seq(n) as (values (1) union all select n + 1 from seq where n < 70)
+      insert into links (slug, id, url, normalized_url, created_at, updated_at)
+      select ?1 || '-middle-' || n, ?1 || '-id-' || n, ?2, ?2, ?3, ?3 from seq
+      returning slug
+    `)
+      .bind(prefix, 'https://example.com/filler', first.createdAt)
+      .all<{ slug: string }>()
+    for (const row of rows.results) createdSlugs.add(row.slug)
+    await insertD1Link(first)
+    await insertD1Link(last)
+
+    const path = `/api/link/search?limit=2&q=${encodeURIComponent(keyword)}`
+    async function matchingSlugs() {
+      const response = await fetchWithAuth(path)
+      expect(response.status).toBe(200)
+      return ((await response.json()) as { slug: string }[]).map(({ slug }) => slug)
+    }
+
+    expect(await matchingSlugs()).toEqual([first.slug, last.slug])
+    await db.update(links).set({ comment: 'updated' }).where(eq(links.slug, last.slug))
+    expect(await matchingSlugs()).toEqual([first.slug])
+    await db.delete(links).where(eq(links.slug, first.slug))
+    expect(await matchingSlugs()).toEqual([])
+  })
+
   it('fills KV from a D1 redirect miss without leaking internal fields', async () => {
     const active = makeLink()
     await insertD1Link(active)
     await env.KV.delete(`link:${active.slug}`)
     const redirect = await fetch(`/${active.slug}`, { redirect: 'manual' })
     expect(redirect.status).toBeGreaterThanOrEqual(300)
-    const cached = await getStoredLink(active.slug)
-    expect(cached).toMatchObject(active)
-    expect(cached).not.toHaveProperty('normalizedUrl')
-    expect(cached).not.toHaveProperty('effectiveExpiresAt')
+    await vi.waitFor(async () => {
+      const cached = await getStoredLink(active.slug)
+      expect(cached).toMatchObject(active)
+      expect(cached).not.toHaveProperty('normalizedUrl')
+      expect(cached).not.toHaveProperty('effectiveExpiresAt')
+    })
 
     const expired = makeLink()
     await insertD1Link(expired, Math.floor(Date.now() / 1000) - 1)

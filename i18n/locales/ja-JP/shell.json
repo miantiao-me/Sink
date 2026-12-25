@@ -1,0 +1,57 @@
+{
+  "layouts": {
+    "footer": {
+      "social": {
+        "email": "メール",
+        "telegram": "Telegram",
+        "blog": "ブログ",
+        "twitter": "Twitter",
+        "mastodon": "Mastodon",
+        "github": "GitHub"
+      }
+    },
+    "header": {
+      "select_language": "言語を選択",
+      "toggle_menu_aria_label": "メニューを切り替え"
+    },
+    "links": {
+      "documentation": "ドキュメント",
+      "api_reference": "API リファレンス",
+      "documentation_aria_label": "Sink ドキュメントを開く（新しいタブで開きます）",
+      "resources_aria_label": "リソース",
+      "skip_to_content": "本文へスキップ",
+      "home_aria_label": "ホーム",
+      "github_aria_label": "GitHub の Sink"
+    }
+  },
+  "nav": {
+    "links": "リンク",
+    "analysis": "分析",
+    "realtime": "リアルタイム",
+    "check": "リンクチェック",
+    "migrate": "インポート / エクスポート"
+  },
+  "sidebar": {
+    "subtitle": "短縮リンク管理",
+    "management": "リンク管理",
+    "analytics": "アクセス解析",
+    "maintenance": "メンテナンス",
+    "import": "インポート",
+    "export": "エクスポート",
+    "coffee": "開発者を支援",
+    "github": "GitHub",
+    "releases": "リリース",
+    "stars": "スター",
+    "update": "新バージョン {version} が利用可能です（現在: {current}）",
+    "pair": {
+      "action": "モバイルアプリをペアリング",
+      "title": "モバイルアプリをペアリング",
+      "description": "Sink モバイルアプリでこの QR コードをスキャンすると自動接続されます。",
+      "warning_title": "Site Token が含まれています",
+      "warning_description": "この QR コードを持つ誰でも本インスタンスのリンクを管理できます。必ずご自身の端末でのみスキャンしてください。",
+      "qr_label": "モバイルアプリ接続用 QR コード",
+      "copy_uri": "ペアリングリンクをコピー",
+      "copied": "ペアリングリンクをコピーしました"
+    }
+  }
+}

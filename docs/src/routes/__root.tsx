@@ -1,8 +1,11 @@
-import type { ReactNode } from 'react'
 import { createRootRoute, HeadContent, Outlet, Scripts, useLocation } from '@tanstack/react-router'
 import { RootProvider } from 'fumadocs-ui/provider/tanstack'
+import type { ReactNode } from 'react'
+
 import { StaticSearchDialog } from '@/components/SearchDialog'
 import { i18nUI } from '@/lib/i18n'
+import { DEFAULT_DESCRIPTION, getLocaleFromPathname } from '@/lib/seo'
+
 import appCss from '@/styles/app.css?url'
 
 export const Route = createRootRoute({
@@ -13,21 +16,21 @@ export const Route = createRootRoute({
       { title: 'Sink Documentation' },
       {
         name: 'description',
-        content: 'A Simple, Speedy, Secure, and Serverless Link Shortener with Analytics, Running Entirely on Cloudflare.',
+        content: DEFAULT_DESCRIPTION,
       },
+      { name: 'theme-color', content: '#ffffff', media: '(prefers-color-scheme: light)' },
+      { name: 'theme-color', content: '#0a0a0a', media: '(prefers-color-scheme: dark)' },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
-      { rel: 'icon', href: 'https://sink.cool/favicon.ico', sizes: 'any' },
+      { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: '/favicon.svg' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
     ],
   }),
   shellComponent: RootDocument,
   component: RootComponent,
 })
-
-function getLocaleFromPathname(pathname: string): 'zh-CN' | 'en' {
-  return pathname === '/zh-CN' || pathname.startsWith('/zh-CN/') ? 'zh-CN' : 'en'
-}
 
 function RootDocument({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()

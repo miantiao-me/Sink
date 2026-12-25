@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "Repositório GitHub"
+      "github_repo": "Repositório GitHub",
+      "description": "Um encurtador de ligações simples, rápido, seguro e serverless com análises, a correr inteiramente na Cloudflare."
     },
     "features": {
       "title": "Funcionalidades",
@@ -40,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "Analítica quase em tempo real",
-        "description": "Globo 3D e registos de eventos atualizados por consultas periódicas e reprodução no cliente"
+        "description": "Globo 3D e registo de atividade atualizados continuamente"
       },
       "qr_code": {
         "title": "Código QR",
@@ -52,7 +53,7 @@
       },
       "multi_language": {
         "title": "Multi-idioma",
-        "description": "Suporte i18n completo para painel e páginas de redirecionamento"
+        "description": "Interface multilingue completa para o painel e as páginas de redirecionamento"
       }
     },
     "cta": {
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "Adorado pelos clientes",
-      "subtitle": "Vê o que os programadores dizem sobre o Sink"
+      "subtitle": "Vê o que os programadores dizem sobre o Sink",
+      "show_all": "Mostrar todas as {count} publicações",
+      "show_less": "Mostrar menos"
     }
   }
 }

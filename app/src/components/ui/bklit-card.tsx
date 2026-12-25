@@ -1,24 +1,19 @@
-import type { ReactNode } from "react";
-import {
-  StyleSheet,
-  Text,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from "react-native";
-import { useAppTheme } from "@/lib/theme/provider";
-import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
+import type { ReactNode } from 'react'
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+
+import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
 
 interface BklitCardProps {
-  title?: string;
-  note?: string;
-  right?: ReactNode;
-  padded?: boolean;
+  title?: string
+  note?: string
+  right?: ReactNode
+  padded?: boolean
   /** Chart cards use slightly tighter horizontal padding so Skia axes breathe. */
-  variant?: "default" | "chart";
-  dangerBorder?: boolean;
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
+  variant?: 'default' | 'chart'
+  dangerBorder?: boolean
+  style?: StyleProp<ViewStyle>
+  children: ReactNode
 }
 
 export function BklitCard({
@@ -26,12 +21,12 @@ export function BklitCard({
   note,
   right,
   padded = false,
-  variant = "default",
+  variant = 'default',
   dangerBorder = false,
   style,
   children,
 }: BklitCardProps) {
-  const { colors } = useAppTheme();
+  const { colors } = useAppTheme()
 
   return (
     <View
@@ -42,63 +37,48 @@ export function BklitCard({
           borderColor: dangerBorder ? colors.negative : colors.border,
           borderWidth: dangerBorder ? 1 : StyleSheet.hairlineWidth,
         },
-        variant === "chart" && styles.chartCard,
+        variant === 'chart' && styles.chartCard,
         padded && styles.padded,
         style,
       ]}
     >
       {title || note || right ? (
-        <View
-          style={[
-            styles.cardHeader,
-            variant === "chart" && styles.chartHeader,
-          ]}
-        >
+        <View style={[styles.cardHeader, variant === 'chart' && styles.chartHeader]}>
           <View style={styles.cardHeaderText}>
-            {title ? (
-              <Text style={[styles.cardTitle, { color: colors.fg }]}>
-                {title}
-              </Text>
-            ) : null}
-            {note ? (
-              <Text style={[styles.cardNote, { color: colors.muted }]}>
-                {note}
-              </Text>
-            ) : null}
+            {title ? <Text style={[styles.cardTitle, { color: colors.fg }]}>{title}</Text> : null}
+            {note ? <Text style={[styles.cardNote, { color: colors.muted }]}>{note}</Text> : null}
           </View>
           {right ? <View style={styles.cardHeaderRight}>{right}</View> : null}
         </View>
       ) : null}
       {children}
     </View>
-  );
+  )
 }
 
 export function SectionLabel({
   children,
   style,
 }: {
-  children: string;
-  style?: StyleProp<ViewStyle>;
+  children: string
+  style?: StyleProp<ViewStyle>
 }) {
-  const { colors } = useAppTheme();
+  const { colors } = useAppTheme()
   return (
     <View style={[styles.sectionWrap, style]}>
-      <Text style={[styles.sectionLabel, { color: colors.muted }]}>
-        {children}
-      </Text>
+      <Text style={[styles.sectionLabel, { color: colors.muted }]}>{children}</Text>
     </View>
-  );
+  )
 }
 
 export function Hairline({
   insetLeft = BKLIT_SPACING.cardPad,
   insetRight = 0,
 }: {
-  insetLeft?: number;
-  insetRight?: number;
+  insetLeft?: number
+  insetRight?: number
 }) {
-  const { colors } = useAppTheme();
+  const { colors } = useAppTheme()
   return (
     <View
       style={{
@@ -108,14 +88,14 @@ export function Hairline({
         marginRight: insetRight,
       }}
     />
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   card: {
     borderRadius: BKLIT_RADIUS.card,
-    borderCurve: "continuous",
-    overflow: "hidden",
+    borderCurve: 'continuous',
+    overflow: 'hidden',
   },
   chartCard: {
     paddingTop: 18,
@@ -126,9 +106,9 @@ const styles = StyleSheet.create({
     padding: BKLIT_SPACING.cardPad,
   },
   cardHeader: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
     gap: 12,
     paddingHorizontal: BKLIT_SPACING.cardPad,
     paddingTop: BKLIT_SPACING.cardPad,
@@ -144,13 +124,13 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   cardHeaderRight: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: '600',
     letterSpacing: -0.2,
   },
   cardNote: {
@@ -163,8 +143,8 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: 12,
-    fontWeight: "600",
+    fontWeight: '600',
     letterSpacing: 0.3,
-    textTransform: "uppercase",
+    textTransform: 'uppercase',
   },
-});
+})

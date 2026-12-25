@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "Dépôt GitHub"
+      "github_repo": "Dépôt GitHub",
+      "description": "Un raccourcisseur de liens simple, rapide, sécurisé et serverless avec analyses, fonctionnant entièrement sur Cloudflare."
     },
     "features": {
       "title": "Fonctionnalités",
@@ -40,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "Analyses quasi instantanées",
-        "description": "Globe 3D et journaux d'événements alimentés par interrogation périodique et restitution côté client"
+        "description": "Globe 3D et flux d'activité mis à jour en continu"
       },
       "qr_code": {
         "title": "Code QR",
@@ -52,7 +53,7 @@
       },
       "multi_language": {
         "title": "Multilingue",
-        "description": "Support i18n complet pour le tableau de bord et les pages de redirection"
+        "description": "Interface multilingue complète pour le tableau de bord et les pages de redirection"
       }
     },
     "cta": {
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "Aimé par les utilisateurs",
-      "subtitle": "Découvrez ce que disent les développeurs à propos de Sink"
+      "subtitle": "Découvrez ce que disent les développeurs à propos de Sink",
+      "show_all": "Afficher les {count} publications",
+      "show_less": "Afficher moins"
     }
   }
 }

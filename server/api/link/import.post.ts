@@ -1,5 +1,6 @@
+import { chunk } from 'es-toolkit/array'
 import { defineHandler, defineRouteMeta } from 'nitro'
-import { createError, readBody, setResponseHeader } from 'nitro/h3'
+import { createError, isError, readBody, setResponseHeader } from 'nitro/h3'
 
 import type { ImportResult } from '#shared/schemas/import'
 import { ImportDataSchema } from '#shared/schemas/import'
@@ -7,9 +8,9 @@ import { nanoid } from '#shared/schemas/link'
 import { normalizeDomain } from '#shared/utils/domain'
 
 import { getRuntimeConfig } from '../../config/runtime'
+import { createLinks, normalizeSlug } from '../../services/link-store'
 import { normalizeLinkPasswordForStorage } from '../../utils/link-password'
 import { assertLinkWritesAllowed, assertProxyPermission } from '../../utils/link-processing'
-import { createLinks, normalizeSlug } from '../../utils/link-store'
 import { parseValidated } from '../../utils/validation'
 
 defineRouteMeta({
@@ -23,15 +24,11 @@ defineRouteMeta({
   },
 })
 
-// h3 errors carry their text in `statusText` / `statusMessage` while `message` may stay empty.
+// h3 errors carry their text in `statusText` while `message` may stay empty.
 function describeImportError(error: unknown): string {
-  if (!(error instanceof Error)) return 'Unknown error'
-  return (
-    error.message ||
-    (error as { statusText?: string; statusMessage?: string }).statusText ||
-    (error as { statusMessage?: string }).statusMessage ||
-    'Unknown error'
-  )
+  if (isError(error)) return error.message || error.statusText || 'Unknown error'
+  if (error instanceof Error) return error.message || 'Unknown error'
+  return 'Unknown error'
 }
 
 function getImportLinkCount(body: unknown): number {
@@ -65,10 +62,10 @@ export default defineHandler(async (event) => {
   }
 
   const chunkSize = 4
-  for (let offset = 0; offset < importData.links.length; offset += chunkSize) {
-    const chunk = importData.links.slice(offset, offset + chunkSize)
+  for (const [batchIndex, batch] of chunk(importData.links, chunkSize).entries()) {
+    const offset = batchIndex * chunkSize
     const prepared = await Promise.all(
-      chunk.map(async (linkData, chunkIndex) => {
+      batch.map(async (linkData, chunkIndex) => {
         const index = offset + chunkIndex
 
         try {

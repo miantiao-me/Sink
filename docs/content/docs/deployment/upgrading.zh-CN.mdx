@@ -35,11 +35,13 @@ description: 更新已部署的 Sink、从旧版 NUXT_* 环境变量平滑过渡
 ## 从旧版纯 KV 实例迁移
 
 <Callout type="info" title="谁需要做 KV 迁移？">
-  **全新部署**无需迁移数据：首次部署后打开一次 **Dashboard → Links**，Sink 会自动完成空库检查并标记就绪。只有当你的旧版 Sink 仅使用 KV 存储链接时，才需要按以下步骤迁移。
+  **全新部署**无需迁移数据：首次部署后打开一次 **Dashboard → Links**，Sink
+  会自动完成空库检查并标记就绪。只有当你的旧版 Sink 仅使用 KV 存储链接时，才需要按以下步骤迁移。
 </Callout>
 
 <Callout type="warn" title="存储就绪之前">
-  在一次性检查或迁移完成前，链接写入 API 与备份会返回 **HTTP 423**。打开 **Dashboard → Links** 会自动开始或继续该流程。
+  在一次性检查或迁移完成前，链接写入 API 与备份会返回 **HTTP 423**。打开 **Dashboard → Links**
+  会自动开始或继续该流程。
 </Callout>
 
 ### 迁移前准备

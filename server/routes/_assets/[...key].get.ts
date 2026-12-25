@@ -6,8 +6,6 @@ import { SlugSchema } from '#shared/schemas/link'
 import { requireCloudflareEnv } from '../../utils/bindings'
 import { requireR2Bucket } from '../../utils/r2'
 
-const slugValidator = SlugSchema
-
 export default defineHandler(async (event) => {
   const R2 = requireR2Bucket(requireCloudflareEnv(event))
   const key = getRouterParam(event, 'key')
@@ -28,7 +26,7 @@ export default defineHandler(async (event) => {
   }
 
   const slug = parts[1]
-  const slugResult = slugValidator.safeParse(slug)
+  const slugResult = SlugSchema.safeParse(slug)
   if (!slugResult.success) {
     throw createError({ status: 400, statusText: 'Invalid slug format' })
   }

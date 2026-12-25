@@ -1,5 +1,7 @@
 import { createError } from 'nitro/h3'
 
+import { toErrorMessage } from '#shared/utils/error'
+
 export function getR2Bucket(env?: Cloudflare.Env): R2Bucket | null {
   return env?.R2 ?? null
 }
@@ -7,8 +9,8 @@ export function getR2Bucket(env?: Cloudflare.Env): R2Bucket | null {
 export function requireR2Bucket(env: Cloudflare.Env): R2Bucket {
   if (!env.R2) {
     throw createError({
-      statusCode: 503,
-      statusMessage: 'R2 binding not configured',
+      status: 503,
+      statusText: 'R2 binding not configured',
     })
   }
 
@@ -40,7 +42,7 @@ export async function deleteLinkAssets(
       console.error({
         event: 'link_assets.delete.failed',
         prefix,
-        error: error instanceof Error ? error.message : String(error),
+        error: toErrorMessage(error),
       })
     }
   }

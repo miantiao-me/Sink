@@ -1,120 +1,77 @@
-import { type ReactNode, useEffect } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import {
-  Gesture,
-  GestureDetector,
-  GestureHandlerRootView,
-} from "react-native-gesture-handler";
-import Animated, {
-  FadeIn,
-  FadeOut,
-  SlideInDown,
-  SlideOutDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
-import { useAdaptiveLayout } from "@/lib/theme/layout";
-import { useAppTheme } from "@/lib/theme/provider";
-import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
-import { Hairline } from "./bklit-card";
+import Sheet, {
+  BottomSheetBackdrop,
+  type BottomSheetBackdropProps,
+  BottomSheetScrollView,
+  useBottomSheetTimingConfigs,
+} from '@gorhom/bottom-sheet'
+import type { ReactNode } from 'react'
+import { Modal, StyleSheet, Text, View } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+
+import { useI18n } from '@/lib/i18n/provider'
+import { useAdaptiveLayout } from '@/lib/theme/layout'
+import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
+
+import { Hairline } from './bklit-card'
 
 interface BottomSheetProps {
-  visible: boolean;
-  onClose: () => void;
-  title?: string;
-  subtitle?: string;
-  children: ReactNode;
+  visible: boolean
+  onClose: () => void
+  title?: string
+  subtitle?: string
+  children: ReactNode
 }
 
-export function BottomSheet({
-  visible,
-  onClose,
-  title,
-  subtitle,
-  children,
-}: BottomSheetProps) {
-  const { colors } = useAppTheme();
-  const layout = useAdaptiveLayout();
-  const translateY = useSharedValue(0);
+function Backdrop(props: BottomSheetBackdropProps) {
+  const { t } = useI18n()
+  return (
+    <BottomSheetBackdrop
+      {...props}
+      accessibilityLabel={t('common.dismiss_sheet')}
+      appearsOnIndex={0}
+      disappearsOnIndex={-1}
+      opacity={0.32}
+    />
+  )
+}
 
-  useEffect(() => {
-    if (visible) {
-      translateY.value = 0;
-    }
-  }, [translateY, visible]);
+export function BottomSheet({ visible, onClose, title, subtitle, children }: BottomSheetProps) {
+  const { colors } = useAppTheme()
+  const layout = useAdaptiveLayout()
+  const animationConfigs = useBottomSheetTimingConfigs({ duration: 160 })
+  if (!visible) return null
 
-  const dismissGesture = Gesture.Pan()
-    .activeOffsetY([6, 999])
-    .onUpdate((e) => {
-      "worklet";
-      translateY.value = Math.max(0, e.translationY);
-    })
-    .onEnd((e) => {
-      "worklet";
-      if (e.translationY > 75 || e.velocityY > 600) {
-        translateY.value = withTiming(360, { duration: 150 }, () => {
-          scheduleOnRN(onClose);
-        });
-      } else {
-        translateY.value = withSpring(0, { damping: 26, stiffness: 320 });
-      }
-    });
-
-  const dragStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
-  }));
-
-  if (!visible) return null;
+  const horizontalInset = layout.isRegularWidth ? Math.max(0, (layout.width - 520) / 2) : 0
+  const hasHeader = Boolean(title || subtitle)
 
   return (
-    <Modal
-      animationType="none"
-      onRequestClose={onClose}
-      statusBarTranslucent
-      transparent
-      visible={visible}
-    >
+    <Modal animationType="none" onRequestClose={onClose} statusBarTranslucent transparent visible>
       <GestureHandlerRootView style={styles.root}>
-        <Animated.View
-          entering={FadeIn.duration(160)}
-          exiting={FadeOut.duration(140)}
-          style={StyleSheet.absoluteFill}
+        <Sheet
+          animationConfigs={animationConfigs}
+          backdropComponent={Backdrop}
+          backgroundStyle={{ backgroundColor: colors.card, borderRadius: BKLIT_RADIUS.card + 4 }}
+          bottomInset={layout.isRegularWidth ? 16 : 0}
+          detached={layout.isRegularWidth}
+          enablePanDownToClose
+          handleIndicatorStyle={{ backgroundColor: colors.border }}
+          maxDynamicContentSize={layout.height * 0.85}
+          onClose={onClose}
+          style={{ marginHorizontal: horizontalInset }}
         >
-          <Pressable
-            accessibilityLabel="Dismiss sheet"
-            onPress={onClose}
-            style={styles.backdrop}
-          />
-        </Animated.View>
-
-        <GestureDetector gesture={dismissGesture}>
-          <Animated.View
-            entering={SlideInDown.springify().damping(28).stiffness(320)}
-            exiting={SlideOutDown.duration(160)}
-            style={[
-              styles.sheet,
-              layout.isRegularWidth && styles.sheetRegular,
-              {
-                backgroundColor: colors.card,
-                borderColor: colors.border,
-                paddingBottom: Math.max(20, layout.insets.bottom + 12),
-                paddingLeft: layout.isRegularWidth ? 0 : layout.insets.left,
-                paddingRight: layout.isRegularWidth ? 0 : layout.insets.right,
-              },
-              dragStyle,
-            ]}
+          <BottomSheetScrollView
+            contentContainerStyle={{
+              paddingBottom: Math.max(16, layout.insets.bottom + 8),
+              paddingLeft: layout.isRegularWidth ? 0 : layout.insets.left,
+              paddingRight: layout.isRegularWidth ? 0 : layout.insets.right,
+            }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            stickyHeaderIndices={hasHeader ? [0] : undefined}
           >
-            <View style={styles.handleRow}>
-              <View
-                style={[styles.handle, { backgroundColor: colors.border }]}
-              />
-            </View>
-
-            {title || subtitle ? (
-              <>
+            {hasHeader ? (
+              <View style={{ backgroundColor: colors.card }}>
                 <View style={styles.header}>
                   {title ? (
                     <Text
@@ -136,63 +93,18 @@ export function BottomSheet({
                   ) : null}
                 </View>
                 <Hairline insetLeft={0} />
-              </>
+              </View>
             ) : null}
-
-            <ScrollView
-              bounces={false}
-              showsVerticalScrollIndicator={false}
-              style={styles.bodyScroll}
-            >
-              {children}
-            </ScrollView>
-          </Animated.View>
-        </GestureDetector>
+            {children}
+          </BottomSheetScrollView>
+        </Sheet>
       </GestureHandlerRootView>
     </Modal>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.48)",
-  },
-  sheet: {
-    maxHeight: "85%",
-    borderTopLeftRadius: BKLIT_RADIUS.card + 4,
-    borderTopRightRadius: BKLIT_RADIUS.card + 4,
-    borderCurve: "continuous",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderRightWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
-  },
-  bodyScroll: {
-    flexShrink: 1,
-  },
-  sheetRegular: {
-    width: "100%",
-    maxWidth: 520,
-    alignSelf: "center",
-    marginBottom: 16,
-    borderRadius: BKLIT_RADIUS.card + 6,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  handleRow: {
-    alignItems: "center",
-    paddingTop: 10,
-    paddingBottom: 6,
-  },
-  handle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-  },
+  root: { flex: 1 },
   header: {
     paddingHorizontal: BKLIT_SPACING.cardPad + 2,
     paddingTop: 4,
@@ -201,10 +113,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: '600',
     letterSpacing: -0.2,
   },
   subtitle: {
     fontSize: 12,
   },
-});
+})

@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
 import { Toaster } from 'sonner'
 
+import { FEEDBACK_DURATION } from '#shared/config/feedback'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { resolveLocale } from '~/lib/i18n'
 import type { ExtensionPreferences } from '~/lib/storage'
@@ -22,7 +23,7 @@ export function ExtensionShell({ preferences, children }: ExtensionShellProps) {
         },
       }),
   )
-  const resolvedTheme = useThemeSync(preferences.theme)
+  const resolvedTheme = useThemeSync(preferences.theme, preferences.chartPalette)
   const locale = resolveLocale(preferences.locale)
 
   useEffect(() => {
@@ -34,8 +35,17 @@ export function ExtensionShell({ preferences, children }: ExtensionShellProps) {
       <TooltipProvider delay={250}>
         {children}
         <Toaster
+          position="top-center"
+          duration={FEEDBACK_DURATION.success}
           theme={resolvedTheme}
-          position="bottom-center"
+          style={
+            {
+              '--normal-bg': 'var(--popover)',
+              '--normal-text': 'var(--popover-foreground)',
+              '--normal-border': 'var(--border)',
+              '--border-radius': 'var(--radius)',
+            } as CSSProperties
+          }
           toastOptions={{ className: 'text-xs' }}
         />
       </TooltipProvider>

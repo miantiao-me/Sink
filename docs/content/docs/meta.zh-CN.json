@@ -17,6 +17,7 @@
     "integrations/index",
     "api/index",
     "---支持---",
-    "faqs"
+    "faqs",
+    "privacy"
   ]
 }

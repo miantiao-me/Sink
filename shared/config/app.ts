@@ -1,6 +1,14 @@
+import {
+  DEFAULT_MAX_URL_LENGTH,
+  DEFAULT_SLUG_LENGTH,
+  SLUG_PATTERN,
+  RESERVED_SLUGS,
+} from './link-defaults'
+export { DEFAULT_MAX_URL_LENGTH, DEFAULT_SLUG_LENGTH }
 export const APP_CONFIG = {
   title: 'Sink',
   documentation: 'https://docs.sink.cool',
+  privacyPolicy: 'https://docs.sink.cool/privacy/',
   github: 'https://github.com/miantiao-me/sink',
   coffee: 'https://sink.cool/coffee',
   twitter: 'https://sink.cool/x',
@@ -8,13 +16,11 @@ export const APP_CONFIG = {
   description: 'A Simple / Speedy / Secure Link Shortener with Analytics, 100% run on Cloudflare.',
   image: 'https://sink.cool/banner.png',
   previewTTL: 300, // 5 minutes
-  slugRegex: /^[a-z0-9]+(?:-[a-z0-9]+)*$/i,
-  reserveSlug: ['dashboard'] as const,
+  slugRegex: SLUG_PATTERN,
+  reserveSlug: RESERVED_SLUGS,
 } as const
 
-export const DEFAULT_SLUG_LENGTH = 6
 export const DEFAULT_KV_BATCH_LIMIT = 50
-export const DEFAULT_MAX_URL_LENGTH = 16_384
 export const MIN_CONFIGURED_URL_LENGTH = 256
 // Leaves room under Cloudflare's 128 KB response-header limit after URL encoding.
 export const MAX_CONFIGURED_URL_LENGTH = 24_000
@@ -53,7 +59,12 @@ function readProcessEnv(keys: readonly string[]): string | undefined {
 export function resolveConfiguredMaxUrlLength(raw?: string): number {
   const rawValue =
     raw ??
-    readProcessEnv(['SINK_MAX_URL_LENGTH', 'NITRO_MAX_URL_LENGTH', 'NUXT_PUBLIC_MAX_URL_LENGTH'])
+    readProcessEnv([
+      'SINK_MAX_URL_LENGTH',
+      'NITRO_MAX_URL_LENGTH',
+      'NUXT_PUBLIC_MAX_URL_LENGTH',
+      'NUXT_MAX_URL_LENGTH',
+    ])
   const parsed = rawValue === undefined ? DEFAULT_MAX_URL_LENGTH : Number(rawValue)
   if (
     !Number.isSafeInteger(parsed) ||
@@ -74,6 +85,7 @@ export function resolveConfiguredSlugLength(raw?: string): number {
       'SINK_SLUG_DEFAULT_LENGTH',
       'NITRO_SLUG_DEFAULT_LENGTH',
       'NUXT_PUBLIC_SLUG_DEFAULT_LENGTH',
+      'NUXT_SLUG_DEFAULT_LENGTH',
     ])
   const parsed = rawValue === undefined ? DEFAULT_SLUG_LENGTH : Number(rawValue)
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : DEFAULT_SLUG_LENGTH

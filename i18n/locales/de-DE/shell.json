@@ -33,14 +33,25 @@
   },
   "sidebar": {
     "subtitle": "Link-Verkürzer",
-    "platform": "Plattform",
-    "settings": "Einstellungen",
+    "management": "Linkverwaltung",
+    "analytics": "Statistiken",
+    "maintenance": "Wartung",
     "import": "Importieren",
     "export": "Exportieren",
     "coffee": "Kauf mir einen Kaffee",
     "github": "GitHub",
     "releases": "Versionen",
     "stars": "Stars",
-    "update": "Neue Version {version} verfügbar (aktuell: {current})"
+    "update": "Neue Version {version} verfügbar (aktuell: {current})",
+    "pair": {
+      "action": "Mobile App koppeln",
+      "title": "Mobile App koppeln",
+      "description": "Scanne diesen QR-Code in der Sink Mobile App, um dich automatisch zu verbinden.",
+      "warning_title": "Enthält dein Site Token",
+      "warning_description": "Jeder mit diesem QR-Code kann Links dieser Instanz verwalten. Scanne ihn nur auf deinen eigenen Geräten.",
+      "qr_label": "QR-Code zum Koppeln der Mobile App",
+      "copy_uri": "Kopplungslink kopieren",
+      "copied": "Kopplungslink kopiert"
+    }
   }
 }

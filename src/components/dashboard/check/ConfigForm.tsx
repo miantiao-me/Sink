@@ -6,7 +6,8 @@ import { LinkCheckConfigSchema } from '#shared/schemas/link-check'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { makeZodValidator, toFieldErrors } from '@/lib/validation'
+import type { LinkCheckPhase } from '@/hooks/use-link-check'
+import { isInvalid, makeZodValidator, toFieldErrors } from '@/lib/validation'
 import type { LinkCheckConfig } from '@/types'
 
 import { ClearResultsDialog } from './ClearResultsDialog'
@@ -15,8 +16,7 @@ const validateTimeout = makeZodValidator(LinkCheckConfigSchema.shape.timeout)
 const validateBatchSize = makeZodValidator(LinkCheckConfigSchema.shape.batchSize)
 
 export interface CheckConfigFormProps {
-  checking: boolean
-  loadingLinks: boolean
+  phase: LinkCheckPhase
   hasLinks: boolean
   hasResults: boolean
   exportDisabled: boolean
@@ -28,8 +28,7 @@ export interface CheckConfigFormProps {
 }
 
 export function CheckConfigForm({
-  checking,
-  loadingLinks,
+  phase,
   hasLinks,
   hasResults,
   exportDisabled,
@@ -41,6 +40,8 @@ export function CheckConfigForm({
 }: CheckConfigFormProps) {
   const { t } = useTranslation()
   const [clearDialogOpen, setClearDialogOpen] = useState(false)
+  const checking = phase === 'checking'
+  const loadingLinks = phase === 'loading'
 
   const form = useForm({
     defaultValues: {
@@ -67,10 +68,7 @@ export function CheckConfigForm({
             validators={{ onBlur: validateTimeout, onSubmit: validateTimeout }}
           >
             {(field) => {
-              const invalid =
-                field.state.meta.isTouched &&
-                !field.state.meta.isValid &&
-                field.state.meta.errors.length > 0
+              const invalid = isInvalid(field)
               return (
                 <Field data-invalid={invalid}>
                   <FieldLabel htmlFor="timeout">{t('check.config.timeout')}</FieldLabel>
@@ -115,10 +113,7 @@ export function CheckConfigForm({
             validators={{ onBlur: validateBatchSize, onSubmit: validateBatchSize }}
           >
             {(field) => {
-              const invalid =
-                field.state.meta.isTouched &&
-                !field.state.meta.isValid &&
-                field.state.meta.errors.length > 0
+              const invalid = isInvalid(field)
               return (
                 <Field data-invalid={invalid}>
                   <FieldLabel htmlFor="batchSize">{t('check.config.batch_size')}</FieldLabel>

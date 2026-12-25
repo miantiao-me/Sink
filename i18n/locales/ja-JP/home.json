@@ -1,0 +1,83 @@
+{
+  "home": {
+    "hero": {
+      "github_repo": "GitHub リポジトリ",
+      "description": "Cloudflare 上で完結する、シンプル・高速・安全・サーバーレスな分析付き短縮リンクサービス。"
+    },
+    "features": {
+      "title": "機能",
+      "subtitle": "シンプルかつ過不足ない機能",
+      "url_shortening": {
+        "title": "URL 短縮",
+        "description": "長い URL を最小限の長さの短縮リンクに変換します"
+      },
+      "analytics": {
+        "title": "アクセス分析",
+        "description": "リンクのトラフィックを計測し、実用的な統計を可視化します"
+      },
+      "serverless": {
+        "title": "サーバーレス",
+        "description": "従来のサーバー管理不要ですぐにデプロイできます"
+      },
+      "customizable_slug": {
+        "title": "カスタムスラッグ",
+        "description": "任意のスラッグ設定と UTM パラメータ付与に対応します"
+      },
+      "ai_slug": {
+        "title": "AI アシスト",
+        "description": "URL からスラッグや OpenGraph メタデータを自動生成します"
+      },
+      "link_expiration": {
+        "title": "リンク制御",
+        "description": "有効期限、パスワード保護、危険リンク警告ページを設定できます"
+      },
+      "device_routing": {
+        "title": "スマートルーティング",
+        "description": "端末や国・地域に応じて転送先を振り分けます"
+      },
+      "og_preview": {
+        "title": "SNS プレビュー",
+        "description": "SNS 共有時のタイトル・説明・画像を自由にカスタマイズできます"
+      },
+      "realtime_analytics": {
+        "title": "準リアルタイム分析",
+        "description": "継続的に更新される 3D 地球儀とアクセスログ"
+      },
+      "qr_code": {
+        "title": "QR コード",
+        "description": "短縮リンクの QR コードを即座に生成・ダウンロードできます"
+      },
+      "import_export": {
+        "title": "インポート / エクスポート",
+        "description": "JSON でリンクを一括移行し、アクセス統計を CSV 出力できます"
+      },
+      "multi_language": {
+        "title": "多言語対応",
+        "description": "管理画面とリダイレクトページを完全な多言語表示に対応"
+      }
+    },
+    "cta": {
+      "title": "Sink をデプロイ",
+      "description": "デプロイガイドに沿って Cloudflare 上に Sink を構築しましょう",
+      "button": "デプロイガイドを読む"
+    },
+    "logos": {
+      "title": "モダンな技術スタックで構築"
+    },
+    "twitter": {
+      "follow": "X (Twitter) でフォロー"
+    },
+    "stats": {
+      "title": "数字で見る Sink",
+      "subtitle": "世界中の開発者に選ばれています",
+      "stars": "GitHub スター数",
+      "forks": "フォーク数"
+    },
+    "testimonials": {
+      "title": "ユーザーの声",
+      "subtitle": "開発者からのフィードバック",
+      "show_all": "全 {count} 件を表示",
+      "show_less": "表示を減らす"
+    }
+  }
+}

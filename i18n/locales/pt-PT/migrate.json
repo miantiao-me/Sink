@@ -16,7 +16,7 @@
       "skipped": "Ignorados",
       "expired": "Expirados",
       "failed_count": "Falhas",
-      "no_marker": "Nenhum marcador de conclusão encontrado."
+      "no_marker": "Ainda não concluída."
     },
     "access_export": {
       "title": "Exportar dados de acesso",

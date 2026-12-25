@@ -73,7 +73,7 @@ export function ResponsiveModal({
             </DialogDescription>
           </DialogHeader>
           <div className="-m-1 overflow-y-auto overscroll-contain p-1">{children}</div>
-          {footer ? <DialogFooter>{footer}</DialogFooter> : null}
+          {footer ? <DialogFooter className="*:min-w-24">{footer}</DialogFooter> : null}
         </DialogContent>
       </Dialog>
     )

@@ -1,13 +1,14 @@
 import {
   CircleCheckIcon,
   InfoIcon,
-  Loader2Icon,
+  LoaderCircle,
   OctagonXIcon,
   TriangleAlertIcon,
 } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { Toaster } from 'sonner'
 
+import { FEEDBACK_DURATION } from '#shared/config/feedback'
 import { useThemeStore } from '@/stores/useThemeStore'
 
 export function AppToaster() {
@@ -15,6 +16,8 @@ export function AppToaster() {
 
   return (
     <Toaster
+      position="top-center"
+      duration={FEEDBACK_DURATION.success}
       theme={theme}
       className="toaster group"
       icons={{
@@ -22,7 +25,7 @@ export function AppToaster() {
         info: <InfoIcon className="size-4" />,
         warning: <TriangleAlertIcon className="size-4" />,
         error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        loading: <LoaderCircle className="size-4 motion-safe:animate-spin" />,
       }}
       style={
         {

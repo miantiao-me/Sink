@@ -42,7 +42,7 @@
       "reassign": "Riassegna proprietario",
       "reassign_description": "Assegna questo link a un altro proprietario, oppure lascia vuoto per renderlo non assegnato.",
       "email_label": "Email del proprietario",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "Rimuovi assegnazione",
       "reassign_success": "Proprietario aggiornato",
       "reassign_failed": "Impossibile aggiornare il proprietario"
@@ -157,7 +157,15 @@
       "ai_og_generate": "Genera OpenGraph AI",
       "duplicate_url_hint": "Questo URL esiste già come {shortLink}",
       "proxy_label": "Abilita Reverse Proxy",
-      "proxy_description": "Inoltra in modo trasparente il contenuto dell'URL di destinazione senza reindirizzamento 301/302. Ideale per abbonamenti e API. Non può essere combinato con il mascheramento link."
+      "proxy_description": "Inoltra in modo trasparente il contenuto dell'URL di destinazione senza reindirizzamento 301/302. Ideale per abbonamenti e API. Non può essere combinato con il mascheramento link.",
+      "slug_reserved": "Questo slug è riservato da Sink.",
+      "geo_url_invalid": "Ogni regola di reindirizzamento geografico richiede un paese e un URL valido.",
+      "clean_tracking": "Rimuovi {count} tracker",
+      "cleaned_tracking": "Rimossi {count} parametri di tracciamento",
+      "exp_preset_1d": "+1 giorno",
+      "exp_preset_7d": "+7 giorni",
+      "exp_preset_30d": "+30 giorni",
+      "exp_preset_1y": "+1 anno"
     },
     "dialogs": {
       "discard": {
@@ -168,7 +176,7 @@
       "delete": {
         "title": "Eliminare {slug}?",
         "description": "Il link verrà eliminato definitivamente. L’azione non può essere annullata.",
-        "delete_assets": "Elimina anche le immagini R2 caricate per questo link",
+        "delete_assets": "Elimina anche le immagini caricate per questo link",
         "action": "Elimina link"
       }
     },
@@ -182,6 +190,23 @@
     "create_failed": "Creazione link fallita",
     "ai_slug_failed": "Generazione slug IA fallita",
     "ai_og_failed": "Impossibile generare l'OpenGraph AI",
-    "ai_og_success": "OpenGraph AI generato con successo"
+    "ai_og_success": "OpenGraph AI generato con successo",
+    "create_and_copied": "Link creato e copiato",
+    "copy_failed": "Impossibile copiare il link",
+    "view_detail": "Vedi dettagli",
+    "batch": {
+      "select_mode": "Seleziona",
+      "done": "Fine",
+      "select_loaded": "Seleziona tutti i caricati",
+      "select_item": "Seleziona {slug}",
+      "selected": "{count} selezionati",
+      "delete_selected": "Elimina selezionati",
+      "delete_title": "Eliminare {count} link?",
+      "delete_description": "Questa azione elimina definitivamente {count} link selezionati e non può essere annullata.",
+      "delete_confirm": "Elimina {count} link",
+      "deleting": "Eliminazione {completed}/{total}…",
+      "delete_success": "{count} link eliminati",
+      "delete_partial": "{deleted} link eliminati, {failed} non riusciti."
+    }
   }
 }

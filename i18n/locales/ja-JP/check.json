@@ -1,0 +1,82 @@
+{
+  "check": {
+    "title": "リンクチェック",
+    "description": "既存の転送先 URL に到達できるか確認します。結果を表示するだけで、リンク内容は変更しません。",
+    "config": {
+      "timeout": "タイムアウト（秒）",
+      "timeout_description": "各リンクのタイムアウト時間。デフォルトは 6 秒です。",
+      "batch_size": "バッチサイズ",
+      "batch_size_description": "1 回のリクエストで確認するリンク数。最大 10 件。"
+    },
+    "actions": {
+      "start": "チェック開始",
+      "checking": "チェック中…",
+      "stop": "停止",
+      "reload": "リンクを再読み込み",
+      "loading": "読み込み中…",
+      "clear": "結果をクリア",
+      "export": "CSV エクスポート",
+      "detail": "詳細",
+      "original": "元の URL"
+    },
+    "stats": {
+      "total": "合計",
+      "checked": "確認済み",
+      "normal": "正常",
+      "abnormal": "異常",
+      "network_error": "ネットワークエラー"
+    },
+    "progress": {
+      "title": "進捗",
+      "description": "{total} 件中 {checked} 件のリンクを処理しました",
+      "stopped": "チェックを停止しました"
+    },
+    "results": {
+      "title": "結果",
+      "description": "デフォルトでは異常のあるリンクが表示されます。タブでステータスコード別に絞り込めます。",
+      "skipped_description": "公開ネットワークからチェックできないリンク先はスキップしました。"
+    },
+    "tabs": {
+      "abnormal": "異常 ({count})",
+      "status": "{status} ({count})",
+      "all": "すべて ({count})"
+    },
+    "table": {
+      "slug": "スラッグ",
+      "url": "URL",
+      "status": "ステータス",
+      "result": "結果",
+      "duration": "応答時間",
+      "error": "エラー",
+      "action": "操作"
+    },
+    "result": {
+      "normal": "正常",
+      "broken": "リンク切れ",
+      "network_error": "ネットワークエラー",
+      "skipped": "未チェック"
+    },
+    "empty": {
+      "not_started": "まだ結果がありません。",
+      "no_broken_links": "リンク切れは見つかりませんでした。",
+      "no_matching_results": "一致する結果がありません。"
+    },
+    "messages": {
+      "load_failed": "リンクの読み込みに失敗しました",
+      "completed": "リンクチェックが完了しました",
+      "stopped": "リンクチェックを停止しました"
+    },
+    "dialogs": {
+      "clear": {
+        "title": "チェック結果をクリアしますか？",
+        "description": "今回のチェック結果がすべて消去されます。",
+        "action": "結果をクリア"
+      }
+    },
+    "duration_ms": "{duration} ms",
+    "batch": {
+      "select_all": "表示中のリンクをすべて選択",
+      "select_row": "{slug} を選択"
+    }
+  }
+}

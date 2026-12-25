@@ -1,77 +1,67 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { LoaderCircle } from 'lucide-react'
-import { useMemo } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { metricTotal } from '#shared/utils/analytics-range'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { apiFetch } from '@/lib/api'
+import { useAnalysisCounters, useAnalysisMetrics } from '@/hooks/use-analysis-queries'
+import { isAnalysisDimensionKey, isUtmDimension } from '@/lib/dashboard-query'
 import { cn } from '@/lib/utils'
 import { useAnalysisStore } from '@/stores/useAnalysisStore'
 import type { MetricItem } from '@/types'
 
-import { MetricDetailsDialog } from './MetricDetailsDialog'
-import { MetricsList } from './MetricsList'
+import { MetricChartView, MetricCardSkeleton, type MetricViewMode } from './MetricCardViews'
+import { MetricDetailsDialog, MetricFooterSkeleton } from './MetricDetailsDialog'
+import { MetricRanking } from './MetricRanking'
 
-interface RawMetricData {
-  name: string
-  count: number
-}
+const MetricTreemap = lazy(() => import('./MetricTreemap'))
 
 export interface MetricCardProps {
   type: string
   name: string
   linkId?: string
-  className?: string
+  viewMode: MetricViewMode
 }
 
-export function MetricCard({ type, name, linkId, className }: MetricCardProps) {
+export function MetricCard({ type, name, linkId, viewMode }: MetricCardProps) {
   const { t } = useTranslation()
   const dateRange = useAnalysisStore((state) => state.dateRange)
   const filters = useAnalysisStore((state) => state.filters)
+  const updateFilter = useAnalysisStore((state) => state.updateFilter)
 
-  const query = useQuery({
-    queryKey: ['stats-metrics', type, linkId ?? null, dateRange.startAt, dateRange.endAt, filters],
-    placeholderData: keepPreviousData,
-    queryFn: async ({ signal }) => {
-      const result = await apiFetch<{ data: RawMetricData[] }>('/api/stats/metrics', {
-        signal,
-        query: {
-          ...filters,
-          type,
-          ...(linkId ? { id: linkId } : {}),
-          startAt: dateRange.startAt,
-          endAt: dateRange.endAt,
-        },
-      })
-      return Array.isArray(result.data) ? result.data : []
-    },
-  })
+  const query = useAnalysisMetrics(type, dateRange, filters, { linkId })
 
-  const metrics: MetricItem[] = useMemo(() => {
+  const referrers = type === 'referer'
+  const counters = useAnalysisCounters(dateRange, filters, linkId, { enabled: referrers })
+  const visits = referrers ? counters.data?.visits : undefined
+
+  const { metrics, totalCount } = useMemo(() => {
     const raw = query.data ?? []
-    const total = raw.reduce((acc, cur) => acc + Number(cur.count), 0)
-    return raw.map((item) => ({
+    const total = metricTotal(type, raw, visits)
+    const denominator = referrers ? visits : total
+    const computed: MetricItem[] = raw.map((item) => ({
       ...item,
       count: Number(item.count),
-      percent:
-        total > 0
-          ? Math.floor((Number(item.count) / total) * 100) || (Number(item.count) ? 1 : 0)
-          : 0,
+      percent: denominator ? (Number(item.count) / denominator) * 100 : undefined,
     }))
-  }, [query.data])
+    return { metrics: computed, totalCount: total }
+  }, [query.data, referrers, visits, type])
 
-  const top10 = useMemo(() => metrics.slice(0, 10), [metrics])
+  const hasMore = viewMode !== 'list' && (viewMode === 'treemap' || metrics.length > 5)
   const showInitialSkeleton = query.isPending && !query.isPlaceholderData
+  const canFilter = isAnalysisDimensionKey(type) || type === 'domain'
+
+  const handleSelectItem = (rawName: string) => {
+    if (canFilter && (rawName || isUtmDimension(type))) updateFilter(type, rawName)
+  }
 
   return (
     <Card
       size="sm"
       className={cn(
-        'min-h-0 transition-opacity motion-reduce:transition-none',
+        'h-full min-h-0 transition-opacity motion-reduce:transition-none',
         query.isFetching && !showInitialSkeleton ? 'opacity-60' : 'opacity-100',
-        className,
       )}
       aria-busy={query.isFetching}
     >
@@ -80,7 +70,7 @@ export function MetricCard({ type, name, linkId, className }: MetricCardProps) {
           className="flex min-h-40 flex-1 flex-col items-center justify-center gap-2 text-sm text-destructive"
           role="alert"
         >
-          <span>{t('dashboard.realtime.stats_error')}</span>
+          <span>{t('dashboard.stats_error')}</span>
           <Button
             type="button"
             variant="link"
@@ -94,34 +84,38 @@ export function MetricCard({ type, name, linkId, className }: MetricCardProps) {
           </Button>
         </CardContent>
       ) : showInitialSkeleton ? (
-        <>
-          <div className="h-[364px] overflow-hidden">
-            <div className="flex h-12 items-center justify-between px-4">
-              <Skeleton className="h-4 w-32 rounded-full" />
-              <Skeleton className="h-4 w-20 rounded-full" />
-            </div>
-            <div className="h-[316px] overflow-hidden">
-              {Array.from({ length: 7 }, (_, index) => (
-                <div key={index} className="space-y-2 border-b px-4 py-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <Skeleton className="h-4 w-2/5" />
-                    <Skeleton className="h-4 w-20 shrink-0" />
-                  </div>
-                  <Skeleton className="h-2 w-full rounded-full" />
-                </div>
-              ))}
-            </div>
-          </div>
-          <CardFooter>
-            <Skeleton className="h-9 w-full rounded-md" />
-          </CardFooter>
-        </>
+        viewMode === 'list' ? (
+          <MetricRanking type={type} title={name} />
+        ) : (
+          <>
+            <MetricCardSkeleton viewMode={viewMode} />
+            <MetricFooterSkeleton />
+          </>
+        )
       ) : metrics.length > 0 ? (
         <>
-          <MetricsList metrics={top10} type={type} viewportHeight={316} />
-          <CardFooter>
-            <MetricDetailsDialog title={name} metrics={metrics} type={type} />
-          </CardFooter>
+          {viewMode === 'list' ? (
+            <MetricRanking type={type} title={name} items={metrics} />
+          ) : viewMode === 'treemap' ? (
+            <Suspense fallback={<MetricCardSkeleton viewMode={viewMode} />}>
+              <MetricTreemap name={name} items={metrics} />
+            </Suspense>
+          ) : (
+            <MetricChartView
+              items={metrics}
+              viewMode={viewMode}
+              totalCount={totalCount}
+              type={type}
+              canFilter={canFilter}
+              onSelect={handleSelectItem}
+            />
+          )}
+
+          {hasMore ? (
+            <CardFooter>
+              <MetricDetailsDialog title={name} metrics={metrics} type={type} />
+            </CardFooter>
+          ) : null}
         </>
       ) : query.isFetching ? (
         <CardContent className="flex min-h-40 flex-1 items-center justify-center text-sm text-muted-foreground">

@@ -1,5 +1,20 @@
+let cachedCountryCodes: string[] | null = null
+const displayNamesCache = new Map<string, Intl.DisplayNames>()
+
+function getCachedDisplayNames(locale: string, type: 'region' | 'language'): Intl.DisplayNames {
+  const key = `${type}:${locale}`
+  let instance = displayNamesCache.get(key)
+  if (!instance) {
+    instance = new Intl.DisplayNames([locale], { type })
+    displayNamesCache.set(key, instance)
+  }
+  return instance
+}
+
 export function getCountryCodes(): string[] {
-  const regionNames = new Intl.DisplayNames(['en'], { type: 'region' })
+  if (cachedCountryCodes) return cachedCountryCodes
+
+  const regionNames = getCachedDisplayNames('en', 'region')
   const result: string[] = []
 
   for (let i = 65; i <= 90; i++) {
@@ -9,6 +24,7 @@ export function getCountryCodes(): string[] {
     }
   }
 
+  cachedCountryCodes = result
   return result
 }
 
@@ -16,8 +32,7 @@ function getDisplayName(code: string, locale: string, type: 'region' | 'language
   if (!code || typeof Intl === 'undefined') return code
 
   try {
-    const displayNames = new Intl.DisplayNames([locale], { type })
-    return displayNames.of(code) ?? code
+    return getCachedDisplayNames(locale, type).of(code) ?? code
   } catch {
     return code
   }

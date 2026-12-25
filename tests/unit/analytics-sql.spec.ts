@@ -1,8 +1,8 @@
 import { sql } from 'kysely'
 import type { H3Event } from 'nitro/h3'
 
-import { compileAnalyticsQuery, createAnalyticsQuery } from '../../server/utils/analytics-sql'
-import { buildAnalyticsFilter } from '../../server/utils/query-filter'
+import { buildAnalyticsFilter } from '../../server/services/analytics/filters'
+import { compileAnalyticsQuery, createAnalyticsQuery } from '../../server/services/analytics/sql'
 import type { FilterQuery } from '../../shared/schemas/query'
 
 async function filteredQuery(query: FilterQuery) {

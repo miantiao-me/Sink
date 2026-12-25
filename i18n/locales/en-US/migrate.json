@@ -16,7 +16,7 @@
       "skipped": "Skipped",
       "expired": "Expired",
       "failed_count": "Failed",
-      "no_marker": "No completion marker found."
+      "no_marker": "Not completed yet."
     },
     "access_export": {
       "title": "Export Access Data",

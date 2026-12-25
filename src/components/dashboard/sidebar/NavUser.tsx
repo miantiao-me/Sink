@@ -1,8 +1,9 @@
-import { ChevronsUpDown, LogOut } from 'lucide-react'
+import { ChevronsUpDown, LogOut, QrCode } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LogoutDialog } from '@/components/dashboard/Logout'
+import { PairClientDialog } from '@/components/dashboard/PairClientDialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -19,15 +20,49 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { getAuthToken } from '@/lib/auth-token'
 import { useAuthStore } from '@/stores/useAuthStore'
+
+type ActiveUserDialog = 'pair' | 'logout' | null
+
+function UserIdentity({
+  avatarUrl,
+  avatarFallback,
+  name,
+  email,
+  boldName = false,
+}: {
+  avatarUrl: string
+  avatarFallback: string
+  name: string
+  email: string
+  boldName?: boolean
+}) {
+  return (
+    <>
+      <Avatar className="size-8 rounded-full">
+        {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
+        <AvatarFallback className="rounded-full">{avatarFallback}</AvatarFallback>
+      </Avatar>
+      <div className="grid min-w-0 flex-1 text-left text-sm/tight">
+        <span className={`truncate capitalize ${boldName ? 'font-semibold' : 'font-medium'}`}>
+          {name}
+        </span>
+        <span className="truncate text-xs text-muted-foreground">{email}</span>
+      </div>
+    </>
+  )
+}
 
 export function NavUser() {
   const { t } = useTranslation()
   const { isMobile } = useSidebar()
+  const authMethod = useAuthStore((state) => state.authMethod)
   const userEmail = useAuthStore((state) => state.userEmail)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [logoutOpen, setLogoutOpen] = useState(false)
+  const [activeDialog, setActiveDialog] = useState<ActiveUserDialog>(null)
   const [avatar, setAvatar] = useState<{ email: string; url: string }>({ email: '', url: '' })
+  const canPairClient = authMethod === 'site-token' && Boolean(getAuthToken())
 
   const name = userEmail?.split('@')[0] || ''
   const email = userEmail || ''
@@ -52,6 +87,11 @@ export function NavUser() {
     }
   }, [userEmail])
 
+  const openDialog = (dialog: Exclude<ActiveUserDialog, null>) => {
+    setMenuOpen(false)
+    setActiveDialog(dialog)
+  }
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -63,14 +103,12 @@ export function NavUser() {
                 aria-label={name || t('logout.action')}
                 className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
               >
-                <Avatar className="size-8 rounded-full">
-                  {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-                  <AvatarFallback className="rounded-full">{avatarFallback}</AvatarFallback>
-                </Avatar>
-                <div className="grid min-w-0 flex-1 text-left text-sm/tight">
-                  <span className="truncate font-medium capitalize">{name}</span>
-                  <span className="truncate text-xs text-muted-foreground">{email}</span>
-                </div>
+                <UserIdentity
+                  avatarUrl={avatarUrl}
+                  avatarFallback={avatarFallback}
+                  name={name}
+                  email={email}
+                />
                 <ChevronsUpDown aria-hidden="true" className="ml-auto size-4" />
               </SidebarMenuButton>
             }
@@ -84,31 +122,43 @@ export function NavUser() {
             <DropdownMenuGroup>
               <DropdownMenuLabel className="p-0">
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                  <Avatar className="size-8 rounded-full">
-                    {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-                    <AvatarFallback className="rounded-full">{avatarFallback}</AvatarFallback>
-                  </Avatar>
-                  <div className="grid min-w-0 flex-1 text-left text-sm/tight">
-                    <span className="truncate font-semibold capitalize">{name}</span>
-                    <span className="truncate text-xs text-muted-foreground">{email}</span>
-                  </div>
+                  <UserIdentity
+                    avatarUrl={avatarUrl}
+                    avatarFallback={avatarFallback}
+                    name={name}
+                    email={email}
+                    boldName
+                  />
                 </div>
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => {
-                setMenuOpen(false)
-                setLogoutOpen(true)
-              }}
-            >
+            {canPairClient ? (
+              <>
+                <DropdownMenuItem onClick={() => openDialog('pair')}>
+                  <QrCode aria-hidden="true" />
+                  {t('sidebar.pair.action')}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            ) : null}
+            <DropdownMenuItem variant="destructive" onClick={() => openDialog('logout')}>
               <LogOut aria-hidden="true" />
               {t('logout.action')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <LogoutDialog open={logoutOpen} onOpenChange={setLogoutOpen} showTrigger={false} />
+        {canPairClient ? (
+          <PairClientDialog
+            open={activeDialog === 'pair'}
+            onOpenChange={(open) => !open && setActiveDialog(null)}
+          />
+        ) : null}
+        <LogoutDialog
+          open={activeDialog === 'logout'}
+          onOpenChange={(open) => !open && setActiveDialog(null)}
+          showTrigger={false}
+        />
       </SidebarMenuItem>
     </SidebarMenu>
   )

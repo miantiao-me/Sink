@@ -1,4 +1,5 @@
 import { env, exports } from 'cloudflare:workers'
+import type { MockInstance } from 'vite-plus/test'
 
 import { deleteStoredLinks, fetch, fetchWithAuth, postJson, setLinkStoreD1Mode } from './utils'
 
@@ -7,7 +8,7 @@ type UpstreamHandler = (init: RequestInit | undefined) => Response | Promise<Res
 
 const createdSlugs: string[] = []
 const upstreamHandlers = new Map<string, UpstreamHandler>()
-let fetchSpy: ReturnType<typeof vi.spyOn> | undefined
+let fetchSpy: MockInstance<typeof globalThis.fetch> | undefined
 
 beforeAll(async () => {
   // The proxy tests below need the instance flag; the contract is opt-in.
@@ -733,6 +734,14 @@ describe('proxied link gates', { concurrent: false }, () => {
     expect(await response.text()).toContain('Password Required')
     expect(upstreamCalls('denied.test').length).toBe(0)
   })
+})
+
+it('renders the robot page for missing short links in browsers', async () => {
+  const response = await fetch(`/missing-${crypto.randomUUID()}`, {
+    headers: { accept: 'text/html' },
+  })
+  expect(response.status).toBe(404)
+  expect(await response.text()).toContain('alt="404"')
 })
 
 describe('not found redirect', { concurrent: false }, () => {

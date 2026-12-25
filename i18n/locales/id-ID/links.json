@@ -42,7 +42,7 @@
       "reassign": "Tetapkan Ulang Pemilik",
       "reassign_description": "Tetapkan tautan ini ke pemilik lain, atau biarkan kosong untuk membatalkan penetapannya.",
       "email_label": "Email pemilik",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "Batalkan penetapan",
       "reassign_success": "Pemilik berhasil diperbarui",
       "reassign_failed": "Gagal memperbarui pemilik"
@@ -157,7 +157,15 @@
       "ai_og_generate": "Buat OpenGraph AI",
       "duplicate_url_hint": "URL ini sudah ada sebagai {shortLink}",
       "proxy_label": "Aktifkan Reverse Proxy",
-      "proxy_description": "Meneruskan konten dari URL tujuan secara transparan tanpa pengalihan 301/302. Ideal untuk langganan konfigurasi dan API. Tidak dapat digabungkan dengan cloaking tautan."
+      "proxy_description": "Meneruskan konten dari URL tujuan secara transparan tanpa pengalihan 301/302. Ideal untuk langganan konfigurasi dan API. Tidak dapat digabungkan dengan cloaking tautan.",
+      "slug_reserved": "Slug ini dicadangkan oleh Sink.",
+      "geo_url_invalid": "Setiap aturan pengalihan geo memerlukan negara dan URL yang valid.",
+      "clean_tracking": "Hapus {count} pelacak",
+      "cleaned_tracking": "{count} parameter pelacakan dihapus",
+      "exp_preset_1d": "+1 hari",
+      "exp_preset_7d": "+7 hari",
+      "exp_preset_30d": "+30 hari",
+      "exp_preset_1y": "+1 tahun"
     },
     "dialogs": {
       "discard": {
@@ -168,7 +176,7 @@
       "delete": {
         "title": "Hapus {slug}?",
         "description": "Tautan akan dihapus permanen dan tidak dapat dipulihkan.",
-        "delete_assets": "Hapus juga gambar R2 yang diunggah untuk tautan ini",
+        "delete_assets": "Hapus juga gambar yang diunggah untuk tautan ini",
         "action": "Hapus tautan"
       }
     },
@@ -182,6 +190,23 @@
     "create_failed": "Gagal membuat tautan",
     "ai_slug_failed": "Gagal membuat slug AI",
     "ai_og_failed": "Gagal membuat OpenGraph AI",
-    "ai_og_success": "OpenGraph AI berhasil dibuat"
+    "ai_og_success": "OpenGraph AI berhasil dibuat",
+    "create_and_copied": "Tautan dibuat & disalin",
+    "copy_failed": "Gagal menyalin tautan",
+    "view_detail": "Lihat detail",
+    "batch": {
+      "select_mode": "Pilih",
+      "done": "Selesai",
+      "select_loaded": "Pilih semua yang dimuat",
+      "select_item": "Pilih {slug}",
+      "selected": "{count} dipilih",
+      "delete_selected": "Hapus yang dipilih",
+      "delete_title": "Hapus {count} tautan?",
+      "delete_description": "Ini akan menghapus {count} tautan yang dipilih secara permanen dan tidak dapat dibatalkan.",
+      "delete_confirm": "Hapus {count} tautan",
+      "deleting": "Menghapus {completed}/{total}…",
+      "delete_success": "{count} tautan dihapus",
+      "delete_partial": "{deleted} tautan dihapus, {failed} gagal."
+    }
   }
 }

@@ -16,10 +16,18 @@ function loadEnv() {
   return { ...fileEnv, ...process.env }
 }
 
+const ALLOWED_FLAGS = new Set(['--local', '--remote', '--quiet'])
 const args = process.argv.slice(2)
+const unknownFlags = args.filter((arg) => !ALLOWED_FLAGS.has(arg))
 const isLocal = args.includes('--local')
 const isRemote = args.includes('--remote')
 const isQuiet = args.includes('--quiet')
+
+if (unknownFlags.length > 0) {
+  console.error(`Unknown option(s): ${unknownFlags.join(', ')}`)
+  console.error('Usage: node scripts/db-migrate.mjs <--local|--remote> [--quiet]')
+  process.exit(1)
+}
 
 if (isLocal === isRemote) {
   console.error('Usage: node scripts/db-migrate.mjs <--local|--remote> [--quiet]')

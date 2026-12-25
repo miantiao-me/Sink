@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Link2, LoaderCircle, SearchIcon } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SearchPanelInput } from '@/components/dashboard/SearchPanelInput'
@@ -20,23 +20,26 @@ import { useDebouncedSearch } from '@/hooks/use-debounced-search'
 import { useLinkSearchSelector } from '@/hooks/use-link-search-selector'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { apiFetch } from '@/lib/api'
-import { useLinksStore } from '@/stores/useLinksStore'
+import { cn } from '@/lib/utils'
 import type { DashboardLinkSearchItem } from '@/types/dashboard-links'
 
-export function LinksSearchDialog() {
+export interface LinksSearchDialogProps {
+  /** Mounts keyboard shortcut and modal without rendering a trigger button. */
+  headless?: boolean
+}
+
+export function LinksSearchDialog({ headless = false }: LinksSearchDialogProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const isDesktop = useMediaQuery('(min-width: 640px)', true)
   const resolveSearchSelector = useLinkSearchSelector()
 
-  const status = useLinksStore((state) => state.status)
-  const tag = useLinksStore((state) => state.tag)
-  const domain = useLinksStore((state) => state.domain)
-  const owner = useLinksStore((state) => state.owner)
-
   const [isOpen, setIsOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  const [activeIndex, setActiveIndex] = useState(0)
 
+  // Always search across all links regardless of active list filters so Cmd+K
+  // never silently hides active or untagged links.
   const searchLinks = useCallback(
     (query: string, signal: AbortSignal) => {
       const selector = resolveSearchSelector(query)
@@ -47,14 +50,11 @@ export function LinksSearchDialog() {
         query: {
           ...selector,
           limit: 20,
-          status,
-          ...(tag ? { tag } : {}),
-          ...(domain ? { domain } : {}),
-          ...(owner ? { owner } : {}),
+          status: 'all',
         },
       })
     },
-    [resolveSearchSelector, status, tag, domain, owner],
+    [resolveSearchSelector],
   )
   const {
     status: searchStatus,
@@ -70,7 +70,7 @@ export function LinksSearchDialog() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
         event.preventDefault()
-        setIsOpen(true)
+        setIsOpen((prev) => !prev)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -79,12 +79,16 @@ export function LinksSearchDialog() {
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open)
-    resetSearch()
-    setSearchTerm('')
+    if (!open) {
+      resetSearch()
+      setSearchTerm('')
+      setActiveIndex(0)
+    }
   }
 
   const handleInputChange = (value: string) => {
     setSearchTerm(value)
+    setActiveIndex(0)
     searchFor(value)
   }
 
@@ -96,6 +100,25 @@ export function LinksSearchDialog() {
     })
   }
 
+  const resolvedActiveIndex = links.length > 0 ? Math.min(activeIndex, links.length - 1) : -1
+
+  const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (!links.length) return
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setActiveIndex((current) => (current + 1) % links.length)
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActiveIndex((current) => (current - 1 + links.length) % links.length)
+    } else if (event.key === 'Enter' && resolvedActiveIndex >= 0) {
+      const target = links[resolvedActiveIndex]
+      if (target) {
+        event.preventDefault()
+        selectLink(target)
+      }
+    }
+  }
+
   const visibleTags = (link: DashboardLinkSearchItem) => {
     const normalizedQuery = searchTerm.trim().toLowerCase()
     return (link.tags ?? [])
@@ -103,7 +126,7 @@ export function LinksSearchDialog() {
       .slice(0, 3)
   }
 
-  const triggerButton = (
+  const triggerButton = headless ? null : (
     <Button
       data-link-search-trigger=""
       variant="outline"
@@ -128,13 +151,14 @@ export function LinksSearchDialog() {
         size="lg"
         value={searchTerm}
         onValueChange={handleInputChange}
+        onKeyDown={handleInputKeyDown}
         bordered={searchStatus !== 'idle'}
         aria-label={t('links.search_placeholder')}
         placeholder={t('links.search_placeholder')}
       />
 
       {searchStatus !== 'idle' ? (
-        <div className="max-h-none min-h-0 flex-1 overflow-y-auto p-1 sm:max-h-[320px] sm:flex-none">
+        <div className="max-h-none min-h-0 flex-1 overflow-y-auto p-1 sm:max-h-80 sm:flex-none">
           {searchStatus === 'loading' ? (
             <output
               aria-live="polite"
@@ -165,15 +189,21 @@ export function LinksSearchDialog() {
               <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
                 {t('links.group_title')}
               </div>
-              {links.map((link) => {
+              {links.map((link, index) => {
                 const tags = visibleTags(link)
                 const hiddenCount = Math.max(0, (link.tags?.length ?? 0) - 3)
+                const isSelected = index === resolvedActiveIndex
                 return (
                   <button
                     key={link.slug}
                     type="button"
+                    aria-current={isSelected ? 'true' : undefined}
+                    onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => selectLink(link)}
-                    className="flex w-full items-start gap-2 rounded-md px-2 py-2 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent"
+                    className={cn(
+                      'flex w-full items-start gap-2 rounded-md px-2 py-2 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent',
+                      isSelected && 'bg-accent text-accent-foreground',
+                    )}
                   >
                     <Link2
                       className="mt-0.5 size-4 shrink-0 text-muted-foreground"
@@ -199,7 +229,10 @@ export function LinksSearchDialog() {
                             </Badge>
                           ))}
                           {hiddenCount > 0 ? (
-                            <Badge variant="outline" className="shrink-0 text-muted-foreground">
+                            <Badge
+                              variant="outline"
+                              className="shrink-0 text-muted-foreground tabular-nums"
+                            >
                               +{hiddenCount}
                             </Badge>
                           ) : null}
@@ -207,7 +240,10 @@ export function LinksSearchDialog() {
                       ) : null}
                     </div>
                     <span
-                      className="hidden text-xs text-muted-foreground sm:block"
+                      className={cn(
+                        'hidden text-xs text-muted-foreground sm:block',
+                        isSelected && 'text-accent-foreground',
+                      )}
                       aria-hidden="true"
                     >
                       ↵
@@ -225,7 +261,7 @@ export function LinksSearchDialog() {
   if (isDesktop) {
     return (
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-        <DialogTrigger render={triggerButton} />
+        {triggerButton ? <DialogTrigger render={triggerButton} /> : null}
         <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-lg" showCloseButton={false}>
           <DialogHeader className="sr-only">
             <DialogTitle>{t('links.search_placeholder')}</DialogTitle>
@@ -238,7 +274,7 @@ export function LinksSearchDialog() {
 
   return (
     <Sheet open={isOpen} onOpenChange={handleOpenChange}>
-      <SheetTrigger render={triggerButton} />
+      {triggerButton ? <SheetTrigger render={triggerButton} /> : null}
       <SheetContent
         side="bottom"
         showCloseButton={false}

@@ -15,18 +15,22 @@ import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
 const ALL_DOMAINS_VALUE = '__sink_all_domains__'
 
 export interface DomainFilterProps {
+  id?: string
   value?: string
   onChange: (value: string | undefined) => void
   ariaLabel?: string
+  ariaDescribedby?: string
   placeholder?: string
   allLabel?: string
   triggerClass?: string
 }
 
 export function DomainFilter({
+  id,
   value,
   onChange,
   ariaLabel,
+  ariaDescribedby,
   placeholder,
   allLabel,
   triggerClass,
@@ -56,8 +60,10 @@ export function DomainFilter({
       }}
     >
       <SelectTrigger
+        id={id}
         className={cn('w-full sm:w-44', triggerClass)}
-        aria-label={ariaLabel ?? t('dashboard.domain_filter_label')}
+        aria-label={ariaDescribedby ? undefined : (ariaLabel ?? t('dashboard.domain_filter_label'))}
+        aria-describedby={ariaDescribedby}
       >
         <SelectValue>
           <span className="truncate">{displayLabel}</span>

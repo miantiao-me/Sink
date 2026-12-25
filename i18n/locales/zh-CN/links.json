@@ -42,7 +42,7 @@
       "reassign": "重新分配所有者",
       "reassign_description": "将此链接分配给其他所有者，或留空以取消分配。",
       "email_label": "所有者邮箱",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "取消分配",
       "reassign_success": "所有者已更新",
       "reassign_failed": "更新所有者失败"
@@ -157,7 +157,15 @@
       "ai_og_generate": "生成 AI OpenGraph",
       "duplicate_url_hint": "该 URL 已存在为 {shortLink}",
       "proxy_label": "启用反向代理",
-      "proxy_description": "直接透明代理转发目标 URL 内容，不发生 301/302 重定向。适合配置订阅或 API 请求。与链接伪装互斥。"
+      "proxy_description": "直接透明代理转发目标 URL 内容，不发生 301/302 重定向。适合配置订阅或 API 请求。与链接伪装互斥。",
+      "slug_reserved": "该短码为 Sink 保留路径。",
+      "geo_url_invalid": "每条地理跳转规则都需要选择国家并填写有效网址。",
+      "clean_tracking": "去除 {count} 个追踪参数",
+      "cleaned_tracking": "已去除 {count} 个追踪参数",
+      "exp_preset_1d": "+1 天",
+      "exp_preset_7d": "+7 天",
+      "exp_preset_30d": "+30 天",
+      "exp_preset_1y": "+1 年"
     },
     "dialogs": {
       "discard": {
@@ -168,7 +176,7 @@
       "delete": {
         "title": "删除 {slug}？",
         "description": "此操作将永久删除该链接，且无法撤销。",
-        "delete_assets": "同时删除此链接在 R2 中上传的图片",
+        "delete_assets": "同时删除此链接上传的图片",
         "action": "删除链接"
       }
     },
@@ -182,6 +190,23 @@
     "create_failed": "创建链接失败",
     "ai_slug_failed": "AI 生成短链失败",
     "ai_og_failed": "生成 AI OpenGraph 失败",
-    "ai_og_success": "成功生成 AI OpenGraph"
+    "ai_og_success": "成功生成 AI OpenGraph",
+    "create_and_copied": "短链已创建并复制",
+    "copy_failed": "复制链接失败",
+    "view_detail": "查看详情",
+    "batch": {
+      "select_mode": "多选",
+      "done": "完成",
+      "select_loaded": "全选当前已加载",
+      "select_item": "选择 {slug}",
+      "selected": "已选 {count} 项",
+      "delete_selected": "批量删除",
+      "delete_title": "删除已选的 {count} 条短链？",
+      "delete_description": "将永久删除所选的 {count} 条短链且无法恢复。",
+      "delete_confirm": "删除 {count} 条短链",
+      "deleting": "正在删除 {completed}/{total}…",
+      "delete_success": "已删除 {count} 条短链",
+      "delete_partial": "已删除 {deleted} 条短链，{failed} 条失败。"
+    }
   }
 }

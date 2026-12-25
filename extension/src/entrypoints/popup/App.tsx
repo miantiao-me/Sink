@@ -11,10 +11,10 @@ import { InstanceForm } from '~/components/InstanceForm'
 import { PermissionCard } from '~/components/PermissionCard'
 import { QuickShortenForm } from '~/components/QuickShortenForm'
 import { ShortLinkResultCard } from '~/components/ShortLinkResultCard'
+import { useExtensionStorage } from '~/hooks/useExtensionStorage'
+import { useI18n } from '~/hooks/useI18n'
 import { usePopupSession } from '~/hooks/usePopupSession'
-import { useI18n } from '~/lib/i18n'
 import { openSidePanelForCurrentWindow } from '~/lib/messages'
-import { useExtensionStorage } from '~/lib/storage'
 import { buildShortUrl } from '~/lib/url'
 
 export function PopupApp() {
@@ -38,8 +38,23 @@ export function PopupApp() {
       case 'loading':
         return (
           <div className="flex flex-col gap-3" aria-busy="true">
-            <Skeleton className="h-[116px] w-full rounded-xl" />
-            <Skeleton className="h-[132px] w-full rounded-lg" />
+            <div className="flex flex-col gap-1">
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Skeleton className="h-5 w-16" />
+              <div className="flex gap-2">
+                <Skeleton className="h-9 flex-1" />
+                <Skeleton className="size-9" />
+                <Skeleton className="size-9" />
+              </div>
+            </div>
+            <div className="flex h-6 items-center justify-between">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="size-4" />
+            </div>
+            <Skeleton className="h-9 w-full" />
           </div>
         )
 
@@ -113,6 +128,7 @@ export function PopupApp() {
               <QuickShortenForm
                 instance={activeInstance}
                 initialUrl={view.tabUrl}
+                initialTitle={view.tabTitle}
                 autoCopy={preferences.autoCopyOnCreate}
                 t={t}
                 onCreated={session.markCreated}
@@ -139,9 +155,8 @@ export function PopupApp() {
             comment={activeMatch.comment}
             tags={activeMatch.tags}
             matches={view.matches}
-            onSelectSlug={(slug) => {
-              void session.selectExistingSlug(slug)
-            }}
+            onSelectSlug={session.selectExistingSlug}
+            onUpdated={session.updateLink}
             onCreateAnother={() => session.setCreatingAnother(true)}
             locale={locale}
             t={t}
@@ -153,7 +168,7 @@ export function PopupApp() {
         if (!activeInstance) return null
         return (
           <div className="flex flex-col gap-3">
-            {view.unsupportedTab ? (
+            {view.tabUrl === null ? (
               <p className="rounded-md bg-muted/60 px-2.5 py-2 text-xs text-muted-foreground">
                 {t('popup.unsupported_tab')}
               </p>
@@ -161,6 +176,7 @@ export function PopupApp() {
             <QuickShortenForm
               instance={activeInstance}
               initialUrl={view.tabUrl ?? ''}
+              initialTitle={view.tabTitle}
               autoCopy={preferences.autoCopyOnCreate}
               t={t}
               onCreated={session.markCreated}
@@ -179,6 +195,7 @@ export function PopupApp() {
             targetUrl={view.link.url}
             link={view.link}
             copiedOnCreate={view.copied}
+            onUpdated={session.updateLink}
             onCreateAnother={session.resetToReady}
             locale={locale}
             t={t}
@@ -189,7 +206,7 @@ export function PopupApp() {
 
   return (
     <ExtensionShell preferences={preferences}>
-      <div className="flex min-h-[320px] flex-col bg-background text-foreground">
+      <div className="flex flex-col overflow-hidden rounded-xl bg-background text-foreground">
         <ExtensionHeader
           title={t('app.name')}
           instances={instances}
@@ -235,7 +252,7 @@ export function PopupApp() {
             </>
           }
         />
-        <main className="flex flex-1 flex-col p-3.5">{renderBody()}</main>
+        <main className="flex flex-1 flex-col p-3">{renderBody()}</main>
       </div>
     </ExtensionShell>
   )

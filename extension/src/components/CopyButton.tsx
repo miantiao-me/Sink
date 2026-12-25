@@ -64,7 +64,20 @@ export function CopyButton({
   }, [text, copiedLabel, failedLabel, onCopied])
 
   const iconOnly = !label
-  const activeText = state === 'copied' ? copiedLabel : state === 'failed' ? failedLabel : label
+  const activeText = iconOnly
+    ? undefined
+    : state === 'copied'
+      ? copiedLabel
+      : state === 'failed'
+        ? failedLabel
+        : label
+  const resolvedAriaLabel = iconOnly
+    ? state === 'copied'
+      ? copiedLabel
+      : state === 'failed'
+        ? failedLabel
+        : ariaLabel
+    : undefined
 
   return (
     <span className="inline-flex items-center">
@@ -72,13 +85,10 @@ export function CopyButton({
         type="button"
         variant={variant}
         size={size}
-        aria-label={iconOnly ? ariaLabel : undefined}
+        aria-label={resolvedAriaLabel}
         data-copied={state === 'copied' ? '' : undefined}
         data-failed={state === 'failed' ? '' : undefined}
-        className={cn(
-          'transition-[transform,background-color,color,border-color] active:scale-[0.96]',
-          className,
-        )}
+        className={cn(className)}
         onClick={() => {
           void handleCopy()
         }}
@@ -98,7 +108,7 @@ export function CopyButton({
           />
           <Check
             className={cn(
-              'absolute size-3.5 text-success transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]',
+              'absolute size-3.5 text-success-foreground transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]',
               state === 'copied'
                 ? 'scale-100 opacity-100 blur-none'
                 : 'scale-25 opacity-0 blur-[4px]',

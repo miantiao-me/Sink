@@ -28,12 +28,13 @@
     },
     "progress": {
       "title": "进度",
-      "description": "已检测 {checked} / {total} 个链接",
+      "description": "已处理 {checked}/{total} 个链接",
       "stopped": "检测已停止"
     },
     "results": {
       "title": "检测结果",
-      "description": "默认展示异常结果，可通过标签按状态码快速筛选。"
+      "description": "默认展示异常结果，可通过标签按状态码快速筛选。",
+      "skipped_description": "部分目标地址无法从公网检测，已跳过。"
     },
     "tabs": {
       "abnormal": "异常 ({count})",
@@ -52,7 +53,8 @@
     "result": {
       "normal": "正常",
       "broken": "异常",
-      "network_error": "网络异常"
+      "network_error": "网络异常",
+      "skipped": "未检测"
     },
     "empty": {
       "not_started": "暂无检测结果。",
@@ -71,6 +73,10 @@
         "action": "清除结果"
       }
     },
-    "duration_ms": "{duration} 毫秒"
+    "duration_ms": "{duration} 毫秒",
+    "batch": {
+      "select_all": "全选当前列表中的短链",
+      "select_row": "选择 {slug}"
+    }
   }
 }
