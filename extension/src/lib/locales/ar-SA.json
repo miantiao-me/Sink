@@ -63,7 +63,7 @@
   "popup.form.submitting": "جارٍ الاختصار…",
   "popup.validation.url_required": "أدخل رابط http(s) صالحًا.",
   "popup.validation.url_too_long": "الرابط يتجاوز الحد المسموح به في النسخة (الحد الأقصى: {max}).",
-  "popup.validation.slug_invalid": "استخدم الحروف والأرقام وشرطة واحدة فقط بين الأجزاء.",
+  "popup.validation.slug_invalid": "استخدم الحروف والأرقام والشرطات المفردة بينها فقط.",
   "popup.validation.slug_too_long": "يجب ألا يتجاوز المعرّف النصي {max} من الأحرف.",
   "popup.validation.slug_reserved": "هذا المعرّف النصي محجوز لدى Sink.",
   "popup.validation.tag_too_long": "الحد الأقصى لطول الوسم 32 حرفًا.",

@@ -37,7 +37,9 @@ export function PageBreadcrumb({ title, parent }: PageBreadcrumbProps) {
         ) : null}
         <BreadcrumbSeparator className="shrink-0 rtl:rotate-180" />
         <BreadcrumbItem className="min-w-0">
-          <BreadcrumbPage className="block truncate whitespace-nowrap">{title}</BreadcrumbPage>
+          <BreadcrumbPage dir="auto" className="block truncate whitespace-nowrap">
+            {title}
+          </BreadcrumbPage>
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>

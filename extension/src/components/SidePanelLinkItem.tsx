@@ -76,6 +76,7 @@ export function SidePanelLinkItem({
               href={shortUrl}
               target="_blank"
               rel="nofollow noopener noreferrer"
+              dir="ltr"
               className="truncate font-mono text-sm font-medium text-foreground hover:underline"
               title={shortUrl}
             >
@@ -92,7 +93,7 @@ export function SidePanelLinkItem({
             ) : null}
             {item.domain ? (
               <Badge variant="outline" className="max-w-full font-mono text-[10px]">
-                <span className="truncate" title={item.domain}>
+                <span dir="ltr" className="truncate" title={item.domain}>
                   {item.domain}
                 </span>
               </Badge>
@@ -103,7 +104,11 @@ export function SidePanelLinkItem({
               </Badge>
             ) : null}
           </div>
-          <p className="truncate text-xs text-muted-foreground" title={item.url}>
+          <p
+            dir="ltr"
+            className="truncate text-xs text-muted-foreground rtl:text-right"
+            title={item.url}
+          >
             {item.url}
           </p>
         </div>

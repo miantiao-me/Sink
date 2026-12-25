@@ -24,7 +24,7 @@ export default function MetricTreemap({ items, name }: { items: MetricItem[]; na
     [items, name, t],
   )
   return (
-    <CardContent className="min-h-0 flex-1">
+    <CardContent dir="ltr" className="min-h-0 flex-1">
       <TreemapChart
         data={data}
         className="h-full"

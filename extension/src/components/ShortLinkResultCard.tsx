@@ -90,7 +90,8 @@ export function ShortLinkResultCard({
             href={shortUrl}
             target="_blank"
             rel="nofollow noopener noreferrer"
-            className="min-w-0 flex-1 truncate font-mono text-sm font-medium text-foreground hover:underline"
+            dir="ltr"
+            className="min-w-0 flex-1 truncate font-mono text-sm font-medium text-foreground hover:underline rtl:text-right"
             title={shortUrl}
           >
             {shortUrl.replace(/^https?:\/\//, '')}
@@ -124,7 +125,11 @@ export function ShortLinkResultCard({
         </CollapsibleContent>
       </Collapsible>
 
-      <p className="truncate text-xs text-muted-foreground" title={targetUrl}>
+      <p
+        dir="ltr"
+        className="truncate text-xs text-muted-foreground rtl:text-right"
+        title={targetUrl}
+      >
         {targetUrl}
       </p>
 
@@ -170,7 +175,9 @@ export function ShortLinkResultCard({
                   onClick={() => onSelectSlug(item.slug)}
                   title={buildShortUrl(instance.origin, item.slug, item.domain)}
                 >
-                  <span className="truncate">/{item.slug}</span>
+                  <span dir="ltr" className="truncate">
+                    /{item.slug}
+                  </span>
                 </Button>
               )
             })}

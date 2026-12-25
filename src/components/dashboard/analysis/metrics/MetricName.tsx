@@ -56,7 +56,11 @@ export function MetricName({
           aria-label={`${t('dashboard.metrics.domain')}: ${name}`}
           onClick={() => updateFilter('domain', name)}
         >
-          <span dir="ltr" className={compact ? 'truncate' : 'min-w-0 break-all'} title={name}>
+          <span
+            dir="ltr"
+            className={cn(compact ? 'truncate' : 'min-w-0 break-all', 'rtl:text-right')}
+            title={name}
+          >
             {name}
           </span>
         </button>
@@ -86,7 +90,11 @@ export function MetricName({
               <SinkLogo size={16} />
             </AvatarFallback>
           </Avatar>
-          <span dir="ltr" className={compact ? 'truncate' : 'min-w-0 break-all'} title={name}>
+          <span
+            dir="ltr"
+            className={cn(compact ? 'truncate' : 'min-w-0 break-all', 'rtl:text-right')}
+            title={name}
+          >
             {name}
           </span>
         </button>

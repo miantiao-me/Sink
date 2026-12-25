@@ -53,7 +53,9 @@ export function InstanceSwitcher({
           />
         }
       >
-        <span className="truncate">{label}</span>
+        <span dir="ltr" className="truncate">
+          {label}
+        </span>
         <ChevronsUpDown className="size-3 shrink-0 opacity-60" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-w-[calc(100vw-2rem)] min-w-48">
@@ -70,7 +72,9 @@ export function InstanceSwitcher({
               }
               aria-hidden="true"
             />
-            <span className="truncate font-mono text-xs">{getDisplayHost(item.origin)}</span>
+            <span dir="ltr" className="truncate font-mono text-xs">
+              {getDisplayHost(item.origin)}
+            </span>
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
