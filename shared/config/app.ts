@@ -8,6 +8,7 @@ export { DEFAULT_MAX_URL_LENGTH, DEFAULT_SLUG_LENGTH }
 export const APP_CONFIG = {
   title: 'Sink',
   documentation: 'https://docs.sink.cool',
+  privacyPolicy: 'https://docs.sink.cool/privacy/',
   github: 'https://github.com/miantiao-me/sink',
   coffee: 'https://sink.cool/coffee',
   twitter: 'https://sink.cool/x',

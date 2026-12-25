@@ -410,6 +410,7 @@
   "settings.version": "バージョン",
   "settings.website": "Sink 公式サイト",
   "settings.github": "GitHub で見る",
+  "settings.privacy_policy": "プライバシーポリシー",
   "settings.report_issue": "問題を報告",
   "validation.tag_too_long": "タグは 32 文字以内にしてください。",
   "validation.tags_max": "タグは最大 10 個まで追加できます。",

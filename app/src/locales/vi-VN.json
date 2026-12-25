@@ -410,6 +410,7 @@
   "settings.version": "Phiên bản",
   "settings.website": "Trang web Sink",
   "settings.github": "Sink trên GitHub",
+  "settings.privacy_policy": "Chính sách quyền riêng tư",
   "settings.report_issue": "Báo cáo sự cố",
   "validation.tag_too_long": "Mỗi thẻ không quá 32 ký tự.",
   "validation.tags_max": "Thêm tối đa 10 thẻ.",

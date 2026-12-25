@@ -410,6 +410,7 @@
   "settings.version": "版本",
   "settings.website": "Sink 官網",
   "settings.github": "GitHub 專案",
+  "settings.privacy_policy": "隱私權政策",
   "settings.report_issue": "回報問題",
   "validation.tag_too_long": "每個標籤不得超過 32 個字元。",
   "validation.tags_max": "最多新增 10 個標籤。",

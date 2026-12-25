@@ -410,6 +410,7 @@
   "settings.version": "버전",
   "settings.website": "Sink 웹사이트",
   "settings.github": "GitHub의 Sink",
+  "settings.privacy_policy": "개인정보 처리방침",
   "settings.report_issue": "문제 신고",
   "validation.tag_too_long": "각 태그는 32자 이하로 입력하세요.",
   "validation.tags_max": "태그는 최대 10개까지 추가할 수 있습니다.",

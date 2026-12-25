@@ -410,6 +410,7 @@
   "settings.version": "版本",
   "settings.website": "Sink 官网",
   "settings.github": "GitHub 仓库",
+  "settings.privacy_policy": "隐私政策",
   "settings.report_issue": "反馈问题",
   "validation.tag_too_long": "每个标签不能超过 32 个字符。",
   "validation.tags_max": "最多添加 10 个标签。",

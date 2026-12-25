@@ -17,11 +17,13 @@ import { BklitButton, BklitCard, Hairline, MONO_FONT, showToast } from '@/compon
 import { getUserErrorMessage } from '@/lib/api/types'
 import { normalizeServerURL, parseConnectQRPayload } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
+import { openExternalUrl } from '@/lib/links/actions'
 import { useSession } from '@/lib/session/provider'
 import { useAdaptiveLayout } from '@/lib/theme/layout'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
 
+import { APP_CONFIG } from '../../../../shared/config/app'
 import { parseAccessHeaders } from '../../../../shared/utils/access'
 import { CfAccessFields } from './cf-access-fields'
 import { QRScannerModal } from './qr-scanner-modal'
@@ -346,6 +348,15 @@ export function ConnectForm({
           onPress={() => submit()}
           size="lg"
         />
+        {mode === 'initial' ? (
+          <BklitButton
+            label={t('settings.privacy_policy')}
+            onPress={() => {
+              void openExternalUrl(APP_CONFIG.privacyPolicy)
+            }}
+            variant="ghost"
+          />
+        ) : null}
       </View>
 
       <QRScannerModal

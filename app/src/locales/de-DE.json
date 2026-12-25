@@ -410,6 +410,7 @@
   "settings.version": "Version",
   "settings.website": "Sink-Website",
   "settings.github": "Sink auf GitHub",
+  "settings.privacy_policy": "Datenschutzerklärung",
   "settings.report_issue": "Problem melden",
   "validation.tag_too_long": "Jedes Tag darf maximal 32 Zeichen lang sein.",
   "validation.tags_max": "Es sind bis zu 10 Tags möglich.",

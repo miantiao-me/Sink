@@ -410,6 +410,7 @@
   "settings.version": "Versi",
   "settings.website": "Situs Web Sink",
   "settings.github": "Sink di GitHub",
+  "settings.privacy_policy": "Kebijakan Privasi",
   "settings.report_issue": "Laporkan Masalah",
   "validation.tag_too_long": "Setiap tag maksimal 32 karakter.",
   "validation.tags_max": "Maksimal 10 tag.",

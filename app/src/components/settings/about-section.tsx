@@ -1,11 +1,13 @@
 import Constants from 'expo-constants'
-import { ArrowUpRight, Code2, Compass, Info, MessageSquare } from 'lucide-react-native'
+import { ArrowUpRight, Code2, Compass, Info, MessageSquare, ShieldCheck } from 'lucide-react-native'
 import { StyleSheet, Text, View } from 'react-native'
 
 import { ActionRow, BklitCard, Hairline, SectionLabel } from '@/components/ui'
 import { useI18n } from '@/lib/i18n/provider'
 import { openExternalUrl } from '@/lib/links/actions'
 import { useAppTheme } from '@/lib/theme/provider'
+
+import { APP_CONFIG } from '../../../../shared/config/app'
 
 export function AboutSection() {
   const { colors } = useAppTheme()
@@ -28,6 +30,15 @@ export function AboutSection() {
             void openExternalUrl('https://sink.cool')
           }}
           title={t('settings.website')}
+          trailing={<ArrowUpRight color={colors.subtle} size={15} strokeWidth={2} />}
+        />
+        <Hairline />
+        <ActionRow
+          icon={<ShieldCheck color={colors.fg} size={15} strokeWidth={2} />}
+          onPress={() => {
+            void openExternalUrl(APP_CONFIG.privacyPolicy)
+          }}
+          title={t('settings.privacy_policy')}
           trailing={<ArrowUpRight color={colors.subtle} size={15} strokeWidth={2} />}
         />
         <Hairline />
