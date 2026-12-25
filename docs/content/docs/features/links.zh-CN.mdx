@@ -79,5 +79,5 @@ description: 自定义短码、多域名、过期与密码保护、安全检测�
 
 ## 健康检查与全站跳转规则
 
-- **链接健康检查：** **仪表盘 → 检测** 可以探测公开的 HTTP 和 HTTPS 目标，无需逐个配置源站。内部 Worker 经 Cloudflare 公网发起请求，最多跟随 5 次重定向。每次最多检测 10 条，单条超时可设为 1–30 秒。部署后即可发起真实检测。
+- **链接健康检查：** **仪表盘 → 检测** 可以探测公开的 HTTP 和 HTTPS 目标，无需逐个配置源站。Sink Worker 会检查每一跳，最多跟随 5 次重定向。每次最多检测 10 条，单条超时可设为 1–30 秒。在 Cloudflare 上，同区请求经过公开入口，适用 WAF 和 Access 规则。
 - **全站跳转设置：** 默认跳转状态码（`SINK_REDIRECT_STATUS_CODE`，默认 `301`）、禁止浏览器缓存（`SINK_REDIRECT_NO_STORE`）、首页重定向（`SINK_HOME_URL`，`302`）与未知短码重定向（`SINK_NOT_FOUND_REDIRECT`，固定 `302`）均可在 [配置参考](/zh-CN/configuration) 中调整。

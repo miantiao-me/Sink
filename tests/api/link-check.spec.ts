@@ -141,16 +141,6 @@ describe('/api/link/check', { concurrent: false }, () => {
     }
   })
 
-  it('does not run probes in the main Worker when the probe binding is absent', async () => {
-    const checker = env.LINK_CHECK
-    delete env.LINK_CHECK
-    try {
-      expect((await postJson('/api/link/check', {})).status).toBe(503)
-    } finally {
-      env.LINK_CHECK = checker
-    }
-  })
-
   it('rejects client-provided link targets and limits pages to 10', async () => {
     expect(
       (

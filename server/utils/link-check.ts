@@ -1,15 +1,16 @@
 import type { H3Event } from 'nitro/h3'
-import { createError, getHeader } from 'nitro/h3'
+import { getHeader } from 'nitro/h3'
 
 import type {
   LinkCheckRequest,
   LinkCheckResponse,
   LinkCheckResult,
-  LinkProbeResult,
+  LinkCheckTarget,
 } from '#shared/types/link-check'
+import { toErrorMessage } from '#shared/utils/error'
 
 import { listLinks } from '../services/link-store'
-import { requireCloudflareEnv } from './bindings'
+import { fetchRedirects, OutboundPolicyError } from './fetch-redirects'
 
 const SAFE_FORWARDED_HEADERS = ['accept-language', 'user-agent'] as const
 
@@ -25,29 +26,44 @@ function getSafeHeaders(event: H3Event): Headers {
 }
 
 async function checkLink(
-  checker: Fetcher,
-  target: { slug: string; url: string },
+  target: LinkCheckTarget,
   headers: Headers,
   timeoutSeconds: number,
 ): Promise<LinkCheckResult> {
   const startedAt = Date.now()
   const checkedAt = new Date().toISOString()
-  const response = await checker.fetch('https://link-check.internal/', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ url: target.url, timeout: timeoutSeconds }),
-  })
-  if (!response.ok) throw createError({ status: 502, statusText: 'Link check service failed' })
-  const result = await response.json<LinkProbeResult>()
-  return { ...result, ...target, duration: Date.now() - startedAt, checkedAt }
+  try {
+    const response = await fetchRedirects(
+      target.url,
+      { method: 'GET', headers, signal: AbortSignal.timeout(timeoutSeconds * 1000) },
+      (url, init) => fetch(url, init),
+    )
+    await response.body?.cancel().catch(() => undefined)
+    return {
+      ...target,
+      status: response.status,
+      ok: response.status < 400,
+      duration: Date.now() - startedAt,
+      checkedAt,
+    }
+  } catch (error) {
+    return {
+      ...target,
+      status: 0,
+      ok: false,
+      ...(error instanceof OutboundPolicyError
+        ? { skipped: true, error: 'URL is not allowed for server-side checking' }
+        : { error: toErrorMessage(error, 300) }),
+      duration: Date.now() - startedAt,
+      checkedAt,
+    }
+  }
 }
 
 export async function checkLinksPage(
   event: H3Event,
   { cursor, limit, timeout }: LinkCheckRequest,
 ): Promise<LinkCheckResponse> {
-  const checker = requireCloudflareEnv(event).LINK_CHECK
-  if (!checker) throw createError({ status: 503, statusText: 'Link check service is unavailable' })
   const headers = getSafeHeaders(event)
   const page = await listLinks(event, {
     cursor,
@@ -58,7 +74,7 @@ export async function checkLinksPage(
 
   return {
     results: await Promise.all(
-      page.links.map(({ slug, url }) => checkLink(checker, { slug, url }, headers, timeout)),
+      page.links.map(({ slug, url }) => checkLink({ slug, url }, headers, timeout)),
     ),
     cursor: page.cursor,
     list_complete: page.list_complete,

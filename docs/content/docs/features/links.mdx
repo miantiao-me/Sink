@@ -79,5 +79,5 @@ Additional built-in protections:
 
 ## Health check and site-wide redirects
 
-- **Link health check:** **Dashboard → Check** probes public HTTP and HTTPS destinations without a per-origin list (up to 10 links at a time, with a timeout of 1–30 seconds). An internal Worker makes the requests via Cloudflare’s public network and follows at most 5 redirects. Real probes are available after deployment.
+- **Link health check:** **Dashboard → Check** probes public HTTP and HTTPS destinations without a per-origin list (up to 10 links at a time, with a timeout of 1–30 seconds). The Sink Worker checks each destination and follows at most 5 redirects. On Cloudflare, requests to hosts in the same zone go through the public entry point, where WAF and Access rules apply.
 - **Site-wide redirects:** Configure default status code (`SINK_REDIRECT_STATUS_CODE`, default `301`), cache control (`SINK_REDIRECT_NO_STORE`), root redirect (`SINK_HOME_URL`, `302`), and missing-slug redirect (`SINK_NOT_FOUND_REDIRECT`, always `302`) in the [Configuration Reference](/configuration).

@@ -7,18 +7,6 @@ import { bindings, defineConfig, triggers } from 'cf/config'
 const LOCAL_DEFAULT_D1_ID = 'ef964055-65bf-4b78-b109-ac9c9290ae62'
 const LOCAL_DEFAULT_KV_ID = 'ef93d42dc4b34969bab404d2e80f8dd3'
 
-export const LINK_CHECK_WORKER_OUTPUT = 'link-check'
-
-export function getLinkCheckWorkerConfig(workerName: string) {
-  return {
-    name: `${workerName}-link-check`,
-    compatibilityDate: '2026-07-13',
-    compatibilityFlags: ['global_fetch_strictly_public'],
-    workersDev: false,
-    previewUrls: false,
-  }
-}
-
 // Explicit allowlist of non-secret runtime variables forwarded from build/deploy
 // env into Worker plain-text `vars` (so `cf deploy` preserves them across deploys).
 // Secrets (`SINK_SITE_TOKEN`, `SINK_WEBHOOK_SECRET`) are
@@ -157,7 +145,7 @@ export default defineConfig(({ isPreview, mode }) => {
       name: mode === 'test' ? 'sink' : resolved.workerName,
       entrypoint: '.output/server/worker.mjs',
       compatibilityDate: '2026-07-13',
-      compatibilityFlags: ['nodejs_compat'],
+      compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
       observability: {
         logs: {
           enabled: true,
@@ -175,13 +163,6 @@ export default defineConfig(({ isPreview, mode }) => {
       },
       env: {
         ...runtimeVarBindings,
-        ...(mode === 'production'
-          ? {
-              LINK_CHECK: bindings.worker({
-                worker: getLinkCheckWorkerConfig(resolved.workerName).name,
-              }),
-            }
-          : {}),
         ASSETS: bindings.assets(),
         AI: bindings.ai({ dev: { remote: true } }),
         ANALYTICS_SQL: bindings.analyticsSql({ dev: { remote: true } }),

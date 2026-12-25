@@ -10,19 +10,14 @@ import {
   writeRootConfig,
   writeWorkerConfig,
 } from '@cloudflare/build-output-utils'
-import { loadAndParseConfig, WorkerConfigSchema } from '@cloudflare/config'
+import { loadAndParseConfig } from '@cloudflare/config'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
-import { build, defineConfig } from 'vite-plus'
+import { defineConfig } from 'vite-plus'
 
-import {
-  getLinkCheckWorkerConfig,
-  LINK_CHECK_WORKER_OUTPUT,
-  loadDeployEnv,
-  resolveDeployBindings,
-} from './cloudflare.config'
+import { loadDeployEnv, resolveDeployBindings } from './cloudflare.config'
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from './shared/config/locales'
 
 const WORKER_WRAPPER_SOURCE = `import handler, { $DurableObject } from './index.mjs'
@@ -252,30 +247,6 @@ export default defineConfig({
           await writeWorkerConfig({
             root,
             config: config.worker,
-            manifest: {
-              type: 'partial',
-              mainModule: 'worker.mjs',
-              modules: {},
-            },
-          })
-
-          await build({
-            root,
-            configFile: false,
-            publicDir: false,
-            build: {
-              outDir: getWorkerBundleDir(root, LINK_CHECK_WORKER_OUTPUT),
-              lib: {
-                entry: resolve(root, 'server/workers/link-check.ts'),
-                formats: ['es'],
-                fileName: () => 'worker.mjs',
-              },
-            },
-          })
-          await writeWorkerConfig({
-            root,
-            config: WorkerConfigSchema.parse(getLinkCheckWorkerConfig(config.worker.name)),
-            directoryName: LINK_CHECK_WORKER_OUTPUT,
             manifest: {
               type: 'partial',
               mainModule: 'worker.mjs',
