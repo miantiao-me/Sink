@@ -95,7 +95,7 @@ description: 与 .env.example 一一对应的全部 Sink 环境变量说明与 C
 | `SINK_DISABLE_AUTO_BACKUP`         | `false`                | `true` 关闭每日自动 R2 备份（`UTC 00:00`）                               |
 | `SINK_DISABLE_OG`                  | `false`                | `true` 全局关闭社交 OpenGraph 预览卡片（仍可按单条链接覆盖）             |
 | `SINK_EXPIRED_LINK_RETENTION_DAYS` | 空                     | 过期链接保留天数，到期后由每日定时任务清理；留空不清理，`0` 下次立即清理 |
-| `SINK_AI_MODEL`                    | `@cf/qwen/qwen3.8-27b` | Workers AI 使用的模型名称                                                |
+| `SINK_AI_MODEL`                    | `@cf/qwen/qwen3-30b-a3b-fp8` | Workers AI 使用的模型名称                                                |
 | `SINK_AI_PROMPT`                   | 内置                   | 自定义短码生成提示词（必须保留 `{slugRegex}` 占位符）                    |
 | `SINK_AI_OG_PROMPT`                | 内置                   | 自定义 OpenGraph 标题与描述提示词                                        |
 
@@ -103,7 +103,6 @@ description: 与 .env.example 一一对应的全部 Sink 环境变量说明与 C
 
 | 变量                       | 默认值 | 说明                                                               |
 | -------------------------- | ------ | ------------------------------------------------------------------ |
-| `DEPLOY_WORKER_NAME`       | `sink` | 覆盖构建与部署使用的 Cloudflare Worker 名称                        |
 | `DEPLOY_D1_DATABASE_NAME`  | `sink` | 覆盖 D1 数据库绑定名称                                             |
 | `DEPLOY_ANALYTICS_DATASET` | `sink` | 覆盖 Analytics Engine 数据集名称（改动时需与 `SINK_DATASET` 同步） |
 

@@ -1,0 +1,85 @@
+name: Update Sink
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ioar-sink-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out production branch
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Merge latest stable upstream tag
+        id: merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          upstream=https://github.com/miantiao-me/Sink.git
+          tag=$(git ls-remote --tags --refs "$upstream" | awk '$2 ~ /^refs\/tags\/v[0-9]+\.[0-9]+\.[0-9]+$/ {sub(/^refs\/tags\//, "", $2); print $2}' | sort -V | tail -n 1)
+          test -n "$tag"
+          git fetch --no-tags "$upstream" "refs/tags/$tag"
+          upstream_commit=$(git rev-parse 'FETCH_HEAD^{commit}')
+          version=$(git show "$upstream_commit:package.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')
+          test "$tag" = "v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor "$upstream_commit" HEAD; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Already up to date with $tag." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # A conflict stops the run before anything reaches production.
+          git merge --no-ff --no-commit "$upstream_commit"
+          # Review changes to CI workflows manually; the update job must not alter itself.
+          git diff --cached --quiet -- .github/workflows || { echo 'Upstream workflow changes require manual review.'; exit 1; }
+          # Ensure the custom production Worker identity and restricted public surface remain intact.
+          grep -q "name: 'ioar'" cloudflare.config.ts
+          grep -q 'workersDev: false' cloudflare.config.ts
+          grep -q 'previewUrls: false' cloudflare.config.ts
+          test -f public/_ioar.html
+          git diff --cached --check
+          git commit -m "Merge Sink $tag into Ioar"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Set up pnpm
+        if: steps.merge.outputs.changed == 'true'
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        if: steps.merge.outputs.changed == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        if: steps.merge.outputs.changed == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and test locally
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          pnpm build
+          printf 'SINK_SITE_TOKEN=local-test-only-token\n' > .env
+          pnpm test --run
+          rm -f .env
+
+      - name: Publish update to the production branch
+        if: steps.merge.outputs.changed == 'true'
+        run: |
+          # A normal push also protects against concurrent changes to master.
+          git push origin HEAD:master
+          echo "Updated master to ${{ steps.merge.outputs.tag }}. Cloudflare Workers Builds deploys the new commit; check the ioar Worker for the final deployment result." >> "$GITHUB_STEP_SUMMARY"

@@ -94,7 +94,7 @@ Set in **Settings → Build → Variables and secrets** (forwarded automatically
 | `SINK_DISABLE_AUTO_BACKUP`         | `false`                | `true` disables scheduled daily R2 backups (`00:00 UTC`)                       |
 | `SINK_DISABLE_OG`                  | `false`                | `true` disables social OpenGraph preview cards globally (overridable per link) |
 | `SINK_EXPIRED_LINK_RETENTION_DAYS` | empty                  | Days to keep expired links before daily cron cleanup (`0` purges on next run)  |
-| `SINK_AI_MODEL`                    | `@cf/qwen/qwen3.8-27b` | Workers AI model for slug and OpenGraph suggestions                            |
+| `SINK_AI_MODEL`                    | `@cf/qwen/qwen3-30b-a3b-fp8` | Workers AI model for slug and OpenGraph suggestions                            |
 | `SINK_AI_PROMPT`                   | built-in               | Custom slug generation prompt (must include `{slugRegex}`)                     |
 | `SINK_AI_OG_PROMPT`                | built-in               | Custom OpenGraph title/description prompt                                      |
 
@@ -102,7 +102,6 @@ Set in **Settings → Build → Variables and secrets** (forwarded automatically
 
 | Variable                   | Default | Purpose                                                                        |
 | -------------------------- | ------- | ------------------------------------------------------------------------------ |
-| `DEPLOY_WORKER_NAME`       | `sink`  | Overrides the Cloudflare Worker name used during build and deployment          |
 | `DEPLOY_D1_DATABASE_NAME`  | `sink`  | Overrides the D1 database name used during migrations and deployment           |
 | `DEPLOY_ANALYTICS_DATASET` | `sink`  | Overrides the Analytics Engine dataset name (keep in sync with `SINK_DATASET`) |
 
