@@ -68,7 +68,7 @@ description: 自定义短码、多域名、过期与密码保护、安全检测�
 反向代理模式**默认关闭**：
 
 1. 在 Worker 运行时变量中设置 `SINK_LINK_PROXY_ENABLED=true`（关闭后，已配置代理的链接会自动回退为普通重定向）。
-2. 在 `SINK_OUTBOUND_TRUSTED_ORIGINS` 中配置逗号分隔的精确受信任源站（如 `https://example.com`）。反向代理的每一跳重定向与链接健康检查都要求精确匹配白名单，且最多跟随 5 次重定向。
+2. 在 `SINK_OUTBOUND_TRUSTED_ORIGINS` 中配置逗号分隔的精确受信任源站（如 `https://example.com`）。反向代理会逐跳核对白名单，最多跟随 5 次重定向。
 
 内置安全防护包括：
 
@@ -79,5 +79,5 @@ description: 自定义短码、多域名、过期与密码保护、安全检测�
 
 ## 健康检查与全站跳转规则
 
-- **链接健康检查：** **Dashboard → Check** 由服务端批量探测目标链接可用性（每次最多 10 条、超时 1–30 秒），自动拦截内网与本机地址。
+- **链接健康检查：** **仪表盘 → 检测** 可以探测公开的 HTTP 和 HTTPS 目标，无需逐个配置源站。内部 Worker 经 Cloudflare 公网发起请求，最多跟随 5 次重定向。每次最多检测 10 条，单条超时可设为 1–30 秒。部署后即可发起真实检测。
 - **全站跳转设置：** 默认跳转状态码（`SINK_REDIRECT_STATUS_CODE`，默认 `301`）、禁止浏览器缓存（`SINK_REDIRECT_NO_STORE`）、首页重定向（`SINK_HOME_URL`，`302`）与未知短码重定向（`SINK_NOT_FOUND_REDIRECT`，固定 `302`）均可在 [配置参考](/zh-CN/configuration) 中调整。

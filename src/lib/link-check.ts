@@ -18,21 +18,22 @@ export function getDashboardLinkDetailUrl(slug: string): string {
   return `/dashboard/link?slug=${encodeURIComponent(slug)}`
 }
 
-export function getLinkCheckResultLabelKey(
-  result: Pick<LinkCheckResult, 'status' | 'ok'>,
-): 'check.result.network_error' | 'check.result.normal' | 'check.result.broken' {
+export function isAbnormalLinkCheckResult(result: LinkCheckResult): boolean {
+  return !result.skipped && !result.ok
+}
+
+export function getLinkCheckResultLabelKey(result: LinkCheckResult) {
+  if (result.skipped) return 'check.result.skipped'
   if (result.status === 0) return 'check.result.network_error'
   return result.ok ? 'check.result.normal' : 'check.result.broken'
 }
 
 export function exportAbnormalCheckResultsCsv(
   results: LinkCheckResult[],
-  formatLabel: (
-    key: 'check.result.network_error' | 'check.result.normal' | 'check.result.broken',
-  ) => string,
+  formatLabel: (key: ReturnType<typeof getLinkCheckResultLabelKey>) => string,
   origin: string,
 ): void {
-  const rows = results.filter((result) => !result.ok)
+  const rows = results.filter(isAbnormalLinkCheckResult)
   if (!rows.length) return
 
   const header = ['slug', 'url', 'status', 'result', 'error', 'duration', 'checkedAt', 'detailUrl']

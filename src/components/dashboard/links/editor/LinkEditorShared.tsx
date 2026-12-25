@@ -1,7 +1,8 @@
 import { useForm } from '@tanstack/react-form'
 import type { TFunction } from 'i18next'
+import type { ReactNode } from 'react'
 
-import { AccordionTrigger } from '@/components/ui/accordion'
+import { AccordionContent, AccordionTrigger } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import type { DashboardLinkFormData } from '@/types/dashboard-links'
 
@@ -32,6 +33,10 @@ export function useLinkEditorForm(
 }
 
 export type LinkEditorFormApi = ReturnType<typeof useLinkEditorForm>
+
+export function LinkEditorSectionContent({ children }: { children: ReactNode }) {
+  return <AccordionContent className="px-1 pt-1">{children}</AccordionContent>
+}
 
 export function SectionTrigger({ label, count }: { label: string; count: number }) {
   return (

@@ -14,7 +14,14 @@ import { DomainFilter } from '@/components/dashboard/DomainFilter'
 import { Accordion } from '@/components/ui/accordion'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
@@ -416,13 +423,15 @@ export function LinkEditorForm({
             {hasDomainOptions ? (
               <form.Field name="domain">
                 {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor={`${formId}-${field.name}`}>
-                      {t('links.form.domain_label')}
-                    </FieldLabel>
-                    <FieldDescription id={`${formId}-${field.name}-description`}>
-                      {t('links.form.domain_description')}
-                    </FieldDescription>
+                  <Field className="gap-2">
+                    <FieldContent>
+                      <FieldLabel htmlFor={`${formId}-${field.name}`}>
+                        {t('links.form.domain_label')}
+                      </FieldLabel>
+                      <FieldDescription id={`${formId}-${field.name}-description`}>
+                        {t('links.form.domain_description')}
+                      </FieldDescription>
+                    </FieldContent>
                     <DomainFilter
                       id={`${formId}-${field.name}`}
                       value={field.state.value || undefined}

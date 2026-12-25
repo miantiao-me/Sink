@@ -1,3 +1,5 @@
+import { destr } from 'destr'
+
 import { UtmValueSchema } from '#shared/schemas/analytics'
 import { ANALYSIS_DATE_PRESETS, type AnalysisDatePreset } from '#shared/utils/analytics-range'
 import { normalizeDomain } from '#shared/utils/domain'
@@ -139,6 +141,14 @@ function normalizeSlugs(values: string[]): string[] {
   ].sort((a, b) => a.localeCompare(b))
 }
 
+function parseSlugFilters(value: DashboardQueryValue): string[] {
+  // Older dashboard URLs used TanStack Router's JSON array serialization.
+  const legacy = typeof value === 'string' && value.startsWith('[') ? destr<unknown>(value) : null
+  return normalizeSlugs(
+    Array.isArray(legacy) ? legacy.filter((slug) => typeof slug === 'string') : queryValues(value),
+  )
+}
+
 function parseDashboardDomain(value: DashboardQueryValue): string | undefined {
   const candidate = firstQueryValue(value)
   return candidate ? normalizeDomain(candidate) : undefined
@@ -154,7 +164,7 @@ export function parseAnalysisQuery(query: DashboardQuery, allowSlugs = true): An
   const datePreset = customRange
     ? null
     : (enumValue(query.range, ANALYSIS_DATE_PRESETS) ?? DEFAULT_ANALYSIS_PRESET)
-  const routeSlugs = normalizeSlugs(queryValues(query.slugs))
+  const routeSlugs = parseSlugFilters(query.slugs)
   const domain = allowSlugs ? parseDashboardDomain(query.domain) : undefined
   const dimensions: AnalysisDimensions = {}
   for (const key of ANALYSIS_DIMENSION_KEYS) {
@@ -207,7 +217,7 @@ export function serializeAnalysisQuery(
 }
 
 export function parseRealtimeQuery(query: DashboardQuery): RealtimeQueryState {
-  const routeSlugs = normalizeSlugs(queryValues(query.slugs))
+  const routeSlugs = parseSlugFilters(query.slugs)
   const domain = parseDashboardDomain(query.domain)
   return {
     window: enumValue(query.window, REALTIME_WINDOWS) ?? DEFAULT_REALTIME_WINDOW,

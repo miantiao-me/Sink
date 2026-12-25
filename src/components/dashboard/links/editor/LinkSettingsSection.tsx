@@ -7,17 +7,29 @@ import {
   formatMaskedLinkPasswordPlaceholder,
   isMaskedLinkPassword,
 } from '#shared/utils/link-password'
-import { AccordionContent, AccordionItem } from '@/components/ui/accordion'
+import { AccordionItem } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { isInvalid, toFieldErrors } from '@/lib/validation'
 
 import { FieldSwitch } from './FieldSwitch'
-import { getGlobalOverrideBadge, type LinkEditorFormApi, SectionTrigger } from './LinkEditorShared'
+import {
+  getGlobalOverrideBadge,
+  type LinkEditorFormApi,
+  LinkEditorSectionContent,
+  SectionTrigger,
+} from './LinkEditorShared'
 
 const EXPIRATION_PRESETS = [
   { key: '1d', days: 1 },
@@ -63,7 +75,7 @@ export function LinkSettingsSection({
       >
         {(count) => <SectionTrigger label={t('links.form.link_settings')} count={count} />}
       </form.Subscribe>
-      <AccordionContent className="px-1">
+      <LinkEditorSectionContent>
         <FieldGroup className="gap-4">
           <form.Field name="redirectWithQuery">
             {(field) => {
@@ -130,16 +142,21 @@ export function LinkSettingsSection({
             {(field) => {
               const invalid = isInvalid(field)
               return (
-                <Field data-invalid={invalid}>
-                  <FieldLabel htmlFor={`${formId}-${field.name}`}>
-                    {t('links.form.expiration')}
-                  </FieldLabel>
-                  <FieldDescription>{t('links.form.expiration_description')}</FieldDescription>
+                <Field className="gap-2" data-invalid={invalid}>
+                  <FieldContent>
+                    <FieldLabel htmlFor={`${formId}-${field.name}`}>
+                      {t('links.form.expiration')}
+                    </FieldLabel>
+                    <FieldDescription id={`${formId}-${field.name}-description`}>
+                      {t('links.form.expiration_description')}
+                    </FieldDescription>
+                  </FieldContent>
                   <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
                     <PopoverTrigger
                       render={
                         <Button
                           id={`${formId}-${field.name}`}
+                          aria-describedby={`${formId}-${field.name}-description`}
                           type="button"
                           variant="outline"
                           className={cn(
@@ -200,13 +217,15 @@ export function LinkSettingsSection({
             {(field) => {
               const masked = isMaskedLinkPassword(field.state.value)
               return (
-                <Field>
-                  <FieldLabel htmlFor={`${formId}-${field.name}`}>
-                    {t('links.form.password_label')}
-                  </FieldLabel>
-                  <FieldDescription id={`${formId}-${field.name}-description`}>
-                    {t('links.form.password_description')}
-                  </FieldDescription>
+                <Field className="gap-2">
+                  <FieldContent>
+                    <FieldLabel htmlFor={`${formId}-${field.name}`}>
+                      {t('links.form.password_label')}
+                    </FieldLabel>
+                    <FieldDescription id={`${formId}-${field.name}-description`}>
+                      {t('links.form.password_description')}
+                    </FieldDescription>
+                  </FieldContent>
                   <Input
                     id={`${formId}-${field.name}`}
                     name={field.name}
@@ -240,7 +259,7 @@ export function LinkSettingsSection({
             }}
           </form.Field>
         </FieldGroup>
-      </AccordionContent>
+      </LinkEditorSectionContent>
     </AccordionItem>
   )
 }

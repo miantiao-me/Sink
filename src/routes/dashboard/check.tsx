@@ -13,7 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress'
 import { useLinkCheck } from '@/hooks/use-link-check'
 import { getApiErrorMessage } from '@/lib/api'
-import { exportAbnormalCheckResultsCsv } from '@/lib/link-check'
+import { exportAbnormalCheckResultsCsv, isAbnormalLinkCheckResult } from '@/lib/link-check'
 import type { LinkCheckConfig } from '@/types'
 
 export const Route = createFileRoute('/dashboard/check')({
@@ -62,30 +62,33 @@ function CheckPage() {
     })
   }, [])
 
-  const checkedCount = results.length
+  const processedCount = results.length
   const normalCount = useMemo(() => results.filter((item) => item.ok).length, [results])
-  const abnormalCount = checkedCount - normalCount
+  const abnormalCount = useMemo(() => results.filter(isAbnormalLinkCheckResult).length, [results])
+  const checkedCount = normalCount + abnormalCount
+  const hasSkipped = processedCount > checkedCount
   const networkErrorCount = useMemo(
-    () => results.filter((item) => item.status === 0).length,
+    () => results.filter((item) => item.status === 0 && !item.skipped).length,
     [results],
   )
-  const progress = totalCount ? Math.round((checkedCount / totalCount) * 100) : 0
+  const progress = totalCount ? Math.round((processedCount / totalCount) * 100) : 0
   const hasResults = results.length > 0
-  const completed = hasLinks && checkedCount === totalCount && !checking && !wasStopped
+  const completed = hasLinks && processedCount === totalCount && !checking && !wasStopped
 
   const filteredResults = useMemo(() => {
     if (activeFilter === 'all') return results
-    if (activeFilter === 'abnormal') return results.filter((result) => !result.ok)
+    if (activeFilter === 'abnormal') return results.filter(isAbnormalLinkCheckResult)
+    if (activeFilter === 'skipped') return results.filter((result) => result.skipped)
     if (activeFilter.startsWith('status:')) {
       const code = Number(activeFilter.replace('status:', ''))
-      return results.filter((result) => result.status === code)
+      return results.filter((result) => !result.skipped && result.status === code)
     }
     return results
   }, [activeFilter, results])
 
   const emptyMessage = !hasResults
     ? t('check.empty.not_started')
-    : completed && activeFilter === 'abnormal' && abnormalCount === 0
+    : completed && !hasSkipped && activeFilter === 'abnormal' && abnormalCount === 0
       ? t('check.empty.no_broken_links')
       : t('check.empty.no_matching_results')
 
@@ -193,7 +196,7 @@ function CheckPage() {
           <CardDescription className="tabular-nums">
             {wasStopped
               ? t('check.progress.stopped')
-              : t('check.progress.description', { checked: checkedCount, total: totalCount })}
+              : t('check.progress.description', { checked: processedCount, total: totalCount })}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -201,7 +204,7 @@ function CheckPage() {
             value={progress}
             aria-label={t('check.progress.title')}
             aria-valuetext={t('check.progress.description', {
-              checked: checkedCount,
+              checked: processedCount,
               total: totalCount,
             })}
           />
@@ -216,6 +219,11 @@ function CheckPage() {
           <CardDescription>{t('check.results.description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {hasSkipped ? (
+            <p className="text-sm text-muted-foreground">
+              {t('check.results.skipped_description')}
+            </p>
+          ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CheckStatusTabs value={activeFilter} onChange={setActiveFilter} results={results} />
             {selectedSlugs.size > 0 ? (

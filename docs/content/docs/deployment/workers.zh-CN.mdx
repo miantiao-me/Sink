@@ -51,7 +51,7 @@ Sink 完全运行在 **Cloudflare Workers** 上。按以下步骤几分钟即可
 | `DEPLOY_D1_DATABASE_NAME`        | 可选，自定义 D1 名称（默认 `sink`）                                       |
 | `DEPLOY_ANALYTICS_DATASET`       | 可选，自定义分析数据集名称（默认 `sink`，改动时需与 `SINK_DATASET` 一致） |
 
-`pnpm deploy` 会自动执行 D1 数据库迁移并发布 Worker 与资源绑定。
+`pnpm deploy` 会先发布内部链接检测 Worker，再执行 D1 迁移并发布主 Worker。部署凭证需要具有发布两个 Worker 的权限。主 Worker 通过服务绑定调用检测 Worker，后者没有公开网址。
 
 ## 4. 设置登录密码
 

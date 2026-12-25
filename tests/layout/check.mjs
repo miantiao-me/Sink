@@ -60,6 +60,24 @@ async function check(url, width, selector, count, ready) {
   )
   console.log(width, url, after)
 }
+
+async function pickCustomDateRange(dateTrigger) {
+  await browser('wait', dateTrigger)
+  await browser('click', dateTrigger)
+  await browser('wait', '[data-slot=select-content]')
+  await browser('find', 'role', 'option', 'click', '--name', '自定义')
+  const calendar = '[data-slot=calendar]'
+  await browser('wait', calendar)
+  await browser('click', `${calendar} .rdp-button_previous`)
+  const days = await browser(
+    'eval',
+    `Array.from(document.querySelectorAll('${calendar} td[data-day]:not([data-outside])')).slice(0, 2).map(cell => cell.dataset.day)`,
+  )
+  await browser('click', `${calendar} td[data-day="${days[0]}"] button`)
+  await browser('wait', `${calendar} td[data-day="${days[0]}"][data-selected=true]`)
+  await browser('click', `${calendar} td[data-day="${days[1]}"] button`)
+  await browser('wait', '--fn', `!document.querySelector('${calendar}')`)
+}
 try {
   await browser('--init-script', resolve(import.meta.dirname, 'fixture.js'), 'open', 'about:blank')
   const cards = '#dashboard-main [data-slot=card]'
@@ -101,6 +119,64 @@ try {
   }
   await browser('open', 'http://localhost:7465/dashboard/link')
   await browser('wait', '--url', '**/dashboard/links')
+
+  await browser('set', 'viewport', '375', '900')
+  await browser('open', 'http://localhost:7465/dashboard/migrate?tab=access-export')
+  await browser('eval', 'window.releaseLayout()')
+  await browser('wait', '[aria-labelledby=access-export-slug-label]')
+  await browser('click', '[aria-labelledby=access-export-slug-label]')
+  const linkOption = (slug) =>
+    `Array.from(document.querySelectorAll('[data-slot=sheet-content] button')).some(button => button.textContent === '${slug}' && button.offsetHeight > 0)`
+  await browser('wait', '--fn', linkOption('item0'))
+  await browser('find', 'role', 'button', 'click', '--name', 'item0', '--exact')
+  await browser('fill', '[data-slot=sheet-content] input', 'item11')
+  await browser('wait', '--fn', `!(${linkOption('item0')}) && ${linkOption('item11')}`)
+  await browser('find', 'role', 'button', 'click', '--name', 'item11', '--exact')
+  await browser('press', 'Escape')
+  await browser('wait', '--fn', "!document.querySelector('[data-slot=sheet-content]')")
+  await pickCustomDateRange('#access-export-date-range')
+  await browser('click', '#dashboard-main button[type=submit]')
+  await browser('wait', '--fn', '!!window.exportQuery')
+  const exported = await browser('eval', 'window.exportQuery')
+  assert.equal(exported.slug, 'item0,item11')
+  assert(Number(exported.endAt) - Number(exported.startAt) >= 47 * 3600)
+  console.log('Filtered access data export')
+
+  await browser('open', 'http://localhost:7465/dashboard/analysis?slugs=item0&slugs=item1')
+  await browser('eval', 'window.releaseLayout()')
+  await pickCustomDateRange('header [data-slot=select-trigger]')
+  const rangeSearch = `new URLSearchParams(location.search)`
+  await browser(
+    'wait',
+    '--fn',
+    `Number(${rangeSearch}.get('to')) > Number(${rangeSearch}.get('from'))`,
+  )
+  assert.deepEqual(await browser('eval', `${rangeSearch}.getAll('slugs')`), ['item0', 'item1'])
+  await browser('reload')
+  await browser('eval', 'window.releaseLayout()')
+  await browser(
+    'wait',
+    '--fn',
+    "document.querySelector('header [data-slot=select-trigger]')?.textContent.includes(' - ')",
+  )
+  console.log('Analysis custom date range survives reload')
+
+  await browser('open', 'http://localhost:7465/dashboard/check')
+  await browser('eval', 'window.releaseLayout()')
+  await browser(
+    'wait',
+    '--fn',
+    "Array.from(document.querySelectorAll('#dashboard-main button')).some(button => button.textContent.trim() === '开始检测' && !button.disabled)",
+  )
+  await browser('find', 'role', 'button', 'click', '--name', '开始检测')
+  await browser('wait', '--fn', "!!document.querySelector('tbody')?.textContent.includes('item1')")
+  assert.equal(
+    await browser('eval', "document.querySelector('tbody').textContent.includes('item2')"),
+    false,
+  )
+  await browser('find', 'role', 'tab', 'click', '--name', '未检测 (1)', '--exact')
+  await browser('wait', '--fn', "!!document.querySelector('tbody')?.textContent.includes('item2')")
+  console.log('Blocked link checks are listed as skipped')
 
   await check(extension + '/popup.html', 396, 'main', 1, "!!document.querySelector('form input')")
   await check(

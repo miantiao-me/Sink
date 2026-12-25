@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { AccordionContent, AccordionItem } from '@/components/ui/accordion'
+import { AccordionItem } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -11,6 +11,7 @@ import {
   createGeoRow,
   type LinkEditorFormApi,
   type LinkEditorGeoRow,
+  LinkEditorSectionContent,
   SectionTrigger,
 } from './LinkEditorShared'
 
@@ -46,7 +47,7 @@ export function LinkGeoRoutingSection({
       >
         {(count) => <SectionTrigger label={t('links.form.geo_routing')} count={count} />}
       </form.Subscribe>
-      <AccordionContent className="px-1">
+      <LinkEditorSectionContent>
         <FieldGroup className="gap-4">
           <form.Field name="geo">
             {(field) => (
@@ -120,7 +121,7 @@ export function LinkGeoRoutingSection({
             )}
           </form.Field>
         </FieldGroup>
-      </AccordionContent>
+      </LinkEditorSectionContent>
     </AccordionItem>
   )
 }

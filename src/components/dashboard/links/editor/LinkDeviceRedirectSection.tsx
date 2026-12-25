@@ -1,11 +1,15 @@
 import { useTranslation } from 'react-i18next'
 
-import { AccordionContent, AccordionItem } from '@/components/ui/accordion'
+import { AccordionItem } from '@/components/ui/accordion'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { isInvalid, toFieldErrors } from '@/lib/validation'
 
-import { type LinkEditorFormApi, SectionTrigger } from './LinkEditorShared'
+import {
+  type LinkEditorFormApi,
+  LinkEditorSectionContent,
+  SectionTrigger,
+} from './LinkEditorShared'
 
 export interface LinkDeviceRedirectSectionProps {
   form: LinkEditorFormApi
@@ -29,7 +33,7 @@ export function LinkDeviceRedirectSection({
       >
         {(count) => <SectionTrigger label={t('links.form.device_redirect')} count={count} />}
       </form.Subscribe>
-      <AccordionContent className="px-1">
+      <LinkEditorSectionContent>
         <FieldGroup className="gap-4">
           <form.Field
             name="google"
@@ -87,7 +91,7 @@ export function LinkDeviceRedirectSection({
             }}
           </form.Field>
         </FieldGroup>
-      </AccordionContent>
+      </LinkEditorSectionContent>
     </AccordionItem>
   )
 }

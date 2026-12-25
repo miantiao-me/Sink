@@ -14,7 +14,7 @@ export function HomeHero() {
   return (
     <section className="relative w-full">
       <div
-        className={`${siteInsetClassName} flex flex-col items-center gap-10 py-12 md:py-16 lg:flex-row lg:justify-between lg:py-20`}
+        className={`${siteInsetClassName} flex flex-col items-center gap-10 py-12 md:py-16 lg:flex-row lg:justify-center lg:gap-12 lg:py-20`}
       >
         <div className="flex max-w-lg flex-col items-center text-center lg:items-start lg:text-left">
           <Button

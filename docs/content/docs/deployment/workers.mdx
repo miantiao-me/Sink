@@ -51,7 +51,7 @@ Open **Settings → Build → Variables and secrets** and add your deployment va
 | `DEPLOY_D1_DATABASE_NAME`        | Optional D1 name override (default `sink`)                                 |
 | `DEPLOY_ANALYTICS_DATASET`       | Optional dataset name override (default `sink`; match with `SINK_DATASET`) |
 
-`pnpm deploy` automatically applies database migrations and deploys your Worker along with its bindings.
+`pnpm deploy` publishes the internal link check Worker, applies D1 migrations, and publishes the main Worker. The deployment credential needs permission to deploy both Workers. The link check Worker is accessible through a service binding and has no public URL.
 
 ## 4. Set your login password
 

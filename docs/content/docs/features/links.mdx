@@ -68,7 +68,7 @@ When reverse proxy mode is enabled on a link, Sink fetches the destination URL f
 Reverse proxy mode is **off by default**:
 
 1. Set `SINK_LINK_PROXY_ENABLED=true` in Worker runtime variables (disabling it falls back existing proxy links to standard redirects).
-2. Set `SINK_OUTBOUND_TRUSTED_ORIGINS` to a comma-separated list of exact trusted origins (for example `https://example.com`). Both reverse proxy hops and link health checks require an exact origin match and follow at most 5 redirects.
+2. Set `SINK_OUTBOUND_TRUSTED_ORIGINS` to a comma-separated list of exact trusted origins (for example `https://example.com`). Reverse proxy mode checks every hop against this list and follows at most 5 redirects.
 
 Additional built-in protections:
 
@@ -79,5 +79,5 @@ Additional built-in protections:
 
 ## Health check and site-wide redirects
 
-- **Link health check:** **Dashboard → Check** probes target URLs from the server (up to 10 at a time, 1–30s timeout) and blocks private/local addresses.
+- **Link health check:** **Dashboard → Check** probes public HTTP and HTTPS destinations without a per-origin list (up to 10 links at a time, with a timeout of 1–30 seconds). An internal Worker makes the requests via Cloudflare’s public network and follows at most 5 redirects. Real probes are available after deployment.
 - **Site-wide redirects:** Configure default status code (`SINK_REDIRECT_STATUS_CODE`, default `301`), cache control (`SINK_REDIRECT_NO_STORE`), root redirect (`SINK_HOME_URL`, `302`), and missing-slug redirect (`SINK_NOT_FOUND_REDIRECT`, always `302`) in the [Configuration Reference](/configuration).

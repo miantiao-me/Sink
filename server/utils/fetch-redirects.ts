@@ -2,6 +2,8 @@ import { isPublicHttpUrl } from './public-url'
 
 type FetchHop = (url: URL, init: RequestInit) => Promise<Response>
 
+export class OutboundPolicyError extends Error {}
+
 export async function fetchRedirects(
   target: string,
   options: RequestInit,
@@ -11,7 +13,7 @@ export async function fetchRedirects(
   const init = { ...options, headers: new Headers(options.headers), redirect: 'manual' as const }
   for (let count = 0; ; count++) {
     if (url.username || url.password || !isPublicHttpUrl(url.href))
-      throw new Error('Outbound target is not allowed')
+      throw new OutboundPolicyError('Outbound target is not allowed')
     const response = await fetchHop(url, init)
     const location = response.headers.get('location')
     if (!location || ![301, 302, 303, 307, 308].includes(response.status)) return response

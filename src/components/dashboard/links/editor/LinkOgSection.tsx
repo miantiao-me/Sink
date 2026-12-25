@@ -1,16 +1,27 @@
 import { Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { AccordionContent, AccordionItem } from '@/components/ui/accordion'
+import { AccordionItem } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field'
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
 import { FieldSwitch } from './FieldSwitch'
 import { ImageUploader } from './ImageUploader'
-import { getGlobalOverrideBadge, type LinkEditorFormApi, SectionTrigger } from './LinkEditorShared'
+import {
+  getGlobalOverrideBadge,
+  type LinkEditorFormApi,
+  LinkEditorSectionContent,
+  SectionTrigger,
+} from './LinkEditorShared'
 
 export interface LinkOgSectionProps {
   form: LinkEditorFormApi
@@ -46,7 +57,7 @@ export function LinkOgSection({
       >
         {(count) => <SectionTrigger label={t('links.form.og_settings')} count={count} />}
       </form.Subscribe>
-      <AccordionContent className="px-1">
+      <LinkEditorSectionContent>
         <FieldGroup className="gap-4">
           <form.Field name="disableOg">
             {(field) => {
@@ -135,11 +146,13 @@ export function LinkOgSection({
 
           <form.Field name="favicon">
             {(field) => (
-              <Field>
-                <FieldLabel htmlFor={`${formId}-${field.name}`}>
-                  {t('links.form.favicon')}
-                </FieldLabel>
-                <FieldDescription>{t('links.form.favicon_description')}</FieldDescription>
+              <Field className="gap-2">
+                <FieldContent>
+                  <FieldLabel htmlFor={`${formId}-${field.name}`}>
+                    {t('links.form.favicon')}
+                  </FieldLabel>
+                  <FieldDescription>{t('links.form.favicon_description')}</FieldDescription>
+                </FieldContent>
                 <ImageUploader
                   value={field.state.value}
                   onChange={field.handleChange}
@@ -151,7 +164,7 @@ export function LinkOgSection({
             )}
           </form.Field>
         </FieldGroup>
-      </AccordionContent>
+      </LinkEditorSectionContent>
     </AccordionItem>
   )
 }

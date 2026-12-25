@@ -25,7 +25,7 @@ export interface CheckResultsTableProps {
 }
 
 function getResultVariant(result: LinkCheckResult): 'secondary' | 'destructive' {
-  return result.status === 0 || !result.ok ? 'destructive' : 'secondary'
+  return result.skipped || result.ok ? 'secondary' : 'destructive'
 }
 
 export function CheckResultsTable({
@@ -110,11 +110,11 @@ export function CheckResultsTable({
                     </div>
                   </TableCell>
                   <TableCell className="font-mono tabular-nums">
-                    <Badge variant={variant}>{result.status}</Badge>
+                    {result.skipped ? '—' : <Badge variant={variant}>{result.status}</Badge>}
                   </TableCell>
                   <TableCell>
                     <Badge variant={variant}>
-                      {result.status === 0 ? (
+                      {result.skipped ? null : result.status === 0 ? (
                         <WifiOff aria-hidden="true" className="size-3.5" />
                       ) : result.ok ? (
                         <CircleCheck aria-hidden="true" className="size-3.5" />
@@ -128,8 +128,11 @@ export function CheckResultsTable({
                     {t('check.duration_ms', { duration: result.duration })}
                   </TableCell>
                   <TableCell className="text-muted-foreground">
-                    <div className="max-h-20 overflow-hidden break-all" title={result.error || '-'}>
-                      {result.error || '-'}
+                    <div
+                      className="max-h-20 overflow-hidden break-all"
+                      title={result.skipped ? undefined : result.error}
+                    >
+                      {result.skipped ? '—' : result.error || '—'}
                     </div>
                   </TableCell>
                   <TableCell className="text-right">

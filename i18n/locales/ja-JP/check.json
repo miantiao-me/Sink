@@ -28,12 +28,13 @@
     },
     "progress": {
       "title": "進捗",
-      "description": "{total} 件中 {checked} 件を確認済み",
+      "description": "{total} 件中 {checked} 件のリンクを処理しました",
       "stopped": "チェックを停止しました"
     },
     "results": {
       "title": "結果",
-      "description": "デフォルトでは異常のあるリンクが表示されます。タブでステータスコード別に絞り込めます。"
+      "description": "デフォルトでは異常のあるリンクが表示されます。タブでステータスコード別に絞り込めます。",
+      "skipped_description": "公開ネットワークからチェックできないリンク先はスキップしました。"
     },
     "tabs": {
       "abnormal": "異常 ({count})",
@@ -52,7 +53,8 @@
     "result": {
       "normal": "正常",
       "broken": "リンク切れ",
-      "network_error": "ネットワークエラー"
+      "network_error": "ネットワークエラー",
+      "skipped": "未チェック"
     },
     "empty": {
       "not_started": "まだ結果がありません。",

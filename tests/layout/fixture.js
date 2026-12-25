@@ -13,6 +13,7 @@ const links = Array.from({ length: 12 }, (_, index) => ({
 
 if (location.hostname === 'localhost') {
   localStorage.setItem('SinkSiteToken', 'test-layout')
+  document.cookie = 'sink_i18n_redirected=zh-CN; path=/'
 } else if (location.hostname === '127.0.0.1') {
   const hook = { addListener() {}, removeListener() {} }
   const local = {
@@ -51,12 +52,36 @@ window.fetch = async (input, ...args) => {
   if (path === '/api/link/migration/status') return Response.json({ completed: true })
   if (path === '/api/link/tags') return Response.json([])
   await gate
+  if (path === '/api/link/count') return Response.json({ count: 3 })
+  if (path === '/api/link/check') {
+    const statuses = [200, 404, 0]
+    return Response.json({
+      results: links.slice(0, 3).map(({ slug, url }, index) => ({
+        slug,
+        url,
+        status: statuses[index],
+        ok: index === 0,
+        ...(index === 2 ? { skipped: true } : {}),
+        duration: 1,
+        checkedAt: new Date().toISOString(),
+      })),
+      list_complete: true,
+    })
+  }
   if (path === '/api/link/list') return Response.json({ links, list_complete: true })
+  if (path === '/api/link/search') {
+    const query = searchParams.get('q')
+    return Response.json(links.filter((link) => link.slug.includes(query)))
+  }
   if (path === '/api/link/query') {
     return Response.json(links.find((link) => link.slug === searchParams.get('slug')) ?? null)
   }
   if (path === '/api/stats/counters')
     return Response.json({ data: [{ visits: 120, visitors: 100, referers: 12 }] })
+  if (path === '/api/stats/export') {
+    window.exportQuery = Object.fromEntries(searchParams)
+    return new Response('slug\nitem0', { headers: { 'Content-Type': 'text/csv' } })
+  }
   if (path === '/api/stats/views')
     return Response.json({
       data: links.map((_, i) => ({

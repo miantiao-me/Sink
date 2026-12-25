@@ -1,12 +1,12 @@
 import { useForm, useStore } from '@tanstack/react-form'
 import { Download, LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
-import type { DateRange } from 'react-day-picker'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { toast } from '#shared/utils/browser-toast'
 import { createExportFilename } from '#shared/utils/export-file'
+import { CustomDateRangeModal } from '@/components/dashboard/CustomDateRangeModal'
 import { DatePresetSelect } from '@/components/dashboard/DatePresetSelect'
 import { DashboardFilters } from '@/components/dashboard/Filters'
 import { Button } from '@/components/ui/button'
@@ -14,17 +14,14 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { apiFetchText, getApiErrorMessage } from '@/lib/api'
 import type { AnalysisDatePreset } from '@/lib/dashboard-query'
 import { saveAsCsv } from '@/lib/file'
-import { computeDateRange, date2unix, unix2date } from '@/lib/time'
+import { computeDateRange } from '@/lib/time'
 import { makeZodValidator, toFieldErrors } from '@/lib/validation'
-
-import { AccessExportDateRangeDialog } from './AccessExportDateRangeDialog'
 
 const validateSlugFilter = makeZodValidator(z.string().max(2048))
 
 export function MigrateAccessExportForm() {
   const { t } = useTranslation()
   const [openCustomDateRange, setOpenCustomDateRange] = useState(false)
-  const [customDateRange, setCustomDateRange] = useState<DateRange | undefined>()
   const [initialRange] = useState(() => computeDateRange('last-7d'))
 
   const form = useForm({
@@ -86,13 +83,7 @@ export function MigrateAccessExportForm() {
               startAt={currentStartAt}
               endAt={currentEndAt}
               onSelectPreset={handleSelectPreset}
-              onSelectCustom={() => {
-                setCustomDateRange({
-                  from: unix2date(currentStartAt),
-                  to: unix2date(currentEndAt),
-                })
-                setOpenCustomDateRange(true)
-              }}
+              onSelectCustom={() => setOpenCustomDateRange(true)}
             />
           </Field>
 
@@ -128,17 +119,13 @@ export function MigrateAccessExportForm() {
         </Button>
       </form>
 
-      <AccessExportDateRangeDialog
+      <CustomDateRangeModal
         open={openCustomDateRange}
         onOpenChange={setOpenCustomDateRange}
-        range={customDateRange}
-        onSelect={(range) => {
-          setCustomDateRange(range)
-          if (!range.from || !range.to) return
-          form.setFieldValue('startAt', date2unix(range.from, 'start'))
-          form.setFieldValue('endAt', date2unix(range.to, 'end'))
+        onSelect={([startAt, endAt]) => {
+          form.setFieldValue('startAt', startAt)
+          form.setFieldValue('endAt', endAt)
           form.setFieldValue('datePreset', null)
-          setOpenCustomDateRange(false)
         }}
       />
     </>

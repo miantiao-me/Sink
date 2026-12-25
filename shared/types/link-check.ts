@@ -11,12 +11,16 @@ export interface LinkCheckTarget {
   url: string
 }
 
-export interface LinkCheckResult extends LinkCheckTarget {
+export interface LinkProbeResult {
   status: number
   ok: boolean
+  skipped?: true
+  error?: string
+}
+
+export interface LinkCheckResult extends LinkCheckTarget, LinkProbeResult {
   duration: number
   checkedAt: string
-  error?: string
 }
 
 export interface LinkCheckResponse {

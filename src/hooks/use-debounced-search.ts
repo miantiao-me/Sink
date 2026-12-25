@@ -10,6 +10,7 @@ export interface SearchState<TResult> {
 export interface UseDebouncedSearchOptions<TResult> {
   search: (query: string, signal: AbortSignal) => Promise<TResult[]>
   delay?: number
+  allowEmpty?: boolean
 }
 
 export interface UseDebouncedSearchResult<TResult> extends SearchState<TResult> {
@@ -22,6 +23,7 @@ export interface UseDebouncedSearchResult<TResult> extends SearchState<TResult> 
 export function useDebouncedSearch<TResult>({
   search,
   delay = 300,
+  allowEmpty = false,
 }: UseDebouncedSearchOptions<TResult>): UseDebouncedSearchResult<TResult> {
   const [state, setState] = useState<SearchState<TResult>>({ status: 'idle', results: [] })
   const [query, setQuery] = useState('')
@@ -69,7 +71,7 @@ export function useDebouncedSearch<TResult>({
       const nextQuery = value.trim()
       setQuery(nextQuery)
 
-      if (!nextQuery) {
+      if (!nextQuery && !allowEmpty) {
         setState({ status: 'idle', results: [] })
         return
       }
@@ -80,7 +82,7 @@ export function useDebouncedSearch<TResult>({
         void runSearch(nextQuery)
       }, delay)
     },
-    [cancelPending, delay, runSearch],
+    [allowEmpty, cancelPending, delay, runSearch],
   )
 
   const reset = useCallback(() => {
@@ -90,8 +92,8 @@ export function useDebouncedSearch<TResult>({
   }, [cancelPending])
 
   const retry = useCallback(() => {
-    if (query) searchFor(query)
-  }, [query, searchFor])
+    if (query || allowEmpty) searchFor(query)
+  }, [allowEmpty, query, searchFor])
 
   useEffect(() => cancelPending, [cancelPending])
 

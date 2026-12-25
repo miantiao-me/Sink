@@ -58,7 +58,7 @@ description: 与 .env.example 一一对应的全部 Sink 环境变量说明与 C
 | `SINK_HOME_URL`                 | 空      | 非空时访问 `/` 将 302 跳转至该地址；为空时显示内置 Sink 首页                    |
 | `SINK_DOMAINS`                  | 空      | 逗号分隔的自定义域名列表（如 `go.example.com,s.example.org`）；留空为单域名模式 |
 | `SINK_LINK_PROXY_ENABLED`       | `false` | `true` 允许管理员为短链开启反向代理；关闭时已有代理短链自动回退为普通跳转       |
-| `SINK_OUTBOUND_TRUSTED_ORIGINS` | 空      | 仅服务端生效，逗号分隔的精确受信任源站白名单（用于反向代理与链接健康检查）      |
+| `SINK_OUTBOUND_TRUSTED_ORIGINS` | 空      | 仅服务端生效，逗号分隔的精确受信任源站白名单，用于反向代理                      |
 
 ## 可选构建配置与 R2 存储
 

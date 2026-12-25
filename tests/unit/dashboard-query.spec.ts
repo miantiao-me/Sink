@@ -124,6 +124,12 @@ describe('analysis dashboard query', () => {
     })
   })
 
+  it('accepts older URLs with JSON-encoded slug filters', () => {
+    const query = { slugs: '["beta","alpha"]' }
+    expect(parseAnalysisQuery(query).slugs).toEqual(['alpha', 'beta'])
+    expect(parseRealtimeQuery(query).slugs).toEqual(['alpha', 'beta'])
+  })
+
   it('disallows slugs for detail query state and serialization', () => {
     const state = parseAnalysisQuery(
       {
