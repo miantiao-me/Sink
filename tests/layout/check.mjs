@@ -80,6 +80,28 @@ try {
     )
     assert.deepEqual(await browser('eval', 'window.metricRequests'), ['/api/stats/metrics/batch'])
   }
+
+  for (const path of ['/dashboard/analysis', '/dashboard/realtime']) {
+    await browser('open', 'http://localhost:7465/dashboard/link?slug=item0&range=last-30d')
+    await browser('eval', 'window.releaseLayout()')
+    await browser(
+      'wait',
+      '--fn',
+      "document.querySelector('#dashboard-main h1')?.textContent.includes('item0')",
+    )
+    const link = `[data-sidebar=menu-button][href="${path}"]`
+    const title = await browser('eval', `document.querySelector('${link}').textContent.trim()`)
+    await browser('click', link)
+    await browser(
+      'wait',
+      '--fn',
+      `location.pathname === '${path}' && document.querySelector('#dashboard-main h1')?.textContent.trim() === ${JSON.stringify(title)}`,
+    )
+    console.log('Link details →', path)
+  }
+  await browser('open', 'http://localhost:7465/dashboard/link')
+  await browser('wait', '--url', '**/dashboard/links')
+
   await check(extension + '/popup.html', 396, 'main', 1, "!!document.querySelector('form input')")
   await check(
     extension + '/sidepanel.html',

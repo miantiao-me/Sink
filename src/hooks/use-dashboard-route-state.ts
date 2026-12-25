@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { trimPathRight, useLocation, useNavigate } from '@tanstack/react-router'
 import { pick } from 'es-toolkit'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { parseQuery } from 'ufo'
@@ -45,7 +45,8 @@ function useSyncRouteQuery(options: {
   buildExpectedQuery: (current: DashboardQuery) => DashboardQueryOutput
   deps: readonly unknown[]
 }) {
-  const { searchStr } = useLocation()
+  const { pathname, searchStr } = useLocation()
+  const isCurrentRoute = trimPathRight(pathname) === options.to
   const navigate = useNavigate()
   const lastAppliedSearchRef = useRef<string | null>(null)
   const searchStrRef = useRef(searchStr)
@@ -58,14 +59,16 @@ function useSyncRouteQuery(options: {
   const effectiveKey = options.syncKey ? `${options.syncKey}:${searchStr}` : searchStr
 
   useLayoutEffect(() => {
+    // The outgoing page stays mounted while the next route loads.
+    if (!isCurrentRoute) return
     searchStrRef.current = searchStr
     if (lastAppliedSearchRef.current === effectiveKey) return
     lastAppliedSearchRef.current = effectiveKey
     latestRef.current.applyFromQuery(parseSearchStringToQuery(searchStr))
-  }, [searchStr, effectiveKey])
+  }, [isCurrentRoute, searchStr, effectiveKey])
 
   useEffect(() => {
-    if (lastAppliedSearchRef.current === null) return
+    if (!isCurrentRoute || lastAppliedSearchRef.current === null) return
     const current = parseSearchStringToQuery(searchStrRef.current)
     const expected = latestRef.current.buildExpectedQuery(current)
     if (!isSameDashboardQuery(current, expected)) {
@@ -77,7 +80,7 @@ function useSyncRouteQuery(options: {
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- callers pass explicit store selector deps
-  }, [navigate, ...options.deps])
+  }, [isCurrentRoute, navigate, ...options.deps])
 }
 
 export function useDashboardLinksRouteState() {

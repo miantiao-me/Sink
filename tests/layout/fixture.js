@@ -52,6 +52,9 @@ window.fetch = async (input, ...args) => {
   if (path === '/api/link/tags') return Response.json([])
   await gate
   if (path === '/api/link/list') return Response.json({ links, list_complete: true })
+  if (path === '/api/link/query') {
+    return Response.json(links.find((link) => link.slug === searchParams.get('slug')) ?? null)
+  }
   if (path === '/api/stats/counters')
     return Response.json({ data: [{ visits: 120, visitors: 100, referers: 12 }] })
   if (path === '/api/stats/views')

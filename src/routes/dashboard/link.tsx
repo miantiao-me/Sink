@@ -1,6 +1,6 @@
 import { Avatar } from '@base-ui/react/avatar'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute, useLocation, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, redirect, useLocation, useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Inbox } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -30,26 +30,23 @@ import type { DashboardLink } from '@/types/dashboard-links'
 
 export const Route = createFileRoute('/dashboard/link')({
   ssr: false,
+  beforeLoad: ({ location }) => {
+    const slug = parseDashboardSlug(parseSearchStringToQuery(location.searchStr).slug)
+    if (!slug) throw redirect({ to: '/dashboard/links', replace: true })
+    return { slug }
+  },
   component: LinkDetailPage,
 })
 
 function LinkDetailPage() {
   const { t } = useTranslation()
+  const { slug } = Route.useRouteContext()
   const { searchStr } = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const subscribeLinkUpdate = useLinksStore((state) => state.subscribeLinkUpdate)
 
   useDashboardAnalysisRouteState({ detail: true })
-
-  const slug = useMemo(
-    () => parseDashboardSlug(parseSearchStringToQuery(searchStr).slug),
-    [searchStr],
-  )
-
-  useEffect(() => {
-    if (!slug) void navigate({ to: '/dashboard/links', replace: true })
-  }, [slug, navigate])
 
   const { countersMap, counterErrorIds, fetchCounters, resetCounters, retryCounter } =
     useLinkCounters()
@@ -60,11 +57,10 @@ function LinkDetailPage() {
 
   const linkQuery = useQuery({
     queryKey: ['link-detail', slug],
-    enabled: Boolean(slug),
     queryFn: ({ signal }) =>
       apiFetch<DashboardLink>('/api/link/query', {
         signal,
-        query: { slug: slug! },
+        query: { slug },
       }),
   })
 
