@@ -1,26 +1,22 @@
-import * as Haptics from "expo-haptics";
-import { X } from "lucide-react-native";
-import type { ReactNode } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  type StyleProp,
-  type ViewStyle,
-} from "react-native";
-import { useAppTheme } from "@/lib/theme/provider";
-import { BKLIT_RADIUS } from "@/lib/theme/tokens";
-import { MONO_FONT } from "./rows";
+import * as Haptics from 'expo-haptics'
+import { X } from 'lucide-react-native'
+import type { ReactNode } from 'react'
+import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native'
+
+import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_RADIUS } from '@/lib/theme/tokens'
+
+import { MONO_FONT } from './rows'
 
 interface FilterPillProps {
-  label: string;
-  active?: boolean;
-  mono?: boolean;
-  count?: number;
-  icon?: ReactNode;
-  removable?: boolean;
-  onPress: () => void;
-  style?: StyleProp<ViewStyle>;
+  label: string
+  active?: boolean
+  mono?: boolean
+  count?: number | string
+  icon?: ReactNode
+  removable?: boolean
+  onPress: () => void
+  style?: StyleProp<ViewStyle>
 }
 
 export function FilterPill({
@@ -33,7 +29,7 @@ export function FilterPill({
   onPress,
   style,
 }: FilterPillProps) {
-  const { colors } = useAppTheme();
+  const { colors } = useAppTheme()
 
   return (
     <Pressable
@@ -41,8 +37,8 @@ export function FilterPill({
       accessibilityState={{ selected: active }}
       hitSlop={4}
       onPress={() => {
-        Haptics.selectionAsync().catch(() => {});
-        onPress();
+        Haptics.selectionAsync().catch(() => {})
+        onPress()
       }}
       style={({ pressed }) => [
         styles.pill,
@@ -66,30 +62,21 @@ export function FilterPill({
         {label}
       </Text>
       {count !== undefined ? (
-        <Text
-          style={[
-            styles.count,
-            { color: active ? colors.primaryFg : colors.muted },
-          ]}
-        >
+        <Text style={[styles.count, { color: active ? colors.primaryFg : colors.muted }]}>
           {count}
         </Text>
       ) : null}
       {removable ? (
-        <X
-          color={active ? colors.primaryFg : colors.muted}
-          size={13}
-          strokeWidth={2.2}
-        />
+        <X color={active ? colors.primaryFg : colors.muted} size={13} strokeWidth={2.2} />
       ) : null}
     </Pressable>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   pill: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 5,
     minHeight: 34,
     paddingHorizontal: 12,
@@ -99,7 +86,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: '600',
     letterSpacing: -0.1,
   },
   mono: {
@@ -108,8 +95,8 @@ const styles = StyleSheet.create({
   },
   count: {
     fontSize: 11,
-    fontWeight: "500",
+    fontWeight: '500',
     opacity: 0.78,
-    fontVariant: ["tabular-nums"],
+    fontVariant: ['tabular-nums'],
   },
-});
+})

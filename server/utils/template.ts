@@ -1,9 +1,10 @@
 import { escape } from 'es-toolkit/string'
 import { parseURL } from 'ufo'
 
+import { getLocaleDirection } from '#shared/config/locales'
 import type { Link } from '#shared/schemas/link'
 
-import { getRedirectDirection, REDIRECT_TRANSLATIONS, type RedirectLocale } from './redirect-i18n'
+import { REDIRECT_TRANSLATIONS, type RedirectLocale } from './redirect-i18n'
 
 const CLOAKING_IFRAME_SANDBOX = [
   'allow-scripts',
@@ -131,7 +132,7 @@ export function generatePasswordHtml(slug: string, options: PasswordHtmlOptions 
   const { hasError = false, locale = 'en-US', favicon } = options
   const t = REDIRECT_TRANSLATIONS[locale]
   return `<!DOCTYPE html>
-<html lang="${escape(locale)}" dir="${getRedirectDirection(locale)}">
+<html lang="${escape(locale)}" dir="${getLocaleDirection(locale)}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -171,7 +172,7 @@ export function generateUnsafeWarningHtml(
   const { password, locale = 'en-US', favicon } = options
   const t = REDIRECT_TRANSLATIONS[locale]
   return `<!DOCTYPE html>
-<html lang="${escape(locale)}" dir="${getRedirectDirection(locale)}">
+<html lang="${escape(locale)}" dir="${getLocaleDirection(locale)}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -232,7 +233,7 @@ export function generateOgHtml(link: Link, targetUrl: string, baseUrl: string): 
     <meta http-equiv="refresh" content="1;url=${escape(targetUrl)}">
 </head>
 <body>
-    <p>Redirecting to <a href="${escape(targetUrl)}">${escape(targetUrl)}</a>...</p>
+    <p>Redirecting to <a href="${escape(targetUrl)}" rel="nofollow">${escape(targetUrl)}</a>...</p>
 </body>
 </html>`
 }

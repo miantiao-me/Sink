@@ -28,12 +28,13 @@
     },
     "progress": {
       "title": "Progression",
-      "description": "{checked} liens vérifiés sur {total}",
+      "description": "{checked} liens traités sur {total}",
       "stopped": "Vérification arrêtée"
     },
     "results": {
       "title": "Résultats",
-      "description": "Les résultats anormaux sont affichés par défaut. Utilisez les onglets pour filtrer par code d’état."
+      "description": "Les résultats anormaux sont affichés par défaut. Utilisez les onglets pour filtrer par code d’état.",
+      "skipped_description": "Certaines destinations ont été ignorées, car leurs adresses ne peuvent pas être vérifiées depuis le réseau public."
     },
     "tabs": {
       "abnormal": "Anormaux ({count})",
@@ -52,7 +53,8 @@
     "result": {
       "normal": "Fonctionnel",
       "broken": "Rompu",
-      "network_error": "Erreur réseau"
+      "network_error": "Erreur réseau",
+      "skipped": "Ignoré"
     },
     "empty": {
       "not_started": "Aucun résultat pour le moment.",
@@ -71,6 +73,10 @@
         "action": "Effacer les résultats"
       }
     },
-    "duration_ms": "{duration} ms"
+    "duration_ms": "{duration} ms",
+    "batch": {
+      "select_all": "Sélectionner tous les liens visibles",
+      "select_row": "Sélectionner {slug}"
+    }
   }
 }

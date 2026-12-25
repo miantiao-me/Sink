@@ -3,7 +3,7 @@ import { getValidatedQuery } from 'nitro/h3'
 
 import { SearchLinksQuerySchema } from '#shared/schemas/link'
 
-import { searchLinks } from '../../utils/link-store'
+import { searchLinks } from '../../services/link-store'
 
 defineRouteMeta({
   openAPI: {
@@ -74,8 +74,8 @@ defineRouteMeta({
 })
 
 export default defineHandler(async (event) => {
-  const query = await getValidatedQuery(event, SearchLinksQuerySchema.parse)
+  const query = await getValidatedQuery(event, SearchLinksQuerySchema)
   if (!query.q && !query.slug && !query.url) return []
 
-  return await searchLinks(event, query)
+  return searchLinks(event, query)
 })

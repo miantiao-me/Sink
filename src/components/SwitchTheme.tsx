@@ -1,4 +1,4 @@
-import { Laptop, Moon, Sun } from 'lucide-react'
+import { Check, Laptop, Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,7 @@ import { useThemeStore } from '@/stores/useThemeStore'
 
 export function SwitchTheme() {
   const { t } = useTranslation()
+  const preference = useThemeStore((state) => state.preference)
   const setTheme = useThemeStore((state) => state.setTheme)
 
   return (
@@ -34,15 +35,18 @@ export function SwitchTheme() {
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setTheme('light')}>
           <Sun aria-hidden="true" />
-          {t('theme.light')}
+          <span>{t('theme.light')}</span>
+          {preference === 'light' ? <Check aria-hidden="true" className="ms-auto size-4" /> : null}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme('dark')}>
           <Moon aria-hidden="true" />
-          {t('theme.dark')}
+          <span>{t('theme.dark')}</span>
+          {preference === 'dark' ? <Check aria-hidden="true" className="ms-auto size-4" /> : null}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme('system')}>
           <Laptop aria-hidden="true" />
-          {t('theme.system')}
+          <span>{t('theme.system')}</span>
+          {preference === 'system' ? <Check aria-hidden="true" className="ms-auto size-4" /> : null}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

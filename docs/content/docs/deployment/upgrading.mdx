@@ -35,11 +35,14 @@ description: Keep your Sink deployment up to date, handle legacy NUXT_* variable
 ## Migrating from KV-only installs
 
 <Callout type="info" title="Who needs KV migration?">
-  **New installs** only need to open **Dashboard → Links** once after deploying — Sink performs a quick empty check and marks storage ready automatically. Follow the steps below **only** if you are upgrading from an older Sink version that stored links exclusively in KV.
+  **New installs** only need to open **Dashboard → Links** once after deploying — Sink performs a
+  quick empty check and marks storage ready automatically. Follow the steps below **only** if you
+  are upgrading from an older Sink version that stored links exclusively in KV.
 </Callout>
 
 <Callout type="warn" title="Before storage is ready">
-  Until the one-time check or migration completes, link write APIs and backups return **HTTP 423**. Opening **Dashboard → Links** starts or resumes the process automatically.
+  Until the one-time check or migration completes, link write APIs and backups return **HTTP 423**.
+  Opening **Dashboard → Links** starts or resumes the process automatically.
 </Callout>
 
 ### Before you migrate

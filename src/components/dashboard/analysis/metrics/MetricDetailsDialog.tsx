@@ -4,9 +4,19 @@ import { useTranslation } from 'react-i18next'
 
 import { ResponsiveModal } from '@/components/ResponsiveModal'
 import { Button } from '@/components/ui/button'
+import { CardFooter } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { MetricItem } from '@/types'
 
 import { MetricsList } from './MetricsList'
+
+export function MetricFooterSkeleton() {
+  return (
+    <CardFooter className="h-9 justify-center" aria-hidden="true">
+      <Skeleton className="h-4 w-16" />
+    </CardFooter>
+  )
+}
 
 export interface MetricDetailsDialogProps {
   title: string
@@ -31,7 +41,7 @@ export function MetricDetailsDialog({ title, metrics, type }: MetricDetailsDialo
         </Button>
       }
     >
-      <MetricsList metrics={metrics} type={type} viewportHeight={420} />
+      <MetricsList metrics={metrics} type={type} />
     </ResponsiveModal>
   )
 }

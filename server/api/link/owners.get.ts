@@ -1,7 +1,7 @@
 import { defineHandler, defineRouteMeta } from 'nitro'
 import { createError } from 'nitro/h3'
 
-import { listOwners } from '../../utils/link-store'
+import { listOwners } from '../../services/link-store'
 import { isAdmin } from '../../utils/ownership'
 
 defineRouteMeta({
@@ -14,5 +14,5 @@ defineRouteMeta({
 export default defineHandler(async (event) => {
   if (!isAdmin(event)) throw createError({ status: 403, statusText: 'Forbidden' })
 
-  return await listOwners(event)
+  return listOwners(event)
 })

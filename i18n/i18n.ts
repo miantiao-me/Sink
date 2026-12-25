@@ -2,8 +2,8 @@ import localeConfig from './config.json'
 
 export interface SinkLocale {
   code: string
-  emoji: string
   name: string
+  emoji: string
   files: string[]
 }
 

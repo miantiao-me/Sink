@@ -9,7 +9,6 @@ describe('useLinksStore', () => {
       domain: '',
       owner: '',
       revision: 0,
-      listeners: new Set(),
     })
   })
 

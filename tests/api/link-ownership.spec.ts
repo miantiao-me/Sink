@@ -308,6 +308,9 @@ describe('link ownership: analytics scoping', { concurrent: false }, () => {
     const { id: unassignedId } = await insertUnassignedLink()
 
     expect((await fetchAsUser(`/api/stats/counters?id=${aliceLink.id}`, BOB)).status).toBe(404)
+    const batch = `/api/stats/metrics/batch?types=country,os&id=${aliceLink.id}&slug=${aliceLink.slug}`
+    expect((await fetchAsUser(batch, BOB)).status).toBe(404)
+    expect((await fetchAsUser(batch, ALICE)).status).toBe(200)
     expect((await fetchAsUser(`/api/stats/counters?id=${unassignedId}`, ALICE)).status).toBe(404)
     expect((await fetchAsUser(`/api/logs/events?id=${aliceLink.id}&limit=10`, BOB)).status).toBe(
       404,

@@ -28,12 +28,13 @@
     },
     "progress": {
       "title": "Tiến độ",
-      "description": "Đã kiểm tra {checked} trên {total} liên kết",
+      "description": "Đã xử lý {checked}/{total} liên kết",
       "stopped": "Đã dừng kiểm tra"
     },
     "results": {
       "title": "Kết quả",
-      "description": "Mặc định hiển thị các kết quả bất thường. Dùng các thẻ để lọc theo mã trạng thái."
+      "description": "Mặc định hiển thị các kết quả bất thường. Dùng các thẻ để lọc theo mã trạng thái.",
+      "skipped_description": "Một số đích đến đã được bỏ qua vì không thể kiểm tra địa chỉ từ mạng công cộng."
     },
     "tabs": {
       "abnormal": "Bất thường ({count})",
@@ -52,7 +53,8 @@
     "result": {
       "normal": "Bình thường",
       "broken": "Bị hỏng",
-      "network_error": "Lỗi mạng"
+      "network_error": "Lỗi mạng",
+      "skipped": "Bỏ qua"
     },
     "empty": {
       "not_started": "Chưa có kết quả.",
@@ -71,6 +73,10 @@
         "action": "Xóa kết quả"
       }
     },
-    "duration_ms": "{duration} ms"
+    "duration_ms": "{duration} ms",
+    "batch": {
+      "select_all": "Chọn tất cả liên kết hiển thị",
+      "select_row": "Chọn {slug}"
+    }
   }
 }

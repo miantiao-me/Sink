@@ -28,12 +28,13 @@
     },
     "progress": {
       "title": "進度",
-      "description": "已檢測 {checked} / {total} 個連結",
+      "description": "已處理 {checked}/{total} 個連結",
       "stopped": "檢測已停止"
     },
     "results": {
       "title": "檢測結果",
-      "description": "預設顯示異常結果，可透過標籤依狀態碼快速篩選。"
+      "description": "預設顯示異常結果，可透過標籤依狀態碼快速篩選。",
+      "skipped_description": "部分目標位址無法從公網檢測，已略過。"
     },
     "tabs": {
       "abnormal": "異常 ({count})",
@@ -52,7 +53,8 @@
     "result": {
       "normal": "正常",
       "broken": "異常",
-      "network_error": "網路異常"
+      "network_error": "網路異常",
+      "skipped": "未檢測"
     },
     "empty": {
       "not_started": "暫無檢測結果。",
@@ -71,6 +73,10 @@
         "action": "清除結果"
       }
     },
-    "duration_ms": "{duration} 毫秒"
+    "duration_ms": "{duration} 毫秒",
+    "batch": {
+      "select_all": "全選目前清單中的短網址",
+      "select_row": "選取 {slug}"
+    }
   }
 }

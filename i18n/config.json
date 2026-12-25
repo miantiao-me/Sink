@@ -17,6 +17,21 @@
       "emoji": "🇹🇼"
     },
     {
+      "code": "ja-JP",
+      "name": "日本語",
+      "emoji": "🇯🇵"
+    },
+    {
+      "code": "ko-KR",
+      "name": "한국어",
+      "emoji": "🇰🇷"
+    },
+    {
+      "code": "de-DE",
+      "name": "Deutsch",
+      "emoji": "🇩🇪"
+    },
+    {
       "code": "fr-FR",
       "name": "Français",
       "emoji": "🇫🇷"
@@ -27,29 +42,9 @@
       "emoji": "🇮🇩"
     },
     {
-      "code": "ko-KR",
-      "name": "한국어",
-      "emoji": "🇰🇷"
-    },
-    {
       "code": "it-IT",
       "name": "Italiano",
       "emoji": "🇮🇹"
-    },
-    {
-      "code": "vi-VN",
-      "name": "Tiếng Việt",
-      "emoji": "🇻🇳"
-    },
-    {
-      "code": "de-DE",
-      "name": "Deutsch",
-      "emoji": "🇩🇪"
-    },
-    {
-      "code": "pt-PT",
-      "name": "Português (PT)",
-      "emoji": "🇵🇹"
     },
     {
       "code": "pt-BR",
@@ -57,10 +52,19 @@
       "emoji": "🇧🇷"
     },
     {
+      "code": "pt-PT",
+      "name": "Português (PT)",
+      "emoji": "🇵🇹"
+    },
+    {
+      "code": "vi-VN",
+      "name": "Tiếng Việt",
+      "emoji": "🇻🇳"
+    },
+    {
       "code": "ar-SA",
       "name": "العربية",
-      "emoji": "🇸🇦",
-      "dir": "rtl"
+      "emoji": "🇸🇦"
     }
   ]
 }

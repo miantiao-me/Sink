@@ -43,7 +43,7 @@ describe('extension url utilities', () => {
     )
     expect(toHostPermissionPattern('https://sink.cool/')).toBe('https://sink.cool/*')
     expect(buildDashboardLinkUrl('https://sink.cool/', 'my-slug')).toBe(
-      'https://sink.cool/dashboard/link/my-slug',
+      'https://sink.cool/dashboard/link?slug=my-slug',
     )
     expect(buildDashboardHomeUrl('https://sink.cool/')).toBe('https://sink.cool/dashboard/links')
   })

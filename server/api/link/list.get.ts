@@ -3,8 +3,8 @@ import { getValidatedQuery } from 'nitro/h3'
 
 import { ListLinksQuerySchema } from '#shared/schemas/link'
 
+import { listLinks } from '../../services/link-store'
 import { sanitizeLinksPassword } from '../../utils/link-password'
-import { listLinks } from '../../utils/link-store'
 
 defineRouteMeta({
   openAPI: {
@@ -68,7 +68,7 @@ defineRouteMeta({
 export default defineHandler(async (event) => {
   const { limit, cursor, sort, tag, domain, owner, status } = await getValidatedQuery(
     event,
-    ListLinksQuerySchema.parse,
+    ListLinksQuerySchema,
   )
 
   const list = await listLinks(event, { limit, cursor, sort, tag, domain, owner, status })

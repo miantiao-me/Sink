@@ -1,155 +1,141 @@
-import Constants, { ExecutionEnvironment } from "expo-constants";
-import {
-  DarkTheme,
-  DefaultTheme,
-  router,
-  Stack,
-  ThemeProvider,
-  usePathname,
-} from "expo-router";
-import { ShareIntentProvider, useShareIntentContext } from "expo-share-intent";
-import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo, useRef } from "react";
-import { Alert, Platform, StyleSheet } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { SafeAreaProvider } from "react-native-safe-area-context";
-import { ToastProvider, useToast } from "@/components/ui";
-import { extractFirstURL, isValidDestinationURL } from "@/lib/formatters";
-import { LinksStoreProvider } from "@/lib/links/provider";
-import { SessionProvider, useSession } from "@/lib/session/provider";
-import { AppThemeProvider, useAppTheme } from "@/lib/theme/provider";
-import { buildNativeStackScreenOptions } from "@/lib/theme/stack-options";
+import Constants, { ExecutionEnvironment } from 'expo-constants'
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router'
+import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent'
+import * as SplashScreen from 'expo-splash-screen'
+import { StatusBar } from 'expo-status-bar'
+import { useEffect, useMemo, useRef } from 'react'
+import { Alert, Platform, StyleSheet } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 
-const IS_EXPO_GO =
-  Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+import { AppToaster, showToast } from '@/components/ui'
+import { extractFirstURL, isValidDestinationURL } from '@/lib/formatters'
+import { I18nProvider, useI18n } from '@/lib/i18n/provider'
+import { LinksStoreProvider } from '@/lib/links/provider'
+import { SessionProvider, useSession } from '@/lib/session/provider'
+import { AppThemeProvider, useAppTheme } from '@/lib/theme/provider'
+import { buildNativeStackScreenOptions } from '@/lib/theme/stack-options'
+
+const IS_EXPO_GO = Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+
+void SplashScreen.preventAutoHideAsync().catch(() => {})
 
 function isTabsRoute(pathname: string): boolean {
   return (
-    pathname.startsWith("/links") ||
-    pathname.startsWith("/analytics") ||
-    pathname.startsWith("/settings")
-  );
+    pathname.startsWith('/links') ||
+    pathname.startsWith('/analytics') ||
+    pathname.startsWith('/settings')
+  )
 }
 
 function RootNavigator() {
-  const { colors, isDark } = useAppTheme();
-  const toast = useToast();
-  const pathname = usePathname();
-  const {
-    status,
-    serverURL,
-    serverDisplay,
-    reauthRequired,
-    dismissReauth,
-    disconnect,
-    instances,
-  } = useSession();
-  const { hasShareIntent, shareIntent, resetShareIntent } =
-    useShareIntentContext();
-  const pendingShareUrlRef = useRef<string | null>(null);
-  const reauthAlertOpenRef = useRef(false);
+  const { colors, isDark } = useAppTheme()
+  const { t } = useI18n()
+  const pathname = usePathname()
+  const { status, serverURL, serverDisplay, reauthRequired, dismissReauth, disconnect, instances } =
+    useSession()
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext()
+  const pendingShareUrlRef = useRef<string | null>(null)
+  const reauthAlertOpenRef = useRef(false)
+
+  useEffect(() => {
+    if (status !== 'hydrating') {
+      void SplashScreen.hideAsync().catch(() => {})
+    }
+  }, [status])
 
   // Extract incoming shared URL from iOS Share Extension / Android Intent.
   useEffect(() => {
-    if (!hasShareIntent) return;
-    const rawWebUrl = shareIntent.webUrl?.trim() ?? "";
+    if (!hasShareIntent) return
+    const rawWebUrl = shareIntent.webUrl?.trim() ?? ''
     const candidate =
       (rawWebUrl && isValidDestinationURL(rawWebUrl) ? rawWebUrl : null) ??
-      (shareIntent.text ? extractFirstURL(shareIntent.text) : null);
+      (shareIntent.text ? extractFirstURL(shareIntent.text) : null)
 
-    resetShareIntent();
+    resetShareIntent()
 
     if (!candidate || !isValidDestinationURL(candidate)) {
-      toast.show("No valid URL found in shared content", "error");
-      return;
+      showToast(t('auth.share_invalid_url'), 'error')
+      return
     }
 
-    if (status === "connected" && isTabsRoute(pathname)) {
+    if (status === 'connected' && isTabsRoute(pathname)) {
       router.push({
-        pathname: "/link-editor",
-        params: { prefillUrl: candidate, source: "share" },
-      });
+        pathname: '/link-editor',
+        params: { prefillUrl: candidate, source: 'share' },
+      })
     } else {
-      pendingShareUrlRef.current = candidate;
+      pendingShareUrlRef.current = candidate
     }
-  }, [hasShareIntent, pathname, resetShareIntent, shareIntent, status, toast]);
+  }, [hasShareIntent, pathname, resetShareIntent, shareIntent, status, t])
 
   // Drain deferred Share Intent only after the main tab stack is mounted so
   // IndexGate / ConnectScreen's `replace("/(tabs)/links")` never swallows it.
   useEffect(() => {
-    if (
-      status === "connected" &&
-      isTabsRoute(pathname) &&
-      pendingShareUrlRef.current
-    ) {
-      const url = pendingShareUrlRef.current;
-      pendingShareUrlRef.current = null;
+    if (status === 'connected' && isTabsRoute(pathname) && pendingShareUrlRef.current) {
+      const url = pendingShareUrlRef.current
+      pendingShareUrlRef.current = null
       router.push({
-        pathname: "/link-editor",
-        params: { prefillUrl: url, source: "share" },
-      });
+        pathname: '/link-editor',
+        params: { prefillUrl: url, source: 'share' },
+      })
     }
-  }, [pathname, status]);
+  }, [pathname, status])
 
   // Escalate mid-session 401 into a single clear re-authentication dialog.
   useEffect(() => {
     if (!reauthRequired) {
-      reauthAlertOpenRef.current = false;
-      return;
+      reauthAlertOpenRef.current = false
+      return
     }
-    if (reauthAlertOpenRef.current) return;
-    reauthAlertOpenRef.current = true;
+    if (reauthAlertOpenRef.current) return
+    reauthAlertOpenRef.current = true
 
-    const hasOthers = instances.length > 1;
+    const hasOthers = instances.length > 1
     Alert.alert(
-      "Credentials Expired",
-      `Your Site Token is no longer accepted by ${serverDisplay || "this instance"}.`,
+      t('auth.reauth_title'),
+      t('auth.reauth_message', {
+        instance: serverDisplay || t('auth.reauth_this_instance'),
+      }),
       [
-        { text: "Cancel", style: "cancel", onPress: dismissReauth },
+        { text: t('common.cancel'), style: 'cancel', onPress: dismissReauth },
         {
-          text: "Update Token",
+          text: t('auth.reauth_update_token'),
           onPress: () => {
-            dismissReauth();
+            dismissReauth()
             router.push({
-              pathname: "/add-instance",
+              pathname: '/add-instance',
               params: serverURL ? { url: serverURL } : undefined,
-            });
+            })
           },
         },
         {
-          text: hasOthers ? "Remove" : "Disconnect",
-          style: "destructive",
+          text: hasOthers ? t('common.remove') : t('common.disconnect'),
+          style: 'destructive',
           onPress: async () => {
-            await disconnect();
+            await disconnect()
             if (!hasOthers) {
-              router.replace("/(auth)/connect");
+              router.replace('/(auth)/connect')
             }
           },
         },
-      ]
-    );
-  }, [
-    disconnect,
-    dismissReauth,
-    instances.length,
-    reauthRequired,
-    serverDisplay,
-    serverURL,
-  ]);
+      ],
+    )
+  }, [disconnect, dismissReauth, instances.length, reauthRequired, serverDisplay, serverURL, t])
 
   const modalSheetOptions = useMemo(
     () => ({
-      presentation: "modal" as const,
+      presentation: 'modal' as const,
       gestureEnabled: true,
-      ...(Platform.OS === "ios"
+      ...(Platform.OS === 'ios'
         ? {
             headerShown: true,
             ...buildNativeStackScreenOptions(colors),
           }
         : {}),
     }),
-    [colors]
-  );
+    [colors],
+  )
 
   // Sync Expo Router / React Navigation theme with app appearance so native iOS
   // UINavigationBar, floating UISearchBar, and Liquid Glass modal buttons adopt
@@ -168,12 +154,12 @@ function RootNavigator() {
         notification: colors.negative,
       },
     }),
-    [colors, isDark]
-  );
+    [colors, isDark],
+  )
 
   return (
     <ThemeProvider value={navTheme}>
-      <StatusBar style={isDark ? "light" : "dark"} />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -181,14 +167,14 @@ function RootNavigator() {
         }}
       >
         <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)/connect" options={{ animation: "fade" }} />
-        <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+        <Stack.Screen name="(auth)/connect" options={{ animation: 'fade' }} />
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         <Stack.Screen name="add-instance" options={modalSheetOptions} />
         <Stack.Screen name="link-editor" options={modalSheetOptions} />
         <Stack.Screen name="qr-code" options={modalSheetOptions} />
       </Stack>
     </ThemeProvider>
-  );
+  )
 }
 
 export default function RootLayout() {
@@ -202,20 +188,21 @@ export default function RootLayout() {
           }}
         >
           <AppThemeProvider>
-            <SessionProvider>
-              <LinksStoreProvider>
-                <ToastProvider>
+            <I18nProvider>
+              <SessionProvider>
+                <LinksStoreProvider>
                   <RootNavigator />
-                </ToastProvider>
-              </LinksStoreProvider>
-            </SessionProvider>
+                  <AppToaster />
+                </LinksStoreProvider>
+              </SessionProvider>
+            </I18nProvider>
           </AppThemeProvider>
         </ShareIntentProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-});
+})

@@ -72,40 +72,29 @@
     'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-heading: var(--font-sans);
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-chart-background: var(--chart-background);
+  --color-chart-foreground: var(--chart-foreground);
+  --color-chart-foreground-muted: var(--chart-foreground-muted);
   --color-chart-line-primary: var(--chart-line-primary);
   --color-chart-line-secondary: var(--chart-line-secondary);
+  --color-chart-crosshair: var(--chart-crosshair);
+  --color-chart-grid: var(--chart-grid);
   --color-chart-brush-border: var(--chart-brush-border);
+  --color-chart-marker-background: var(--chart-marker-background);
+  --color-chart-marker-border: var(--chart-marker-border);
+  --color-chart-marker-foreground: var(--chart-marker-foreground);
+  --color-chart-marker-badge-background: var(--chart-marker-badge-background);
+  --color-chart-marker-badge-foreground: var(--chart-marker-badge-foreground);
+  --color-chart-segment-background: var(--chart-segment-background);
+  --color-chart-segment-line: var(--chart-segment-line);
+  --color-chart-scale-mix: var(--chart-scale-mix);
+  --color-chart-scale-pattern-color: var(--chart-scale-pattern-color);
+  --color-chart-scale-01: var(--chart-scale-01);
   --color-chart-scale-02: var(--chart-scale-02);
   --color-chart-scale-03: var(--chart-scale-03);
   --color-chart-scale-04: var(--chart-scale-04);
   --color-chart-scale-05: var(--chart-scale-05);
-  --color-chart-segment-line: var(--chart-segment-line);
-  --color-chart-segment-background: var(--chart-segment-background);
-  --color-chart-marker-badge-foreground: var(--chart-marker-badge-foreground);
-  --color-chart-marker-badge-background: var(--chart-marker-badge-background);
-  --color-chart-indicator-secondary-color: var(--chart-indicator-secondary-color);
-  --color-chart-indicator-color: var(--chart-indicator-color);
-  --color-chart-scale-pattern-color: var(--chart-scale-pattern-color);
-  --chart-scale-05: var(--chart-scale-05);
-  --chart-scale-04: var(--chart-scale-04);
-  --chart-scale-03: var(--chart-scale-03);
-  --chart-scale-02: var(--chart-scale-02);
-  --color-chart-scale-01: var(--chart-scale-01);
-  --color-chart-scale-mix: var(--chart-scale-mix);
-  --color-chart-marker-foreground: var(--chart-marker-foreground);
-  --color-chart-marker-border: var(--chart-marker-border);
-  --color-chart-marker-background: var(--chart-marker-background);
-  --chart-tooltip-muted: var(--chart-tooltip-muted);
-  --chart-tooltip-foreground: var(--chart-tooltip-foreground);
-  --chart-tooltip-background: var(--chart-tooltip-background);
-  --chart-brush-border: var(--chart-brush-border);
-  --color-chart-grid: var(--chart-grid);
-  --color-chart-crosshair: var(--chart-crosshair);
-  --chart-line-secondary: var(--chart-line-secondary);
-  --chart-line-primary: var(--chart-line-primary);
-  --color-chart-foreground-muted: var(--chart-foreground-muted);
-  --color-chart-foreground: var(--chart-foreground);
-  --color-chart-background: var(--chart-background);
 }
 
 :root {
@@ -138,7 +127,7 @@
   --ring: var(--color-neutral-400);
 
   --sidebar: var(--color-neutral-50);
-  --sidebar-foreground: color-mix(in srgb, var(--color-neutral-800) 64%, var(--sidebar));
+  --sidebar-foreground: var(--sidebar-primary);
   --sidebar-primary: var(--color-neutral-800);
   --sidebar-primary-foreground: var(--color-neutral-50);
   --sidebar-accent: color-mix(in oklab, var(--color-black) 4%, transparent);
@@ -148,10 +137,10 @@
 
   /* Bklit UI chart palette */
   --chart-1: var(--color-indigo-500);
-  --chart-2: var(--color-emerald-500);
+  --chart-2: var(--color-yellow-400);
   --chart-3: oklch(0.459 0.156 302.679);
   --chart-4: oklch(0.56 0.021 213.5);
-  --chart-5: var(--color-amber-500);
+  --chart-5: var(--color-black);
   --chart-positive: var(--color-emerald-500);
   --chart-negative: var(--color-red-500);
 
@@ -223,7 +212,7 @@
   --ring: var(--color-neutral-500);
 
   --sidebar: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-  --sidebar-foreground: color-mix(in srgb, var(--color-neutral-100) 64%, var(--sidebar));
+  --sidebar-foreground: var(--sidebar-primary);
   --sidebar-primary: var(--color-neutral-100);
   --sidebar-primary-foreground: var(--color-neutral-800);
   --sidebar-accent: color-mix(in oklab, var(--color-white) 4%, transparent);
@@ -232,10 +221,10 @@
   --sidebar-ring: var(--color-neutral-400);
 
   --chart-1: var(--color-indigo-500);
-  --chart-2: var(--color-emerald-400);
+  --chart-2: var(--color-yellow-400);
   --chart-3: oklch(0.459 0.156 302.679);
   --chart-4: oklch(0.56 0.021 213.5);
-  --chart-5: var(--color-amber-400);
+  --chart-5: var(--color-white);
   --chart-positive: var(--color-emerald-400);
   --chart-negative: var(--color-red-400);
 
@@ -270,14 +259,6 @@
   --chart-scale-mix: oklch(0.25 0 0);
   --chart-scale-01: oklch(0.3 0 0);
   --chart-scale-pattern-color: var(--background);
-  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix));
-  --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix));
-  --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
-  --chart-scale-05: var(--chart-1);
-}
-
-:root,
-.dark {
   --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix));
   --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix));
   --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));

@@ -1,13 +1,22 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { KeyboardEvent } from 'react'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import {
+  HeatmapCells,
+  HeatmapChart,
+  type HeatmapColumn,
+  HeatmapInteractionProvider,
+  HeatmapLegend,
+  type HeatmapLevelColors,
+  HeatmapTooltip,
+  HeatmapYAxis,
+} from '@/components/charts/heatmap'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { apiFetch } from '@/lib/api'
+import { CHART_SCALE_COLORS } from '@/lib/geo-chart'
 import { formatNumber } from '@/lib/number'
 import { getTimeZone, getWeekdayNames } from '@/lib/time'
 import { cn } from '@/lib/utils'
@@ -16,6 +25,22 @@ import type { HeatmapDataPoint } from '@/types'
 
 const WEEKDAY_INDICES = [1, 2, 3, 4, 5, 6, 7] as const
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
+const HOUR_LABELS = [0, 6, 12, 18, 23] as const
+
+// Reference Monday (2024-01-01) so synthetic cell dates map cleanly to Mon..Sun + 00:00..23:00.
+function buildSyntheticSlotDate(weekdayIdx: number, hour: number): Date {
+  return new Date(2024, 0, weekdayIdx, hour, 0, 0)
+}
+
+const VISITS_LEVEL_COLORS: HeatmapLevelColors = [...CHART_SCALE_COLORS]
+
+const VISITORS_LEVEL_COLORS: HeatmapLevelColors = [
+  'var(--chart-scale-01)',
+  'color-mix(in oklab, var(--chart-2) 35%, var(--chart-scale-mix))',
+  'color-mix(in oklab, var(--chart-2) 55%, var(--chart-scale-mix))',
+  'color-mix(in oklab, var(--chart-2) 78%, var(--chart-scale-mix))',
+  'var(--chart-2)',
+]
 
 export interface AnalysisHeatmapProps {
   metric?: 'visits' | 'visitors'
@@ -24,12 +49,9 @@ export interface AnalysisHeatmapProps {
 
 export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapProps) {
   const { t, i18n } = useTranslation()
+  const compact = useMediaQuery('(max-width: 639px)')
   const dateRange = useAnalysisStore((state) => state.dateRange)
   const filters = useAnalysisStore((state) => state.filters)
-
-  const [activeCellIndex, setActiveCellIndex] = useState(0)
-  const [openTooltipIndex, setOpenTooltipIndex] = useState<number | null>(null)
-  const cellButtonsRef = useRef<Array<HTMLButtonElement | null>>([])
 
   const query = useQuery({
     queryKey: ['stats-heatmap', linkId ?? null, dateRange.startAt, dateRange.endAt, filters],
@@ -58,17 +80,29 @@ export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapPr
   const heatmapData = useMemo(() => query.data ?? [], [query.data])
   const weekdays = useMemo(() => getWeekdayNames('short', i18n.language), [i18n.language])
 
-  const { grid, maxValue } = useMemo(() => {
-    const nextGrid: Record<string, number> = {}
+  const { columns, grid } = useMemo(() => {
+    const grid = new Map<string, number>()
     let max = 0
     for (const item of heatmapData) {
-      const value = Number(item[metric])
-      nextGrid[`${item.weekday}-${item.hour}`] = value
-      if (value > max) max = value
+      const val = Number(item[metric])
+      grid.set(`${item.weekday}-${item.hour}`, val)
+      if (val > max) max = val
     }
-    return { grid: nextGrid, maxValue: max }
+
+    // 24 columns (hours 0..23) × 7 rows (Sun=0..Sat=6 rotated by weekStartDay=1 to Mon..Sun)
+    const builtColumns: HeatmapColumn[] = HOURS.map((hour) => ({
+      bin: hour,
+      bins: [7, 1, 2, 3, 4, 5, 6].map((weekdayIdx, sunBasedIdx) => ({
+        bin: sunBasedIdx,
+        // Bklit maps counts >= 4 to its darkest fill. Keep raw counts for the tooltip.
+        count: max ? Math.ceil(((grid.get(`${weekdayIdx}-${hour}`) ?? 0) / max) * 4) : 0,
+        date: buildSyntheticSlotDate(weekdayIdx, hour),
+      })),
+    }))
+    return { columns: builtColumns, grid }
   }, [heatmapData, metric])
 
+  const levelColors = metric === 'visits' ? VISITS_LEVEL_COLORS : VISITORS_LEVEL_COLORS
   const metricLabel = t(metric === 'visits' ? 'dashboard.visits' : 'dashboard.visitors')
 
   const chartSummary = useMemo(() => {
@@ -87,80 +121,17 @@ export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapPr
     return `${base} ${weekday} ${Number(peak.hour)}:00: ${formatNumber(Number(peak[metric]), i18n.language)}.`
   }, [heatmapData, metric, metricLabel, weekdays, i18n.language, t])
 
-  const getCellValue = (weekday: number, hour: number) => grid[`${weekday}-${hour}`] ?? 0
-
-  const getCellColor = (weekday: number, hour: number) => {
-    const value = getCellValue(weekday, hour)
-    if (value === 0 || maxValue === 0)
-      return 'color-mix(in oklch, var(--foreground) 5%, transparent)'
-
-    const ratio = value / maxValue
-    const baseColor = metric === 'visits' ? 'var(--chart-1)' : 'var(--chart-2)'
-    const alpha = Math.max(15, Math.round(ratio * 100))
-    return `color-mix(in oklch, ${baseColor} ${alpha}%, transparent)`
-  }
-
-  const handleCellKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const row = Math.floor(index / HOURS.length)
-    const column = index % HOURS.length
-    let nextIndex: number
-
-    switch (event.key) {
-      case 'ArrowLeft':
-        nextIndex = row * HOURS.length + Math.max(0, column - 1)
-        break
-      case 'ArrowRight':
-        nextIndex = row * HOURS.length + Math.min(HOURS.length - 1, column + 1)
-        break
-      case 'ArrowUp':
-        nextIndex = Math.max(0, row - 1) * HOURS.length + column
-        break
-      case 'ArrowDown':
-        nextIndex = Math.min(WEEKDAY_INDICES.length - 1, row + 1) * HOURS.length + column
-        break
-      default:
-        return
-    }
-
-    event.preventDefault()
-    setActiveCellIndex(nextIndex)
-    cellButtonsRef.current[nextIndex]?.focus()
-  }
-
   const showInitialSkeleton = query.isPending && !query.isPlaceholderData
 
   return (
     <Card>
       <CardContent>
-        {showInitialSkeleton ? (
-          <output
-            aria-busy="true"
-            dir="ltr"
-            className="block aspect-4/1 w-full overflow-x-auto rounded-sm"
-          >
-            <span className="sr-only">{t('dashboard.loading')}</span>
-            <div aria-hidden="true" className="flex h-full min-w-[600px] flex-col">
-              <div className="mb-2 ml-12 grid flex-none grid-cols-12 gap-2">
-                {Array.from({ length: 12 }, (_, idx) => (
-                  <Skeleton key={idx} className="h-1.5 w-full rounded-sm" />
-                ))}
-              </div>
-              <div className="flex flex-1 flex-col gap-3">
-                {WEEKDAY_INDICES.map((weekday) => (
-                  <div key={weekday} className="flex flex-1 items-center gap-3">
-                    <Skeleton className="h-2 w-9 shrink-0 rounded-sm" />
-                    <Skeleton className="h-full flex-1 rounded-sm" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </output>
-        ) : query.isError ? (
+        {query.isError ? (
           <div
             role="alert"
-            className="flex aspect-4/1 items-center justify-center gap-2 text-sm text-destructive"
+            className="flex aspect-16/10 items-center justify-center gap-2 text-sm text-destructive sm:aspect-2/1 lg:aspect-4/1"
           >
-            {t('dashboard.realtime.stats_error')}
+            {t('dashboard.stats_error')}
             <Button
               type="button"
               variant="link"
@@ -173,91 +144,61 @@ export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapPr
               {t('common.try_again')}
             </Button>
           </div>
-        ) : !heatmapData.length ? (
-          <output className="flex aspect-4/1 items-center justify-center text-sm text-muted-foreground">
+        ) : !showInitialSkeleton && !heatmapData.length ? (
+          <output className="flex aspect-16/10 items-center justify-center text-sm text-muted-foreground sm:aspect-2/1 lg:aspect-4/1">
             {t('dashboard.no_data')}
           </output>
         ) : (
           <div
-            dir="ltr"
+            aria-label={chartSummary}
+            aria-busy={query.isFetching}
             className={cn(
-              'aspect-4/1 w-full overflow-x-auto rounded-sm transition-opacity duration-500 ease-out motion-reduce:transition-none',
-              query.isFetching ? 'opacity-60' : 'opacity-100',
+              'space-y-3 transition-opacity duration-300',
+              query.isFetching && !showInitialSkeleton && 'opacity-65',
             )}
           >
-            <table
-              className="h-full w-full min-w-[600px] table-fixed border-separate border-spacing-1.5"
-              aria-busy={query.isFetching}
-              aria-label={chartSummary}
-            >
-              <thead>
-                <tr className="h-5">
-                  <th scope="col" className="w-10" aria-label={t('dashboard.weekly_trend')} />
-                  {HOURS.map((hour) => (
-                    <th
+            <HeatmapInteractionProvider>
+              <div dir="ltr" className="min-w-0">
+                <HeatmapChart
+                  data={columns}
+                  layout="fluid"
+                  weekStartDay={1}
+                  status={showInitialSkeleton ? 'loading' : 'ready'}
+                  levelColors={levelColors}
+                  animationDuration={500}
+                  gap={compact ? 2 : 4}
+                  margin={{ top: 8, right: 8, bottom: 4, left: 42 }}
+                  className="w-full"
+                >
+                  <HeatmapYAxis tickFilter={compact ? 'odd' : 'all'} />
+                  <HeatmapCells cornerRadius={compact ? 2 : 4} />
+                  <HeatmapTooltip
+                    formatLabel={(_, date) => {
+                      const count = grid.get(`${date.getDate()}-${date.getHours()}`) ?? 0
+                      const hh = String(date.getHours()).padStart(2, '0')
+                      return `${hh}:00 · ${formatNumber(count, i18n.language)} ${metricLabel}`
+                    }}
+                  />
+                </HeatmapChart>
+
+                <div className="mt-1.5 grid grid-cols-24 items-center pr-2 pl-[42px] font-mono text-[11px] text-chart-label tabular-nums">
+                  {HOUR_LABELS.map((hour) => (
+                    <span
                       key={hour}
-                      scope="col"
-                      className="pb-1 text-center text-[10px] font-normal text-muted-foreground tabular-nums"
+                      className="justify-self-center"
+                      style={{ gridColumn: hour + 1 }}
                     >
-                      {hour}
-                    </th>
+                      {String(hour).padStart(2, '0')}
+                      {compact ? '' : ':00'}
+                    </span>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {WEEKDAY_INDICES.map((weekdayIdx, arrayIdx) => (
-                  <tr key={weekdayIdx}>
-                    <th
-                      scope="row"
-                      className="w-10 pr-2 text-right text-[10px] font-normal text-muted-foreground"
-                    >
-                      {weekdays[arrayIdx]}
-                    </th>
-                    {HOURS.map((hour) => {
-                      const cellIndex = arrayIdx * HOURS.length + hour
-                      const value = getCellValue(weekdayIdx, hour)
-                      return (
-                        <td key={hour} className="relative p-0">
-                          <Tooltip
-                            open={openTooltipIndex === cellIndex}
-                            onOpenChange={(open) => setOpenTooltipIndex(open ? cellIndex : null)}
-                          >
-                            <TooltipTrigger
-                              render={
-                                <button
-                                  ref={(el) => {
-                                    cellButtonsRef.current[cellIndex] = el
-                                  }}
-                                  type="button"
-                                  className="absolute inset-0 block size-full rounded-sm border-0 p-0 transition-[background-color,box-shadow] duration-300 hover:ring-1 hover:ring-foreground/20 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
-                                  style={{ backgroundColor: getCellColor(weekdayIdx, hour) }}
-                                  tabIndex={activeCellIndex === cellIndex ? 0 : -1}
-                                  aria-label={`${weekdays[arrayIdx]} ${hour}:00. ${metricLabel}: ${formatNumber(value, i18n.language)}.`}
-                                  onClick={() => {
-                                    setActiveCellIndex(cellIndex)
-                                    setOpenTooltipIndex(cellIndex)
-                                  }}
-                                  onFocus={() => setActiveCellIndex(cellIndex)}
-                                  onKeyDown={(event) => handleCellKeyDown(event, cellIndex)}
-                                />
-                              }
-                            />
-                            <TooltipContent>
-                              <p className="font-medium tabular-nums">
-                                {weekdays[arrayIdx]} {hour}:00
-                              </p>
-                              <p className="text-muted-foreground tabular-nums">
-                                {metricLabel}: {formatNumber(value, i18n.language)}
-                              </p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <HeatmapLegend colorScale={(level) => levelColors[level ?? 0]!} cornerRadius={3} />
+              </div>
+            </HeatmapInteractionProvider>
           </div>
         )}
       </CardContent>

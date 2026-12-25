@@ -1,0 +1,199 @@
+// Run pnpm dev and pnpm build:extension first. Requires agent-browser on PATH.
+import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { resolve, extname } from 'node:path'
+import { promisify } from 'node:util'
+
+const root = resolve(import.meta.dirname, '../../extension/.output/chrome-mv3')
+const mime = {
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.html': 'text/html',
+  '.svg': 'image/svg+xml',
+}
+const server = createServer(async (req, res) => {
+  const path = resolve(root, '.' + new URL(req.url, 'http://localhost').pathname)
+  try {
+    assert(path.startsWith(root + '/'))
+    const data = await readFile(path)
+    res.setHeader('Content-Type', mime[extname(path)] ?? 'application/octet-stream')
+    res.end(data)
+  } catch {
+    res.writeHead(404).end()
+  }
+})
+await new Promise((done) => server.listen(0, '127.0.0.1', done))
+const extension = 'http://127.0.0.1:' + server.address().port
+const session = 'sink-layout-' + process.pid
+async function browser(...args) {
+  const { stdout } = await promisify(execFile)('agent-browser', [
+    '--session',
+    session,
+    '--json',
+    ...args,
+  ])
+  return JSON.parse(stdout).data.result
+}
+
+async function check(url, width, selector, count, ready) {
+  await browser('set', 'viewport', String(width), '900')
+  await browser('open', url)
+  const elements = `Array.from(document.querySelectorAll('${selector}')).slice(0,${count})`
+  const measure = `(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return ${elements}.map(el=>{const {x,y,width,height}=el.getBoundingClientRect();return [x,y,width,height].map(Math.round)})})()`
+  await browser(
+    'wait',
+    '--fn',
+    `document.querySelector('[data-slot=skeleton]') && ${elements}.length===${count}`,
+  )
+  const before = await browser('eval', measure)
+  await browser('eval', 'window.releaseLayout()')
+  await browser('wait', '--fn', ready)
+  const after = await browser('eval', measure)
+  assert.equal(after.length, count)
+  assert(
+    before.every(
+      (rect, i) => rect[3] > 0 && rect.every((value, j) => Math.abs(value - after[i][j]) <= 1),
+    ),
+    JSON.stringify({ url, width, before, after }),
+  )
+  console.log(width, url, after)
+}
+
+async function pickCustomDateRange(dateTrigger) {
+  await browser('wait', dateTrigger)
+  await browser('click', dateTrigger)
+  await browser('wait', '[data-slot=select-content]')
+  await browser('find', 'role', 'option', 'click', '--name', '自定义')
+  const calendar = '[data-slot=calendar]'
+  await browser('wait', calendar)
+  await browser('click', `${calendar} .rdp-button_previous`)
+  const days = await browser(
+    'eval',
+    `Array.from(document.querySelectorAll('${calendar} td[data-day]:not([data-outside])')).slice(0, 2).map(cell => cell.dataset.day)`,
+  )
+  await browser('click', `${calendar} td[data-day="${days[0]}"] button`)
+  await browser('wait', `${calendar} td[data-day="${days[0]}"][data-selected=true]`)
+  await browser('click', `${calendar} td[data-day="${days[1]}"] button`)
+  await browser('wait', '--fn', `!document.querySelector('${calendar}')`)
+}
+try {
+  await browser('--init-script', resolve(import.meta.dirname, 'fixture.js'), 'open', 'about:blank')
+  const cards = '#dashboard-main [data-slot=card]'
+  for (const width of [375, 1440]) {
+    await check(
+      'http://localhost:7465/dashboard/links',
+      width,
+      cards,
+      3,
+      "document.body.innerText.includes('item0')",
+    )
+    await check(
+      'http://localhost:7465/dashboard/analysis',
+      width,
+      cards,
+      4,
+      `document.body.innerText.includes('120') && !document.querySelector('${cards} [data-slot=skeleton]')`,
+    )
+    assert.deepEqual(await browser('eval', 'window.metricRequests'), ['/api/stats/metrics/batch'])
+  }
+
+  for (const path of ['/dashboard/analysis', '/dashboard/realtime']) {
+    await browser('open', 'http://localhost:7465/dashboard/link?slug=item0&range=last-30d')
+    await browser('eval', 'window.releaseLayout()')
+    await browser(
+      'wait',
+      '--fn',
+      "document.querySelector('#dashboard-main h1')?.textContent.includes('item0')",
+    )
+    const link = `[data-sidebar=menu-button][href="${path}"]`
+    const title = await browser('eval', `document.querySelector('${link}').textContent.trim()`)
+    await browser('click', link)
+    await browser(
+      'wait',
+      '--fn',
+      `location.pathname === '${path}' && document.querySelector('#dashboard-main h1')?.textContent.trim() === ${JSON.stringify(title)}`,
+    )
+    console.log('Link details →', path)
+  }
+  await browser('open', 'http://localhost:7465/dashboard/link')
+  await browser('wait', '--url', '**/dashboard/links')
+
+  await browser('set', 'viewport', '375', '900')
+  await browser('open', 'http://localhost:7465/dashboard/migrate?tab=access-export')
+  await browser('eval', 'window.releaseLayout()')
+  await browser('wait', '[aria-labelledby=access-export-slug-label]')
+  await browser('click', '[aria-labelledby=access-export-slug-label]')
+  const linkOption = (slug) =>
+    `Array.from(document.querySelectorAll('[data-slot=sheet-content] button')).some(button => button.textContent === '${slug}' && button.offsetHeight > 0)`
+  await browser('wait', '--fn', linkOption('item0'))
+  await browser('find', 'role', 'button', 'click', '--name', 'item0', '--exact')
+  await browser('fill', '[data-slot=sheet-content] input', 'item11')
+  await browser('wait', '--fn', `!(${linkOption('item0')}) && ${linkOption('item11')}`)
+  await browser('find', 'role', 'button', 'click', '--name', 'item11', '--exact')
+  await browser('press', 'Escape')
+  await browser('wait', '--fn', "!document.querySelector('[data-slot=sheet-content]')")
+  await pickCustomDateRange('#access-export-date-range')
+  await browser('click', '#dashboard-main button[type=submit]')
+  await browser('wait', '--fn', '!!window.exportQuery')
+  const exported = await browser('eval', 'window.exportQuery')
+  assert.equal(exported.slug, 'item0,item11')
+  assert(Number(exported.endAt) - Number(exported.startAt) >= 47 * 3600)
+  console.log('Filtered access data export')
+
+  await browser('open', 'http://localhost:7465/dashboard/analysis?slugs=item0&slugs=item1')
+  await browser('eval', 'window.releaseLayout()')
+  await pickCustomDateRange('header [data-slot=select-trigger]')
+  const rangeSearch = `new URLSearchParams(location.search)`
+  await browser(
+    'wait',
+    '--fn',
+    `Number(${rangeSearch}.get('to')) > Number(${rangeSearch}.get('from'))`,
+  )
+  assert.deepEqual(await browser('eval', `${rangeSearch}.getAll('slugs')`), ['item0', 'item1'])
+  await browser('reload')
+  await browser('eval', 'window.releaseLayout()')
+  await browser(
+    'wait',
+    '--fn',
+    "document.querySelector('header [data-slot=select-trigger]')?.textContent.includes(' - ')",
+  )
+  console.log('Analysis custom date range survives reload')
+
+  await browser('open', 'http://localhost:7465/dashboard/check')
+  await browser('eval', 'window.releaseLayout()')
+  await browser(
+    'wait',
+    '--fn',
+    "Array.from(document.querySelectorAll('#dashboard-main button')).some(button => button.textContent.trim() === '开始检测' && !button.disabled)",
+  )
+  await browser('find', 'role', 'button', 'click', '--name', '开始检测')
+  await browser('wait', '--fn', "!!document.querySelector('tbody')?.textContent.includes('item1')")
+  assert.equal(
+    await browser('eval', "document.querySelector('tbody').textContent.includes('item2')"),
+    false,
+  )
+  await browser('find', 'role', 'tab', 'click', '--name', '未检测 (1)', '--exact')
+  await browser('wait', '--fn', "!!document.querySelector('tbody')?.textContent.includes('item2')")
+  console.log('Blocked link checks are listed as skipped')
+
+  await check(extension + '/popup.html', 396, 'main', 1, "!!document.querySelector('form input')")
+  await check(
+    extension + '/sidepanel.html',
+    320,
+    '.divide-y.border-t > :first-child',
+    1,
+    "!!document.querySelector('ul.divide-y.border-t > li')",
+  )
+  await check(
+    extension + '/options.html',
+    672,
+    '[data-slot=card]',
+    3,
+    "!!document.querySelector('[aria-busy=false]')",
+  )
+} finally {
+  server.close()
+  await browser('close')
+}

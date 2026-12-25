@@ -42,7 +42,7 @@
       "reassign": "소유자 재지정",
       "reassign_description": "이 링크를 다른 소유자에게 할당하거나, 비워두면 할당이 해제됩니다.",
       "email_label": "소유자 이메일",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "할당 해제",
       "reassign_success": "소유자가 업데이트되었습니다",
       "reassign_failed": "소유자 업데이트에 실패했습니다"
@@ -157,7 +157,15 @@
       "ai_og_generate": "AI OpenGraph 생성",
       "duplicate_url_hint": "이 URL은 이미 {shortLink}(으)로 존재합니다",
       "proxy_label": "역방향 프록시 활성화",
-      "proxy_description": "301/302 리디렉션 없이 대상 URL의 콘텐츠를 투명하게 프록시하여 전달합니다. 구독 및 API에 이상적입니다. 링크 클로킹과 함께 사용할 수 없습니다."
+      "proxy_description": "301/302 리디렉션 없이 대상 URL의 콘텐츠를 투명하게 프록시하여 전달합니다. 구독 및 API에 이상적입니다. 링크 클로킹과 함께 사용할 수 없습니다.",
+      "slug_reserved": "이 슬러그는 Sink에서 예약되어 있습니다.",
+      "geo_url_invalid": "각 지역 리디렉션 규칙에는 국가와 올바른 URL이 필요합니다.",
+      "clean_tracking": "추적 매개변수 {count}개 제거",
+      "cleaned_tracking": "추적 매개변수 {count}개를 제거했습니다",
+      "exp_preset_1d": "+1일",
+      "exp_preset_7d": "+7일",
+      "exp_preset_30d": "+30일",
+      "exp_preset_1y": "+1년"
     },
     "dialogs": {
       "discard": {
@@ -168,7 +176,7 @@
       "delete": {
         "title": "{slug} 링크를 삭제할까요?",
         "description": "링크가 영구 삭제되며 되돌릴 수 없습니다.",
-        "delete_assets": "이 링크에 업로드된 R2 이미지도 함께 삭제",
+        "delete_assets": "이 링크에 업로드된 이미지도 함께 삭제",
         "action": "링크 삭제"
       }
     },
@@ -182,6 +190,23 @@
     "create_failed": "링크 생성에 실패했습니다",
     "ai_slug_failed": "AI 슬러그 생성에 실패했습니다",
     "ai_og_failed": "AI OpenGraph 생성에 실패했습니다",
-    "ai_og_success": "AI OpenGraph가 성공적으로 생성되었습니다"
+    "ai_og_success": "AI OpenGraph가 성공적으로 생성되었습니다",
+    "create_and_copied": "링크 생성 및 복사됨",
+    "copy_failed": "링크 복사에 실패했습니다",
+    "view_detail": "상세 보기",
+    "batch": {
+      "select_mode": "선택",
+      "done": "완료",
+      "select_loaded": "불러온 항목 모두 선택",
+      "select_item": "{slug} 선택",
+      "selected": "{count}개 선택됨",
+      "delete_selected": "선택 삭제",
+      "delete_title": "링크 {count}개를 삭제하시겠습니까?",
+      "delete_description": "선택한 {count}개의 링크가 영구적으로 삭제되며 되돌릴 수 없습니다.",
+      "delete_confirm": "{count}개 삭제",
+      "deleting": "삭제 중 {completed}/{total}…",
+      "delete_success": "링크 {count}개를 삭제했습니다",
+      "delete_partial": "{deleted}개 삭제됨, {failed}개 실패."
+    }
   }
 }

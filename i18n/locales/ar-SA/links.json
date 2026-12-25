@@ -42,7 +42,7 @@
       "reassign": "إعادة إسناد المالك",
       "reassign_description": "أسند هذا الرابط إلى مالك آخر، أو اتركه فارغًا لإلغاء إسناده.",
       "email_label": "البريد الإلكتروني للمالك",
-      "email_placeholder": "owner{'@'}example.com",
+      "email_placeholder": "owner@example.com",
       "clear": "إلغاء الإسناد",
       "reassign_success": "تم تحديث المالك",
       "reassign_failed": "تعذّر تحديث المالك"
@@ -157,7 +157,15 @@
       "ai_og_generate": "إنشاء OpenGraph بالذكاء الاصطناعي",
       "duplicate_url_hint": "هذا الرابط موجود مسبقًا باسم {shortLink}",
       "proxy_label": "تفعيل الوكيل العكسي",
-      "proxy_description": "يمرّر المحتوى من رابط الوجهة بشكل شفاف دون إعادة توجيه 301 أو 302. مناسب للاشتراكات وواجهات API. لا يمكن الجمع بينه وبين إخفاء الرابط."
+      "proxy_description": "يمرّر المحتوى من رابط الوجهة بشكل شفاف دون إعادة توجيه 301 أو 302. مناسب للاشتراكات وواجهات API. لا يمكن الجمع بينه وبين إخفاء الرابط.",
+      "slug_reserved": "هذا المعرّف النصي محجوز لدى Sink.",
+      "geo_url_invalid": "تحتاج كل قاعدة إعادة توجيه جغرافي إلى دولة ورابط صالح.",
+      "clean_tracking": "إزالة أدوات التتبع: {count}",
+      "cleaned_tracking": "عدد معاملات التتبع التي أُزيلت: {count}",
+      "exp_preset_1d": "بعد يوم",
+      "exp_preset_7d": "بعد 7 أيام",
+      "exp_preset_30d": "بعد 30 يومًا",
+      "exp_preset_1y": "بعد سنة"
     },
     "dialogs": {
       "discard": {
@@ -168,7 +176,7 @@
       "delete": {
         "title": "هل تريد حذف {slug}؟",
         "description": "سيتم حذف الرابط نهائيًا، ولا يمكن التراجع عن هذا الإجراء.",
-        "delete_assets": "حذف صور R2 المرفوعة لهذا الرابط أيضًا",
+        "delete_assets": "حذف الصور المرفوعة لهذا الرابط أيضًا",
         "action": "حذف الرابط"
       }
     },
@@ -182,6 +190,23 @@
     "create_failed": "تعذّر إنشاء الرابط",
     "ai_slug_failed": "تعذّر إنشاء معرّف نصي بالذكاء الاصطناعي",
     "ai_og_failed": "تعذّر إنشاء OpenGraph بالذكاء الاصطناعي",
-    "ai_og_success": "تم إنشاء OpenGraph بالذكاء الاصطناعي بنجاح"
+    "ai_og_success": "تم إنشاء OpenGraph بالذكاء الاصطناعي بنجاح",
+    "create_and_copied": "تم إنشاء الرابط ونسخه",
+    "copy_failed": "تعذّر نسخ الرابط",
+    "view_detail": "عرض التفاصيل",
+    "batch": {
+      "select_mode": "تحديد",
+      "done": "تم",
+      "select_loaded": "تحديد كل الروابط المحمّلة",
+      "select_item": "تحديد {slug}",
+      "selected": "عدد الروابط المحددة: {count}",
+      "delete_selected": "حذف المحدد",
+      "delete_title": "هل تريد حذف الروابط المحددة ({count})؟",
+      "delete_description": "سيتم حذف الروابط المحددة نهائيًا، وعددها {count}، ولا يمكن التراجع عن هذا الإجراء.",
+      "delete_confirm": "حذف الروابط ({count})",
+      "deleting": "جارٍ الحذف: {completed} من {total}…",
+      "delete_success": "عدد الروابط المحذوفة: {count}",
+      "delete_partial": "عدد الروابط المحذوفة: {deleted}، وعدد التي تعذّر حذفها: {failed}."
+    }
   }
 }

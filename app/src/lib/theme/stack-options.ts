@@ -1,14 +1,10 @@
-import {
-  isGlassEffectAPIAvailable,
-  isLiquidGlassAvailable,
-} from "expo-glass-effect";
-import { Platform } from "react-native";
-import type { BklitSurfaceTokens } from "./tokens";
+import { isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect'
+import { Platform } from 'react-native'
+
+import type { BklitSurfaceTokens } from './tokens'
 
 const USE_LIQUID_GLASS_NAV =
-  Platform.OS === "ios" &&
-  isGlassEffectAPIAvailable() &&
-  isLiquidGlassAvailable();
+  Platform.OS === 'ios' && isGlassEffectAPIAvailable() && isLiquidGlassAvailable()
 
 export function buildNativeStackScreenOptions(colors: BklitSurfaceTokens) {
   // On iOS 26+ (Liquid Glass), omit explicit `headerTransparent` and title font
@@ -20,7 +16,7 @@ export function buildNativeStackScreenOptions(colors: BklitSurfaceTokens) {
       headerTintColor: colors.fg,
       headerShadowVisible: false,
       headerLargeTitleShadowVisible: false,
-    };
+    }
   }
 
   return {
@@ -30,18 +26,18 @@ export function buildNativeStackScreenOptions(colors: BklitSurfaceTokens) {
     headerLargeTitleShadowVisible: false,
     headerTitleStyle: {
       color: colors.fg,
-      fontWeight: "600" as const,
+      fontWeight: '600' as const,
     },
     headerLargeTitleStyle: {
       color: colors.fg,
-      fontWeight: "700" as const,
+      fontWeight: '700' as const,
     },
-    ...(Platform.OS === "ios"
+    ...(Platform.OS === 'ios'
       ? {
           headerTransparent: true,
         }
       : {
           headerStyle: { backgroundColor: colors.bg },
         }),
-  };
+  }
 }

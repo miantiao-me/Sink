@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "GitHub 倉庫"
+      "github_repo": "GitHub 倉庫",
+      "description": "簡單、快速、安全、無伺服器的短網址與數據分析工具，完全運行在 Cloudflare 上。"
     },
     "features": {
       "title": "功能特色",
@@ -40,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "近即時分析",
-        "description": "透過定時輪詢與用戶端回放顯示 3D 地球和事件日誌"
+        "description": "持續更新的 3D 地球與即時存取動態"
       },
       "qr_code": {
         "title": "QR Code",
@@ -52,7 +53,7 @@
       },
       "multi_language": {
         "title": "多語言",
-        "description": "儀表板和跳轉頁面完整的國際化支援"
+        "description": "儀表板與跳轉頁面均提供完整的多語言介面"
       }
     },
     "cta": {
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "深受用戶喜愛",
-      "subtitle": "看看開發者們都怎麼描述 Sink"
+      "subtitle": "看看開發者們都怎麼描述 Sink",
+      "show_all": "查看全部 {count} 則評價",
+      "show_less": "收合評價"
     }
   }
 }

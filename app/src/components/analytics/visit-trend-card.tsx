@@ -1,25 +1,19 @@
-import { memo, useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import {
-  Area,
-  AreaChart,
-  Background,
-  ChartTooltip,
-  SegmentBackground,
-  SegmentChangeBadge,
-  SegmentLineFrom,
-  SegmentLineTo,
-  XAxis,
-} from "@/components/charts";
-import { BklitCard, useChartHaptics } from "@/components/ui";
-import type { StatsBucket, ViewDataPoint } from "@/lib/api/types";
-import { buildChartPoints, formatCompactNumber } from "@/lib/formatters";
-import { useAppTheme } from "@/lib/theme/provider";
+import { ChartArea, BarChart2 } from 'lucide-react-native'
+import { memo, useMemo, useState } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+
+import { BklitCard, CompactSegmented, SkeletonBox } from '@/components/ui'
+import type { StatsBucket, ViewDataPoint } from '@/lib/api/types'
+import { buildChartPoints } from '@/lib/formatters'
+import { useI18n } from '@/lib/i18n/provider'
+import { useAppTheme } from '@/lib/theme/provider'
+
+import { TREND_ASPECT_RATIO, VisitTrendChart, type TrendMode } from './visit-trend-chart'
 
 interface VisitTrendCardProps {
-  views: ViewDataPoint[];
-  range: { start: number; end: number };
-  unit: StatsBucket;
+  views?: ViewDataPoint[]
+  range: { start: number; end: number }
+  unit: StatsBucket
 }
 
 export const VisitTrendCard = memo(function VisitTrendCard({
@@ -27,97 +21,78 @@ export const VisitTrendCard = memo(function VisitTrendCard({
   range,
   unit,
 }: VisitTrendCardProps) {
-  const { chartTheme } = useAppTheme();
-  const haptics = useChartHaptics();
+  const { chartTheme, colors } = useAppTheme()
+  const { t } = useI18n()
+  const [mode, setMode] = useState<TrendMode>('area')
 
-  const data = useMemo(
-    () => buildChartPoints(views, range, unit),
-    [range, unit, views]
-  );
-
-  const formatTooltipDate = useMemo(
-    () => (date: Date) =>
-      unit === "hour"
-        ? date.toLocaleString("en-US", {
-            month: "short",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-            hour12: false,
-          })
-        : date.toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          }),
-    [unit]
-  );
+  const data = useMemo(() => views && buildChartPoints(views, range, unit), [range, unit, views])
 
   return (
     <BklitCard
-      note="Scrub · 2-finger range"
-      right={
-        <View style={styles.legend}>
-          <LegendChip color={chartTheme.linePrimary} label="Visits" />
-          <LegendChip color={chartTheme.lineSecondary} label="Visitors" />
-        </View>
-      }
-      title="Visit Trend"
+      note={mode === 'area' ? t('analytics.trend.note') : t('detail.activity_note')}
+      title={t('analytics.trend.title')}
       variant="chart"
+      right={
+        <CompactSegmented<TrendMode>
+          value={mode}
+          onChange={setMode}
+          options={[
+            {
+              value: 'area',
+              accessibilityLabel: t('analytics.trend.area'),
+              icon: (active) => <ChartArea size={15} color={active ? colors.fg : colors.muted} />,
+            },
+            {
+              value: 'bar',
+              accessibilityLabel: t('analytics.dimension.view_bar'),
+              icon: (active) => <BarChart2 size={15} color={active ? colors.fg : colors.muted} />,
+            },
+          ]}
+        />
+      }
     >
-      <AreaChart
-        data={data}
-        height={200}
-        margin={{ top: 28 }}
-        theme={chartTheme}
-        {...haptics}
-      >
-        <Background
-          fadeHorizontalLength={28}
-          fadeVerticalLength={28}
-          pattern="dots"
-        />
-        <SegmentBackground trendKey="visits" />
-        <Area dataKey="visits" fillOpacity={0.14} label="Visits" />
-        <Area
-          dataKey="visitors"
-          fillOpacity={0.08}
-          label="Visitors"
-          strokeWidth={1.5}
-        />
-        <SegmentLineFrom trendKey="visits" />
-        <SegmentLineTo trendKey="visits" />
-        <XAxis />
-        <ChartTooltip
-          formatLabel={formatTooltipDate}
-          formatValue={formatCompactNumber}
-        />
-        <SegmentChangeBadge valueKey="visits" />
-      </AreaChart>
+      <View style={styles.legend}>
+        <LegendChip color={chartTheme.linePrimary} label={t('analytics.visits')} />
+        <LegendChip color={chartTheme.lineSecondary} label={t('analytics.visitors')} />
+      </View>
+      {views?.length === 0 ? (
+        <View style={[styles.plot, styles.empty]}>
+          <Text style={{ color: colors.muted }}>{t('analytics.dimension.no_data')}</Text>
+        </View>
+      ) : data ? (
+        <VisitTrendChart key={mode} data={data} mode={mode} unit={unit} />
+      ) : (
+        <SkeletonBox height={200} width="100%" style={styles.plot} />
+      )}
     </BklitCard>
-  );
-});
+  )
+})
 
 function LegendChip({ color, label }: { color: string; label: string }) {
-  const { colors } = useAppTheme();
+  const { colors } = useAppTheme()
   return (
     <View style={styles.legendItem}>
       <View style={[styles.swatch, { backgroundColor: color }]} />
       <Text style={[styles.legendText, { color: colors.muted }]}>{label}</Text>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
+  empty: { width: '100%', alignItems: 'center', justifyContent: 'center' },
+  plot: { height: 'auto', aspectRatio: TREND_ASPECT_RATIO },
   legend: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+    justifyContent: 'flex-end',
+    paddingHorizontal: 8,
+    flexWrap: 'wrap',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   swatch: {
     width: 8,
@@ -126,6 +101,6 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontSize: 11,
-    fontWeight: "500",
+    fontWeight: '500',
   },
-});
+})

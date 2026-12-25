@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — Persingkat & Lacak Tautan"
+  },
+  "extDescription": {
+    "message": "Persingkat halaman saat ini, jelajahi tautan, dan lihat statistik klik dengan instans Sink milik Anda."
+  },
+  "commandQuickShorten": {
+    "message": "Persingkat tab saat ini dan salin tautan pendek"
+  },
+  "commandOpenSidepanel": {
+    "message": "Buka panel samping Sink"
+  }
+}

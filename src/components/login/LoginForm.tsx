@@ -1,9 +1,8 @@
-import { useForm } from '@tanstack/react-form'
+import { useForm, useStore } from '@tanstack/react-form'
 import { useNavigate } from '@tanstack/react-router'
-import { AlertCircle, Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { AlertCircle, LoaderCircle } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { z } from 'zod'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -11,13 +10,10 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input'
 import { apiFetch } from '@/lib/api'
 import { removeAuthToken, setAuthToken } from '@/lib/auth-token'
+import { isInvalid, toFieldErrors } from '@/lib/validation'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
 import type { VerifyResponse } from '@/types'
-
-const LoginSchema = z.object({
-  token: z.string().min(1),
-})
 
 export function LoginForm() {
   const { t } = useTranslation()
@@ -25,24 +21,19 @@ export function LoginForm() {
   const previewMode = useRuntimeConfigStore((state) => state.config.previewMode)
   const setAuthSession = useAuthStore((state) => state.setAuthSession)
   const [submitError, setSubmitError] = useState('')
-  const [tokenError, setTokenError] = useState('')
+  const tokenInputRef = useRef<HTMLInputElement | null>(null)
 
   const form = useForm({
     defaultValues: {
       token: '',
     },
+    onSubmitInvalid: () => {
+      tokenInputRef.current?.focus()
+    },
     onSubmit: async ({ value }) => {
-      setTokenError('')
       setSubmitError('')
-      const parsed = LoginSchema.safeParse(value)
-      if (!parsed.success) {
-        setTokenError(t('login.token_required'))
-        document.getElementById('token')?.focus()
-        return
-      }
-
       try {
-        setAuthToken(parsed.data.token)
+        setAuthToken(value.token)
         const session = await apiFetch<VerifyResponse>('/api/verify', { skipAuthRedirect: true })
         setAuthSession(session)
         await navigate({ to: '/dashboard/links' })
@@ -54,10 +45,12 @@ export function LoginForm() {
     },
   })
 
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting)
+
   return (
     <form
       className="space-y-6"
-      aria-busy={form.state.isSubmitting}
+      aria-busy={isSubmitting}
       onSubmit={(event) => {
         event.preventDefault()
         void form.handleSubmit()
@@ -74,32 +67,42 @@ export function LoginForm() {
         aria-hidden="true"
       />
       <FieldGroup>
-        <form.Field name="token">
-          {(field) => (
-            <Field data-invalid={Boolean(tokenError)}>
-              <FieldLabel htmlFor="token">{t('login.token_label')}</FieldLabel>
-              <Input
-                id="token"
-                type="password"
-                name="password"
-                autoComplete="current-password"
-                placeholder="********"
-                value={field.state.value}
-                onChange={(event) => {
-                  field.handleChange(event.target.value)
-                  if (tokenError) setTokenError('')
-                  if (submitError) setSubmitError('')
-                }}
-                onBlur={field.handleBlur}
-                aria-invalid={Boolean(tokenError)}
-                aria-describedby={tokenError ? 'token-error' : undefined}
-                autoCapitalize="none"
-                spellCheck={false}
-                disabled={form.state.isSubmitting}
-              />
-              {tokenError ? <FieldError id="token-error">{tokenError}</FieldError> : null}
-            </Field>
-          )}
+        <form.Field
+          name="token"
+          validators={{
+            onSubmit: ({ value }) => (!value ? t('login.token_required') : undefined),
+          }}
+        >
+          {(field) => {
+            const invalid = isInvalid(field)
+            return (
+              <Field data-invalid={invalid}>
+                <FieldLabel htmlFor="token">{t('login.token_label')}</FieldLabel>
+                <Input
+                  id="token"
+                  ref={tokenInputRef}
+                  type="password"
+                  name="password"
+                  autoComplete="current-password"
+                  placeholder="********"
+                  value={field.state.value}
+                  onChange={(event) => {
+                    field.handleChange(event.target.value)
+                    if (submitError) setSubmitError('')
+                  }}
+                  onBlur={field.handleBlur}
+                  aria-invalid={invalid || undefined}
+                  aria-describedby={invalid ? 'token-error' : undefined}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  disabled={isSubmitting}
+                />
+                {invalid ? (
+                  <FieldError id="token-error" errors={toFieldErrors(field.state.meta.errors)} />
+                ) : null}
+              </Field>
+            )
+          }}
         </form.Field>
       </FieldGroup>
 
@@ -123,16 +126,12 @@ export function LoginForm() {
         </Alert>
       ) : null}
 
-      <form.Subscribe selector={(state) => state.isSubmitting}>
-        {(isSubmitting) => (
-          <Button className="w-full" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
-            {isSubmitting ? (
-              <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />
-            ) : null}
-            {t(isSubmitting ? 'login.logging_in' : 'login.submit')}
-          </Button>
-        )}
-      </form.Subscribe>
+      <Button className="w-full" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+        {isSubmitting ? (
+          <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
+        ) : null}
+        {t(isSubmitting ? 'login.logging_in' : 'login.submit')}
+      </Button>
     </form>
   )
 }

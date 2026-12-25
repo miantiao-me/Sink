@@ -20,6 +20,10 @@ import {
 import { LinkCheckRequestSchema } from '#shared/schemas/link-check'
 import { FilterQuerySchema } from '#shared/schemas/query'
 
+import { checkLinksPage } from '../../utils/link-check'
+import { sanitizeLinkPassword, sanitizeLinksPassword } from '../../utils/link-password'
+import { removeLink, replaceLink, saveNewLink, upsertLink } from '../../utils/link-processing'
+import { executeAnalyticsQuery } from '../analytics/client'
 import {
   buildCountersQuery,
   buildHeatmapQuery,
@@ -28,11 +32,7 @@ import {
   HeatmapQuerySchema,
   MetricsQuerySchema,
   ViewsQuerySchema,
-} from '../../utils/analytics-queries'
-import { useWAE } from '../../utils/cloudflare'
-import { checkLinksPage } from '../../utils/link-check'
-import { sanitizeLinkPassword, sanitizeLinksPassword } from '../../utils/link-password'
-import { removeLink, replaceLink, saveNewLink, upsertLink } from '../../utils/link-processing'
+} from '../analytics/queries'
 import {
   countLinks,
   getLinkWithMetadata,
@@ -40,7 +40,7 @@ import {
   listTags,
   normalizeSlug,
   searchLinks,
-} from '../../utils/link-store'
+} from '../link-store'
 import { assertLinkStoreReady } from '../link-store/migration'
 
 interface McpToolDefinition {
@@ -190,7 +190,7 @@ const analyticsTools: McpToolDefinition[] = [
     inputSchema: FilterQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
-      return useWAE(event, await buildCountersQuery(args, event))
+      return executeAnalyticsQuery(event, await buildCountersQuery(args, event))
     },
   }),
   defineTool({
@@ -199,7 +199,7 @@ const analyticsTools: McpToolDefinition[] = [
     inputSchema: ViewsQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
-      return useWAE(event, await buildViewsQuery(args, event))
+      return executeAnalyticsQuery(event, await buildViewsQuery(args, event))
     },
   }),
   defineTool({
@@ -208,7 +208,7 @@ const analyticsTools: McpToolDefinition[] = [
     inputSchema: MetricsQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
-      return useWAE(event, await buildMetricsQuery(args, event))
+      return executeAnalyticsQuery(event, await buildMetricsQuery(args, event))
     },
   }),
   defineTool({
@@ -217,7 +217,7 @@ const analyticsTools: McpToolDefinition[] = [
     inputSchema: HeatmapQuerySchema,
     annotations: { readOnlyHint: true },
     async handler(event, args) {
-      return useWAE(event, await buildHeatmapQuery(args, event))
+      return executeAnalyticsQuery(event, await buildHeatmapQuery(args, event))
     },
   }),
 ]

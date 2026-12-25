@@ -28,12 +28,13 @@
     },
     "progress": {
       "title": "Avanzamento",
-      "description": "{checked} link su {total} verificati",
+      "description": "{checked} link elaborati su {total}",
       "stopped": "Verifica interrotta"
     },
     "results": {
       "title": "Risultati",
-      "description": "Per impostazione predefinita vengono mostrati i risultati anomali. Usa le schede per filtrare in base al codice di stato."
+      "description": "Per impostazione predefinita vengono mostrati i risultati anomali. Usa le schede per filtrare in base al codice di stato.",
+      "skipped_description": "Alcune destinazioni sono state saltate perché i loro indirizzi non sono verificabili dalla rete pubblica."
     },
     "tabs": {
       "abnormal": "Anomali ({count})",
@@ -52,7 +53,8 @@
     "result": {
       "normal": "Normale",
       "broken": "Non funzionante",
-      "network_error": "Errore di rete"
+      "network_error": "Errore di rete",
+      "skipped": "Saltato"
     },
     "empty": {
       "not_started": "Nessun risultato.",
@@ -71,6 +73,10 @@
         "action": "Cancella risultati"
       }
     },
-    "duration_ms": "{duration} ms"
+    "duration_ms": "{duration} ms",
+    "batch": {
+      "select_all": "Seleziona tutti i link visibili",
+      "select_row": "Seleziona {slug}"
+    }
   }
 }

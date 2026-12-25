@@ -16,7 +16,7 @@
       "skipped": "已略過",
       "expired": "已過期",
       "failed_count": "失敗",
-      "no_marker": "找不到遷移完成標記。"
+      "no_marker": "尚未完成遷移。"
     },
     "access_export": {
       "title": "匯出存取資料",

@@ -56,7 +56,7 @@ export async function createAccessUserToken(
   await getPrivateKey()
   installFetchInterceptor()
   const now = Math.floor(Date.now() / 1000)
-  return await new SignJWT({ type: 'app', sub: userID, email })
+  return new SignJWT({ type: 'app', sub: userID, email })
     .setProtectedHeader({ alg: 'RS256', kid: keyId })
     .setIssuedAt(now)
     .setNotBefore(now)
@@ -73,12 +73,11 @@ export async function fetchAsUser(
   options?: RequestInit,
 ): Promise<Response> {
   const token = await createAccessUserToken(email)
+  const headers = new Headers(options?.headers)
+  headers.set('Cf-Access-Jwt-Assertion', token)
   return workerFetch(path, {
     ...options,
-    headers: {
-      ...options?.headers,
-      'Cf-Access-Jwt-Assertion': token,
-    },
+    headers,
   })
 }
 

@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "GitHub-Repository"
+      "github_repo": "GitHub-Repository",
+      "description": "Ein einfacher, schneller, sicherer und serverloser Link-Verkürzer mit Analysen, der vollständig auf Cloudflare läuft."
     },
     "features": {
       "title": "Funktionen",
@@ -40,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "Nahezu Echtzeit-Analysen",
-        "description": "3D-Globus und Ereignisprotokolle durch regelmäßige Abfragen und clientseitige Wiedergabe"
+        "description": "3D-Globus und laufend aktualisierte Aktivitätsprotokolle"
       },
       "qr_code": {
         "title": "QR-Code",
@@ -52,7 +53,7 @@
       },
       "multi_language": {
         "title": "Mehrsprachig",
-        "description": "Vollständige i18n-Unterstützung für Dashboard und Weiterleitungsseiten"
+        "description": "Vollständig lokalisierte Oberfläche für Dashboard und Weiterleitungsseiten"
       }
     },
     "cta": {
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "Von Nutzern geliebt",
-      "subtitle": "Erfahre, was Entwickler über Sink sagen"
+      "subtitle": "Erfahre, was Entwickler über Sink sagen",
+      "show_all": "Alle {count} Beiträge anzeigen",
+      "show_less": "Weniger Beiträge anzeigen"
     }
   }
 }

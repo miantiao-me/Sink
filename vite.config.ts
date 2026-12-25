@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs'
 import { cp, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { parseEnv } from 'node:util'
 
 import {
   cleanBuildOutputDir,
@@ -19,7 +17,8 @@ import viteReact from '@vitejs/plugin-react'
 import { nitro } from 'nitro/vite'
 import { defineConfig } from 'vite-plus'
 
-import { resolveDeployBindings } from './cloudflare.config'
+import { loadDeployEnv, resolveDeployBindings } from './cloudflare.config'
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from './shared/config/locales'
 
 const WORKER_WRAPPER_SOURCE = `import handler, { $DurableObject } from './index.mjs'
 
@@ -56,17 +55,36 @@ export default {
 
 const apiCorsEnabled = process.env.SINK_API_CORS === 'true' || process.env.NUXT_API_CORS === 'true'
 
-function loadLocalEnv(): Record<string, string | undefined> {
-  let fileEnv: Record<string, string | undefined> = {}
-  try {
-    fileEnv = parseEnv(readFileSync(new URL('.env', import.meta.url), 'utf8'))
-  } catch {
-    // Optional local .env
-  }
-  return { ...fileEnv, ...process.env }
-}
+const devBindings = resolveDeployBindings(loadDeployEnv(), false)
 
-const devBindings = resolveDeployBindings(loadLocalEnv(), false)
+const SHARED_IGNORE_PATTERNS = [
+  'drizzle/**',
+  'src/components/ui/**',
+  'src/components/charts/**',
+  'src/components/shimmering-text.tsx',
+  'src/routeTree.gen.ts',
+  '.output/**',
+  '.cloudflare/**',
+  '.nitro/**',
+  '.tanstack/**',
+  'public/**',
+  'docs/dist/**',
+  'docs/.tanstack/**',
+  'docs/.cloudflare/**',
+  'docs/.source/**',
+  'docs/public/**',
+  'docs/src/routeTree.gen.ts',
+  'extension/.wxt/**',
+  'extension/.output/**',
+  'extension/public/**',
+  'app/ios/**',
+  'app/android/**',
+  'app/.expo/**',
+  'app/dist/**',
+  'app/assets/**',
+  'app/src/components/charts/**',
+  'app/pnpm-lock.yaml',
+]
 
 export default defineConfig({
   resolve: {
@@ -77,6 +95,22 @@ export default defineConfig({
     },
   },
   environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: SUPPORTED_LOCALES.filter(({ code }) => code !== DEFAULT_LOCALE).map(
+                ({ code }) => ({
+                  name: `locale-${code}`,
+                  test: (id) => id.replaceAll('\\', '/').includes(`/i18n/locales/${code}/`),
+                }),
+              ),
+            },
+          },
+        },
+      },
+    },
     ssr: {
       resolve: {
         noExternal: true,
@@ -225,22 +259,8 @@ export default defineConfig({
     viteReact(),
   ],
   lint: {
-    ignorePatterns: [
-      'app/**',
-      'docs/**',
-      'extension/**',
-      'drizzle/**',
-      'src/components/ui/**',
-      'src/components/charts/**',
-      'src/components/shimmering-text.tsx',
-      'src/routeTree.gen.ts',
-      '.output/**',
-      '.cloudflare/**',
-      '.nitro/**',
-      '.tanstack/**',
-      'public/**',
-    ],
-    plugins: ['react', 'promise', 'import', 'jsx-a11y', 'vitest'],
+    ignorePatterns: SHARED_IGNORE_PATTERNS,
+    plugins: ['typescript', 'unicorn', 'oxc', 'react', 'promise', 'import', 'vitest'],
     categories: {
       correctness: 'error',
     },
@@ -250,6 +270,21 @@ export default defineConfig({
       'vitest/valid-expect': ['error', { maxArgs: 2 }],
       'vitest/require-mock-type-parameters': 'off',
     },
+    overrides: [
+      {
+        files: ['src/**', 'docs/**', 'extension/**'],
+        plugins: ['jsx-a11y'],
+      },
+      {
+        files: ['app/**'],
+        rules: {
+          'react/react-in-jsx-scope': 'off',
+          'react/immutability': 'off',
+          'react/refs': 'off',
+          'react/set-state-in-effect': 'off',
+        },
+      },
+    ],
     options: {
       typeAware: true,
       typeCheck: true,
@@ -258,26 +293,28 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: [
-      'app/**',
-      'docs/**',
-      'extension/**',
-      'drizzle/**',
-      'src/components/ui/**',
-      'src/components/charts/**',
-      'src/components/shimmering-text.tsx',
-      'src/routeTree.gen.ts',
-      '.output/**',
-      '.cloudflare/**',
-      '.nitro/**',
-      '.tanstack/**',
-      'public/**',
-    ],
+    ignorePatterns: SHARED_IGNORE_PATTERNS,
     singleQuote: true,
     semi: false,
     sortImports: true,
     sortTailwindcss: {
       stylesheet: './src/styles/globals.css',
     },
+    overrides: [
+      {
+        files: ['docs/**'],
+        options: {
+          sortTailwindcss: {
+            stylesheet: './docs/src/styles/app.css',
+          },
+        },
+      },
+      {
+        files: ['app/**'],
+        options: {
+          sortTailwindcss: false,
+        },
+      },
+    ],
   },
 })

@@ -1,4 +1,4 @@
-import { getShareExtensionKey } from "expo-share-intent";
+import { getShareExtensionKey } from 'expo-share-intent'
 
 /**
  * Normalizes incoming system deep links:
@@ -11,29 +11,29 @@ export function redirectSystemPath({
   path,
   initial,
 }: {
-  path: string | null;
-  initial: boolean;
+  path: string | null
+  initial: boolean
 }): string | null {
   try {
-    if (!path) return initial ? "/" : null;
+    if (!path) return initial ? '/' : null
 
     if (path.includes(`dataUrl=${getShareExtensionKey()}`)) {
-      return initial ? "/" : null;
+      return initial ? '/' : null
     }
 
-    const stripped = path.replace(/^sink:\/\//i, "").replace(/^\/+/, "");
+    const stripped = path.replace(/^sink:\/\//i, '').replace(/^\/+/, '')
     if (
-      stripped === "connect" ||
-      stripped.startsWith("connect?") ||
-      stripped.startsWith("connect/")
+      stripped === 'connect' ||
+      stripped.startsWith('connect?') ||
+      stripped.startsWith('connect/')
     ) {
-      const queryIdx = stripped.indexOf("?");
-      const query = queryIdx >= 0 ? stripped.slice(queryIdx) : "";
-      return `/add-instance${query}`;
+      const queryIdx = stripped.indexOf('?')
+      const query = queryIdx >= 0 ? stripped.slice(queryIdx) : ''
+      return `/add-instance${query}`
     }
 
-    return path;
+    return path
   } catch {
-    return initial ? "/" : null;
+    return initial ? '/' : null
   }
 }

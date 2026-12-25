@@ -9,12 +9,12 @@ Cloudflare Access is **optional**. Enable it when you want team members to sign 
 
 Protect `/dashboard` with Cloudflare Access while leaving `/api` open to Sink's own authentication (which accepts **either** a verified Access JWT **or** `Authorization: Bearer <SINK_SITE_TOKEN>`). This lets humans sign in via SSO while scripts, extensions, and MCP clients keep using the site token.
 
-| Path              | Protect in Access?   | Result                                                            |
-| ----------------- | -------------------- | ----------------------------------------------------------------- |
-| `/dashboard`      | **Yes**              | Users sign in through Cloudflare Access first                     |
-| `/api`            | **No** (recommended) | Accepts verified Access sessions **or** `SINK_SITE_TOKEN`         |
-| Short links       | **No**               | Visitors open short links freely                                  |
-| `/_docs`          | Optional             | Protect only if you want OpenAPI docs private                     |
+| Path         | Protect in Access?   | Result                                                    |
+| ------------ | -------------------- | --------------------------------------------------------- |
+| `/dashboard` | **Yes**              | Users sign in through Cloudflare Access first             |
+| `/api`       | **No** (recommended) | Accepts verified Access sessions **or** `SINK_SITE_TOKEN` |
+| Short links  | **No**               | Visitors open short links freely                          |
+| `/_docs`     | Optional             | Protect only if you want OpenAPI docs private             |
 
 ### Step-by-step
 
@@ -47,9 +47,11 @@ You can place both `/dashboard` and `/api` behind Access so Cloudflare blocks un
 ## Security reminders
 
 <Callout type="warn" title="Protect every hostname">
-  If an alternate hostname points to the same Sink Worker without an Access policy, that hostname still accepts `SINK_SITE_TOKEN`. Protect every hostname serving the app.
+  If an alternate hostname points to the same Sink Worker without an Access policy, that hostname
+  still accepts `SINK_SITE_TOKEN`. Protect every hostname serving the app.
 </Callout>
 
 <Callout type="info" title="Session duration matters">
-  Sink verifies the Access JWT locally (signature, issuer, audience, and expiry). Revoked sessions remain valid until the JWT expires, so choose an appropriate Access session duration.
+  Sink verifies the Access JWT locally (signature, issuer, audience, and expiry). Revoked sessions
+  remain valid until the JWT expires, so choose an appropriate Access session duration.
 </Callout>

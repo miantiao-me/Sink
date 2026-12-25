@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 160 704 704" width="1024" height="1024">
+  <style>@media (prefers-color-scheme: dark) { svg { color: white } }</style>
+  <defs>
+    <clipPath id="bolt"><path d="M 563 203 Q 577 186 574 209 L 528 484 L 705 484 Q 728 484 714 502 L 461 821 Q 447 838 450 815 L 496 540 L 319 540 Q 296 540 310 522 Z"/></clipPath>
+    <linearGradient id="upper" x1="340" y1="210" x2="560" y2="555" gradientUnits="userSpaceOnUse">
+      <stop stop-color="currentColor"/>
+      <stop offset="65%" stop-color="currentColor" stop-opacity=".82"/>
+      <stop offset="100%" stop-color="currentColor" stop-opacity=".58"/>
+    </linearGradient>
+    <linearGradient id="lower" x1="470" y1="484" x2="640" y2="824" gradientUnits="userSpaceOnUse">
+      <stop stop-color="currentColor" stop-opacity=".78"/>
+      <stop offset="55%" stop-color="currentColor" stop-opacity=".52"/>
+      <stop offset="100%" stop-color="currentColor" stop-opacity=".34"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#bolt)">
+    <path d="M 460 822 Q 447 837 450 816 L 496 540 L 528 484 L 706 484 Q 728 484 714 501 Z" fill="url(#lower)"/>
+    <path d="M 564 202 Q 577 187 574 208 L 528 484 L 496 540 L 318 540 Q 296 540 310 523 Z" fill="url(#upper)"/>
+    <path d="M 304 540 L 528 484 L 720 484 L 496 540 Z" fill="currentColor" fill-opacity=".92"/>
+  </g>
+</svg>

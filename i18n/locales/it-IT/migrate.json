@@ -16,7 +16,7 @@
       "skipped": "Ignorati",
       "expired": "Scaduti",
       "failed_count": "Non riusciti",
-      "no_marker": "Nessun indicatore di completamento trovato."
+      "no_marker": "Non ancora completata."
     },
     "access_export": {
       "title": "Esporta dati di accesso",

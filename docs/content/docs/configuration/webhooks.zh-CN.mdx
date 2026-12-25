@@ -32,5 +32,6 @@ printf 'whsec_%s\n' "$(openssl rand -base64 32)"
 ## 投递机制
 
 <Callout type="info" title="尽力异步投递">
-  Webhook 异步发送，绝不阻塞短链跳转；失败后不会重试。接收端建议使用 HTTPS 并在 10 秒内返回 `2xx` 响应。
+  Webhook 异步发送，绝不阻塞短链跳转；失败后不会重试。接收端建议使用 HTTPS 并在 10 秒内返回 `2xx`
+  响应。
 </Callout>

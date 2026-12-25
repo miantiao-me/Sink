@@ -1,8 +1,8 @@
-import { Loader2 } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
+import { toast } from '#shared/utils/browser-toast'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -15,60 +15,75 @@ import {
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import { apiFetch } from '@/lib/api'
+import { deleteLinks } from '@/lib/delete-links'
 import { useLinksStore } from '@/stores/useLinksStore'
 import type { DashboardLink } from '@/types/dashboard-links'
 
-export interface DeleteLinkDialogProps {
+type DeleteLinkDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  link: DashboardLink
-}
+} & ({ link: DashboardLink } | { slugs: string[]; onDeleted: (deleted: string[]) => void })
 
-export function DeleteLinkDialog({ open, onOpenChange, link }: DeleteLinkDialogProps) {
+export function DeleteLinkDialog(props: DeleteLinkDialogProps) {
   const { t } = useTranslation()
   const notifyLinkUpdate = useLinksStore((state) => state.notifyLinkUpdate)
-  const [deleting, setDeleting] = useState(false)
+  const [completed, setCompleted] = useState<number | null>(null)
   const [deleteAssets, setDeleteAssets] = useState(false)
   const checkboxId = useId()
+  const deleting = completed !== null
+  const single = 'link' in props
+  const slugs = single ? [props.link.slug] : props.slugs
+  const count = slugs.length
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (!nextOpen && deleting) return
-    if (nextOpen) setDeleteAssets(false)
-    onOpenChange(nextOpen)
+  function close() {
+    setDeleteAssets(false)
+    props.onOpenChange(false)
   }
 
-  const handleDelete = async () => {
-    if (deleting) return
-    setDeleting(true)
+  async function handleDelete() {
+    if (deleting || !count) return
+    setCompleted(0)
     try {
-      await apiFetch('/api/link/delete', {
-        method: 'POST',
-        body: {
-          slug: link.slug,
-          deleteAssets,
-        },
-      })
-      onOpenChange(false)
-      toast(t('links.delete_success'))
-      notifyLinkUpdate(link, 'delete')
-    } catch (error) {
-      console.error(error)
-      toast.error(t('links.delete_failed'))
+      const deleted = await deleteLinks(slugs, deleteAssets, setCompleted)
+      if (single) {
+        if (!deleted.length) {
+          toast.error(t('links.delete_failed'))
+          return
+        }
+        close()
+        toast.success(t('links.delete_success'))
+        notifyLinkUpdate(props.link, 'delete')
+        return
+      }
+
+      if (deleted.length) props.onDeleted(deleted)
+      const failed = count - deleted.length
+      if (failed) toast.error(t('links.batch.delete_partial', { deleted: deleted.length, failed }))
+      else toast.success(t('links.batch.delete_success', { count }))
+      close()
     } finally {
-      setDeleting(false)
+      setCompleted(null)
     }
   }
 
   return (
-    <AlertDialog open={open} onOpenChange={handleOpenChange}>
+    <AlertDialog
+      open={props.open}
+      onOpenChange={(open) => {
+        if (!open && !deleting) close()
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {t('links.dialogs.delete.title', { slug: link.slug })}
+            {single
+              ? t('links.dialogs.delete.title', { slug: props.link.slug })
+              : t('links.batch.delete_title', { count })}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {t('links.dialogs.delete.description', { slug: link.slug })}
+            {single
+              ? t('links.dialogs.delete.description', { slug: props.link.slug })
+              : t('links.batch.delete_description', { count })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="flex items-center gap-2 py-1">
@@ -87,14 +102,20 @@ export function DeleteLinkDialog({ open, onOpenChange, link }: DeleteLinkDialogP
           <Button
             type="button"
             variant="destructive"
-            disabled={deleting}
+            disabled={deleting || !count}
             aria-busy={deleting}
             onClick={() => {
               void handleDelete()
             }}
           >
-            {deleting ? <Loader2 className="motion-safe:animate-spin" aria-hidden="true" /> : null}
-            {t('links.dialogs.delete.action')}
+            {deleting ? (
+              <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />
+            ) : null}
+            {single
+              ? t('links.dialogs.delete.action')
+              : deleting
+                ? t('links.batch.deleting', { completed, total: count })
+                : t('links.batch.delete_confirm', { count })}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

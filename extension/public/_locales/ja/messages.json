@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — リンクの短縮と分析"
+  },
+  "extDescription": {
+    "message": "セルフホストした Sink インスタンスで現在のページを短縮し、リンク管理とクリック統計を確認できます。"
+  },
+  "commandQuickShorten": {
+    "message": "現在のタブを短縮してリンクをコピー"
+  },
+  "commandOpenSidepanel": {
+    "message": "Sink サイドパネルを開く"
+  }
+}

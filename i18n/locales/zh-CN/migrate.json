@@ -16,7 +16,7 @@
       "skipped": "已跳过",
       "expired": "已过期",
       "failed_count": "失败",
-      "no_marker": "未找到迁移完成标记。"
+      "no_marker": "尚未完成迁移。"
     },
     "access_export": {
       "title": "导出访问数据",

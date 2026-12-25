@@ -21,6 +21,7 @@ export default defineConfig({
     'config:resolved': (wxt) => {
       wxt.config.alias = {
         '@/components/ui': rootUiDir,
+        '@/components/charts': fileURLToPath(new URL('../src/components/charts', import.meta.url)),
         '@/lib/utils': rootUtilsFile,
         ...wxt.config.alias,
       }

@@ -9,6 +9,7 @@ import { toErrorMessage } from '#shared/utils/error'
 import { apiFetch } from '@/lib/api'
 
 export type MigrationPhase = 'idle' | 'checking' | 'running' | 'completed' | 'error'
+export type MigrationRunTrigger = 'auto' | 'manual'
 
 export interface MigrationTotals {
   scanned: number
@@ -32,11 +33,14 @@ interface MigrationState {
   totals: MigrationTotals
   failedItems: LinkMigrationRunResult['failedItems']
   error: string | null
+  lastRunTrigger: MigrationRunTrigger | null
   checkStatus: () => Promise<LinkMigrationStatus>
-  runMigration: (options?: { force?: boolean }) => Promise<void>
+  runMigration: (options?: { force?: boolean; trigger?: MigrationRunTrigger }) => Promise<void>
   autoMigrate: () => Promise<void>
   reset: () => void
 }
+
+let inFlightStatusCheck: Promise<LinkMigrationStatus> | null = null
 
 export const useMigrationStore = create<MigrationState>((set, get) => ({
   phase: 'idle',
@@ -44,21 +48,29 @@ export const useMigrationStore = create<MigrationState>((set, get) => ({
   totals: { ...EMPTY_TOTALS },
   failedItems: [],
   error: null,
+  lastRunTrigger: null,
 
   async checkStatus() {
+    if (inFlightStatusCheck) return inFlightStatusCheck
     if (get().phase === 'idle') set({ phase: 'checking', error: null })
-    try {
-      const status = await apiFetch<LinkMigrationStatus>('/api/link/migration/status')
-      set({
-        marker: status.marker,
-        phase: status.completed ? 'completed' : 'idle',
-        error: null,
-      })
-      return status
-    } catch (error) {
-      set({ phase: 'error', error: toErrorMessage(error) })
-      throw error
-    }
+    const promise = (async () => {
+      try {
+        const status = await apiFetch<LinkMigrationStatus>('/api/link/migration/status')
+        set({
+          marker: status.marker,
+          phase: status.completed ? 'completed' : 'idle',
+          error: null,
+        })
+        return status
+      } catch (error) {
+        set({ phase: 'error', error: toErrorMessage(error) })
+        throw error
+      } finally {
+        inFlightStatusCheck = null
+      }
+    })()
+    inFlightStatusCheck = promise
+    return promise
   },
 
   async runMigration(options = {}) {
@@ -69,6 +81,7 @@ export const useMigrationStore = create<MigrationState>((set, get) => ({
       error: null,
       totals: { ...EMPTY_TOTALS },
       failedItems: [],
+      lastRunTrigger: options.trigger ?? 'auto',
     })
 
     let cursor: string | undefined
@@ -119,22 +132,24 @@ export const useMigrationStore = create<MigrationState>((set, get) => ({
 
   async autoMigrate() {
     const current = get().phase
-    if (current === 'completed' || current === 'running') return
+    if (current === 'completed' || current === 'running' || current === 'checking') return
     try {
       const status = await get().checkStatus()
-      if (!status.completed) await get().runMigration()
+      if (!status.completed) await get().runMigration({ trigger: 'auto' })
     } catch (err: unknown) {
       set({ phase: 'error', error: toErrorMessage(err) })
     }
   },
 
   reset() {
+    inFlightStatusCheck = null
     set({
       phase: 'idle',
       marker: null,
       totals: { ...EMPTY_TOTALS },
       failedItems: [],
       error: null,
+      lastRunTrigger: null,
     })
   },
 }))

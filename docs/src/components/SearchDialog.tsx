@@ -1,5 +1,5 @@
-import type { SharedProps } from 'fumadocs-ui/components/dialog/search'
 import { useStaticSearch } from 'fumadocs-core/search/client'
+import type { SharedProps } from 'fumadocs-ui/components/dialog/search'
 import {
   SearchDialog,
   SearchDialogClose,

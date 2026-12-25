@@ -23,7 +23,6 @@ interface RealtimeState {
   setPaused: (paused: boolean) => void
   togglePaused: () => void
   recordPulse: (city: string, country: string, longitude: number, latitude: number) => void
-  clearPulses: () => void
   syncFromQuery: (state: { window: RealtimeWindow; slugs: string[]; domain?: string }) => void
 }
 
@@ -41,6 +40,7 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => ({
     set({
       timeName: window,
       timeRange: { startAt, endAt },
+      pulses: {},
     })
   },
 
@@ -89,8 +89,6 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => ({
       return { pulses: nextPulses }
     })
   },
-
-  clearPulses: () => set({ pulses: {} }),
 
   syncFromQuery(next) {
     const [startAt, endAt] = computeRealtimeRange(next.window)

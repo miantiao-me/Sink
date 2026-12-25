@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { isAbnormalLinkCheckResult } from '@/lib/link-check'
 import type { LinkCheckResult } from '@/types'
 
 export interface CheckStatusTabsProps {
@@ -13,11 +14,14 @@ export interface CheckStatusTabsProps {
 export function CheckStatusTabs({ value, onChange, results }: CheckStatusTabsProps) {
   const { t } = useTranslation()
 
-  const abnormalCount = useMemo(() => results.filter((result) => !result.ok).length, [results])
+  const abnormalCount = useMemo(() => results.filter(isAbnormalLinkCheckResult).length, [results])
+  const skippedCount = results.filter((result) => result.skipped).length
   const statusItems = useMemo(() => {
     const counts = new Map<number, number>()
     for (const result of results) {
-      if (!result.ok) counts.set(result.status, (counts.get(result.status) ?? 0) + 1)
+      if (isAbnormalLinkCheckResult(result)) {
+        counts.set(result.status, (counts.get(result.status) ?? 0) + 1)
+      }
     }
     return Array.from(counts.entries())
       .sort(([a], [b]) => a - b)
@@ -44,6 +48,11 @@ export function CheckStatusTabs({ value, onChange, results }: CheckStatusTabsPro
               {t('check.tabs.status', { status: item.status, count: item.count })}
             </TabsTrigger>
           ))}
+          {skippedCount > 0 ? (
+            <TabsTrigger value="skipped" className="shrink-0">
+              {t('check.tabs.status', { status: t('check.result.skipped'), count: skippedCount })}
+            </TabsTrigger>
+          ) : null}
           <TabsTrigger value="all" className="shrink-0">
             {t('check.tabs.all', { count: results.length })}
           </TabsTrigger>

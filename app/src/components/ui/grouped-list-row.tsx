@@ -1,14 +1,16 @@
-import { memo, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
-import { useAppTheme } from "@/lib/theme/provider";
-import { BKLIT_RADIUS, BKLIT_SPACING } from "@/lib/theme/tokens";
-import { Hairline } from "./bklit-card";
+import { memo, type ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
+
+import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
+
+import { Hairline } from './bklit-card'
 
 interface GroupedListRowProps {
-  isFirst: boolean;
-  isLast: boolean;
-  hairlineInset?: number;
-  children: ReactNode;
+  isFirst: boolean
+  isLast: boolean
+  hairlineInset?: number
+  children: ReactNode
 }
 
 /**
@@ -21,7 +23,7 @@ export const GroupedListRow = memo(function GroupedListRow({
   hairlineInset = BKLIT_SPACING.cardPad,
   children,
 }: GroupedListRowProps) {
-  const { colors } = useAppTheme();
+  const { colors } = useAppTheme()
   return (
     <View
       style={[
@@ -37,25 +39,25 @@ export const GroupedListRow = memo(function GroupedListRow({
       {children}
       {!isLast ? <Hairline insetLeft={hairlineInset} /> : null}
     </View>
-  );
-});
+  )
+})
 
 const styles = StyleSheet.create({
   slice: {
     borderLeftWidth: StyleSheet.hairlineWidth,
     borderRightWidth: StyleSheet.hairlineWidth,
-    overflow: "hidden",
+    overflow: 'hidden',
   },
   first: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopLeftRadius: BKLIT_RADIUS.card,
     borderTopRightRadius: BKLIT_RADIUS.card,
-    borderCurve: "continuous",
+    borderCurve: 'continuous',
   },
   last: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomLeftRadius: BKLIT_RADIUS.card,
     borderBottomRightRadius: BKLIT_RADIUS.card,
-    borderCurve: "continuous",
+    borderCurve: 'continuous',
   },
-});
+})

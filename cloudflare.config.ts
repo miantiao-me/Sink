@@ -46,7 +46,7 @@ const SERVER_RUNTIME_VAR_NAMES = [
   'AI_OG_PROMPT',
 ] as const
 
-function loadDeployEnv(): Record<string, string | undefined> {
+export function loadDeployEnv(): Record<string, string | undefined> {
   let fileEnv: Record<string, string | undefined> = {}
   try {
     fileEnv = parseEnv(readFileSync(new URL('.env', import.meta.url), 'utf8'))
@@ -145,7 +145,7 @@ export default defineConfig(({ isPreview, mode }) => {
       name: mode === 'test' ? 'sink' : resolved.workerName,
       entrypoint: '.output/server/worker.mjs',
       compatibilityDate: '2026-07-13',
-      compatibilityFlags: ['nodejs_compat'],
+      compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
       observability: {
         logs: {
           enabled: true,

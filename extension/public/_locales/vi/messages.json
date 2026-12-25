@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — Rút gọn & theo dõi liên kết"
+  },
+  "extDescription": {
+    "message": "Rút gọn trang hiện tại, duyệt liên kết và xem thống kê lượt nhấp bằng phiên bản Sink tự lưu trữ của bạn."
+  },
+  "commandQuickShorten": {
+    "message": "Rút gọn thẻ hiện tại và sao chép liên kết rút gọn"
+  },
+  "commandOpenSidepanel": {
+    "message": "Mở bảng bên Sink"
+  }
+}

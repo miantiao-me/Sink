@@ -8,6 +8,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { APP_CONFIG } from '#shared/config/app'
+import { SiteDivider, SiteEdgeLines, siteContainerClassName } from '@/components/home/SiteChrome'
+import { SinkLogo } from '@/components/SinkLogo'
 import { SwitchLanguage } from '@/components/SwitchLanguage'
 import { SwitchTheme } from '@/components/SwitchTheme'
 import { Button } from '@/components/ui/button'
@@ -23,14 +25,93 @@ import {
 import { useGithubStats } from '@/hooks/use-github-stats'
 import { getFormatLocale } from '@/lib/i18n'
 
-export function HomeLayout({ children }: { children: ReactNode }) {
+function HeaderResourceLinks({
+  mobile = false,
+  onNavigate,
+}: {
+  mobile?: boolean
+  onNavigate?: () => void
+}) {
+  const { t } = useTranslation()
+  const buttonSize = mobile ? 'default' : 'sm'
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size={buttonSize}
+        className={mobile ? 'justify-between' : undefined}
+        nativeButton={false}
+        render={
+          <a
+            href={APP_CONFIG.documentation}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t('layouts.links.documentation_aria_label')}
+            onClick={onNavigate}
+          />
+        }
+      >
+        {t('layouts.links.documentation')}
+        <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
+      </Button>
+      <Button
+        variant="ghost"
+        size={buttonSize}
+        className={mobile ? 'justify-start' : undefined}
+        nativeButton={false}
+        render={
+          <a
+            href="/_docs/scalar"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t('layouts.links.api_reference')}
+            onClick={onNavigate}
+          />
+        }
+      >
+        {t('layouts.links.api_reference')}
+      </Button>
+    </>
+  )
+}
+
+function GithubStarsButton({ stars, mobile = false }: { stars: number; mobile?: boolean }) {
   const { t, i18n } = useTranslation()
+  return (
+    <Button
+      variant="outline"
+      size={mobile ? 'default' : 'sm'}
+      nativeButton={false}
+      render={
+        <a
+          href={APP_CONFIG.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={t('layouts.footer.social.github')}
+          aria-label={t('layouts.links.github_aria_label')}
+        />
+      }
+    >
+      <SiGithub className={mobile ? 'size-4' : 'size-3.5'} aria-hidden="true" />
+      <Star className="size-3 fill-warning text-warning" aria-hidden="true" />
+      <NumberFlow
+        className="font-mono text-xs tabular-nums"
+        value={stars}
+        locales={getFormatLocale(i18n.language)}
+      />
+    </Button>
+  )
+}
+
+export function HomeLayout({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
   const direction = useDirection()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { rawStats } = useGithubStats()
 
   return (
-    <div className="flex min-h-svh flex-col overflow-x-clip bg-background text-foreground">
+    <div className="relative isolate flex min-h-svh flex-col overflow-x-clip bg-sidebar text-foreground">
       <a
         href="#main-content"
         className="fixed start-4 top-4 z-50 -translate-y-24 rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring"
@@ -38,24 +119,18 @@ export function HomeLayout({ children }: { children: ReactNode }) {
         {t('layouts.links.skip_to_content')}
       </a>
 
-      <header className="sticky top-0 z-20 border-b bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6">
+      <header className="sticky top-0 z-30 bg-sidebar/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <div
+          className={`${siteContainerClassName} flex h-14 items-center justify-between gap-4 px-4 sm:h-16`}
+        >
           <div className="flex min-w-0 items-center gap-3">
             <Link
               to="/"
               title={APP_CONFIG.title}
               aria-label={t('layouts.links.home_aria_label')}
-              className="flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="ms-0.5 flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full">
-                <img
-                  src="/sink.png"
-                  alt={`${APP_CONFIG.title} Logo`}
-                  width={28}
-                  height={28}
-                  className="size-full rounded-full"
-                />
-              </span>
+              <SinkLogo size={28} />
               <span className="text-sm font-semibold tracking-tight">{APP_CONFIG.title}</span>
             </Link>
 
@@ -69,64 +144,9 @@ export function HomeLayout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="hidden items-center gap-1.5 md:flex">
-            <Button
-              variant="ghost"
-              size="sm"
-              nativeButton={false}
-              render={
-                <a
-                  href={APP_CONFIG.documentation}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={t('layouts.links.documentation_aria_label')}
-                />
-              }
-            >
-              {t('layouts.links.documentation')}
-              <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              nativeButton={false}
-              render={
-                <a
-                  href="/_docs/scalar"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={t('layouts.links.api_reference')}
-                />
-              }
-            >
-              {t('layouts.links.api_reference')}
-            </Button>
-
+            <HeaderResourceLinks />
             <Separator orientation="vertical" className="mx-1 h-4 data-vertical:self-center" />
-
-            <Button
-              variant="outline"
-              size="sm"
-              nativeButton={false}
-              render={
-                <a
-                  href={APP_CONFIG.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={t('layouts.footer.social.github')}
-                  aria-label={t('layouts.links.github_aria_label')}
-                />
-              }
-            >
-              <SiGithub className="size-3.5" aria-hidden="true" />
-              <Star className="size-3 fill-warning text-warning" aria-hidden="true" />
-              <NumberFlow
-                className="font-mono text-xs tabular-nums"
-                value={rawStats.stars}
-                locales={getFormatLocale(i18n.language)}
-              />
-            </Button>
-
+            <GithubStarsButton stars={rawStats.stars} />
             <SwitchLanguage />
             <SwitchTheme />
           </div>
@@ -147,73 +167,26 @@ export function HomeLayout({ children }: { children: ReactNode }) {
             />
             <SheetContent
               side={direction === 'rtl' ? 'left' : 'right'}
-              className="overscroll-contain p-0 **:data-[slot=sheet-close]:top-[calc(1rem+env(safe-area-inset-top))] **:data-[slot=sheet-close]:right-2 **:data-[slot=sheet-close]:size-10 md:hidden rtl:**:data-[slot=sheet-close]:right-auto rtl:**:data-[slot=sheet-close]:left-2"
+              className="overscroll-contain pt-[env(safe-area-inset-top)] **:data-[slot=sheet-close]:top-[calc(1rem+env(safe-area-inset-top))] md:hidden rtl:**:data-[slot=sheet-close]:right-auto rtl:**:data-[slot=sheet-close]:left-4"
             >
-              <SheetHeader className="sr-only">
-                <SheetTitle>{t('layouts.header.toggle_menu_aria_label')}</SheetTitle>
-                <SheetDescription>{t('layouts.links.resources_aria_label')}</SheetDescription>
+              <SheetHeader>
+                <SheetTitle className="flex h-8 items-center gap-2">
+                  <SinkLogo size={28} />
+                  {APP_CONFIG.title}
+                </SheetTitle>
+                <SheetDescription className="sr-only">
+                  {t('layouts.links.resources_aria_label')}
+                </SheetDescription>
               </SheetHeader>
 
-              <div className="flex h-full flex-col gap-6 overflow-y-auto overscroll-contain px-4 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+              <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
                 <nav className="flex flex-col gap-1">
-                  <Button
-                    variant="ghost"
-                    className="justify-between"
-                    nativeButton={false}
-                    render={
-                      <a
-                        href={APP_CONFIG.documentation}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={t('layouts.links.documentation_aria_label')}
-                        onClick={() => setMobileMenuOpen(false)}
-                      />
-                    }
-                  >
-                    {t('layouts.links.documentation')}
-                    <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="justify-start"
-                    nativeButton={false}
-                    render={
-                      <a
-                        href="/_docs/scalar"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={t('layouts.links.api_reference')}
-                        onClick={() => setMobileMenuOpen(false)}
-                      />
-                    }
-                  >
-                    {t('layouts.links.api_reference')}
-                  </Button>
+                  <HeaderResourceLinks mobile onNavigate={() => setMobileMenuOpen(false)} />
                 </nav>
 
-                <div className="mt-auto flex flex-col items-stretch gap-3">
-                  <Button
-                    variant="outline"
-                    nativeButton={false}
-                    render={
-                      <a
-                        href={APP_CONFIG.github}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title={t('layouts.footer.social.github')}
-                        aria-label={t('layouts.links.github_aria_label')}
-                      />
-                    }
-                  >
-                    <SiGithub className="size-4" aria-hidden="true" />
-                    <Star className="size-3 fill-warning text-warning" aria-hidden="true" />
-                    <NumberFlow
-                      className="font-mono text-xs tabular-nums"
-                      value={rawStats.stars}
-                      locales={getFormatLocale(i18n.language)}
-                    />
-                  </Button>
-                  <div className="flex items-center justify-center gap-2">
+                <div className="mt-auto flex items-center justify-between gap-2">
+                  <GithubStarsButton stars={rawStats.stars} mobile />
+                  <div className="flex items-center gap-1">
                     <SwitchLanguage />
                     <SwitchTheme />
                   </div>
@@ -222,36 +195,43 @@ export function HomeLayout({ children }: { children: ReactNode }) {
             </SheetContent>
           </Sheet>
         </div>
+        <SiteEdgeLines />
+        <SiteDivider />
       </header>
 
-      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col">
+      <main id="main-content" tabIndex={-1} className="relative flex flex-1 flex-col">
+        <SiteEdgeLines />
         {children}
       </main>
 
-      <footer className="border-t bg-sidebar/50 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex max-w-5xl flex-col items-center gap-4 px-4 sm:flex-row sm:justify-between sm:px-6">
+      <footer className="relative bg-sidebar pb-[env(safe-area-inset-bottom)]">
+        <SiteDivider />
+        <SiteEdgeLines />
+        <div
+          className={`${siteContainerClassName} grid items-center justify-items-center gap-4 px-4 py-6 sm:grid-cols-3`}
+        >
           <Link
             to="/"
             title={APP_CONFIG.title}
             aria-label={t('layouts.links.home_aria_label')}
-            className="flex items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="ms-0.5 flex items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:justify-self-start"
           >
-            <span className="flex size-6 items-center justify-center rounded-full">
-              <img
-                src="/sink.png"
-                alt={`${APP_CONFIG.title} Logo`}
-                width={24}
-                height={24}
-                loading="lazy"
-                className="size-full rounded-full"
-              />
-            </span>
+            <SinkLogo size={28} />
             <span className="text-sm font-semibold tracking-tight">{APP_CONFIG.title}</span>
           </Link>
 
+          <p className="text-sm text-muted-foreground">
+            Built by{' '}
+            <a
+              href="https://miantiao.me"
+              className="text-foreground underline-offset-4 hover:underline"
+            >
+              miantiao.me
+            </a>
+          </p>
           <nav
             aria-label={t('layouts.links.resources_aria_label')}
-            className="flex flex-wrap justify-center gap-1"
+            className="flex flex-wrap justify-center gap-1 sm:justify-self-end"
           >
             {APP_CONFIG.twitter ? (
               <Button
@@ -262,7 +242,7 @@ export function HomeLayout({ children }: { children: ReactNode }) {
                   <a
                     href={APP_CONFIG.twitter}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="nofollow noopener noreferrer"
                     title={t('layouts.footer.social.twitter')}
                     aria-label={t('layouts.footer.social.twitter')}
                   />
@@ -280,7 +260,7 @@ export function HomeLayout({ children }: { children: ReactNode }) {
                   <a
                     href={APP_CONFIG.telegram}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="nofollow noopener noreferrer"
                     title={t('layouts.footer.social.telegram')}
                     aria-label={t('layouts.footer.social.telegram')}
                   />

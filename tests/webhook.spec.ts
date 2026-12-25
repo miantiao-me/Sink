@@ -113,7 +113,7 @@ describe('standard webhook delivery', () => {
   it('uses one raw body for the headers, signature, and request with manual redirects', async () => {
     const payload = createPayload()
     const fetcher = vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
-      const rawBody = String(init?.body)
+      const rawBody = typeof init?.body === 'string' ? init.body : ''
       const headers = new Headers(init?.headers)
       expect(rawBody).toBe(JSON.stringify(payload))
       expect(headers.get('content-type')).toBe('application/json')

@@ -28,12 +28,13 @@
     },
     "progress": {
       "title": "진행률",
-      "description": "{total}개 중 {checked}개 링크 확인됨",
+      "description": "링크 {total}개 중 {checked}개 처리됨",
       "stopped": "점검이 중지되었습니다"
     },
     "results": {
       "title": "결과",
-      "description": "비정상 결과가 기본으로 표시됩니다. 탭을 사용하여 상태 코드별로 필터링하세요."
+      "description": "비정상 결과가 기본으로 표시됩니다. 탭을 사용하여 상태 코드별로 필터링하세요.",
+      "skipped_description": "공개 네트워크에서 검사할 수 없는 대상은 건너뛰었습니다."
     },
     "tabs": {
       "abnormal": "비정상 ({count})",
@@ -52,7 +53,8 @@
     "result": {
       "normal": "정상",
       "broken": "손상됨",
-      "network_error": "네트워크 오류"
+      "network_error": "네트워크 오류",
+      "skipped": "검사 안 함"
     },
     "empty": {
       "not_started": "아직 결과가 없습니다.",
@@ -71,6 +73,10 @@
         "action": "결과 지우기"
       }
     },
-    "duration_ms": "{duration}ms"
+    "duration_ms": "{duration}ms",
+    "batch": {
+      "select_all": "표시된 모든 링크 선택",
+      "select_row": "{slug} 선택"
+    }
   }
 }

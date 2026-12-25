@@ -3,17 +3,27 @@ import type { z } from 'zod'
 
 import type { PublicRuntimeConfig } from '#shared/config/app'
 import { DEFAULT_PUBLIC_RUNTIME_CONFIG } from '#shared/config/app'
-import type { Link, ListLinksQuerySchema, SearchLinksQuerySchema } from '#shared/schemas/link'
+import type {
+  EditLink,
+  Link,
+  ListLinksQuerySchema,
+  SearchLinksQuerySchema,
+} from '#shared/schemas/link'
 import type { FilterQuery } from '#shared/schemas/query'
+import type { VerifyResponse } from '#shared/types/auth'
 import type { LinkListResponse, LinkSearchItem } from '#shared/types/link'
 import type { CounterData, ViewDataPoint } from '#shared/types/metrics'
+import { RateLimitError, runApiRequest } from '#shared/utils/api-requests'
+import { isMaskedLinkPassword } from '#shared/utils/link-password'
 
 import type { Translator } from './i18n'
 import type { InstanceProfile } from './storage'
+import { buildShortUrl, stripTrailingSlashes } from './url'
 
-export type SinkApiErrorCode =
+type SinkApiErrorCode =
   | 'unauthorized'
   | 'forbidden'
+  | 'access'
   | 'not_found'
   | 'conflict'
   | 'validation'
@@ -33,44 +43,35 @@ export class SinkApiError extends Error {
   }
 }
 
-export interface VerifyResponse {
-  name: string
-  url: string
-  authMethod: 'site-token' | 'access-user' | 'access-service'
-  userID: string
-  userEmail: string
-  accessEnabled: boolean
-  isAdmin: boolean
-  disableOg: boolean
-  redirectWithQuery: boolean
-}
-
-export type InstanceAuth = Pick<InstanceProfile, 'origin' | 'siteToken'>
-export type CreateLinkPayload = Pick<Link, 'url'> &
-  Partial<Pick<Link, 'slug' | 'domain' | 'comment' | 'expiration' | 'tags'>>
-export type ListLinksParams = Partial<
+type InstanceAuth = Pick<
+  InstanceProfile,
+  'origin' | 'siteToken' | 'cfAccessClientId' | 'cfAccessClientSecret'
+>
+type CreateLinkPayload = Pick<Link, 'url'> &
+  Partial<Pick<Link, 'slug' | 'domain' | 'comment' | 'expiration' | 'tags' | 'password'>>
+type ListLinksParams = Partial<
   Pick<
     z.infer<typeof ListLinksQuerySchema>,
     'limit' | 'cursor' | 'sort' | 'tag' | 'domain' | 'status'
   >
 >
-export type SearchLinksParams = Partial<
+type SearchLinksParams = Partial<
   Pick<z.infer<typeof SearchLinksQuerySchema>, 'q' | 'slug' | 'tag' | 'domain' | 'status' | 'limit'>
 >
-export type CountersQueryParams = Pick<FilterQuery, 'id' | 'slug' | 'domain' | 'startAt' | 'endAt'>
-export interface ViewsQueryParams extends CountersQueryParams {
+type CountersQueryParams = Pick<FilterQuery, 'id' | 'slug' | 'domain' | 'startAt' | 'endAt'>
+interface ViewsQueryParams extends CountersQueryParams {
   unit: 'minute' | 'hour' | 'day'
   clientTimezone: string
   startAt: number
   endAt: number
 }
 
-export interface CreateLinkResponse {
+interface CreateLinkResponse {
   link: Link
   shortLink: string
 }
 
-export interface CounterRow extends CounterData {
+interface CounterRow extends CounterData {
   id?: string
 }
 
@@ -121,37 +122,64 @@ function compactQuery(
 }
 
 async function requestJson<T>(
-  origin: string,
-  siteToken: string | undefined,
+  auth: Omit<InstanceAuth, 'siteToken'> & { siteToken?: string },
   path: string,
   options: {
     method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
     query?: Record<string, string | number | undefined>
     body?: Record<string, unknown>
     signal?: AbortSignal
+    timeoutMs?: number
   } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
     'X-Requested-With': 'XMLHttpRequest',
   }
-  if (siteToken) headers.Authorization = `Bearer ${siteToken}`
+  if (auth.siteToken) headers.Authorization = `Bearer ${auth.siteToken}`
+  if (auth.cfAccessClientId && auth.cfAccessClientSecret) {
+    headers['CF-Access-Client-Id'] = auth.cfAccessClientId
+    headers['CF-Access-Client-Secret'] = auth.cfAccessClientSecret
+  }
+
+  // ofetch ignores `timeout` whenever a caller supplies `signal`, and wraps AbortError in FetchError.
+  // Combine both signals explicitly so caller cancellations rethrow while timeouts map to 'network'.
+  const timeoutSignal = AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS)
+  const signal = options.signal ? AbortSignal.any([options.signal, timeoutSignal]) : timeoutSignal
 
   try {
-    return await ofetch<T>(path, {
-      baseURL: origin.replace(/\/+$/, ''),
-      method: options.method ?? 'GET',
-      headers,
-      query: compactQuery(options.query),
-      body: options.body,
-      credentials: 'omit',
-      timeout: REQUEST_TIMEOUT_MS,
-      retry: 0,
-      signal: options.signal,
-    })
+    return await runApiRequest(stripTrailingSlashes(auth.origin), path, signal, () =>
+      ofetch<T>(path, {
+        baseURL: stripTrailingSlashes(auth.origin),
+        method: options.method ?? 'GET',
+        headers,
+        query: compactQuery(options.query),
+        body: options.body,
+        credentials: 'omit',
+        redirect: 'manual',
+        onResponse({ response }) {
+          if (response.status === 429) return
+          if (
+            response.type === 'opaqueredirect' ||
+            (response.status >= 300 && response.status < 400) ||
+            response.headers.get('content-type')?.includes('text/html')
+          ) {
+            throw new SinkApiError('access', 'Expected a Sink API response')
+          }
+        },
+        retry: 0,
+        signal,
+      }),
+    )
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError' && options.signal?.aborted) {
-      throw error
+    if (error instanceof RateLimitError)
+      throw new SinkApiError('server', error.message, error.status)
+    if (error instanceof SinkApiError) throw error
+    if (options.signal?.aborted) {
+      throw options.signal.reason ?? error
+    }
+    if (timeoutSignal.aborted) {
+      throw new SinkApiError('network', 'Request timed out')
     }
     if (error instanceof FetchError && error.response) {
       throw new SinkApiError(
@@ -169,10 +197,14 @@ async function requestJson<T>(
 
 export function formatSinkError(error: unknown, t: Translator): string {
   if (error instanceof SinkApiError) {
+    if (error.status === 429) return t('error.rate_limited')
     if (error.code === 'unauthorized') return t('error.unauthorized')
+    if (error.code === 'access') return t('error.access')
     if (error.code === 'forbidden') return t('error.forbidden')
+    if (error.code === 'not_found') return t('error.not_found')
     if (error.code === 'conflict') return t('error.conflict')
     if (error.code === 'network') return t('error.network')
+    if (error.code === 'server') return t('error.server')
     if (error.message) return error.message
   }
   if (error instanceof Error && error.message) return error.message
@@ -180,15 +212,17 @@ export function formatSinkError(error: unknown, t: Translator): string {
 }
 
 export async function verifyInstance(
-  origin: string,
-  siteToken: string,
+  auth: InstanceAuth,
   signal?: AbortSignal,
 ): Promise<{ verify: VerifyResponse; config: PublicRuntimeConfig }> {
+  const { origin, cfAccessClientId, cfAccessClientSecret } = auth
   const [verify, rawConfig] = await Promise.all([
-    requestJson<VerifyResponse>(origin, siteToken, '/api/verify', { signal }),
-    requestJson<Partial<PublicRuntimeConfig>>(origin, undefined, '/api/config', { signal }).catch(
-      () => ({}),
-    ),
+    requestJson<VerifyResponse>(auth, '/api/verify', { signal }),
+    requestJson<Partial<PublicRuntimeConfig>>(
+      { origin, cfAccessClientId, cfAccessClientSecret },
+      '/api/config',
+      { signal },
+    ).catch(() => ({})),
   ])
 
   return {
@@ -203,12 +237,11 @@ export async function searchLinksByExactUrl(
   limit = 5,
   signal?: AbortSignal,
 ): Promise<LinkSearchItem[]> {
-  return await requestJson<LinkSearchItem[]>(
-    profile.origin,
-    profile.siteToken,
-    '/api/link/search',
-    { method: 'POST', body: { url, limit }, signal },
-  )
+  return requestJson<LinkSearchItem[]>(profile, '/api/link/search', {
+    method: 'POST',
+    body: { url, limit },
+    signal,
+  })
 }
 
 export async function queryLinkBySlug(
@@ -216,7 +249,7 @@ export async function queryLinkBySlug(
   slug: string,
   signal?: AbortSignal,
 ): Promise<Link> {
-  return await requestJson<Link>(profile.origin, profile.siteToken, '/api/link/query', {
+  return requestJson<Link>(profile, '/api/link/query', {
     query: { slug },
     signal,
   })
@@ -227,12 +260,10 @@ export async function searchLinks(
   params: SearchLinksParams,
   signal?: AbortSignal,
 ): Promise<LinkSearchItem[]> {
-  return await requestJson<LinkSearchItem[]>(
-    profile.origin,
-    profile.siteToken,
-    '/api/link/search',
-    { query: { ...params }, signal },
-  )
+  return requestJson<LinkSearchItem[]>(profile, '/api/link/search', {
+    query: { ...params },
+    signal,
+  })
 }
 
 export async function listLinks(
@@ -240,7 +271,7 @@ export async function listLinks(
   params: ListLinksParams = {},
   signal?: AbortSignal,
 ): Promise<LinkListResponse> {
-  return await requestJson<LinkListResponse>(profile.origin, profile.siteToken, '/api/link/list', {
+  return requestJson<LinkListResponse>(profile, '/api/link/list', {
     query: {
       limit: params.limit ?? 30,
       cursor: params.cursor,
@@ -254,16 +285,45 @@ export async function listLinks(
 }
 
 export async function createLink(
-  profile: InstanceAuth,
+  profile: InstanceAuth & Pick<InstanceProfile, 'disableOg' | 'redirectWithQuery'>,
   payload: CreateLinkPayload,
   signal?: AbortSignal,
 ): Promise<CreateLinkResponse> {
-  return await requestJson<CreateLinkResponse>(
-    profile.origin,
-    profile.siteToken,
-    '/api/link/create',
-    { method: 'POST', body: payload, signal },
-  )
+  const response = await requestJson<CreateLinkResponse>(profile, '/api/link/create', {
+    method: 'POST',
+    body: {
+      ...payload,
+      disableOg: profile.disableOg,
+      redirectWithQuery: profile.redirectWithQuery,
+    },
+    signal,
+  })
+  return {
+    ...response,
+    shortLink:
+      response.shortLink || buildShortUrl(profile.origin, response.link.slug, response.link.domain),
+  }
+}
+
+/**
+ * Updates an existing link via PUT /api/link/edit.
+ * Callers must pass all preserved optional fields from the authoritative record
+ * (excluding any masked password value) because the endpoint replaces optional fields.
+ */
+export async function editLink(
+  profile: InstanceAuth,
+  payload: EditLink,
+  signal?: AbortSignal,
+): Promise<CreateLinkResponse> {
+  const body: Record<string, unknown> = { ...payload }
+  if (typeof body.password === 'string' && isMaskedLinkPassword(body.password)) {
+    delete body.password
+  }
+  return requestJson<CreateLinkResponse>(profile, '/api/link/edit', {
+    method: 'PUT',
+    body,
+    signal,
+  })
 }
 
 export async function deleteLink(
@@ -271,7 +331,7 @@ export async function deleteLink(
   slug: string,
   signal?: AbortSignal,
 ): Promise<void> {
-  await requestJson<void>(profile.origin, profile.siteToken, '/api/link/delete', {
+  await requestJson<void>(profile, '/api/link/delete', {
     method: 'POST',
     body: { slug, deleteAssets: false },
     signal,
@@ -283,19 +343,14 @@ export async function generateAiSlug(
   url: string,
   signal?: AbortSignal,
 ): Promise<{ slug: string }> {
-  return await requestJson<{ slug: string }>(profile.origin, profile.siteToken, '/api/link/ai', {
+  return requestJson<{ slug: string }>(profile, '/api/link/ai', {
     query: { url },
     signal,
   })
 }
 
 export async function listTags(profile: InstanceAuth, signal?: AbortSignal): Promise<TagCount[]> {
-  const rows = await requestJson<Array<TagCount | string>>(
-    profile.origin,
-    profile.siteToken,
-    '/api/link/tags',
-    { signal },
-  )
+  const rows = await requestJson<Array<TagCount | string>>(profile, '/api/link/tags', { signal })
   return rows.map((row) =>
     typeof row === 'string'
       ? { name: row, count: 0 }
@@ -308,12 +363,10 @@ export async function getLinkCounters(
   params: CountersQueryParams,
   signal?: AbortSignal,
 ): Promise<CounterRow[]> {
-  const response = await requestJson<{ data?: CounterRow[] }>(
-    profile.origin,
-    profile.siteToken,
-    '/api/stats/counters',
-    { query: { ...params }, signal },
-  )
+  const response = await requestJson<{ data?: CounterRow[] }>(profile, '/api/stats/counters', {
+    query: { ...params },
+    signal,
+  })
   return (response.data ?? []).map((row) => ({
     ...row,
     visits: Number(row.visits) || 0,
@@ -327,12 +380,10 @@ export async function getLinkViews(
   params: ViewsQueryParams,
   signal?: AbortSignal,
 ): Promise<ViewDataPoint[]> {
-  const response = await requestJson<{ data?: ViewDataPoint[] }>(
-    profile.origin,
-    profile.siteToken,
-    '/api/stats/views',
-    { query: { ...params }, signal },
-  )
+  const response = await requestJson<{ data?: ViewDataPoint[] }>(profile, '/api/stats/views', {
+    query: { ...params },
+    signal,
+  })
   return (response.data ?? []).map((row) => ({
     time: row.time,
     visits: Number(row.visits) || 0,

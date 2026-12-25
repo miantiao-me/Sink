@@ -16,7 +16,7 @@
       "skipped": "건너뜀",
       "expired": "만료됨",
       "failed_count": "실패",
-      "no_marker": "완료 마커를 찾을 수 없습니다."
+      "no_marker": "아직 마이그레이션이 완료되지 않았습니다."
     },
     "access_export": {
       "title": "접속 데이터 내보내기",

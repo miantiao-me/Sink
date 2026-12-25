@@ -11,17 +11,3 @@ export interface LogEvent {
   COLO?: string
   timestamp: number
 }
-
-export interface ArcData {
-  startLat: number
-  startLng: number
-  endLat: number
-  endLng: number
-  color: string
-  arcAltitude: number
-}
-
-export interface ColoData {
-  lat: number
-  lon: number
-}

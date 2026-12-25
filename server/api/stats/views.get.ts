@@ -1,10 +1,10 @@
 import { defineHandler } from 'nitro'
 import { getValidatedQuery } from 'nitro/h3'
 
-import { buildViewsQuery, ViewsQuerySchema } from '../../utils/analytics-queries'
-import { useWAE } from '../../utils/cloudflare'
+import { executeAnalyticsQuery } from '../../services/analytics/client'
+import { buildViewsQuery, ViewsQuerySchema } from '../../services/analytics/queries'
 
 export default defineHandler(async (event) => {
-  const query = await getValidatedQuery(event, ViewsQuerySchema.parse)
-  return useWAE(event, await buildViewsQuery(query, event))
+  const query = await getValidatedQuery(event, ViewsQuerySchema)
+  return executeAnalyticsQuery(event, await buildViewsQuery(query, event))
 })

@@ -17,6 +17,9 @@
     "toggle": "Ganti tema",
     "light": "Terang",
     "dark": "Gelap",
-    "system": "Sistem"
+    "system": "Sistem",
+    "chart_palette": "Palet grafik",
+    "chart_effect": "Efek grafik",
+    "effect_off": "Nonaktif"
   }
 }

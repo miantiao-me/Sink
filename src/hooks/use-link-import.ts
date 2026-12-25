@@ -1,15 +1,23 @@
+import { chunk } from 'es-toolkit/array'
+import { delay as sleep } from 'es-toolkit/promise'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 
 import type { ImportData, ImportResult, ImportResultItem } from '#shared/schemas/import'
 import { ImportDataSchema } from '#shared/schemas/import'
+import { toast } from '#shared/utils/browser-toast'
+import { toErrorMessage } from '#shared/utils/error'
 import { createExportFilename } from '#shared/utils/export-file'
 import { apiFetch } from '@/lib/api'
 import { saveAsJson } from '@/lib/file'
 import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
 
-type ImportStatus = 'selecting' | 'ready' | 'importing' | 'complete'
+export type ImportMachineState =
+  | { phase: 'idle' }
+  | { phase: 'parse-error'; file: File; error: string; validationErrors: string[] }
+  | { phase: 'ready'; file: File; data: ImportData }
+  | { phase: 'importing'; file: File; data: ImportData; progress: number }
+  | { phase: 'complete'; file: File; data: ImportData; result: ImportResult }
 
 export interface UseLinkImportOptions {
   batchSize?: number
@@ -46,32 +54,25 @@ export function useLinkImport(options: UseLinkImportOptions = {}) {
   const kvBatchLimit = useRuntimeConfigStore((state) => state.config.kvBatchLimit)
   const batchSize = options.batchSize ?? Math.max(1, Math.floor(kvBatchLimit / 2))
 
-  const [status, setStatus] = useState<ImportStatus>('selecting')
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [parsedData, setParsedData] = useState<ImportData | null>(null)
-  const [parseError, setParseError] = useState<string | null>(null)
-  const [validationErrors, setValidationErrors] = useState<string[]>([])
-  const [importProgress, setImportProgress] = useState(0)
-  const [importResult, setImportResult] = useState<ImportResult | null>(null)
-  const statusRef = useRef<ImportStatus>('selecting')
+  const [state, setState] = useState<ImportMachineState>({ phase: 'idle' })
+  const stateRef = useRef<ImportMachineState>(state)
 
-  const updateStatus = (next: ImportStatus) => {
-    statusRef.current = next
-    setStatus(next)
-  }
+  const commit = useCallback((next: ImportMachineState) => {
+    stateRef.current = next
+    setState(next)
+  }, [])
 
   const handleFile = useCallback(
     async (file: File) => {
-      setSelectedFile(file)
-      setParsedData(null)
-      setParseError(null)
-      setValidationErrors([])
-      setImportResult(null)
-      setImportProgress(0)
-      updateStatus('selecting')
+      if (stateRef.current.phase === 'importing') return
 
       if (!file.name.endsWith('.json')) {
-        setParseError(t('migrate.import.errors.invalid_json'))
+        commit({
+          phase: 'parse-error',
+          file,
+          error: t('migrate.import.errors.invalid_json'),
+          validationErrors: [],
+        })
         return
       }
 
@@ -79,88 +80,100 @@ export function useLinkImport(options: UseLinkImportOptions = {}) {
       try {
         data = JSON.parse(await file.text())
       } catch {
-        setParseError(t('migrate.import.errors.parse_error'))
+        commit({
+          phase: 'parse-error',
+          file,
+          error: t('migrate.import.errors.parse_error'),
+          validationErrors: [],
+        })
         return
       }
 
       const parsed = ImportDataSchema.safeParse(data)
       if (!parsed.success) {
-        const errors = parsed.error.issues.slice(0, 10).map((issue) => {
+        const validationErrors = parsed.error.issues.slice(0, 10).map((issue) => {
           const path = issue.path.join('.')
           return `${path}: ${issue.message}`
         })
-        if (parsed.error.issues.length > 10) errors.push(`… (+${parsed.error.issues.length - 10})`)
+        if (parsed.error.issues.length > 10)
+          validationErrors.push(`… (+${parsed.error.issues.length - 10})`)
 
-        setValidationErrors(errors)
-        setParseError(t('migrate.import.errors.invalid_format'))
+        commit({
+          phase: 'parse-error',
+          file,
+          error: t('migrate.import.errors.invalid_format'),
+          validationErrors,
+        })
         return
       }
 
-      setParsedData(parsed.data)
-      updateStatus('ready')
+      commit({ phase: 'ready', file, data: parsed.data })
     },
-    [t],
+    [commit, t],
   )
 
   const importLinks = useCallback(async () => {
-    if (!parsedData || statusRef.current !== 'ready') return
+    const current = stateRef.current
+    if (current.phase !== 'ready') return
 
-    updateStatus('importing')
-    setImportProgress(0)
-    setImportResult(null)
+    const { file, data } = current
+    commit({ phase: 'importing', file, data, progress: 0 })
 
     const requestImport =
       options.requestImport ??
-      ((data) => apiFetch<ImportResult>('/api/link/import', { method: 'POST', body: data }))
-    const delay = options.delay ?? ((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+      ((payload) => apiFetch<ImportResult>('/api/link/import', { method: 'POST', body: payload }))
+    const wait = options.delay ?? sleep
 
-    const allLinks = parsedData.links
-    const totalBatches = Math.ceil(allLinks.length / batchSize)
+    const batches = chunk(data.links, batchSize)
     const result = emptyResult()
 
-    for (let index = 0; index < totalBatches; index++) {
+    for (const [index, batch] of batches.entries()) {
       const batchStart = index * batchSize
-      const batch = allLinks.slice(batchStart, Math.min((index + 1) * batchSize, allLinks.length))
 
       try {
         const batchResult = await requestImport({
-          version: parsedData.version,
+          version: data.version,
           links: batch,
         })
         mergeBatchResult(result, batchResult, batchStart)
       } catch (error) {
+        const reason = toErrorMessage(error) || t('migrate.import.errors.batch_failed')
         for (const [itemIndex, link] of batch.entries()) {
           result.failed++
           result.failedItems.push({
             index: batchStart + itemIndex,
             slug: link.slug,
             url: link.url,
-            reason:
-              error instanceof Error ? error.message : t('migrate.import.errors.batch_failed'),
+            reason,
           })
         }
       }
 
-      setImportProgress(Math.round(((index + 1) / totalBatches) * 100))
-      if (index < totalBatches - 1) await delay(1000)
+      commit({
+        phase: 'importing',
+        file,
+        data,
+        progress: Math.round(((index + 1) / batches.length) * 100),
+      })
+      if (index < batches.length - 1) await wait(1000)
     }
 
-    setImportResult(result)
-    updateStatus('complete')
+    commit({ phase: 'complete', file, data, result })
     if (result.success > 0)
       toast.success(t('migrate.import.result.success_message', { count: result.success }))
-  }, [parsedData, batchSize, options.requestImport, options.delay, t])
+  }, [batchSize, commit, options.delay, options.requestImport, t])
 
   const downloadItems = useCallback(
     (
-      items: ImportResultItem[] | undefined,
+      items: ImportResultItem[],
       filename: string,
       transform?: (item: ImportResultItem, originalLink: unknown) => unknown,
     ) => {
-      if (!items?.length) return
+      const current = stateRef.current
+      if (current.phase !== 'complete' || !items.length) return
 
       const links = items.map((item) => {
-        const originalLink = parsedData?.links[item.index]
+        const originalLink = current.data.links[item.index]
         return transform ? transform(item, originalLink) : { ...(originalLink as object) }
       })
 
@@ -174,43 +187,32 @@ export function useLinkImport(options: UseLinkImportOptions = {}) {
         createExportFilename(`sink-import-${filename}`, 'json'),
       )
     },
-    [parsedData],
+    [],
   )
 
   const downloadSuccessItems = useCallback(() => {
-    downloadItems(importResult?.successItems, 'success')
-  }, [downloadItems, importResult])
+    if (state.phase === 'complete') downloadItems(state.result.successItems, 'success')
+  }, [downloadItems, state])
 
   const downloadSkippedItems = useCallback(() => {
-    downloadItems(importResult?.skippedItems, 'skipped')
-  }, [downloadItems, importResult])
+    if (state.phase === 'complete') downloadItems(state.result.skippedItems, 'skipped')
+  }, [downloadItems, state])
 
   const downloadFailedItems = useCallback(() => {
-    downloadItems(importResult?.failedItems, 'failed', (item, originalLink) => ({
+    if (state.phase !== 'complete') return
+    downloadItems(state.result.failedItems, 'failed', (item, originalLink) => ({
       ...(originalLink as object),
       _importError: (item as ImportResultItem & { reason: string }).reason,
     }))
-  }, [downloadItems, importResult])
+  }, [downloadItems, state])
 
   const reset = useCallback(() => {
-    if (statusRef.current === 'importing') return
-    updateStatus('selecting')
-    setSelectedFile(null)
-    setParsedData(null)
-    setParseError(null)
-    setValidationErrors([])
-    setImportResult(null)
-    setImportProgress(0)
-  }, [])
+    if (stateRef.current.phase === 'importing') return
+    commit({ phase: 'idle' })
+  }, [commit])
 
   return {
-    selectedFile,
-    parsedData,
-    parseError,
-    validationErrors,
-    isImporting: status === 'importing',
-    importProgress,
-    importResult,
+    state,
     handleFile,
     importLinks,
     downloadSuccessItems,

@@ -1,66 +1,74 @@
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useCallback } from "react";
-import { Platform } from "react-native";
-import { ConnectForm } from "@/components/session/connect-form";
-import {
-  ModalSheetContainer,
-  ModalSheetHeader,
-  useToast,
-} from "@/components/ui";
-import { useSession } from "@/lib/session/provider";
+import { router, Stack, useLocalSearchParams } from 'expo-router'
+import { useCallback, useMemo } from 'react'
+import { Platform } from 'react-native'
+
+import { ConnectForm } from '@/components/session/connect-form'
+import { ModalSheetContainer, ModalSheetHeader, showToast } from '@/components/ui'
+import { useI18n } from '@/lib/i18n/provider'
+import { useSession } from '@/lib/session/provider'
 
 export default function AddInstanceScreen() {
-  const toast = useToast();
-  const { status } = useSession();
-  const { url, token } = useLocalSearchParams<{
-    url?: string;
-    token?: string;
-  }>();
+  const { t } = useI18n()
+  const { status, instances } = useSession()
+  const { url, token, editId } = useLocalSearchParams<{
+    url?: string
+    token?: string
+    editId?: string
+  }>()
+
+  const editingInstance = useMemo(
+    () => (editId ? instances.find((item) => item.id === editId) : undefined),
+    [editId, instances],
+  )
+
+  const isEditing = Boolean(editingInstance)
+  const title = isEditing ? t('settings.edit_instance') : t('settings.add_instance')
 
   const handleClose = useCallback(() => {
     if (router.canGoBack()) {
-      router.back();
-      return;
+      router.back()
+      return
     }
-    router.replace(
-      status === "connected" ? "/(tabs)/links" : "/(auth)/connect"
-    );
-  }, [status]);
+    router.replace(status === 'connected' ? '/(tabs)/links' : '/(auth)/connect')
+  }, [status])
 
   const handleConnected = useCallback(() => {
-    toast.show("Instance connected");
-    if (router.canGoBack()) {
-      router.back();
-      return;
+    showToast(isEditing ? t('connect.instance_updated') : t('connect.instance_connected'))
+    if (status === 'connected' && router.canGoBack()) {
+      router.back()
+      return
     }
-    router.replace("/(tabs)/links");
-  }, [toast]);
+    router.replace('/(tabs)/links')
+  }, [isEditing, status, t])
 
   return (
     <ModalSheetContainer>
-      {Platform.OS === "ios" ? (
+      {Platform.OS === 'ios' ? (
         <>
-          <Stack.Title>Add Instance</Stack.Title>
+          <Stack.Title>{title}</Stack.Title>
           <Stack.Toolbar placement="left">
             <Stack.Toolbar.Button
-              accessibilityLabel="Close"
+              accessibilityLabel={t('common.close')}
               icon="xmark"
               onPress={handleClose}
             >
-              Close
+              {t('common.close')}
             </Stack.Toolbar.Button>
           </Stack.Toolbar>
         </>
       ) : (
-        <ModalSheetHeader onClose={handleClose} title="Add Instance" />
+        <ModalSheetHeader onClose={handleClose} title={title} />
       )}
 
       <ConnectForm
-        initialServer={url}
-        initialToken={token}
-        mode="add"
+        editInstanceId={editingInstance?.id}
+        initialCfAccessClientId={editingInstance?.cfAccessClientId}
+        initialCfAccessClientSecret={editingInstance?.cfAccessClientSecret}
+        initialServer={editingInstance?.serverURL ?? url}
+        initialToken={editingInstance?.token ?? token}
+        mode={isEditing ? 'edit' : 'add'}
         onConnected={handleConnected}
       />
     </ModalSheetContainer>
-  );
+  )
 }

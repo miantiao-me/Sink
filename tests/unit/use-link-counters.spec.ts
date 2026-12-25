@@ -5,6 +5,7 @@ describe('useAnalysisStore', () => {
     useAnalysisStore.getState().syncFromQuery({
       datePreset: 'last-7d',
       slugs: [],
+      dimensions: {},
       view: 'trend',
       metric: 'visits',
     })
@@ -29,17 +30,21 @@ describe('useAnalysisStore', () => {
     useAnalysisStore.getState().updateFilter('domain', '')
     expect(useAnalysisStore.getState().filters.domain).toBeUndefined()
 
-    useAnalysisStore.getState().clearUtmFilter('utm_source')
+    useAnalysisStore.getState().updateFilter('utm_source', undefined)
     expect(useAnalysisStore.getState().filters).not.toHaveProperty('utm_source')
   })
 
-  it('syncs query state including view mode, heatmap metric, and slugs', () => {
+  it('syncs query state including view mode, heatmap metric, slugs, and dimensions', () => {
     useAnalysisStore.getState().syncFromQuery({
       datePreset: null,
       dateRange: [100, 200],
       slugs: ['alpha', 'beta'],
       domain: 'go.example.com',
-      utm_campaign: 'spring',
+      dimensions: {
+        country: 'US',
+        browser: 'Chrome',
+        utm_campaign: 'spring',
+      },
       view: 'heatmap',
       metric: 'visitors',
     })
@@ -50,6 +55,8 @@ describe('useAnalysisStore', () => {
     expect(state.filters).toEqual({
       slug: 'alpha,beta',
       domain: 'go.example.com',
+      country: 'US',
+      browser: 'Chrome',
       utm_campaign: 'spring',
     })
     expect(state.viewMode).toBe('heatmap')

@@ -299,9 +299,9 @@ describe('/api/mcp tools', () => {
 
   it('accepts a link with a geo target for every two-letter code', async () => {
     const slug = trackSlug(`mcp-${crypto.randomUUID()}`)
-    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    const letters = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ')
     const geo = Object.fromEntries(
-      [...letters].flatMap((a) => [...letters].map((b) => [a + b, 'https://example.com/geo'])),
+      letters.flatMap((a) => letters.map((b) => [a + b, 'https://example.com/geo'])),
     )
 
     const created = await callTool('create_link', { url: 'https://example.com/mcp-geo', slug, geo })

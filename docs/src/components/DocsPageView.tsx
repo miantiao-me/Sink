@@ -1,47 +1,76 @@
-import { DocsLayout } from 'fumadocs-ui/layouts/docs'
-import { DocsBody, DocsDescription, DocsPage, DocsTitle, EditOnGitHub } from 'fumadocs-ui/layouts/docs/page'
+import { DocsLayout } from 'fumadocs-ui/layouts/notebook'
+import {
+  DocsBody,
+  DocsDescription,
+  DocsPage,
+  DocsTitle,
+  EditOnGitHub,
+} from 'fumadocs-ui/layouts/notebook/page'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
+import { Blocks, Link2, Rocket, SlidersHorizontal } from 'lucide-react'
+import { use } from 'react'
+
 import { baseOptions } from '@/lib/layout.shared'
-import { source } from '@/lib/source'
+import { GITHUB_REPO_URL } from '@/lib/seo'
+import { docsClient, source } from '@/lib/source'
+
+const mdxComponents = {
+  ...defaultMdxComponents,
+  RocketIcon: () => <Rocket className="size-4" aria-hidden="true" />,
+  LinkIcon: () => <Link2 className="size-4" aria-hidden="true" />,
+  SlidersIcon: () => <SlidersHorizontal className="size-4" aria-hidden="true" />,
+  BlocksIcon: () => <Blocks className="size-4" aria-hidden="true" />,
+}
 
 export interface DocsPageViewProps {
   locale: string
   slugs: string[]
 }
 
+export function DocsNotFoundView({ locale }: { locale: string }) {
+  const tree = source.getPageTree(locale)
+  const isChinese = locale === 'zh-CN'
+
+  return (
+    <DocsLayout tree={tree} {...baseOptions(locale)}>
+      <DocsPage>
+        <DocsTitle>{isChinese ? '页面未找到' : 'Page Not Found'}</DocsTitle>
+        <DocsDescription>
+          {isChinese
+            ? '请检查链接地址或从左侧导航栏选择文档。'
+            : 'Check the URL or choose a page from the sidebar.'}
+        </DocsDescription>
+      </DocsPage>
+    </DocsLayout>
+  )
+}
+
 export function DocsPageView({ locale, slugs }: DocsPageViewProps) {
   const page = source.getPage(slugs, locale)
+  const content = page && docsClient.getPage(page.path)
   const tree = source.getPageTree(locale)
+  const isHome = slugs.length === 0
 
-  if (!page) {
-    return (
-      <DocsLayout tree={tree} {...baseOptions(locale)}>
-        <DocsPage>
-          <DocsTitle>{locale === 'zh-CN' ? '页面未找到' : 'Page Not Found'}</DocsTitle>
-          <DocsDescription>
-            {locale === 'zh-CN'
-              ? '请检查链接地址或从左侧导航栏选择文档。'
-              : 'Check the URL or choose a page from the sidebar.'}
-          </DocsDescription>
-        </DocsPage>
-      </DocsLayout>
-    )
+  if (!page || !content) {
+    return <DocsNotFoundView locale={locale} />
   }
 
-  const MDXContent = page.data.body
+  const { body: MDXContent, toc } = use(content.load())
   const filePath = page.path
 
   return (
     <DocsLayout tree={tree} {...baseOptions(locale)}>
-      <DocsPage toc={page.data.toc}>
-        <DocsTitle>{page.data.title}</DocsTitle>
+      <DocsPage toc={isHome ? [] : toc}>
+        <DocsTitle className="tracking-tight">{page.data.title}</DocsTitle>
         <DocsDescription>{page.data.description}</DocsDescription>
         <DocsBody>
-          <MDXContent components={defaultMdxComponents} />
+          <MDXContent components={mdxComponents} />
         </DocsBody>
-        <div className="pt-4">
-          <EditOnGitHub href={`https://github.com/miantiao-me/Sink/edit/master/docs/content/docs/${filePath}`} />
-        </div>
+        {!isHome ? (
+          <div className="pt-4">
+            <EditOnGitHub href={`${GITHUB_REPO_URL}/edit/master/docs/content/docs/${filePath}`} />
+          </div>
+        ) : null}
       </DocsPage>
     </DocsLayout>
   )

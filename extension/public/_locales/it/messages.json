@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — Abbrevia e monitora i link"
+  },
+  "extDescription": {
+    "message": "Abbrevia la pagina corrente, gestisci i link e consulta le statistiche dei clic con la tua istanza Sink."
+  },
+  "commandQuickShorten": {
+    "message": "Abbrevia la scheda corrente e copia il link breve"
+  },
+  "commandOpenSidepanel": {
+    "message": "Apri il pannello laterale Sink"
+  }
+}

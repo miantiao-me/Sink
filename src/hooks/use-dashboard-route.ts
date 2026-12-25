@@ -55,7 +55,8 @@ export function useDashboardRoute() {
   }
 
   const pageTitle = currentPage ? DASHBOARD_ROUTES[currentPage].titleKey : 'dashboard.title'
-  const isActive = (page: DashboardRouteName) => currentPage === page
+  const isActive = (page: DashboardRouteName) =>
+    currentPage === page || (currentPage === 'link' && page === 'links')
 
   return { currentPage, pageTitle, isActive }
 }

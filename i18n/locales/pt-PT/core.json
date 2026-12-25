@@ -17,6 +17,9 @@
     "toggle": "Alternar tema",
     "light": "Claro",
     "dark": "Escuro",
-    "system": "Sistema"
+    "system": "Sistema",
+    "chart_palette": "Paleta de gráficos",
+    "chart_effect": "Efeitos dos gráficos",
+    "effect_off": "Desativados"
   }
 }

@@ -4,7 +4,7 @@ import type { Link } from '#shared/schemas/link'
 import type { LinkClickedWebhook } from '#shared/schemas/webhook'
 
 import { getRuntimeConfig } from '../config/runtime'
-import type { WebhookClickContext } from './access-log'
+import type { WebhookClickContext } from '../services/analytics/access-log'
 import { getCloudflareContext } from './bindings'
 
 const WEBHOOK_TIMEOUT_MS = 10_000
@@ -106,7 +106,12 @@ export async function signWebhook(
 }
 
 export async function deliverWebhook(options: DeliverWebhookOptions): Promise<void> {
-  const url = new URL(options.url)
+  let url: URL
+  try {
+    url = new URL(options.url)
+  } catch {
+    throw new WebhookDeliveryError('invalid_url')
+  }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
     throw new WebhookDeliveryError('invalid_url')
 
@@ -172,6 +177,9 @@ export function queueLinkClickedWebhook(
   click: WebhookClickContext,
   link: Pick<Link, 'id' | 'slug'>,
 ): void {
+  const cfContext = getCloudflareContext(event)?.context
+  if (!cfContext) return
+
   const { webhookUrl, webhookSecret } = getRuntimeConfig(event)
   const delivery = createWebhookDelivery({
     url: webhookUrl,
@@ -179,6 +187,5 @@ export function queueLinkClickedWebhook(
     click,
     link,
   })
-  const cfContext = getCloudflareContext(event)?.context
-  if (cfContext) scheduleWebhookDelivery(cfContext, delivery)
+  scheduleWebhookDelivery(cfContext, delivery)
 }

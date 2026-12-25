@@ -1,8 +1,8 @@
-import { getFormatLocale } from '../../src/lib/i18n'
+import { getFormatLocale } from '#shared/config/locales'
 
 describe('format locale', () => {
   it('forces Latin digits for RTL Arabic', () => {
-    expect(getFormatLocale('ar-SA')).toBe('ar-SA-u-nu-latn')
+    expect(getFormatLocale('ar-SA')).toBe('ar-SA-u-ca-gregory-nu-latn')
     expect(new Intl.NumberFormat(getFormatLocale('ar-SA')).format(1234)).toBe('1,234')
   })
 

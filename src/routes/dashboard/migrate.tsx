@@ -65,7 +65,7 @@ function MigratePage() {
         }}
         className="min-w-0"
       >
-        <div className="max-w-full overflow-x-auto p-1">
+        <div className="-mx-1 overflow-x-auto p-1">
           <TabsList className="min-w-max">
             <TabsTrigger value="links-export">{t('migrate.export.title')}</TabsTrigger>
             <TabsTrigger value="links-import">{t('migrate.import.title')}</TabsTrigger>

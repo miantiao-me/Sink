@@ -1,3 +1,10 @@
+import {
+  CHART_PALETTES,
+  type ChartPaletteDefinition,
+  type ChartPaletteId,
+  getChartPalette,
+} from '#shared/config/chart-palettes'
+import { getLocaleLabelWithFlag, SUPPORTED_LOCALES } from '#shared/config/locales'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Kbd } from '@/components/ui/kbd'
 import {
@@ -35,29 +42,54 @@ function getThemeLabel(theme: ThemePreference, systemThemeLabel: string, t: Tran
 }
 
 function getLocaleLabel(locale: LocalePreference, t: Translator): string {
-  switch (locale) {
-    case 'en':
-      return 'English'
-    case 'zh-CN':
-      return '简体中文'
-    case 'auto':
-      return t('options.prefs.locale_auto')
-  }
+  if (locale === 'auto') return t('options.prefs.locale_auto')
+  return getLocaleLabelWithFlag(locale)
+}
+
+function PaletteOption({
+  palette,
+  isDark,
+  truncate = false,
+}: {
+  palette: ChartPaletteDefinition
+  isDark: boolean
+  truncate?: boolean
+}) {
+  const swatches = isDark ? palette.dark : palette.light
+  return (
+    <span className={truncate ? 'flex items-center gap-2 truncate' : 'flex items-center gap-2'}>
+      <span className="flex shrink-0 items-center gap-0.5" aria-hidden="true">
+        {[swatches.chart1, swatches.chart2, swatches.chart3, swatches.chart4, swatches.chart5].map(
+          (color, index) => (
+            <span
+              key={index}
+              className="size-2.5 rounded-full"
+              style={{ backgroundColor: color }}
+            />
+          ),
+        )}
+      </span>
+      <span className={truncate ? 'truncate' : undefined}>{palette.name}</span>
+    </span>
+  )
 }
 
 export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCardProps) {
   const systemTheme = useSystemColorScheme()
+  const isDarkTheme =
+    preferences.theme === 'dark' || (preferences.theme === 'system' && systemTheme === 'dark')
+  const activePalette = getChartPalette(preferences.chartPalette)
   const systemThemeLabel =
     systemTheme === 'dark' ? t('options.prefs.theme_dark') : t('options.prefs.theme_light')
 
   return (
     <>
-      <Card>
+      <Card size="sm">
         <CardHeader>
           <CardTitle>{t('options.prefs.title')}</CardTitle>
         </CardHeader>
         <CardContent className="gap-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
             <span className="text-sm font-medium">{t('options.prefs.theme')}</span>
             <Select
               value={preferences.theme}
@@ -65,7 +97,7 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
                 if (value) void updatePreferences({ theme: value as ThemePreference })
               }}
             >
-              <SelectTrigger size="sm" className="min-w-[200px]">
+              <SelectTrigger size="sm" className="w-full min-w-0 min-[480px]:w-50">
                 <SelectValue>
                   <span className="truncate">
                     {getThemeLabel(preferences.theme, systemThemeLabel, t)}
@@ -84,7 +116,32 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
 
           <Separator />
 
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
+            <span className="text-sm font-medium">{t('options.prefs.chart_palette')}</span>
+            <Select
+              value={preferences.chartPalette}
+              onValueChange={(value) => {
+                if (value) void updatePreferences({ chartPalette: value as ChartPaletteId })
+              }}
+            >
+              <SelectTrigger size="sm" className="w-full min-w-0 min-[480px]:w-50">
+                <SelectValue>
+                  <PaletteOption palette={activePalette} isDark={isDarkTheme} truncate />
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {CHART_PALETTES.map((palette) => (
+                  <SelectItem key={palette.id} value={palette.id}>
+                    <PaletteOption palette={palette} isDark={isDarkTheme} />
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Separator />
+
+          <div className="flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
             <span className="text-sm font-medium">{t('options.prefs.locale')}</span>
             <Select
               value={preferences.locale}
@@ -92,21 +149,38 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
                 if (value) void updatePreferences({ locale: value as LocalePreference })
               }}
             >
-              <SelectTrigger size="sm" className="min-w-[200px]">
+              <SelectTrigger size="sm" className="w-full min-w-0 min-[480px]:w-50">
                 <SelectValue>
                   <span className="truncate">{getLocaleLabel(preferences.locale, t)}</span>
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="auto">{t('options.prefs.locale_auto')}</SelectItem>
-                <SelectItem value="en">English</SelectItem>
-                <SelectItem value="zh-CN">简体中文</SelectItem>
+                {SUPPORTED_LOCALES.map((item) => (
+                  <SelectItem key={item.code} value={item.code}>
+                    <span className="flex items-center gap-2">
+                      <span aria-hidden="true">{item.emoji}</span>
+                      <span>{item.name}</span>
+                    </span>
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
 
           <Separator />
 
+          <div className="flex items-center justify-between gap-4">
+            <label htmlFor="pref-quick-menu" className="text-sm font-medium">
+              {t('options.prefs.quick_menu')}
+            </label>
+            <Switch
+              id="pref-quick-menu"
+              checked={preferences.quickShortenMenu}
+              onCheckedChange={(checked) => void updatePreferences({ quickShortenMenu: checked })}
+            />
+          </div>
+          <Separator />
           <div className="flex items-center justify-between gap-4">
             <div className="flex flex-col gap-0.5">
               <label htmlFor="pref-auto-copy" className="text-sm font-medium">
@@ -127,13 +201,13 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
         </CardContent>
       </Card>
 
-      <Card>
+      <Card size="sm">
         <CardHeader>
           <CardTitle>{t('options.shortcuts.title')}</CardTitle>
           <CardDescription>{t('options.shortcuts.hint')}</CardDescription>
         </CardHeader>
-        <CardContent className="gap-2.5">
-          <div className="flex items-center justify-between text-sm">
+        <CardContent className="gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>{t('options.shortcuts.quick_shorten')}</span>
             <div className="flex items-center gap-1">
               <Kbd>Alt</Kbd>
@@ -141,7 +215,7 @@ export function OptionsPreferencesCard({ preferences, t }: OptionsPreferencesCar
               <Kbd>S</Kbd>
             </div>
           </div>
-          <div className="flex items-center justify-between text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>{t('options.shortcuts.open_sidepanel')}</span>
             <div className="flex items-center gap-1">
               <Kbd>Alt</Kbd>

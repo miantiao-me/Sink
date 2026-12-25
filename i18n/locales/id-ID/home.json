@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "Repositori GitHub"
+      "github_repo": "Repositori GitHub",
+      "description": "Pemendek tautan yang sederhana, cepat, aman, dan tanpa server dengan analitik, berjalan sepenuhnya di Cloudflare."
     },
     "features": {
       "title": "Fitur",
@@ -40,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "Analitik hampir real-time",
-        "description": "Globe 3D dan log peristiwa dari polling berkala dan pemutaran ulang di klien"
+        "description": "Globe 3D dan log aktivitas yang terus diperbarui"
       },
       "qr_code": {
         "title": "Kode QR",
@@ -52,7 +53,7 @@
       },
       "multi_language": {
         "title": "Multibahasa",
-        "description": "Dukungan penuh i18n untuk dashboard dan halaman pengalihan"
+        "description": "Antarmuka multibahasa lengkap untuk dasbor dan halaman pengalihan"
       }
     },
     "cta": {
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "Disukai Pengguna",
-      "subtitle": "Lihat apa kata developer tentang Sink"
+      "subtitle": "Lihat apa kata developer tentang Sink",
+      "show_all": "Tampilkan semua {count} postingan",
+      "show_less": "Tampilkan lebih sedikit"
     }
   }
 }

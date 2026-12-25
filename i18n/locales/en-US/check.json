@@ -28,12 +28,13 @@
     },
     "progress": {
       "title": "Progress",
-      "description": "{checked} of {total} links checked",
+      "description": "{checked} of {total} links processed",
       "stopped": "Check stopped"
     },
     "results": {
       "title": "Results",
-      "description": "Abnormal results are shown by default. Use tabs to filter by status code."
+      "description": "Abnormal results are shown by default. Use tabs to filter by status code.",
+      "skipped_description": "Some destinations were skipped because their addresses are unavailable for public checks."
     },
     "tabs": {
       "abnormal": "Abnormal ({count})",
@@ -52,7 +53,8 @@
     "result": {
       "normal": "Normal",
       "broken": "Broken",
-      "network_error": "Network Error"
+      "network_error": "Network Error",
+      "skipped": "Skipped"
     },
     "empty": {
       "not_started": "No results yet.",
@@ -71,6 +73,10 @@
         "action": "Clear results"
       }
     },
-    "duration_ms": "{duration} ms"
+    "duration_ms": "{duration} ms",
+    "batch": {
+      "select_all": "Select all visible links",
+      "select_row": "Select {slug}"
+    }
   }
 }

@@ -1,5 +1,6 @@
-import { useId, useMemo, useState } from 'react'
+import { useState } from 'react'
 
+import { AreaSparkline, LineSparkline } from '@/components/charts/sparkline'
 import { cn } from '@/lib/utils'
 import { formatNumberCount, type SparklinePoint } from '~/lib/stats'
 
@@ -8,69 +9,45 @@ export interface SparklineChartProps {
   locale: string
   ariaLabel: string
   visitsLabel: string
+  visitorsLabel?: string
   emptyLabel: string
   height?: number
   className?: string
 }
-
-const VIEWBOX_WIDTH = 320
 
 export function SparklineChart({
   points,
   locale,
   ariaLabel,
   visitsLabel,
+  visitorsLabel,
   emptyLabel,
   height = 68,
   className,
 }: SparklineChartProps) {
-  const gradientId = useId()
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
+  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const active = activeIndex === null ? undefined : points[activeIndex]
+  const hasVisitors = points.some((point) => point.visitors > 0)
+  const max = points.reduce((peak, point) => Math.max(peak, point.visits, point.visitors), 0)
+  const lastIndex = points.length - 1
+  const series = {
+    data: points,
+    height,
+    interactive: false,
+    padding: 4,
+    animationDuration: 500,
+    yDomain: [0, max] as [number, number],
+    hoverIndex: active ? activeIndex : null,
+  }
 
-  const geometry = useMemo(() => {
-    const padX = 4
-    const padTop = 8
-    const padBottom = 6
-    const usableW = VIEWBOX_WIDTH - padX * 2
-    const usableH = height - padTop - padBottom
-
-    const maxVal = points.reduce((max, p) => Math.max(max, p.visits), 0)
-    const total = points.reduce((sum, p) => sum + p.visits, 0)
-    const denominator = Math.max(points.length - 1, 1)
-
-    const coords = points.map((point, index) => {
-      const x = padX + (index / denominator) * usableW
-      const ratio = maxVal > 0 ? point.visits / maxVal : 0
-      const y = padTop + usableH * (1 - ratio)
-      return { x, y, point }
-    })
-
-    const linePath = coords
-      .map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`)
-      .join(' ')
-
-    const baselineY = (padTop + usableH).toFixed(1)
-    const firstX = coords[0]?.x.toFixed(1) ?? String(padX)
-    const lastX = coords.at(-1)?.x.toFixed(1) ?? String(VIEWBOX_WIDTH - padX)
-    const areaPath = coords.length
-      ? `${linePath} L ${lastX} ${baselineY} L ${firstX} ${baselineY} Z`
-      : ''
-
-    return { coords, linePath, areaPath, total, maxVal, baselineY: padTop + usableH }
-  }, [points, height])
-
-  const activeCoord = hoveredIndex !== null ? geometry.coords[hoveredIndex] : undefined
-  const firstLabel = points[0]?.label
-  const lastLabel = points.at(-1)?.label
-
-  if (!points.length || geometry.total === 0) {
+  if (!points.some((point) => point.visits > 0)) {
     return (
       <div
         className={cn(
-          'flex items-center justify-center rounded-md border border-dashed border-border text-xs text-muted-foreground',
+          'flex items-center justify-center px-2 text-center text-xs text-muted-foreground',
           className,
         )}
-        style={{ height }}
+        style={{ height: height + 20 }}
       >
         {emptyLabel}
       </div>
@@ -79,90 +56,82 @@ export function SparklineChart({
 
   return (
     <div className={cn('flex flex-col gap-1', className)}>
-      <div className="flex h-4 items-center justify-between text-[11px] text-muted-foreground">
-        {activeCoord ? (
+      <div className="flex h-4 items-center justify-between gap-2 text-[11px] text-muted-foreground tabular-nums">
+        {active ? (
           <>
-            <span>{activeCoord.point.label}</span>
-            <span className="font-mono font-medium text-foreground tabular-nums">
-              {formatNumberCount(activeCoord.point.visits, locale)} {visitsLabel}
+            <span className="truncate">{active.label}</span>
+            <span className="flex min-w-0 items-center gap-2 font-mono font-medium text-foreground tabular-nums">
+              <span className="inline-flex min-w-0 items-center gap-1">
+                <span className="size-1.5 shrink-0 rounded-full bg-chart-1" aria-hidden="true" />
+                <span className="truncate">{formatNumberCount(active.visits, locale)}</span>
+                <span className="sr-only">{visitsLabel}</span>
+              </span>
+              {hasVisitors && visitorsLabel ? (
+                <span className="inline-flex min-w-0 items-center gap-1 text-muted-foreground">
+                  <span className="size-1.5 shrink-0 rounded-full bg-chart-2" aria-hidden="true" />
+                  <span className="truncate">{formatNumberCount(active.visitors, locale)}</span>
+                  <span className="sr-only">{visitorsLabel}</span>
+                </span>
+              ) : null}
             </span>
           </>
         ) : (
           <>
-            <span>{firstLabel}</span>
-            <span>{lastLabel}</span>
+            <span>{points[0]?.label}</span>
+            <span>{points.at(-1)?.label}</span>
           </>
         )}
       </div>
-      <div className="relative w-full" style={{ height }}>
-        <svg
-          viewBox={`0 0 ${VIEWBOX_WIDTH} ${height}`}
-          className="size-full overflow-visible"
-          role="img"
+
+      {/* Single native range input provides full keyboard scrubbing with one tab stop. */}
+      <div
+        className="relative isolate w-full cursor-crosshair rounded-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+        style={{ height }}
+      >
+        <input
+          type="range"
+          min={0}
+          max={lastIndex}
+          step={1}
+          value={activeIndex ?? lastIndex}
           aria-label={ariaLabel}
-        >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-
-          <line
-            x1="0"
-            x2={VIEWBOX_WIDTH}
-            y1={geometry.baselineY}
-            y2={geometry.baselineY}
-            stroke="var(--chart-grid)"
-            strokeWidth="1"
+          aria-valuetext={
+            active
+              ? `${active.label}: ${formatNumberCount(active.visits, locale)} ${visitsLabel}${hasVisitors && visitorsLabel ? ', ' + formatNumberCount(active.visitors, locale) + ' ' + visitorsLabel : ''}`
+              : undefined
+          }
+          className="absolute inset-0 z-10 size-full cursor-crosshair opacity-0"
+          onPointerMove={(event) => {
+            const { left, width } = event.currentTarget.getBoundingClientRect()
+            const plotWidth = width - 2 * series.padding
+            if (plotWidth <= 0) return
+            const fraction = (event.clientX - left - series.padding) / plotWidth
+            setActiveIndex(Math.round(Math.min(1, Math.max(0, fraction)) * lastIndex))
+          }}
+          onPointerLeave={() => setActiveIndex(null)}
+          onChange={(event) => setActiveIndex(Number(event.target.value))}
+          onFocus={() => setActiveIndex((cur) => cur ?? lastIndex)}
+          onBlur={() => setActiveIndex(null)}
+        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <AreaSparkline
+            {...series}
+            dataKey="visits"
+            color="var(--chart-1)"
+            fillOpacity={0.26}
+            endDot
+            crosshair="dashed"
           />
-
-          <path d={geometry.areaPath} fill={`url(#${gradientId})`} />
-          <path
-            d={geometry.linePath}
-            fill="none"
-            stroke="var(--chart-1)"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {activeCoord ? (
-            <>
-              <line
-                x1={activeCoord.x}
-                x2={activeCoord.x}
-                y1="4"
-                y2={geometry.baselineY}
-                stroke="var(--chart-crosshair)"
-                strokeDasharray="2 2"
-                strokeWidth="1"
-              />
-              <circle
-                cx={activeCoord.x}
-                cy={activeCoord.y}
-                r="3.25"
-                fill="var(--chart-1)"
-                stroke="var(--background)"
-                strokeWidth="1.5"
-              />
-            </>
-          ) : null}
-        </svg>
-
-        <div className="absolute inset-0 flex">
-          {geometry.coords.map((coord, index) => (
-            <button
-              key={coord.point.key}
-              type="button"
-              className="h-full flex-1 cursor-crosshair bg-transparent outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              aria-label={`${coord.point.label}: ${formatNumberCount(coord.point.visits, locale)} ${visitsLabel}`}
-              onMouseEnter={() => setHoveredIndex(index)}
-              onMouseLeave={() => setHoveredIndex((cur) => (cur === index ? null : cur))}
-              onFocus={() => setHoveredIndex(index)}
-              onBlur={() => setHoveredIndex((cur) => (cur === index ? null : cur))}
+          {hasVisitors ? (
+            <LineSparkline
+              {...series}
+              className="absolute inset-0"
+              dataKey="visitors"
+              color="var(--chart-2)"
+              strokeWidth={1.25}
+              crosshair={false}
             />
-          ))}
+          ) : null}
         </div>
       </div>
     </div>

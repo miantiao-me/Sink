@@ -1,0 +1,25 @@
+{
+  "common": {
+    "i18n": "多言語",
+    "abbreviations": "Ja",
+    "current_language": "日本語",
+    "try_again": "再試行",
+    "cancel": "キャンセル",
+    "continue": "続行",
+    "close": "閉じる",
+    "save": "保存",
+    "edit": "編集",
+    "delete": "削除",
+    "delete_success": "削除しました",
+    "search": "検索"
+  },
+  "theme": {
+    "toggle": "テーマを切り替え",
+    "light": "ライト",
+    "dark": "ダーク",
+    "system": "システム",
+    "chart_palette": "チャートパレット",
+    "chart_effect": "グラフのエフェクト",
+    "effect_off": "オフ"
+  }
+}

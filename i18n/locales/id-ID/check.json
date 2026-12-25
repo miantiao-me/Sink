@@ -28,12 +28,13 @@
     },
     "progress": {
       "title": "Kemajuan",
-      "description": "{checked} dari {total} tautan telah diperiksa",
+      "description": "{checked} dari {total} tautan diproses",
       "stopped": "Pemeriksaan dihentikan"
     },
     "results": {
       "title": "Hasil",
-      "description": "Hasil tidak normal ditampilkan secara default. Gunakan tab untuk memfilter berdasarkan kode status."
+      "description": "Hasil tidak normal ditampilkan secara default. Gunakan tab untuk memfilter berdasarkan kode status.",
+      "skipped_description": "Beberapa tujuan dilewati karena alamatnya tidak dapat diperiksa dari jaringan publik."
     },
     "tabs": {
       "abnormal": "Tidak Normal ({count})",
@@ -52,7 +53,8 @@
     "result": {
       "normal": "Normal",
       "broken": "Rusak",
-      "network_error": "Kesalahan Jaringan"
+      "network_error": "Kesalahan Jaringan",
+      "skipped": "Dilewati"
     },
     "empty": {
       "not_started": "Belum ada hasil.",
@@ -71,6 +73,10 @@
         "action": "Hapus hasil"
       }
     },
-    "duration_ms": "{duration} ms"
+    "duration_ms": "{duration} ms",
+    "batch": {
+      "select_all": "Pilih semua tautan yang terlihat",
+      "select_row": "Pilih {slug}"
+    }
   }
 }

@@ -1,6 +1,6 @@
 import { defineHandler, defineRouteMeta } from 'nitro'
 
-import { listTags } from '../../utils/link-store'
+import { listTags } from '../../services/link-store'
 
 defineRouteMeta({
   openAPI: {
@@ -9,4 +9,4 @@ defineRouteMeta({
   },
 })
 
-export default defineHandler(async (event) => await listTags(event))
+export default defineHandler((event) => listTags(event))

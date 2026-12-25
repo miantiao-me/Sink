@@ -3,8 +3,8 @@ import {
   isGlassEffectAPIAvailable,
   isLiquidGlassAvailable,
   type GlassStyle,
-} from "expo-glass-effect";
-import { type ReactNode, useEffect, useState } from "react";
+} from 'expo-glass-effect'
+import { type ReactNode, useEffect, useState } from 'react'
 import {
   AccessibilityInfo,
   Platform,
@@ -12,28 +12,27 @@ import {
   View,
   type StyleProp,
   type ViewStyle,
-} from "react-native";
-import { useAppTheme } from "@/lib/theme/provider";
+} from 'react-native'
+
+import { useAppTheme } from '@/lib/theme/provider'
 
 export const LIQUID_GLASS_ENABLED =
-  Platform.OS === "ios" &&
-  isGlassEffectAPIAvailable() &&
-  isLiquidGlassAvailable();
+  Platform.OS === 'ios' && isGlassEffectAPIAvailable() && isLiquidGlassAvailable()
 
 interface GlassSurfaceProps {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
+  children?: ReactNode
+  style?: StyleProp<ViewStyle>
   /** `regular` for general controls/overlays; `clear` only over rich media like camera. */
-  glassStyle?: GlassStyle;
+  glassStyle?: GlassStyle
   /** Enables tactile Liquid Glass touch response on interactive buttons/pills. */
-  interactive?: boolean;
+  interactive?: boolean
   /** Optional accent tint (reserve sparingly for primary actions or status). */
-  tintColor?: string;
+  tintColor?: string
   /** Fallback solid/translucent background when Liquid Glass isn't available. */
-  fallbackBackgroundColor?: string;
+  fallbackBackgroundColor?: string
   /** Hide hairline border in fallback mode (e.g. solid tinted primary pills). */
-  hideFallbackBorder?: boolean;
-  elevated?: boolean;
+  hideFallbackBorder?: boolean
+  elevated?: boolean
 }
 
 /**
@@ -44,33 +43,33 @@ interface GlassSurfaceProps {
 export function GlassSurface({
   children,
   style,
-  glassStyle = "regular",
+  glassStyle = 'regular',
   interactive = false,
   tintColor,
   fallbackBackgroundColor,
   hideFallbackBorder = false,
   elevated = false,
 }: GlassSurfaceProps) {
-  const { colors, scheme, isDark } = useAppTheme();
-  const [reduceTransparency, setReduceTransparency] = useState(false);
+  const { colors, scheme, isDark } = useAppTheme()
+  const [reduceTransparency, setReduceTransparency] = useState(false)
 
   useEffect(() => {
-    if (!LIQUID_GLASS_ENABLED) return;
-    let mounted = true;
+    if (!LIQUID_GLASS_ENABLED) return
+    let mounted = true
     AccessibilityInfo.isReduceTransparencyEnabled()
       .then((enabled) => {
-        if (mounted) setReduceTransparency(enabled);
+        if (mounted) setReduceTransparency(enabled)
       })
-      .catch(() => {});
+      .catch(() => {})
     const sub = AccessibilityInfo.addEventListener(
-      "reduceTransparencyChanged",
-      setReduceTransparency
-    );
+      'reduceTransparencyChanged',
+      setReduceTransparency,
+    )
     return () => {
-      mounted = false;
-      sub.remove();
-    };
-  }, []);
+      mounted = false
+      sub.remove()
+    }
+  }, [])
 
   if (LIQUID_GLASS_ENABLED && !reduceTransparency) {
     return (
@@ -78,25 +77,25 @@ export function GlassSurface({
         colorScheme={scheme}
         glassEffectStyle={glassStyle}
         isInteractive={interactive}
-        style={[elevated && styles.shadow, style]}
+        style={style}
         tintColor={tintColor}
       >
         {children}
       </GlassView>
-    );
+    )
   }
 
   const fallbackBg =
     fallbackBackgroundColor ??
     tintColor ??
-    (isDark ? "rgba(26, 26, 30, 0.94)" : "rgba(255, 255, 255, 0.96)");
+    (isDark ? 'rgba(26, 26, 30, 0.94)' : 'rgba(255, 255, 255, 0.96)')
 
   return (
     <View
       style={[
         {
           backgroundColor: fallbackBg,
-          borderColor: hideFallbackBorder ? "transparent" : colors.border,
+          borderColor: hideFallbackBorder ? 'transparent' : colors.border,
           borderWidth: hideFallbackBorder ? 0 : StyleSheet.hairlineWidth,
         },
         elevated && styles.shadow,
@@ -105,15 +104,15 @@ export function GlassSurface({
     >
       {children}
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
   shadow: {
-    shadowColor: "#000000",
+    shadowColor: '#000000',
     shadowOpacity: 0.14,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-});
+})

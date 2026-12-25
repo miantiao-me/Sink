@@ -1,40 +1,33 @@
+import { pick } from 'es-toolkit'
 import { create } from 'zustand'
 
-import type {
-  AnalysisDatePreset,
-  AnalysisView,
-  DashboardSlugFilters,
-  HeatmapMetric,
+import type { UnixRange } from '#shared/utils/analytics-range'
+import {
+  type AnalysisDatePreset,
+  type AnalysisDimensions,
+  type AnalysisQueryState,
+  type AnalysisView,
+  type DashboardSlugFilters,
+  type HeatmapMetric,
+  isUtmDimension,
 } from '@/lib/dashboard-query'
 import { computeDateRange } from '@/lib/time'
 
-export interface AnalysisFilters extends DashboardSlugFilters {
-  utm_source?: string
-  utm_campaign?: string
-}
+export type AnalysisFilters = DashboardSlugFilters & AnalysisDimensions
 
 interface AnalysisState {
   datePreset: AnalysisDatePreset | null
-  dateRange: { startAt: number; endAt: number }
+  dateRange: UnixRange
   filters: AnalysisFilters
   viewMode: AnalysisView
   heatmapMetric: HeatmapMetric
   selectPreset: (preset: AnalysisDatePreset) => void
   setCustomDateRange: (startAt: number, endAt: number) => void
   updateFilter: (key: keyof AnalysisFilters, value: string | undefined) => void
-  clearUtmFilter: (key: 'utm_source' | 'utm_campaign') => void
+  clearAllDimensionFilters: () => void
   setViewMode: (view: AnalysisView) => void
   setHeatmapMetric: (metric: HeatmapMetric) => void
-  syncFromQuery: (state: {
-    datePreset: AnalysisDatePreset | null
-    dateRange?: [number, number]
-    slugs: string[]
-    domain?: string
-    utm_source?: string
-    utm_campaign?: string
-    view: AnalysisView
-    metric: HeatmapMetric
-  }) => void
+  syncFromQuery: (state: AnalysisQueryState) => void
 }
 
 const [initialStart, initialEnd] = computeDateRange('last-7d')
@@ -64,19 +57,14 @@ export const useAnalysisStore = create<AnalysisState>((set) => ({
   updateFilter(key, value) {
     set((state) => {
       const next = { ...state.filters }
-      if (value === undefined || (key !== 'utm_source' && key !== 'utm_campaign' && !value))
-        delete next[key]
+      if (value === undefined || (!value && !isUtmDimension(key))) delete next[key]
       else next[key] = value
       return { filters: next }
     })
   },
 
-  clearUtmFilter(key) {
-    set((state) => {
-      const next = { ...state.filters }
-      delete next[key]
-      return { filters: next }
-    })
+  clearAllDimensionFilters() {
+    set((state) => ({ filters: pick(state.filters, ['slug', 'domain']) }))
   },
 
   setViewMode: (viewMode) => set({ viewMode }),
@@ -84,11 +72,11 @@ export const useAnalysisStore = create<AnalysisState>((set) => ({
 
   syncFromQuery(next) {
     const [startAt, endAt] = next.dateRange ?? computeDateRange(next.datePreset ?? 'last-7d')
-    const filters: AnalysisFilters = {}
-    if (next.slugs.length) filters.slug = next.slugs.join(',')
-    if (next.domain) filters.domain = next.domain
-    if (next.utm_source !== undefined) filters.utm_source = next.utm_source
-    if (next.utm_campaign !== undefined) filters.utm_campaign = next.utm_campaign
+    const filters: AnalysisFilters = {
+      ...(next.slugs.length ? { slug: next.slugs.join(',') } : {}),
+      ...(next.domain ? { domain: next.domain } : {}),
+      ...next.dimensions,
+    }
 
     set({
       datePreset: next.datePreset,

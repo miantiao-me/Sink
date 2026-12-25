@@ -1,5 +1,12 @@
-import { BarChart3, ExternalLink, MoreHorizontal, MousePointerClick, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import {
+  BarChart3,
+  ExternalLink,
+  Lock,
+  MoreHorizontal,
+  MousePointerClick,
+  Pencil,
+  Trash2,
+} from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -10,9 +17,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/utils'
 import type { Translator } from '~/lib/i18n'
-import { formatNumberCount, formatRelativeDate } from '~/lib/stats'
+import { formatNumberCount, formatShortDate } from '~/lib/stats'
 import type { InstanceProfile } from '~/lib/storage'
 import { buildDashboardLinkUrl, buildShortUrl } from '~/lib/url'
 
@@ -29,14 +35,17 @@ export interface SidePanelLinkRecord {
   tags?: string[]
   createdAt?: number
   expiration?: number
+  password?: string
 }
 
 interface SidePanelLinkItemProps {
   instance: InstanceProfile
   item: SidePanelLinkRecord
   visits?: number
+  nowMs: number
   expanded: boolean
   onToggleExpand: () => void
+  onRequestEdit: (slug: string) => void
   onRequestDelete: (slug: string) => void
   locale: string
   t: Translator
@@ -46,34 +55,46 @@ export function SidePanelLinkItem({
   instance,
   item,
   visits,
+  nowMs,
   expanded,
   onToggleExpand,
+  onRequestEdit,
   onRequestDelete,
   locale,
   t,
 }: SidePanelLinkItemProps) {
-  const [renderedAt] = useState(() => Date.now())
   const shortUrl = buildShortUrl(instance.origin, item.slug, item.domain)
   const dashboardUrl = buildDashboardLinkUrl(instance.origin, item.slug)
-  const isExpired = Boolean(item.expiration && item.expiration * 1000 <= renderedAt)
+  const isExpired = Boolean(item.expiration && item.expiration * 1000 <= nowMs)
 
   return (
-    <article className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/15">
+    <li className="flex min-w-0 flex-col gap-2 py-3">
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-h-5 flex-wrap items-center gap-1">
             <a
               href={shortUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="nofollow noopener noreferrer"
               className="truncate font-mono text-sm font-medium text-foreground hover:underline"
               title={shortUrl}
             >
               /{item.slug}
             </a>
+            {item.password ? (
+              <span
+                title={t('sidepanel.password_protected')}
+                aria-label={t('sidepanel.password_protected')}
+                className="inline-flex shrink-0 text-muted-foreground"
+              >
+                <Lock className="size-3" aria-hidden="true" />
+              </span>
+            ) : null}
             {item.domain ? (
-              <Badge variant="outline" className="max-w-[120px] truncate font-mono text-[10px]">
-                {item.domain}
+              <Badge variant="outline" className="max-w-full font-mono text-[10px]">
+                <span className="truncate" title={item.domain}>
+                  {item.domain}
+                </span>
               </Badge>
             ) : null}
             {isExpired ? (
@@ -96,7 +117,7 @@ export function SidePanelLinkItem({
             failedLabel={t('common.copy_failed')}
             ariaLabel={t('sidepanel.copy_short', { url: shortUrl })}
           />
-          <QrCodePopover url={shortUrl} slug={item.slug} t={t} size="icon-xs" />
+          <QrCodePopover url={shortUrl} slug={item.slug} t={t} />
           <Button
             type="button"
             variant={expanded ? 'secondary' : 'ghost'}
@@ -115,13 +136,17 @@ export function SidePanelLinkItem({
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={t('common.open')}
+                  aria-label={t('sidepanel.more_actions')}
                 />
               }
             >
               <MoreHorizontal className="size-3.5" aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={() => onRequestEdit(item.slug)}>
+                <Pencil className="size-3.5" aria-hidden="true" />
+                <span>{t('popup.quick_edit')}</span>
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => {
                   void browser.tabs.create({ url: dashboardUrl })
@@ -149,33 +174,36 @@ export function SidePanelLinkItem({
       </div>
 
       {item.comment ? (
-        <p className="line-clamp-2 text-xs text-foreground/80">{item.comment}</p>
+        <p className="line-clamp-2 text-xs wrap-anywhere text-foreground/80">{item.comment}</p>
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {item.tags?.map((tag) => (
-            <Badge key={tag} variant="secondary" className="text-[10px] font-normal">
-              #{tag}
+            <Badge key={tag} variant="secondary" className="max-w-full text-[10px] font-normal">
+              <span className="truncate" title={tag}>
+                #{tag}
+              </span>
             </Badge>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2 text-[11px] text-muted-foreground">
+        <div className="ms-auto flex h-6 min-w-24 items-center justify-end gap-2 text-[11px] text-muted-foreground">
           {visits !== undefined ? (
-            <button
+            <Button
               type="button"
-              className={cn(
-                'inline-flex items-center gap-1 rounded px-1 py-0.5 font-mono tabular-nums transition-colors hover:bg-muted hover:text-foreground',
-                expanded && 'bg-muted text-foreground',
-              )}
+              variant={expanded ? 'secondary' : 'ghost'}
+              size="xs"
+              className="font-mono tabular-nums"
+              aria-expanded={expanded}
+              aria-label={t('sidepanel.stats.toggle') + ' · ' + formatNumberCount(visits, locale)}
               onClick={onToggleExpand}
             >
               <MousePointerClick className="size-3" aria-hidden="true" />
               <span>{formatNumberCount(visits, locale)}</span>
-            </button>
+            </Button>
           ) : null}
           {item.createdAt ? (
-            <span className="tabular-nums">{formatRelativeDate(item.createdAt, locale)}</span>
+            <span className="tabular-nums">{formatShortDate(item.createdAt, locale)}</span>
           ) : null}
         </div>
       </div>
@@ -187,9 +215,8 @@ export function SidePanelLinkItem({
           slug={item.slug}
           locale={locale}
           t={t}
-          compact
         />
       ) : null}
-    </article>
+    </li>
   )
 }

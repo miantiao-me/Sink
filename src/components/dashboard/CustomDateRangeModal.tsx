@@ -1,12 +1,30 @@
+import { arSA, de, enUS, fr, id, it, ja, ko, pt, ptBR, vi, zhCN, zhTW } from 'date-fns/locale'
 import { useState } from 'react'
-import type { DateRange } from 'react-day-picker'
+import type { DateRange, Locale } from 'react-day-picker'
 import { useTranslation } from 'react-i18next'
 
+import { matchSupportedLocale, type LocaleCode } from '#shared/config/locales'
 import { ResponsiveModal } from '@/components/ResponsiveModal'
 import { Calendar } from '@/components/ui/calendar'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { date2unix } from '@/lib/time'
+
+const calendarLocales: Record<LocaleCode, Locale> = {
+  'en-US': enUS,
+  'zh-CN': zhCN,
+  'zh-TW': zhTW,
+  'ja-JP': ja,
+  'ko-KR': ko,
+  'de-DE': de,
+  'fr-FR': fr,
+  'id-ID': id,
+  'it-IT': it,
+  'pt-BR': ptBR,
+  'pt-PT': pt,
+  'vi-VN': vi,
+  'ar-SA': arSA,
+}
 
 export interface CustomDateRangeModalProps {
   open: boolean
@@ -15,33 +33,27 @@ export interface CustomDateRangeModalProps {
 }
 
 export function CustomDateRangeModal({ open, onOpenChange, onSelect }: CustomDateRangeModalProps) {
-  const { t } = useTranslation()
-  const isDesktop = useMediaQuery('(min-width: 640px)', true)
-  const [singleDate, setSingleDate] = useState<Date | undefined>()
+  const { t, i18n } = useTranslation()
+  const showTwoMonths = useMediaQuery('(min-width: 768px)', true)
+  const locale = calendarLocales[matchSupportedLocale(i18n.language) ?? 'en-US']
   const [dateRange, setDateRange] = useState<DateRange | undefined>()
 
   const isFutureDate = (date: Date) => date > new Date()
 
-  const handleSelectSingle = (date: Date | undefined) => {
-    setSingleDate(date)
-    if (!date) return
-    onSelect([date2unix(date, 'start'), date2unix(date, 'end')])
-    onOpenChange(false)
-    setSingleDate(undefined)
+  const handleOpenChange = (next: boolean) => {
+    if (!next) setDateRange(undefined)
+    onOpenChange(next)
   }
 
-  const handleSelectRange = (range: DateRange | undefined) => {
-    setDateRange(range)
-    if (!range?.from || !range?.to) return
-    onSelect([date2unix(range.from, 'start'), date2unix(range.to, 'end')])
-    onOpenChange(false)
-    setDateRange(undefined)
+  const applyRange = (from: Date, to: Date) => {
+    onSelect([date2unix(from, 'start'), date2unix(to, 'end')])
+    handleOpenChange(false)
   }
 
   return (
     <ResponsiveModal
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       title={t('dashboard.date_picker.custom_title')}
       contentClass="w-[calc(100vw-2rem)] overflow-x-hidden sm:w-auto md:max-w-2xl"
     >
@@ -55,17 +67,24 @@ export function CustomDateRangeModal({ open, onOpenChange, onSelect }: CustomDat
         <TabsContent value="date" className="flex justify-center pt-2">
           <Calendar
             mode="single"
-            selected={singleDate}
-            onSelect={handleSelectSingle}
+            locale={locale}
+            onSelect={(date) => {
+              if (date) applyRange(date, date)
+            }}
             disabled={isFutureDate}
           />
         </TabsContent>
         <TabsContent value="range" className="flex justify-center pt-2">
           <Calendar
             mode="range"
+            min={1}
+            locale={locale}
             selected={dateRange}
-            onSelect={handleSelectRange}
-            numberOfMonths={isDesktop ? 2 : 1}
+            onSelect={(range) => {
+              setDateRange(range)
+              if (range?.from && range.to) applyRange(range.from, range.to)
+            }}
+            numberOfMonths={showTwoMonths ? 2 : 1}
             disabled={isFutureDate}
           />
         </TabsContent>

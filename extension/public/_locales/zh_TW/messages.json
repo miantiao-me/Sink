@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — 縮短並追蹤連結"
+  },
+  "extDescription": {
+    "message": "使用自託管的 Sink 實例一鍵縮短目前頁面、瀏覽短網址並檢視點擊統計。"
+  },
+  "commandQuickShorten": {
+    "message": "快速縮短目前分頁並複製短網址"
+  },
+  "commandOpenSidepanel": {
+    "message": "開啟 Sink 側邊欄"
+  }
+}

@@ -1,7 +1,7 @@
 import { Check, ExternalLink, LoaderCircle, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
 
+import { toast } from '#shared/utils/browser-toast'
 import { parseConfiguredDomains } from '#shared/utils/domain'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,13 +13,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectValue } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { CompactSelectTrigger } from '~/components/ExtensionControls'
 import { formatSinkError, verifyInstance } from '~/lib/client'
 import type { Translator } from '~/lib/i18n'
 import { removeOriginPermission, requestOriginPermission } from '~/lib/permissions'
@@ -61,7 +57,7 @@ export function OptionsInstancesCard({
         toast.error(t('options.form.permission_denied', { origin: profile.origin }))
         return
       }
-      const { verify, config } = await verifyInstance(profile.origin, profile.siteToken)
+      const { verify, config } = await verifyInstance(profile)
       await upsertInstanceProfile({ ...profile, cachedConfig: config, lastVerifiedAt: Date.now() })
       toast.success(t('options.instances.verified', { email: verify.userEmail }))
     } catch (error) {
@@ -73,21 +69,33 @@ export function OptionsInstancesCard({
 
   async function handleDeleteInstance(): Promise<void> {
     if (!deleteTarget) return
-    const result = await deleteInstanceProfile(deleteTarget.id)
-    if (result.removedOrigin && !result.remainingUseOrigin) {
-      await removeOriginPermission(result.removedOrigin)
+    try {
+      const result = await deleteInstanceProfile(deleteTarget.id)
+      if (result.removedOrigin && !result.remainingUseOrigin) {
+        await removeOriginPermission(result.removedOrigin)
+      }
+    } catch (error) {
+      toast.error(formatSinkError(error, t))
+      throw error
     }
   }
 
   return (
     <>
-      <Card>
+      <Card size="sm">
         <CardHeader>
           <CardTitle>{t('options.instances.title')}</CardTitle>
-          <CardDescription>{t('options.instances.desc')}</CardDescription>
+          <CardDescription className="max-[480px]:col-span-full max-[480px]:row-start-2">
+            {t('options.instances.desc')}
+          </CardDescription>
           {editorMode.kind === 'idle' ? (
-            <CardAction>
-              <Button type="button" size="sm" onClick={() => setEditorMode({ kind: 'adding' })}>
+            <CardAction className="max-[480px]:row-span-1">
+              <Button
+                type="button"
+                disabled={!ready}
+                size="sm"
+                onClick={() => setEditorMode({ kind: 'adding' })}
+              >
                 <Plus className="size-3.5" aria-hidden="true" />
                 {t('options.instances.add')}
               </Button>
@@ -95,11 +103,25 @@ export function OptionsInstancesCard({
           ) : null}
         </CardHeader>
 
-        <CardContent className="gap-4">
+        <CardContent className="gap-0 divide-y *:py-4 *:first:pt-0 *:last:pb-0" aria-busy={!ready}>
+          {!ready && (
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
+              <div className="flex flex-col gap-1">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-4 w-44" />
+              </div>
+              <div className="flex gap-2">
+                <Skeleton className="h-6 w-20" />
+                <Skeleton className="size-6" />
+                <Skeleton className="size-6" />
+                <Skeleton className="size-6" />
+              </div>
+            </div>
+          )}
           {ready && instances.length === 0 && editorMode.kind === 'idle' ? (
-            <div className="rounded-lg border border-dashed border-border p-5">
+            <div>
               <p className="mb-4 text-sm text-muted-foreground">{t('options.instances.empty')}</p>
-              <InstanceForm t={t} onSaved={() => toast.success(t('common.save'))} />
+              <InstanceForm t={t} onSaved={() => toast.success(t('common.saved'))} />
             </div>
           ) : null}
 
@@ -110,13 +132,13 @@ export function OptionsInstancesCard({
 
             if (isEditing) {
               return (
-                <div key={profile.id} className="rounded-lg border border-border bg-muted/25 p-4">
+                <div key={profile.id}>
                   <InstanceForm
                     initialValue={profile}
                     t={t}
                     onSaved={() => {
                       setEditorMode({ kind: 'idle' })
-                      toast.success(t('common.save'))
+                      toast.success(t('common.saved'))
                     }}
                     onCancel={() => setEditorMode({ kind: 'idle' })}
                   />
@@ -125,11 +147,8 @@ export function OptionsInstancesCard({
             }
 
             return (
-              <div
-                key={profile.id}
-                className="flex flex-col gap-3 rounded-lg border border-border p-3.5"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <div key={profile.id} className="flex flex-col gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-mono text-sm font-medium">
@@ -146,7 +165,7 @@ export function OptionsInstancesCard({
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     {!isActive ? (
                       <Button
                         type="button"
@@ -170,7 +189,10 @@ export function OptionsInstancesCard({
                       }}
                     >
                       {testingId === profile.id ? (
-                        <LoaderCircle className="size-3 animate-spin" aria-hidden="true" />
+                        <LoaderCircle
+                          className="size-3 motion-safe:animate-spin"
+                          aria-hidden="true"
+                        />
                       ) : (
                         <RefreshCw className="size-3" aria-hidden="true" />
                       )}
@@ -209,7 +231,7 @@ export function OptionsInstancesCard({
                 </div>
 
                 {domains.length > 0 ? (
-                  <div className="flex items-center justify-between gap-3 border-t border-border pt-2.5">
+                  <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-xs text-muted-foreground">
                       {t('options.form.default_domain')}
                     </span>
@@ -222,13 +244,13 @@ export function OptionsInstancesCard({
                         })
                       }}
                     >
-                      <SelectTrigger size="sm" className="h-7 min-w-[160px] font-mono text-xs">
+                      <CompactSelectTrigger className="w-full min-w-0 font-mono sm:w-50">
                         <SelectValue>
                           <span className="truncate">
                             {profile.defaultDomain || t('common.none')}
                           </span>
                         </SelectValue>
-                      </SelectTrigger>
+                      </CompactSelectTrigger>
                       <SelectContent>
                         <SelectItem value="__default__">{t('common.none')}</SelectItem>
                         {domains.map((domain) => (
@@ -245,12 +267,12 @@ export function OptionsInstancesCard({
           })}
 
           {editorMode.kind === 'adding' ? (
-            <div className="rounded-lg border border-border bg-muted/25 p-4">
+            <div>
               <InstanceForm
                 t={t}
                 onSaved={() => {
                   setEditorMode({ kind: 'idle' })
-                  toast.success(t('common.save'))
+                  toast.success(t('common.saved'))
                 }}
                 onCancel={() => setEditorMode({ kind: 'idle' })}
               />

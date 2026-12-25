@@ -1,62 +1,100 @@
-import * as Haptics from "expo-haptics";
-import { BarChart2, CircleDot, List, RotateCw } from "lucide-react-native";
-import { memo, type ReactNode, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { BklitCard, FilterPill, Hairline, SkeletonBox } from "@/components/ui";
-import { canFilterDimensionValue } from "@/lib/analytics/use-analytics";
-import type { MetricRow, StatsDimension } from "@/lib/api/types";
+import * as Haptics from 'expo-haptics'
+import { BarChart2, CircleDot, List, RotateCw } from 'lucide-react-native'
+import { memo, useMemo, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+
+import {
+  BklitCard,
+  CompactSegmented,
+  FilterPill,
+  AnalyticsSkeleton,
+  SkeletonBox,
+  type CompactSegmentOption,
+} from '@/components/ui'
+import {
+  ALL_DIMENSIONS,
+  DIMENSION_LABEL_KEYS,
+  canFilterDimensionValue,
+  defaultDimensionView,
+  type DimensionView as ViewMode,
+} from '@/lib/analytics/dimensions'
+import type { DimensionLoadState } from '@/lib/analytics/use-analytics'
+import type { MetricRow, StatsDimension } from '@/lib/api/types'
 import {
   countryFlag,
   formatCompactNumber,
   formatDimensionName,
-} from "@/lib/formatters";
-import { ALL_DIMENSIONS, DIMENSION_LABELS } from "@/lib/stats";
-import { useAppTheme } from "@/lib/theme/provider";
-import { BKLIT_SPACING } from "@/lib/theme/tokens";
-import { DimensionCharts } from "./dimension-charts";
+  formatVisitShare,
+} from '@/lib/formatters'
+import { useI18n } from '@/lib/i18n/provider'
+import { useAppTheme } from '@/lib/theme/provider'
+import { BKLIT_SPACING } from '@/lib/theme/tokens'
 
-type ViewMode = "list" | "bar" | "ring";
+import { metricTotal } from '../../../../shared/utils/analytics-range'
+import { DimensionCharts } from './dimension-charts'
+import { RankingRows } from './ranking-chart'
 
-const MODE_NOTES: Record<ViewMode, string> = {
-  list: "Tap any row to cross-filter",
-  bar: "Top 6 breakdown · Drag to inspect",
-  ring: "Share of visits · Touch a ring",
-};
+const EMPTY_ROWS: MetricRow[] = []
 
 interface DimensionCardProps {
-  dimension: StatsDimension;
-  onDimensionChange: (dim: StatsDimension) => void;
-  rows: MetricRow[];
-  totalVisits?: number;
-  loading: boolean;
-  error?: string | null;
-  onRetry?: () => void;
-  activeFilterValue?: string;
-  onToggleFilter: (dimension: StatsDimension, rawName: string) => void;
+  dimension: StatsDimension
+  onDimensionChange: (dim: StatsDimension) => void
+  dimensionState: DimensionLoadState
+  totalVisits?: number
+  onRetry?: () => void
+  activeFilterValue?: string
+  onToggleFilter: (dimension: StatsDimension, rawName: string) => void
 }
 
 export const DimensionCard = memo(function DimensionCard({
   dimension,
   onDimensionChange,
-  rows,
+  dimensionState,
   totalVisits,
-  loading,
-  error,
   onRetry,
   activeFilterValue,
   onToggleFilter,
 }: DimensionCardProps) {
-  const { colors, chartTheme } = useAppTheme();
-  const [mode, setMode] = useState<ViewMode>("list");
+  const { colors } = useAppTheme()
+  const { t } = useI18n()
+  const [views, setViews] = useState<Partial<Record<StatsDimension, ViewMode>>>({})
+  const mode = views[dimension] ?? defaultDimensionView(dimension)
 
-  const rowsSum = useMemo(
-    () => rows.reduce((sum, r) => sum + r.count, 0),
-    [rows]
-  );
-  const totalCount =
-    totalVisits !== undefined && totalVisits > rowsSum ? totalVisits : rowsSum;
-  const maxRowCount = rows[0]?.count ?? 1;
-  const title = DIMENSION_LABELS[dimension] ?? "Breakdown";
+  const rows = dimensionState.status === 'ready' ? dimensionState.rows : EMPTY_ROWS
+  const totalCount = metricTotal(dimension, rows, totalVisits)
+  const visibleRows = useMemo(() => rows.slice(0, 10), [rows])
+  const count = dimensionState.status === 'loading' ? 10 : visibleRows.length
+  const legendRows = Math.ceil(Math.min(6, count) / 2)
+  // Reserve the same space for the ranking and for a plot with a two-column legend.
+  const height = Math.max(count * 44, 208 + legendRows * 44)
+  const title = t(DIMENSION_LABEL_KEYS[dimension]) || t('analytics.dimension.fallback')
+
+  const modeOptions = useMemo<readonly CompactSegmentOption<ViewMode>[]>(
+    () => [
+      {
+        value: 'list',
+        accessibilityLabel: t('analytics.dimension.view_list'),
+        icon: (active) => (
+          <List color={active ? colors.fg : colors.muted} size={15} strokeWidth={2.2} />
+        ),
+      },
+      {
+        value: 'bar',
+        accessibilityLabel: t('analytics.dimension.view_bar'),
+        icon: (active) => (
+          <BarChart2 color={active ? colors.fg : colors.muted} size={15} strokeWidth={2.2} />
+        ),
+      },
+      {
+        value: 'ring',
+        accessibilityLabel: t('analytics.dimension.view_ring'),
+        icon: (active) => (
+          <CircleDot color={active ? colors.fg : colors.muted} size={15} strokeWidth={2.2} />
+        ),
+      },
+    ],
+    [colors.fg, colors.muted, t],
+  )
 
   return (
     <View style={styles.section}>
@@ -69,302 +107,190 @@ export const DimensionCard = memo(function DimensionCard({
           <FilterPill
             active={dim === dimension}
             key={dim}
-            label={DIMENSION_LABELS[dim]}
+            label={t(DIMENSION_LABEL_KEYS[dim])}
             onPress={() => onDimensionChange(dim)}
           />
         ))}
       </ScrollView>
 
       <BklitCard
-        note={MODE_NOTES[mode]}
+        note={t('analytics.dimension.note_list')}
         right={
-          <View
-            style={[styles.modeGroup, { backgroundColor: colors.segmentTrack }]}
-          >
-            <ModeButton
-              active={mode === "list"}
-              icon={
-                <List
-                  color={mode === "list" ? colors.fg : colors.muted}
-                  size={15}
-                  strokeWidth={2.2}
-                />
-              }
-              label="List view"
-              onPress={() => setMode("list")}
-            />
-            <ModeButton
-              active={mode === "bar"}
-              icon={
-                <BarChart2
-                  color={mode === "bar" ? colors.fg : colors.muted}
-                  size={15}
-                  strokeWidth={2.2}
-                />
-              }
-              label="Bar chart view"
-              onPress={() => setMode("bar")}
-            />
-            <ModeButton
-              active={mode === "ring"}
-              icon={
-                <CircleDot
-                  color={mode === "ring" ? colors.fg : colors.muted}
-                  size={15}
-                  strokeWidth={2.2}
-                />
-              }
-              label="Ring chart view"
-              onPress={() => setMode("ring")}
-            />
-          </View>
+          <CompactSegmented
+            onChange={(value: ViewMode) => setViews((prev) => ({ ...prev, [dimension]: value }))}
+            options={modeOptions}
+            size="sm"
+            value={mode}
+          />
         }
         title={title}
-        variant={mode === "list" ? "default" : "chart"}
       >
-        {loading && rows.length === 0 ? (
-          <View style={styles.skeletonList}>
-            {[0, 1, 2, 3].map((i) => (
-              <View key={i} style={styles.skeletonRow}>
-                <View style={styles.skeletonTop}>
-                  <SkeletonBox
-                    height={13}
-                    radius={5}
-                    width={`${48 - i * 6}%`}
-                  />
-                  <SkeletonBox height={13} radius={5} width={44} />
-                </View>
-                <SkeletonBox height={4} radius={2} width={`${82 - i * 16}%`} />
+        {dimensionState.status === 'loading' ? (
+          <View style={styles.listBody}>
+            {mode === 'list' ? (
+              <AnalyticsSkeleton count={10} />
+            ) : (
+              <View style={styles.chartLoading}>
+                <SkeletonBox height={height - 140} width="100%" />
+                {[0, 1, 2].map((i) => (
+                  <View key={i} style={styles.legendRow}>
+                    <SkeletonBox width="42%" height={14} />
+                    <SkeletonBox width="42%" height={14} />
+                  </View>
+                ))}
               </View>
-            ))}
+            )}
           </View>
-        ) : error && rows.length === 0 ? (
+        ) : dimensionState.status === 'error' ? (
           <Pressable onPress={onRetry} style={styles.errorState}>
             <RotateCw color={colors.muted} size={15} strokeWidth={2} />
             <Text style={[styles.emptyText, { color: colors.muted }]}>
-              {error} Tap to retry.
+              {t('detail.tap_to_retry', { message: dimensionState.message })}
             </Text>
           </Pressable>
         ) : rows.length === 0 ? (
           <View style={styles.center}>
             <Text style={[styles.emptyText, { color: colors.muted }]}>
-              No data for this range
+              {t('analytics.dimension.no_data')}
             </Text>
           </View>
-        ) : mode === "list" ? (
+        ) : mode === 'list' ? (
           <View style={styles.listBody}>
-            {rows.slice(0, 10).map((row, idx) => {
-              const canFilter = canFilterDimensionValue(dimension, row.name);
-              const isSelected = canFilter && activeFilterValue === row.name;
-              const pct =
-                totalCount > 0 ? Math.round((row.count / totalCount) * 100) : 0;
-              const barRatio =
-                maxRowCount > 0 ? Math.max(0.03, row.count / maxRowCount) : 0;
+            <RankingRows rows={visibleRows}>
+              {visibleRows.map((row, idx) => {
+                const canFilter = canFilterDimensionValue(dimension, row.name)
+                const isSelected = canFilter && activeFilterValue === row.name
+                const pct = formatVisitShare(row.count, totalCount)
 
-              return (
-                <View key={`${dimension}-${idx}-${row.name}`}>
-                  <Pressable
-                    disabled={!canFilter}
-                    onPress={() => {
-                      if (!canFilter) return;
-                      Haptics.selectionAsync().catch(() => {});
-                      onToggleFilter(dimension, row.name);
-                    }}
-                    style={({ pressed }) => [
-                      styles.metricRow,
-                      {
-                        backgroundColor: isSelected
-                          ? colors.surfaceMuted
-                          : canFilter && pressed
-                            ? colors.surfacePressed
-                            : "transparent",
-                      },
-                    ]}
-                  >
-                    <View style={styles.metricTop}>
-                      <View style={styles.metricNameWrap}>
-                        {dimension === "country" ? (
-                          <Text style={styles.flag}>
-                            {countryFlag(row.name)}
-                          </Text>
-                        ) : null}
-                        <Text
-                          numberOfLines={1}
-                          style={[
-                            styles.metricName,
-                            {
-                              color: colors.fg,
-                              fontWeight: isSelected ? "700" : "500",
-                            },
-                          ]}
-                        >
-                          {formatDimensionName(row.name, dimension)}
-                        </Text>
-                      </View>
-                      <View style={styles.metricRight}>
-                        <Text
-                          style={[styles.metricPct, { color: colors.subtle }]}
-                        >
-                          {pct}%
-                        </Text>
-                        <Text
-                          style={[styles.metricCount, { color: colors.fg }]}
-                        >
-                          {formatCompactNumber(row.count)}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View
-                      style={[
-                        styles.barTrack,
-                        { backgroundColor: colors.surfaceMuted },
+                return (
+                  <View key={`${dimension}-${idx}-${row.name}`}>
+                    <Pressable
+                      disabled={!canFilter}
+                      onPress={() => {
+                        if (!canFilter) return
+                        Haptics.selectionAsync().catch(() => {})
+                        onToggleFilter(dimension, row.name)
+                      }}
+                      style={({ pressed }) => [
+                        styles.metricRow,
+                        {
+                          minHeight: height / count,
+                          backgroundColor: isSelected
+                            ? colors.surfaceMuted
+                            : canFilter && pressed
+                              ? colors.surfacePressed
+                              : 'transparent',
+                        },
                       ]}
                     >
-                      <View
-                        style={[
-                          styles.barFill,
-                          {
-                            width: `${Math.round(barRatio * 100)}%`,
-                            backgroundColor: isSelected
-                              ? chartTheme.lineSecondary
-                              : chartTheme.linePrimary,
-                          },
-                        ]}
-                      />
-                    </View>
-                  </Pressable>
-                  {idx < Math.min(rows.length, 10) - 1 ? <Hairline /> : null}
-                </View>
-              );
-            })}
+                      <View style={styles.metricTop}>
+                        <View style={styles.metricNameWrap}>
+                          {dimension === 'country' ? (
+                            <Text style={styles.flag}>{countryFlag(row.name)}</Text>
+                          ) : null}
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              styles.metricName,
+                              {
+                                color: colors.fg,
+                                fontWeight: isSelected ? '700' : '500',
+                              },
+                            ]}
+                          >
+                            {formatDimensionName(row.name, dimension)}
+                          </Text>
+                        </View>
+                        <View style={styles.metricRight}>
+                          <Text style={[styles.metricCount, { color: colors.fg }]}>
+                            {formatCompactNumber(row.count)}
+                          </Text>
+                          <Text style={[styles.metricPct, { color: colors.subtle }]}>{pct}</Text>
+                        </View>
+                      </View>
+                    </Pressable>
+                  </View>
+                )
+              })}
+            </RankingRows>
           </View>
         ) : (
-          <DimensionCharts dimension={dimension} mode={mode} rows={rows} />
+          <DimensionCharts
+            height={height}
+            totalCount={totalCount}
+            activeFilterValue={activeFilterValue}
+            dimension={dimension}
+            mode={mode}
+            onToggleFilter={onToggleFilter}
+            rows={rows}
+          />
         )}
       </BklitCard>
     </View>
-  );
-});
-
-function ModeButton({
-  active,
-  icon,
-  label,
-  onPress,
-}: {
-  active: boolean;
-  icon: ReactNode;
-  label: string;
-  onPress: () => void;
-}) {
-  const { colors } = useAppTheme();
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      hitSlop={4}
-      onPress={() => {
-        Haptics.selectionAsync().catch(() => {});
-        onPress();
-      }}
-      style={[
-        styles.modeBtn,
-        active && {
-          backgroundColor: colors.segmentThumb,
-          borderColor: colors.border,
-          borderWidth: StyleSheet.hairlineWidth,
-        },
-      ]}
-    >
-      {icon}
-    </Pressable>
-  );
-}
+  )
+})
 
 const styles = StyleSheet.create({
-  section: { gap: 10 },
+  section: { gap: BKLIT_SPACING.cardGap },
   dimStrip: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: 8,
     paddingVertical: 2,
   },
-  modeGroup: {
-    flexDirection: "row",
-    padding: 3,
-    borderRadius: 10,
-    gap: 2,
-  },
-  modeBtn: {
-    width: 34,
-    height: 30,
-    borderRadius: 7,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  skeletonList: {
-    paddingHorizontal: BKLIT_SPACING.cardPad,
-    paddingBottom: 14,
-    paddingTop: 6,
-    gap: 16,
-  },
-  skeletonRow: { gap: 8 },
-  skeletonTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  chartLoading: { paddingHorizontal: BKLIT_SPACING.cardPad, paddingTop: 8 },
+  legendRow: {
+    height: 44,
+    width: '100%',
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   center: {
     paddingVertical: 44,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   errorState: {
     paddingVertical: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
   },
   emptyText: { fontSize: 13 },
-  listBody: { paddingBottom: 6 },
+  listBody: { paddingBottom: 4 },
   metricRow: {
     paddingHorizontal: BKLIT_SPACING.cardPad,
-    paddingVertical: 11,
-    gap: 7,
+    paddingBottom: 12,
+    justifyContent: 'center',
   },
   metricTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    minHeight: 20,
   },
   metricNameWrap: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   flag: { fontSize: 15 },
   metricName: { fontSize: 14, flexShrink: 1 },
   metricRight: {
-    flexDirection: "row",
-    alignItems: "baseline",
+    flexDirection: 'row',
+    alignItems: 'baseline',
     gap: 8,
   },
-  metricPct: { fontSize: 11, fontVariant: ["tabular-nums"] },
+  metricPct: { minWidth: 46, textAlign: 'right', fontSize: 11, fontVariant: ['tabular-nums'] },
   metricCount: {
     fontSize: 14,
-    fontWeight: "600",
-    fontVariant: ["tabular-nums"],
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
     minWidth: 36,
-    textAlign: "right",
+    textAlign: 'right',
   },
-  barTrack: {
-    height: 4,
-    borderRadius: 2,
-    overflow: "hidden",
-  },
-  barFill: { height: "100%", borderRadius: 2 },
-});
+})

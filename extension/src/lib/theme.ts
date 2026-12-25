@@ -1,8 +1,16 @@
 import { useEffect, useState } from 'react'
 
-import { preferencesStorage, type ThemePreference } from './storage'
+import {
+  type ChartPaletteId,
+  DEFAULT_CHART_PALETTE_ID,
+  getChartPalette,
+  isChartPaletteId,
+} from '#shared/config/chart-palettes'
+
+import type { ThemePreference } from './storage'
 
 const THEME_CACHE_KEY = 'sink-ext-theme'
+const PALETTE_CACHE_KEY = 'sink-ext-chart-palette'
 
 function readCachedTheme(): ThemePreference {
   try {
@@ -14,21 +22,64 @@ function readCachedTheme(): ThemePreference {
   return 'system'
 }
 
+function readCachedPalette(): ChartPaletteId {
+  try {
+    const raw = window.localStorage.getItem(PALETTE_CACHE_KEY)
+    if (raw && isChartPaletteId(raw)) return raw
+  } catch {
+    // Ignore restricted localStorage access.
+  }
+  return DEFAULT_CHART_PALETTE_ID
+}
+
 function writeCachedTheme(theme: ThemePreference): void {
   try {
-    if (theme === 'system') window.localStorage.removeItem(THEME_CACHE_KEY)
-    else window.localStorage.setItem(THEME_CACHE_KEY, theme)
+    const current = window.localStorage.getItem(THEME_CACHE_KEY)
+    if (theme === 'system') {
+      if (current !== null) window.localStorage.removeItem(THEME_CACHE_KEY)
+    } else if (current !== theme) {
+      window.localStorage.setItem(THEME_CACHE_KEY, theme)
+    }
   } catch {
     // Ignore restricted localStorage access.
   }
 }
 
-export function getSystemColorScheme(): 'light' | 'dark' {
+function writeCachedPalette(palette: ChartPaletteId): void {
+  try {
+    if (window.localStorage.getItem(PALETTE_CACHE_KEY) !== palette) {
+      window.localStorage.setItem(PALETTE_CACHE_KEY, palette)
+    }
+  } catch {
+    // Ignore restricted localStorage access.
+  }
+}
+
+function getSystemColorScheme(): 'light' | 'dark' {
   if (typeof window === 'undefined') return 'light'
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-export function applyThemeToDocument(theme: ThemePreference): 'light' | 'dark' {
+function applyChartPaletteToDocument(paletteId: ChartPaletteId, resolved: 'light' | 'dark'): void {
+  if (typeof document === 'undefined') return
+  const root = document.documentElement
+  const palette = getChartPalette(paletteId)
+  const colors = resolved === 'dark' ? palette.dark : palette.light
+
+  root.style.setProperty('--chart-1', colors.chart1)
+  root.style.setProperty('--chart-2', colors.chart2)
+  root.style.setProperty('--chart-3', colors.chart3)
+  root.style.setProperty('--chart-4', colors.chart4)
+  root.style.setProperty('--chart-5', colors.chart5)
+  root.style.setProperty('--chart-positive', colors.positive)
+  root.style.setProperty('--chart-negative', colors.negative)
+  writeCachedPalette(paletteId)
+}
+
+function applyThemeToDocument(
+  theme: ThemePreference,
+  paletteId: ChartPaletteId = readCachedPalette(),
+): 'light' | 'dark' {
   const resolved = theme === 'system' ? getSystemColorScheme() : theme
   const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')
   if (meta) {
@@ -36,6 +87,7 @@ export function applyThemeToDocument(theme: ThemePreference): 'light' | 'dark' {
   }
   document.documentElement.classList.toggle('dark', resolved === 'dark')
   writeCachedTheme(theme)
+  applyChartPaletteToDocument(paletteId, resolved)
   return resolved
 }
 
@@ -44,7 +96,7 @@ export function applyThemeToDocument(theme: ThemePreference): 'light' | 'dark' {
  * pages do not flash the wrong color scheme without needing inline scripts (MV3 CSP).
  */
 export function initThemeEarly(): void {
-  applyThemeToDocument(readCachedTheme())
+  applyThemeToDocument(readCachedTheme(), readCachedPalette())
 }
 
 export function useSystemColorScheme(): 'light' | 'dark' {
@@ -60,27 +112,16 @@ export function useSystemColorScheme(): 'light' | 'dark' {
   return systemTheme
 }
 
-export function useThemeSync(preference: ThemePreference): 'light' | 'dark' {
+export function useThemeSync(
+  preference: ThemePreference,
+  palette: ChartPaletteId = DEFAULT_CHART_PALETTE_ID,
+): 'light' | 'dark' {
   const systemTheme = useSystemColorScheme()
   const resolvedTheme = preference === 'system' ? systemTheme : preference
 
   useEffect(() => {
-    applyThemeToDocument(preference)
-  }, [preference, systemTheme])
-
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === THEME_CACHE_KEY) applyThemeToDocument(readCachedTheme())
-    }
-    window.addEventListener('storage', onStorage)
-    const unwatch = preferencesStorage.watch((next) => {
-      if (next?.theme) applyThemeToDocument(next.theme)
-    })
-    return () => {
-      window.removeEventListener('storage', onStorage)
-      unwatch()
-    }
-  }, [])
+    applyThemeToDocument(preference, palette)
+  }, [preference, palette, systemTheme])
 
   return resolvedTheme
 }

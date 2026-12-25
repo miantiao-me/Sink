@@ -17,6 +17,9 @@
     "toggle": "切換主题",
     "light": "淺色",
     "dark": "深色",
-    "system": "跟隨系統"
+    "system": "跟隨系統",
+    "chart_palette": "圖表色票",
+    "chart_effect": "圖表特效",
+    "effect_off": "關閉"
   }
 }

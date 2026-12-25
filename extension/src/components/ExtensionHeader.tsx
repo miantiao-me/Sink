@@ -28,17 +28,13 @@ export function ExtensionHeader({
   return (
     <header
       className={cn(
-        'flex items-center justify-between gap-2 border-b border-border px-3.5 py-2.5',
+        'flex items-center justify-between gap-2 border-b border-border px-3 py-2',
         sticky && 'sticky top-0 z-10 bg-background/95 backdrop-blur-xs',
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <img
-          src="/icon/32.png"
-          alt=""
-          className="size-5 rounded-sm outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-        />
-        <span className="font-heading text-sm font-semibold tracking-tight">{title}</span>
+        <img src="/icon/48.png" alt="" className="size-6 shrink-0 dark:invert" />
+        <span className="shrink-0 font-heading text-sm font-semibold tracking-tight">{title}</span>
         <InstanceSwitcher
           instances={instances}
           activeInstance={activeInstance}

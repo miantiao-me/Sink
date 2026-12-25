@@ -28,12 +28,13 @@
     },
     "progress": {
       "title": "التقدم",
-      "description": "الروابط التي تم فحصها: {checked} من {total}",
+      "description": "الروابط المعالَجة: {checked} من {total}",
       "stopped": "توقّف الفحص"
     },
     "results": {
       "title": "النتائج",
-      "description": "تُعرض النتائج غير السليمة افتراضيًا. استخدم علامات التبويب للتصفية حسب رمز الحالة."
+      "description": "تُعرض النتائج غير السليمة افتراضيًا. استخدم علامات التبويب للتصفية حسب رمز الحالة.",
+      "skipped_description": "تم تخطي بعض الوجهات لأن عناوينها غير متاحة للفحص العام."
     },
     "tabs": {
       "abnormal": "غير سليمة ({count})",
@@ -52,7 +53,8 @@
     "result": {
       "normal": "سليم",
       "broken": "معطّل",
-      "network_error": "خطأ في الشبكة"
+      "network_error": "خطأ في الشبكة",
+      "skipped": "متخطّى"
     },
     "empty": {
       "not_started": "لا توجد نتائج بعد.",
@@ -71,6 +73,10 @@
         "action": "مسح النتائج"
       }
     },
-    "duration_ms": "{duration} ms"
+    "duration_ms": "{duration} ms",
+    "batch": {
+      "select_all": "تحديد كل الروابط الظاهرة",
+      "select_row": "تحديد {slug}"
+    }
   }
 }

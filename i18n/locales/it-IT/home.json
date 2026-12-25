@@ -1,7 +1,8 @@
 {
   "home": {
     "hero": {
-      "github_repo": "Repository GitHub"
+      "github_repo": "Repository GitHub",
+      "description": "Un accorciatore di link semplice, veloce, sicuro e serverless con analisi, interamente su Cloudflare."
     },
     "features": {
       "title": "Funzionalità",
@@ -40,7 +41,7 @@
       },
       "realtime_analytics": {
         "title": "Analisi quasi in tempo reale",
-        "description": "Globo 3D e log eventi basati su polling periodico e riproduzione lato client"
+        "description": "Globo 3D e registro attività aggiornati continuamente"
       },
       "qr_code": {
         "title": "Codice QR",
@@ -52,7 +53,7 @@
       },
       "multi_language": {
         "title": "Multilingua",
-        "description": "Supporto i18n completo per dashboard e pagine di reindirizzamento"
+        "description": "Interfaccia multilingua completa per dashboard e pagine di reindirizzamento"
       }
     },
     "cta": {
@@ -74,7 +75,9 @@
     },
     "testimonials": {
       "title": "Amato dagli Utenti",
-      "subtitle": "Scopri cosa dicono gli sviluppatori su Sink"
+      "subtitle": "Scopri cosa dicono gli sviluppatori su Sink",
+      "show_all": "Mostra tutti i {count} post",
+      "show_less": "Mostra meno"
     }
   }
 }

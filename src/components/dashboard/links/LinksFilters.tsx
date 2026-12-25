@@ -29,7 +29,7 @@ interface TagCount {
 const ALL_TAGS_VALUE = '__sink_all_tags__'
 const ALL_OWNERS_VALUE = '__sink_all_owners__'
 
-export function LinksFilters() {
+export function LinksFilters({ enabled }: { enabled: boolean }) {
   const { t } = useTranslation()
   const isAdmin = useAuthStore((state) => state.isAdmin)
   const accessEnabled = useAuthStore((state) => state.accessEnabled)
@@ -44,13 +44,14 @@ export function LinksFilters() {
   const showOwnerFilter = isAdmin && (accessEnabled || Boolean(owner))
 
   const tagsQuery = useQuery({
+    enabled,
     queryKey: ['link-tags', revision],
     queryFn: () => apiFetch<TagCount[]>('/api/link/tags'),
   })
 
   const ownersQuery = useQuery({
     queryKey: ['link-owners', revision],
-    enabled: showOwnerFilter,
+    enabled: enabled && showOwnerFilter,
     queryFn: () => apiFetch<LinkOwner[]>('/api/link/owners'),
   })
 
@@ -67,6 +68,7 @@ export function LinksFilters() {
 
   return (
     <section
+      inert={!enabled}
       className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
       aria-label={t('links.filters.aria_label')}
     >

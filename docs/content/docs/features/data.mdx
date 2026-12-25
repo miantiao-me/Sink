@@ -50,7 +50,8 @@ To convert an export from Shlink, Bitly, YOURLS, or a CSV file, paste it into an
 > Convert this export into a JSON array for Sink import. Output only valid JSON: an array of objects where each object has required `url` (valid http/https URL) and `slug` (lowercase letters, digits, and single hyphens only, matching `^[a-z0-9]+(?:-[a-z0-9]+)*$`). Map optional notes/titles to `comment` or `title`, split tags into a lowercase string array `tags` (max 10), and convert timestamps to Unix seconds in `createdAt` / `expiration`. Omit any empty fields.
 
 <Callout type="info" title="Not a full database restore">
-  JSON import creates link records only. It does not recreate delete markers, migration history, or analytics data.
+  JSON import creates link records only. It does not recreate delete markers, migration history, or
+  analytics data.
 </Callout>
 
 ---
@@ -77,7 +78,8 @@ Snapshot keys in your R2 bucket:
 Snapshots contain every link in D1, including expired records and password hashes, and exclude analytics data, delete markers, and migration history.
 
 <Callout type="warn" title="Treat snapshots as secret">
-  Restrict read access to your R2 bucket. Snapshots contain full destination URLs and password hashes.
+  Restrict read access to your R2 bucket. Snapshots contain full destination URLs and password
+  hashes.
 </Callout>
 
 Sink does not automatically prune old snapshots or provide one-click full restore. You can re-import records from any snapshot file using **Import** above, or use [Cloudflare D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) for full database recovery.
