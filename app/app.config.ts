@@ -17,7 +17,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: 'Sink',
     slug: 'sink',
-    version: '2.0.0',
+    version: '2.1.0',
     orientation: 'default',
     icon: './assets/images/sink-icon.png',
     scheme: 'sink',
@@ -25,7 +25,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ios: {
       supportsTablet: true,
       bundleIdentifier: iosBundleIdentifier,
-      buildNumber: '38',
+      buildNumber: '39',
       ...(appleTeamId ? { appleTeamId } : {}),
       icon: './assets/images/sink-icon.png',
       infoPlist: {
@@ -55,7 +55,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       package: androidPackage,
-      versionCode: 20000,
+      versionCode: 20100,
       adaptiveIcon: {
         backgroundColor: '#060608',
         backgroundImage: './assets/images/android-icon-background.png',
