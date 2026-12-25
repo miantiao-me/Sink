@@ -25,7 +25,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ios: {
       supportsTablet: true,
       bundleIdentifier: iosBundleIdentifier,
-      buildNumber: '39',
+      buildNumber: '40',
       ...(appleTeamId ? { appleTeamId } : {}),
       icon: './assets/images/sink-icon.png',
       infoPlist: {
