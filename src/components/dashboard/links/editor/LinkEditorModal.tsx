@@ -15,6 +15,8 @@ export interface LinkEditorModalProps {
   open?: boolean
   onOpenChange?: (open: boolean) => void
   link?: Partial<DashboardLink>
+  /** Opens the create form prefilled with this link's settings. */
+  duplicateOf?: DashboardLink
   trigger?: ReactElement
 }
 
@@ -22,6 +24,7 @@ export function LinkEditorModal({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
   link = {},
+  duplicateOf,
   trigger,
 }: LinkEditorModalProps) {
   const { t } = useTranslation()
@@ -36,6 +39,7 @@ export function LinkEditorModal({
   }
 
   const isEdit = Boolean(link.id)
+  const title = isEdit ? t('links.edit') : duplicateOf ? t('links.duplicate') : t('links.create')
   const formId = `link-editor-${useId()}`
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
@@ -76,9 +80,11 @@ export function LinkEditorModal({
       <ResponsiveModal
         open={open}
         onOpenChange={handleOpenChange}
-        title={isEdit ? t('links.edit') : t('links.create')}
+        title={title}
         preventClose={isSubmitting}
-        trigger={!isEdit ? (trigger ?? <Button>{t('links.create')}</Button>) : undefined}
+        trigger={
+          isEdit || duplicateOf ? undefined : (trigger ?? <Button>{t('links.create')}</Button>)
+        }
         footer={
           <>
             <Button
@@ -109,6 +115,7 @@ export function LinkEditorModal({
           <LinkEditorForm
             key={`${link.id ?? 'new'}-${sessionKey}`}
             link={link}
+            duplicateOf={duplicateOf}
             isEdit={isEdit}
             formId={formId}
             onSuccess={handleSuccess}
