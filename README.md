@@ -69,12 +69,22 @@
 
 ## 📱 Clients & Integrations
 
-Use your self-hosted Sink instance from anywhere:
+Use your self-hosted Sink instance from anywhere.
 
-- **Web Dashboard** — Full link management, deep analytics, 3D live globe, broken-link checker, and backup/migration tools.
-- **Mobile App (iOS & Android)** — Shorten links from the Share Sheet or clipboard, inspect mobile charts, and manage multiple instances. [App Guide](./app/README.md) · [App Store](https://apps.apple.com/us/app/sink-link-shortener/id6824786849)
-- **Official Browser Extension (Chrome, Edge, Arc & Firefox)** — Shorten the active tab in one click, browse links and click trends in the side panel, or use keyboard shortcuts (`Alt+Shift+S` / `Alt+Shift+L`). [Extension Guide](./extension/README.md)
-- **Community Ecosystem** — [Raycast-Sink](https://github.com/foru17/raycast-sink) · [Apple Shortcuts](https://s.search1api.com/sink001) · [Sink Tool](https://github.com/zhuzhuyule/sink-extension) · [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih)
+### Official
+
+Join [sink-android-testers](https://groups.google.com/g/sink-android-testers) before installing the Android app.
+
+| <a href="https://sink.cool/ios"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.iconify.design/devicon/apple.svg?height=40&color=%23ffffff" /><img alt="iOS" src="https://api.iconify.design/devicon/apple.svg?height=40" height="40" /></picture></a> | <a href="https://sink.cool/android"><img alt="Android" src="https://api.iconify.design/devicon/android.svg?height=40" height="40" /></a> | <a href="https://sink.cool/chrome"><img alt="Chrome, Edge, Arc & Firefox" src="https://api.iconify.design/devicon/chrome.svg?height=40" height="40" /></a> |
+| :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------: |
+|                                                                                                                        [App Store](https://sink.cool/ios)                                                                                                                        |                                                 [Google Play](https://sink.cool/android)                                                 |                                                        [Chrome Web Store](https://sink.cool/chrome)                                                        |
+
+### Community
+
+- [Raycast-Sink](https://github.com/foru17/raycast-sink) — Raycast extension
+- [Apple Shortcuts](https://s.search1api.com/sink001) — Apple Shortcuts
+- [Sink Tool](https://github.com/zhuzhuyule/sink-extension) — Browser extension
+- [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih) — Chrome extension
 
 ## 🪧 Live Demo
 
