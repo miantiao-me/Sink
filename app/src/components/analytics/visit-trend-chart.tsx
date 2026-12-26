@@ -19,6 +19,7 @@ import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS } from '@/lib/theme/tokens'
 
+import { getFormatLocale } from '../../../../shared/config/locales'
 import { ChartTicks } from './chart-text'
 
 export const TREND_ASPECT_RATIO = 1.6
@@ -50,7 +51,7 @@ export function VisitTrendChart({
     [tickHaptics],
   )
   const tickFormatter = new Intl.DateTimeFormat(
-    locale,
+    getFormatLocale(locale),
     unit === 'day'
       ? { month: 'short', day: 'numeric' }
       : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
@@ -117,7 +118,7 @@ export function VisitTrendChart({
           pointerEvents="none"
           style={[styles.change, { color: delta >= 0 ? chartTheme.positive : chartTheme.negative }]}
         >
-          {new Intl.NumberFormat(locale, {
+          {new Intl.NumberFormat(getFormatLocale(locale), {
             style: 'percent',
             signDisplay: 'always',
             minimumFractionDigits: 1,

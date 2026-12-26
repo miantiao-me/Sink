@@ -56,7 +56,7 @@
 - **📱 Smart Routing:** Redirect visitors automatically by device (iOS / Android) or country.
 - **🖼️ Custom Social Previews & QR Codes:** Customize OpenGraph cards and generate styled QR codes for sharing.
 - **🛡️ Team Ready & Portable:** Protect your dashboard with a site token or Cloudflare Access SSO, check broken links in bulk, import/export JSON, and export analytics to CSV.
-- **🌐 Multi-language:** Built-in localization across 12 languages for both the dashboard and redirect pages.
+- **🌐 Multi-language:** Built-in localization across 13 languages for both the dashboard and redirect pages.
 
 > [!TIP]
 > **Who is Sink for?**

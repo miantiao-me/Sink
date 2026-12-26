@@ -315,6 +315,11 @@
   }
 }
 
+/* The Switch primitive moves its thumb to the physical right; mirror it in RTL. */
+[dir='rtl'] [data-slot='switch-thumb'][data-checked] {
+  translate: calc(2px - 100%) 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

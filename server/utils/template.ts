@@ -1,6 +1,7 @@
 import { escape } from 'es-toolkit/string'
 import { parseURL } from 'ufo'
 
+import { getLocaleDirection } from '#shared/config/locales'
 import type { Link } from '#shared/schemas/link'
 
 import { REDIRECT_TRANSLATIONS, type RedirectLocale } from './redirect-i18n'
@@ -131,7 +132,7 @@ export function generatePasswordHtml(slug: string, options: PasswordHtmlOptions 
   const { hasError = false, locale = 'en-US', favicon } = options
   const t = REDIRECT_TRANSLATIONS[locale]
   return `<!DOCTYPE html>
-<html lang="${escape(locale)}">
+<html lang="${escape(locale)}" dir="${getLocaleDirection(locale)}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -171,7 +172,7 @@ export function generateUnsafeWarningHtml(
   const { password, locale = 'en-US', favicon } = options
   const t = REDIRECT_TRANSLATIONS[locale]
   return `<!DOCTYPE html>
-<html lang="${escape(locale)}">
+<html lang="${escape(locale)}" dir="${getLocaleDirection(locale)}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -196,7 +197,7 @@ export function generateUnsafeWarningHtml(
             <h1>${escape(t.unsafeTitle)}</h1>
         </div>
         <p class="desc">${escape(t.unsafeDesc)}</p>
-        <div class="url">${escape(targetUrl)}</div>
+        <div class="url" dir="ltr">${escape(targetUrl)}</div>
         <div class="actions">
             <a href="javascript:history.back()" class="btn btn-outline">${escape(t.goBack)}</a>
             <form method="POST" action="/${escape(slug)}" style="display:flex">

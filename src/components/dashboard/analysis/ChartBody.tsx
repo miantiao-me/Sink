@@ -24,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAnalysisCounters, useAnalysisViews } from '@/hooks/use-analysis-queries'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import type { DashboardSlugFilters } from '@/lib/dashboard-query'
+import { getFormatLocale } from '@/lib/i18n'
 import { formatNumber } from '@/lib/number'
 import { cn } from '@/lib/utils'
 import { useAnalysisStore } from '@/stores/useAnalysisStore'
@@ -108,7 +109,7 @@ export function AnalysisChartBody({
     const peakDate = parseTimeToDate(peak.time)
     const peakTime = Number.isFinite(peakDate.getTime())
       ? new Intl.DateTimeFormat(
-          i18n.language,
+          getFormatLocale(i18n.language),
           unit === 'day' ? { dateStyle: 'medium' } : { dateStyle: 'short', timeStyle: 'short' },
         ).format(peakDate)
       : peak.time
@@ -154,6 +155,7 @@ export function AnalysisChartBody({
 
   return (
     <div
+      dir="ltr"
       aria-busy={query.isFetching}
       className={cn(className, mode === 'full' && !isAreaMode && 'pt-8')}
     >

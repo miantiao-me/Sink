@@ -36,7 +36,7 @@ export function MetricDetailsDialog({ title, metrics, type }: MetricDetailsDialo
       contentClass="md:max-w-2xl"
       trigger={
         <Button type="button" variant="link" className="w-full">
-          <Maximize aria-hidden="true" className="mr-2 size-4" />
+          <Maximize aria-hidden="true" className="me-2 size-4" />
           {t('dashboard.details')}
         </Button>
       }

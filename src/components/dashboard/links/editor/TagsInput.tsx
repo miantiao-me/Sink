@@ -111,7 +111,7 @@ export function TagsInput({ ref, value, onChange }: TagsInputProps) {
         aria-invalid={error ? 'true' : undefined}
       >
         {value.map((tag, index) => (
-          <Badge key={tag} variant="secondary" className="h-7 max-w-full gap-1 py-0 pr-1 sm:h-5">
+          <Badge key={tag} variant="secondary" className="h-7 max-w-full gap-1 py-0 pe-1 sm:h-5">
             <span className="truncate">{tag}</span>
             <button
               type="button"

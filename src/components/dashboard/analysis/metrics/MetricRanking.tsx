@@ -29,7 +29,7 @@ export function MetricRanking({
       <span title={formatNumber(item.count, i18n.language)}>
         {formatCompactCount(item.count, i18n.language)}
       </span>
-      <span className="w-12 text-right text-xs text-muted-foreground">
+      <span dir="ltr" className="w-12 text-right text-xs text-muted-foreground rtl:text-left">
         {item.percent != null && formatPercent(item.percent, i18n.language)}
       </span>
     </span>
@@ -53,7 +53,7 @@ export function MetricRanking({
         ) : rows.length ? (
           <div className="relative shrink-0 overflow-hidden">
             {/* Share one scale across rows. Shift each bar below its label. */}
-            <div className="absolute inset-x-0 top-6 h-full" aria-hidden="true">
+            <div className="absolute inset-x-0 top-6 h-full rtl:-scale-x-100" aria-hidden="true">
               <BarChart
                 className="h-full"
                 aspectRatio="auto"

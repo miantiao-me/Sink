@@ -142,7 +142,7 @@ export function LinkQRCode({ data, image = '' }: LinkQRCodeProps) {
           className="min-h-11 lg:min-h-8"
           onClick={handleDownload}
         >
-          <Download aria-hidden="true" className="mr-2 size-4" />
+          <Download aria-hidden="true" className="me-2 size-4" />
           {t('links.download_qr_code')}
         </Button>
       </div>

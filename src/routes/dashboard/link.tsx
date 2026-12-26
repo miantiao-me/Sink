@@ -181,7 +181,7 @@ function LinkOverview({ link }: { link: DashboardLink }) {
                 {link.description}
               </p>
             ) : null}
-            <p className="truncate pt-1 text-xs text-muted-foreground">
+            <p dir="ltr" className="truncate pt-1 text-xs text-muted-foreground rtl:text-right">
               {link.domain || window.location.host}
             </p>
           </div>

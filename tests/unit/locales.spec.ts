@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 import {
   DEFAULT_LOCALE,
+  getLocaleDirection,
   getLocaleLabelWithFlag,
   getLocaleName,
   matchSupportedLocale,
@@ -10,8 +11,8 @@ import {
 
 import { REDIRECT_TRANSLATIONS } from '../../server/utils/redirect-i18n'
 
-describe('canonical 12-locale registry', () => {
-  it('exposes regional BCP-47 tags with flag emojis across all 12 locales', () => {
+describe('canonical 13-locale registry', () => {
+  it('exposes regional BCP-47 tags with flag emojis across all 13 locales', () => {
     expect(SUPPORTED_LOCALES.map((item) => item.code)).toEqual([
       'en-US',
       'zh-CN',
@@ -25,6 +26,7 @@ describe('canonical 12-locale registry', () => {
       'pt-BR',
       'pt-PT',
       'vi-VN',
+      'ar-SA',
     ])
     expect(DEFAULT_LOCALE).toBe('en-US')
     expect(getLocaleName('zh-CN')).toBe('简体中文')
@@ -53,7 +55,15 @@ describe('canonical 12-locale registry', () => {
     expect(matchSupportedLocale('pt-BR')).toBe('pt-BR')
     expect(matchSupportedLocale('pt-PT')).toBe('pt-PT')
     expect(matchSupportedLocale('vi')).toBe('vi-VN')
+    expect(matchSupportedLocale('ar')).toBe('ar-SA')
+    expect(matchSupportedLocale('ar-EG')).toBe('ar-SA')
     expect(matchSupportedLocale('es-ES')).toBeUndefined()
+  })
+
+  it('resolves the text direction of a locale', () => {
+    expect(getLocaleDirection('ar-SA')).toBe('rtl')
+    expect(getLocaleDirection('en-US')).toBe('ltr')
+    expect(getLocaleDirection(undefined)).toBe('ltr')
   })
 
   it('provides redirect interstitial translations for every supported locale', () => {

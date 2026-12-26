@@ -1,3 +1,4 @@
+import { useDirection } from '@base-ui/react/direction-provider'
 import { SiGithub, SiTelegram, SiX } from '@icons-pack/react-simple-icons'
 import NumberFlow from '@number-flow/react'
 import { Link } from '@tanstack/react-router'
@@ -22,6 +23,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { useGithubStats } from '@/hooks/use-github-stats'
+import { getFormatLocale } from '@/lib/i18n'
 
 function HeaderResourceLinks({
   mobile = false,
@@ -75,7 +77,7 @@ function HeaderResourceLinks({
 }
 
 function GithubStarsButton({ stars, mobile = false }: { stars: number; mobile?: boolean }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   return (
     <Button
       variant="outline"
@@ -93,13 +95,18 @@ function GithubStarsButton({ stars, mobile = false }: { stars: number; mobile?: 
     >
       <SiGithub className={mobile ? 'size-4' : 'size-3.5'} aria-hidden="true" />
       <Star className="size-3 fill-warning text-warning" aria-hidden="true" />
-      <NumberFlow className="font-mono text-xs tabular-nums" value={stars} />
+      <NumberFlow
+        className="font-mono text-xs tabular-nums"
+        value={stars}
+        locales={getFormatLocale(i18n.language)}
+      />
     </Button>
   )
 }
 
 export function HomeLayout({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
+  const direction = useDirection()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { rawStats } = useGithubStats()
 
@@ -107,7 +114,7 @@ export function HomeLayout({ children }: { children: ReactNode }) {
     <div className="relative isolate flex min-h-svh flex-col overflow-x-clip bg-sidebar text-foreground">
       <a
         href="#main-content"
-        className="fixed top-4 left-4 z-50 -translate-y-24 rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring"
+        className="fixed start-4 top-4 z-50 -translate-y-24 rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring"
       >
         {t('layouts.links.skip_to_content')}
       </a>
@@ -121,7 +128,7 @@ export function HomeLayout({ children }: { children: ReactNode }) {
               to="/"
               title={APP_CONFIG.title}
               aria-label={t('layouts.links.home_aria_label')}
-              className="ml-0.5 flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="ms-0.5 flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               <SinkLogo size={28} />
               <span className="text-sm font-semibold tracking-tight">{APP_CONFIG.title}</span>
@@ -159,8 +166,8 @@ export function HomeLayout({ children }: { children: ReactNode }) {
               }
             />
             <SheetContent
-              side="right"
-              className="overscroll-contain pt-[env(safe-area-inset-top)] **:data-[slot=sheet-close]:top-[calc(1rem+env(safe-area-inset-top))] md:hidden"
+              side={direction === 'rtl' ? 'left' : 'right'}
+              className="overscroll-contain pt-[env(safe-area-inset-top)] **:data-[slot=sheet-close]:top-[calc(1rem+env(safe-area-inset-top))] md:hidden rtl:**:data-[slot=sheet-close]:right-auto rtl:**:data-[slot=sheet-close]:left-4"
             >
               <SheetHeader>
                 <SheetTitle className="flex h-8 items-center gap-2">
@@ -207,7 +214,7 @@ export function HomeLayout({ children }: { children: ReactNode }) {
             to="/"
             title={APP_CONFIG.title}
             aria-label={t('layouts.links.home_aria_label')}
-            className="ml-0.5 flex items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:justify-self-start"
+            className="ms-0.5 flex items-center gap-2 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:justify-self-start"
           >
             <SinkLogo size={28} />
             <span className="text-sm font-semibold tracking-tight">{APP_CONFIG.title}</span>

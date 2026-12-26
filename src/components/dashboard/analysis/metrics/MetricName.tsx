@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
 import { isAnalysisDimensionKey, isUtmDimension } from '@/lib/dashboard-query'
 import { formatMetricLabel, getFaviconUrl } from '@/lib/geo-chart'
+import { cn } from '@/lib/utils'
 import { useAnalysisStore } from '@/stores/useAnalysisStore'
 
 import { MetricNameIcon } from './MetricNameIcon'
@@ -28,13 +29,17 @@ export function MetricName({
 
   if (name && type === 'slug') {
     return (
-      <div className="w-full min-w-0 text-left">
+      <div className="w-full min-w-0 text-start">
         <Link
           to="/dashboard/link"
           search={getDashboardLinkDetailSearch(name, searchStr)}
           className="inline-flex w-full min-w-0 items-start justify-start hover:underline"
         >
-          <span className={compact ? 'truncate' : 'w-full break-all'} title={name}>
+          <span
+            dir="ltr"
+            className={cn(compact ? 'truncate' : 'w-full break-all', 'rtl:text-right')}
+            title={name}
+          >
             {name}
           </span>
         </Link>
@@ -44,14 +49,18 @@ export function MetricName({
 
   if (name && type === 'domain') {
     return (
-      <div className="w-full min-w-0 text-left">
+      <div className="w-full min-w-0 text-start">
         <button
           type="button"
-          className="inline-flex max-w-full cursor-pointer items-start rounded-sm text-left leading-5 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="inline-flex max-w-full cursor-pointer items-start rounded-sm text-start leading-5 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
           aria-label={`${t('dashboard.metrics.domain')}: ${name}`}
           onClick={() => updateFilter('domain', name)}
         >
-          <span className={compact ? 'truncate' : 'min-w-0 break-all'} title={name}>
+          <span
+            dir="ltr"
+            className={cn(compact ? 'truncate' : 'min-w-0 break-all', 'rtl:text-right')}
+            title={name}
+          >
             {name}
           </span>
         </button>
@@ -62,10 +71,10 @@ export function MetricName({
   if (name && type === 'referer') {
     const href = /^https?:\/\//i.test(name) ? name : `https://${name}`
     return (
-      <div className="flex w-full min-w-0 items-center gap-1.5 text-left">
+      <div className="flex w-full min-w-0 items-center gap-1.5 text-start">
         <button
           type="button"
-          className="flex min-w-0 flex-1 cursor-pointer items-start gap-1.5 rounded-sm text-left underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex min-w-0 flex-1 cursor-pointer items-start gap-1.5 rounded-sm text-start underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
           aria-label={`${t('dashboard.metrics.referer')}: ${name}`}
           onClick={() => updateFilter('referer', name)}
         >
@@ -81,7 +90,11 @@ export function MetricName({
               <SinkLogo size={16} />
             </AvatarFallback>
           </Avatar>
-          <span className={compact ? 'truncate' : 'min-w-0 break-all'} title={name}>
+          <span
+            dir="ltr"
+            className={cn(compact ? 'truncate' : 'min-w-0 break-all', 'rtl:text-right')}
+            title={name}
+          >
             {name}
           </span>
         </button>
@@ -111,10 +124,10 @@ export function MetricName({
 
   if (isAnalysisDimensionKey(type) && (name || isUtmDimension(type))) {
     return (
-      <div className="w-full min-w-0 text-left">
+      <div className="w-full min-w-0 text-start">
         <button
           type="button"
-          className="inline-flex max-w-full cursor-pointer items-start rounded-sm text-left leading-5 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="inline-flex max-w-full cursor-pointer items-start rounded-sm text-start leading-5 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
           aria-label={`${t(`dashboard.metrics.${type}`)}: ${label}`}
           onClick={() => updateFilter(type, name)}
         >
@@ -125,7 +138,7 @@ export function MetricName({
   }
 
   return (
-    <div className="w-full min-w-0 text-left">
+    <div className="w-full min-w-0 text-start">
       <div className={compact ? 'truncate' : 'w-full break-words'}>{content}</div>
     </div>
   )

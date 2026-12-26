@@ -1,5 +1,5 @@
 /**
- * Canonical 12-locale registry shared across Web, Server redirect pages,
+ * Canonical 13-locale registry shared across Web, Server redirect pages,
  * and Browser Extension (and mirrored/checked against Mobile App).
  */
 
@@ -16,6 +16,7 @@ export const SUPPORTED_LOCALES = [
   { code: 'pt-BR', name: 'Português (BR)', emoji: '🇧🇷' },
   { code: 'pt-PT', name: 'Português (PT)', emoji: '🇵🇹' },
   { code: 'vi-VN', name: 'Tiếng Việt', emoji: '🇻🇳' },
+  { code: 'ar-SA', name: 'العربية', emoji: '🇸🇦' },
 ] as const
 
 export type LocaleMeta = (typeof SUPPORTED_LOCALES)[number]
@@ -79,4 +80,24 @@ export function getLocaleName(code: LocaleCode): string {
 export function getLocaleLabelWithFlag(code: LocaleCode): string {
   const meta = getLocaleMeta(code)
   return `${meta.emoji} ${meta.name}`
+}
+
+export type LocaleDirection = 'ltr' | 'rtl'
+
+const ARABIC_TAG = /^ar(-|$)/i
+
+export function getLocaleDirection(code?: string | null): LocaleDirection {
+  return code && ARABIC_TAG.test(code) ? 'rtl' : 'ltr'
+}
+
+/**
+ * Arabic formats with Latin digits and the Gregorian calendar: NumberFlow cannot draw
+ * Arabic-Indic digits, and some runtimes default `ar-SA` to the Hijri calendar.
+ */
+export function getFormatLocale(code: string): string
+export function getFormatLocale(code?: string): string | undefined
+export function getFormatLocale(code?: string): string | undefined {
+  return code && ARABIC_TAG.test(code) && !code.includes('-u-')
+    ? `${code}-u-ca-gregory-nu-latn`
+    : code
 }

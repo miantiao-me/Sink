@@ -178,7 +178,7 @@ export function ImageUploader({
             type="button"
             variant="destructive"
             size="icon"
-            className="absolute top-2 right-2"
+            className="absolute end-2 top-2"
             aria-label={`${t('common.delete')}: ${t(isFavicon ? 'links.form.favicon_preview' : 'links.form.image_preview')}`}
             onClick={() => onChange('')}
           >

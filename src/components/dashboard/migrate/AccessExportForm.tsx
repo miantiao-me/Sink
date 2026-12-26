@@ -111,9 +111,9 @@ export function MigrateAccessExportForm() {
 
         <Button type="submit" disabled={isExporting} aria-busy={isExporting}>
           {isExporting ? (
-            <LoaderCircle aria-hidden="true" className="mr-2 size-4 motion-safe:animate-spin" />
+            <LoaderCircle aria-hidden="true" className="me-2 size-4 motion-safe:animate-spin" />
           ) : (
-            <Download aria-hidden="true" className="mr-2 size-4" />
+            <Download aria-hidden="true" className="me-2 size-4" />
           )}
           {t(isExporting ? 'migrate.access_export.exporting' : 'migrate.access_export.button')}
         </Button>

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EMPTY_COUNTERS, useAnalysisCounters } from '@/hooks/use-analysis-queries'
+import { getFormatLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { useAnalysisStore } from '@/stores/useAnalysisStore'
 
@@ -20,6 +21,7 @@ function TrendDeltaBadge({ delta }: { delta: number | null }) {
   return (
     <Badge
       variant="secondary"
+      dir="ltr"
       className={cn(
         'gap-0.5 px-1.5 py-0 font-mono text-[11px] font-medium tabular-nums',
         isPositive && 'bg-success/12 text-success-foreground',
@@ -37,7 +39,7 @@ function TrendDeltaBadge({ delta }: { delta: number | null }) {
 }
 
 export function AnalysisCounters({ linkId }: { linkId?: string }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const dateRange = useAnalysisStore((state) => state.dateRange)
   const filters = useAnalysisStore((state) => state.filters)
 
@@ -116,9 +118,10 @@ export function AnalysisCounters({ linkId }: { linkId?: string }) {
                     showInitialSkeleton && 'opacity-0',
                   )}
                   value={card.value}
+                  locales={getFormatLocale(i18n.language)}
                 />
                 {showInitialSkeleton ? (
-                  <Skeleton className="absolute inset-y-0 left-0 h-8 w-20" aria-hidden="true" />
+                  <Skeleton className="absolute inset-y-0 start-0 h-8 w-20" aria-hidden="true" />
                 ) : null}
               </div>
             </CardContent>

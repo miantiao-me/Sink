@@ -39,7 +39,7 @@ export function UtmBuilderModal({
       contentClass="md:max-w-xl"
       footer={
         <>
-          <Button type="reset" form={formId} variant="ghost" className="mr-auto">
+          <Button type="reset" form={formId} variant="ghost" className="me-auto">
             {t('links.form.utm_clear')}
           </Button>
           <Button type="button" variant="secondary" onClick={() => handleOpenChange(false)}>

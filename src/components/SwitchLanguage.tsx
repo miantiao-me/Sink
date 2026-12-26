@@ -35,7 +35,7 @@ export function SwitchLanguage() {
             <span aria-hidden="true">{locale.emoji}</span>
             <span className="flex-1">{locale.name}</span>
             {i18n.language === locale.code ? (
-              <Check aria-hidden="true" className="ml-auto size-4" />
+              <Check aria-hidden="true" className="ms-auto size-4" />
             ) : null}
           </DropdownMenuItem>
         ))}

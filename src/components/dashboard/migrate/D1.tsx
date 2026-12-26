@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { getFormatLocale } from '@/lib/i18n'
 import { useMigrationStore } from '@/stores/useMigrationStore'
 
 export function MigrateD1() {
@@ -25,7 +26,7 @@ export function MigrateD1() {
   const checking = phase === 'checking'
   const completed = phase === 'completed'
   const markerDate = marker
-    ? new Intl.DateTimeFormat(i18n.language, {
+    ? new Intl.DateTimeFormat(getFormatLocale(i18n.language), {
         dateStyle: 'medium',
         timeStyle: 'short',
       }).format(new Date(marker.completedAt))

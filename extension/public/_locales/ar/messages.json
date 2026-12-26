@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Sink — اختصار الروابط وتتبعها"
+  },
+  "extDescription": {
+    "message": "اختصر الصفحة الحالية، وتصفّح الروابط، وافحص إحصاءات النقرات عبر نسخة Sink المستضافة ذاتيًا."
+  },
+  "commandQuickShorten": {
+    "message": "اختصار التبويب الحالي ونسخ الرابط المختصر"
+  },
+  "commandOpenSidepanel": {
+    "message": "فتح اللوحة الجانبية لـ Sink"
+  }
+}

@@ -19,7 +19,7 @@ export function LinksListSkeleton() {
   const { t } = useTranslation()
   return (
     <div className="space-y-3">
-      <Skeleton className="ml-auto h-6 w-16" />
+      <Skeleton className="ms-auto h-6 w-16" />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, index) => (
           <LinkSkeleton key={index} tagged={tagged} />
@@ -106,7 +106,7 @@ function FilteredLinks({ filters }: { filters: LinkFeedFilters }) {
               type="button"
               variant={selectionMode ? 'secondary' : 'ghost'}
               size="xs"
-              className="ml-auto text-muted-foreground"
+              className="ms-auto text-muted-foreground"
               onClick={() => setSelectedSlugs(selectionMode ? null : new Set())}
             >
               <CheckSquare aria-hidden="true" className="size-3.5" />

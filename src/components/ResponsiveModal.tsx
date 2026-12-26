@@ -61,7 +61,7 @@ export function ResponsiveModal({
         {trigger ? <DialogTrigger render={trigger} /> : null}
         <DialogContent
           className={cn(
-            'max-h-[calc(100svh-2rem)] max-w-[calc(100svw-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] overscroll-contain md:max-w-lg',
+            'max-h-[calc(100svh-2rem)] max-w-[calc(100svw-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] overscroll-contain md:max-w-lg rtl:**:data-[slot=dialog-close]:right-auto rtl:**:data-[slot=dialog-close]:left-4',
             contentClass,
           )}
           showCloseButton={!preventClose}
@@ -85,7 +85,7 @@ export function ResponsiveModal({
       <SheetContent
         side="bottom"
         showCloseButton={!preventClose}
-        className="max-h-[calc(100svh-env(safe-area-inset-top))] overscroll-contain rounded-t-xl pb-[env(safe-area-inset-bottom)]"
+        className="max-h-[calc(100svh-env(safe-area-inset-top))] overscroll-contain rounded-t-xl pb-[env(safe-area-inset-bottom)] rtl:**:data-[slot=sheet-close]:right-auto rtl:**:data-[slot=sheet-close]:left-4"
       >
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>

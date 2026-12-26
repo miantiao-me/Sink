@@ -151,7 +151,7 @@ export function OptionsInstancesCard({
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex items-center gap-2">
-                      <span className="truncate font-mono text-sm font-medium">
+                      <span dir="ltr" className="truncate font-mono text-sm font-medium">
                         {getDisplayHost(profile.origin)}
                       </span>
                       {isActive ? (
@@ -160,7 +160,10 @@ export function OptionsInstancesCard({
                         </Badge>
                       ) : null}
                     </div>
-                    <span className="truncate font-mono text-xs text-muted-foreground">
+                    <span
+                      dir="ltr"
+                      className="truncate font-mono text-xs text-muted-foreground rtl:text-right"
+                    >
                       {profile.origin}
                     </span>
                   </div>

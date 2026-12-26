@@ -1,5 +1,6 @@
 import { addDays, addHours, format, startOfDay, startOfHour } from 'date-fns'
 
+import { getFormatLocale } from '#shared/config/locales'
 import type { ViewDataPoint } from '#shared/types/metrics'
 import { analyticsRange, type SHORT_WINDOWS } from '#shared/utils/analytics-range'
 
@@ -48,7 +49,7 @@ export function fillTrendSeries(
   const isDay = range.unit === 'day'
   const keyFormat = isDay ? 'yyyy-MM-dd' : 'yyyy-MM-dd HH'
   const labelFormatter = new Intl.DateTimeFormat(
-    locale,
+    getFormatLocale(locale),
     isDay ? { month: 'short', day: 'numeric' } : { hour: '2-digit', minute: '2-digit' },
   )
 
@@ -77,7 +78,7 @@ export { formatNumber as formatNumberCount } from '#shared/utils/number'
 
 export function formatShortDate(unixSeconds: number, locale = 'en'): string {
   const date = new Date(unixSeconds * 1000)
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(getFormatLocale(locale), {
     month: 'short',
     day: 'numeric',
     year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,

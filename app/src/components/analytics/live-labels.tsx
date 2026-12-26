@@ -10,6 +10,7 @@ import { formatCompactNumber, formatVisitCount } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
 
+import { getFormatLocale } from '../../../../shared/config/locales'
 import { ChartTicks } from './chart-text'
 
 export type AxisState = Pick<
@@ -56,7 +57,7 @@ export function LiveLabels({ axis }: { axis: AxisState }) {
       if (next !== prev) scheduleOnRN(setMinute, next)
     },
   )
-  const time = new Intl.DateTimeFormat(locale, {
+  const time = new Intl.DateTimeFormat(getFormatLocale(locale), {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',

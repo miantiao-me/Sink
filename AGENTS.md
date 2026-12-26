@@ -23,7 +23,7 @@ Self-hosted URL shortener with analytics running on Cloudflare Workers (TanStack
 - Brand icon assets across all platforms are generated deterministically from `scripts/build-icons.mjs` (`pnpm build:icons`); keep `<SinkLogo />` (`src/components/SinkLogo.tsx`) aligned with it.
 - All imports in `src/`, `server/`, and `shared/` are explicit (zero framework auto-imports). Use `lucide-react` for Lucide icons and `@icons-pack/react-simple-icons` for brand icons.
 - Application forms live in dedicated `*Form.tsx` components (`@tanstack/react-form` + Zod). Business dialogs live in dedicated `*Dialog.tsx` / `*Modal.tsx` components (`AlertDialog` for confirmations, `ResponsiveModal` for adaptive task flows); do not inline them in unrelated components.
-- Locale JSON files live in `i18n/locales/<locale>/*.json` (declared in `i18n/config.json` with regional tags + flag emojis—`en-US`, `zh-CN`, `zh-TW`, `ja-JP`, `ko-KR`, `de-DE`, `fr-FR`, `id-ID`, `it-IT`, `pt-BR`, `pt-PT`, `vi-VN`—and mirrored in `shared/config/locales.ts`, `extension/src/lib/locales/*.json`, and `app/src/locales/*.json`). Group Web keys by owning product domain—never add cross-cutting `ux`, `ui`, or `messages` namespaces. Keep all 12 locales aligned across Web, Extension, and Mobile App on modules, keys, and single-brace `{var}` placeholders, and run `pnpm locales:check` after edits.
+- Locale JSON files live in `i18n/locales/<locale>/*.json` (declared in `i18n/config.json` with regional tags + flag emojis—`en-US`, `zh-CN`, `zh-TW`, `ja-JP`, `ko-KR`, `de-DE`, `fr-FR`, `id-ID`, `it-IT`, `pt-BR`, `pt-PT`, `vi-VN`, `ar-SA`—and mirrored in `shared/config/locales.ts`, `extension/src/lib/locales/*.json`, and `app/src/locales/*.json`). Group Web keys by owning product domain—never add cross-cutting `ux`, `ui`, or `messages` namespaces. Keep all 13 locales aligned across Web, Extension, and Mobile App on modules, keys, and single-brace `{var}` placeholders, and run `pnpm locales:check` after edits.
 
 ## Commands & verification
 
@@ -38,7 +38,7 @@ pnpm check:extension                      # extension `wxt prepare` + `vp check`
 pnpm check:app                            # mobile app `vp check` (requires `pnpm -C app install`)
 pnpm lint:fix                             # auto-fix repo-wide Oxlint issues
 pnpm fmt                                  # format repo-wide files with Oxfmt
-pnpm locales:check                        # verify all 12 locale packs across Web, Extension, and App
+pnpm locales:check                        # verify all 13 locale packs across Web, Extension, and App
 pnpm build:icons                          # regenerate Web, Docs, App, and Extension icon assets
 pnpm test --run                           # full root Vitest suite (non-watch)
 pnpm test --run tests/api/link.spec.ts    # single test file

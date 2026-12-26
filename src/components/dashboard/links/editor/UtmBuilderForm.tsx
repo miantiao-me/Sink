@@ -169,9 +169,11 @@ export function UtmBuilderForm({ url, formId, onApply, onCanApplyChange }: UtmBu
             <div className="space-y-2">
               <FieldLabel>{t('links.form.utm_preview')}</FieldLabel>
               <div
+                dir={previewUrl ? 'ltr' : undefined}
                 className={cn(
                   'rounded-md border bg-muted/50 p-3 font-mono text-xs/5 break-all sm:text-sm',
                   !previewUrl && 'text-muted-foreground',
+                  previewUrl && 'rtl:text-right',
                 )}
               >
                 {previewUrl || t('links.form.utm_invalid_url')}

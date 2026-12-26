@@ -51,7 +51,7 @@ export function AnalysisPanel({ link = null }: { link?: Link | null }) {
               t('dashboard.none'),
             )
             return (
-              <Badge key={field} variant="secondary" className="gap-1.5 pr-1">
+              <Badge key={field} variant="secondary" className="gap-1.5 pe-1">
                 <span className="max-w-56 truncate">
                   {t(`dashboard.metrics.${field}`)}: {displayValue}
                 </span>

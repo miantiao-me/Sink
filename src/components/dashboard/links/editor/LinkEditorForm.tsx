@@ -28,6 +28,7 @@ import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
 import { useDuplicateLink } from '@/hooks/use-duplicate-link'
 import { apiFetch, getApiErrorMessage } from '@/lib/api'
 import { copyToClipboard } from '@/lib/clipboard'
+import { getFormatLocale } from '@/lib/i18n'
 import {
   createLinkFormInitialValues,
   getInitialLinkAdvancedSections,
@@ -198,8 +199,9 @@ export function LinkEditorForm({
       const error = getLinkUrlValidationError(value, MAX_URL_LENGTH, optional)
       if (!error) return undefined
       return t(`links.form.url_${error.kind}`, {
-        length: 'length' in error ? error.length.toLocaleString(i18n.language) : '',
-        max: MAX_URL_LENGTH.toLocaleString(i18n.language),
+        length:
+          'length' in error ? error.length.toLocaleString(getFormatLocale(i18n.language)) : '',
+        max: MAX_URL_LENGTH.toLocaleString(getFormatLocale(i18n.language)),
       })
     }
 
@@ -346,7 +348,7 @@ export function LinkEditorForm({
                     ) : !invalid ? (
                       <FieldDescription>
                         {t('links.form.url_description', {
-                          max: MAX_URL_LENGTH.toLocaleString(i18n.language),
+                          max: MAX_URL_LENGTH.toLocaleString(getFormatLocale(i18n.language)),
                         })}
                       </FieldDescription>
                     ) : null}

@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { getFormatLocale } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { isInvalid, toFieldErrors } from '@/lib/validation'
 
@@ -160,13 +161,13 @@ export function LinkSettingsSection({
                           type="button"
                           variant="outline"
                           className={cn(
-                            'w-full justify-start text-left',
+                            'w-full justify-start text-start',
                             !field.state.value && 'text-muted-foreground',
                           )}
                         >
-                          <CalendarIcon aria-hidden="true" className="mr-2 size-4" />
+                          <CalendarIcon aria-hidden="true" className="me-2 size-4" />
                           {field.state.value
-                            ? field.state.value.toLocaleDateString(i18n.language)
+                            ? field.state.value.toLocaleDateString(getFormatLocale(i18n.language))
                             : t('links.form.pick_date')}
                         </Button>
                       }

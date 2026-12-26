@@ -223,7 +223,7 @@ export function SidePanelApp() {
             <Skeleton className="h-8 w-full" />
             <div className="flex flex-col gap-2 min-[520px]:flex-row">
               <Skeleton className="h-7 w-full min-[520px]:w-44" />
-              <div className="flex gap-2 min-[520px]:ml-auto">
+              <div className="flex gap-2 min-[520px]:ms-auto">
                 <Skeleton className="h-7 flex-1 min-[520px]:w-32 min-[520px]:flex-none" />
                 <Skeleton className="h-7 flex-1 min-[520px]:w-32 min-[520px]:flex-none" />
               </div>

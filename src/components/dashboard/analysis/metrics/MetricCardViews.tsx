@@ -50,7 +50,7 @@ export function MetricCardSkeleton({ viewMode }: { viewMode: Exclude<MetricViewM
           <div key={index} className="flex h-6 items-center gap-2 px-1.5">
             <Skeleton className="size-2 rounded-full" />
             <Skeleton className="h-3 w-1/3" />
-            <Skeleton className="ml-auto h-3 w-20" />
+            <Skeleton className="ms-auto h-3 w-20" />
           </div>
         ))}
       </div>
@@ -184,7 +184,7 @@ export function MetricChartView({
             onMouseLeave={() => setHoveredIndex(null)}
             onClick={() => onSelect(item.rawName)}
             className={cn(
-              'flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-xs transition-colors hover:bg-muted/60 disabled:cursor-default',
+              'flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-start text-xs transition-colors hover:bg-muted/60 disabled:cursor-default',
               hoveredIndex === index && 'bg-muted/60',
             )}
           >

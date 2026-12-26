@@ -1,4 +1,4 @@
-import { de, enUS, fr, id, it, ja, ko, pt, ptBR, vi, zhCN, zhTW } from 'date-fns/locale'
+import { arSA, de, enUS, fr, id, it, ja, ko, pt, ptBR, vi, zhCN, zhTW } from 'date-fns/locale'
 import { useState } from 'react'
 import type { DateRange, Locale } from 'react-day-picker'
 import { useTranslation } from 'react-i18next'
@@ -23,6 +23,7 @@ const calendarLocales: Record<LocaleCode, Locale> = {
   'pt-BR': ptBR,
   'pt-PT': pt,
   'vi-VN': vi,
+  'ar-SA': arSA,
 }
 
 export interface CustomDateRangeModalProps {

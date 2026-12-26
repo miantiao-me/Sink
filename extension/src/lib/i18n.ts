@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, type LocaleCode, matchSupportedLocale } from '#shared/config/locales'
 
+import arSaMessages from './locales/ar-SA.json'
 import deDeMessages from './locales/de-DE.json'
 import enUsMessages from './locales/en-US.json'
 import frFrMessages from './locales/fr-FR.json'
@@ -18,6 +19,7 @@ type SupportedLocale = LocaleCode
 export type Translator = (key: MessageKey, vars?: Record<string, string | number>) => string
 
 const MESSAGES: Record<SupportedLocale, Record<MessageKey, string>> = {
+  'ar-SA': arSaMessages,
   'de-DE': deDeMessages,
   'en-US': enUsMessages,
   'fr-FR': frFrMessages,

@@ -21,7 +21,7 @@ export function LinksSort() {
       <DropdownMenuTrigger
         render={
           <Button variant="outline" aria-label={t(`links.sort.${sort}`)}>
-            <ArrowUpDown aria-hidden="true" className="size-4 sm:mr-2" />
+            <ArrowUpDown aria-hidden="true" className="size-4 sm:me-2" />
             <span className="hidden sm:inline">{t(`links.sort.${sort}`)}</span>
           </Button>
         }
@@ -30,7 +30,7 @@ export function LinksSort() {
         {LINK_SORTS.map((option) => (
           <DropdownMenuItem key={option} onClick={() => setSort(option)}>
             <span>{t(`links.sort.${option}`)}</span>
-            {sort === option ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}
+            {sort === option ? <Check aria-hidden="true" className="ms-auto size-4" /> : null}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

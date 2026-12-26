@@ -1,5 +1,6 @@
 import { endOfDay, startOfDay, subHours, subMinutes } from 'date-fns'
 
+import { getFormatLocale } from '#shared/config/locales'
 import { analyticsRange } from '#shared/utils/analytics-range'
 
 import type { AnalysisDatePreset, RealtimeWindow } from './dashboard-query'
@@ -14,7 +15,7 @@ function getCachedFormatter(
   const cacheKey = `${key}:${locale ?? ''}`
   let formatter = dateTimeFormatCache.get(cacheKey)
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(locale, options)
+    formatter = new Intl.DateTimeFormat(getFormatLocale(locale), options)
     dateTimeFormatCache.set(cacheKey, formatter)
   }
   return formatter

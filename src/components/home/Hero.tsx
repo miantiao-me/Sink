@@ -16,7 +16,7 @@ export function HomeHero() {
       <div
         className={`${siteInsetClassName} flex flex-col items-center gap-10 py-12 md:py-16 lg:flex-row lg:justify-center lg:gap-12 lg:py-20`}
       >
-        <div className="flex max-w-lg flex-col items-center text-center lg:items-start lg:text-left">
+        <div className="flex max-w-lg flex-col items-center text-center lg:items-start lg:text-start">
           <Button
             size="xs"
             variant="outline"
@@ -33,7 +33,7 @@ export function HomeHero() {
           >
             <SiX aria-hidden="true" className="size-3 text-foreground" />
             <span>{t('home.twitter.follow')}</span>
-            <ArrowRight aria-hidden="true" className="size-3" />
+            <ArrowRight aria-hidden="true" className="size-3 rtl:rotate-180" />
           </Button>
 
           <h1 className="text-4xl leading-none font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
@@ -46,7 +46,7 @@ export function HomeHero() {
           <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
             <Button size="lg" nativeButton={false} render={<Link to="/dashboard/links" />}>
               <span>{t('dashboard.title')}</span>
-              <ArrowRight aria-hidden="true" className="size-4" />
+              <ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />
             </Button>
             <Button
               size="lg"

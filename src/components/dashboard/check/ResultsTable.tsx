@@ -66,7 +66,7 @@ export function CheckResultsTable({
             <TableHead className="w-40">{t('check.table.result')}</TableHead>
             <TableHead className="w-28">{t('check.table.duration')}</TableHead>
             <TableHead className="w-80">{t('check.table.error')}</TableHead>
-            <TableHead className="w-56 text-right">{t('check.table.action')}</TableHead>
+            <TableHead className="w-56 text-end">{t('check.table.action')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -100,12 +100,16 @@ export function CheckResultsTable({
                     </TableCell>
                   ) : null}
                   <TableCell className="font-mono font-medium">
-                    <div className="truncate" title={result.slug}>
+                    <div dir="ltr" className="truncate rtl:text-right" title={result.slug}>
                       {result.slug}
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="max-h-20 overflow-hidden break-all" title={result.url}>
+                    <div
+                      dir="ltr"
+                      className="max-h-20 overflow-hidden break-all rtl:text-right"
+                      title={result.url}
+                    >
                       {result.url}
                     </div>
                   </TableCell>
@@ -135,7 +139,7 @@ export function CheckResultsTable({
                       {result.skipped ? '—' : result.error || '—'}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <div className="flex justify-end gap-2">
                       <Button
                         variant="outline"

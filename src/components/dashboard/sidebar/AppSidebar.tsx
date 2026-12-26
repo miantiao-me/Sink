@@ -1,3 +1,4 @@
+import { useDirection } from '@base-ui/react/direction-provider'
 import { Link, useLocation } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,6 +23,7 @@ import { NavUser } from './NavUser'
 export function AppSidebar() {
   const { t } = useTranslation()
   const { setOpenMobile, isMobile } = useSidebar()
+  const direction = useDirection()
   const { pathname } = useLocation()
 
   useEffect(() => {
@@ -29,13 +31,13 @@ export function AppSidebar() {
   }, [pathname, isMobile, setOpenMobile])
 
   return (
-    <Sidebar collapsible="icon" variant="inset">
+    <Sidebar side={direction === 'rtl' ? 'right' : 'left'} collapsible="icon" variant="inset">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link to="/" title={APP_CONFIG.title} />}>
               <SinkLogo size={32} className="size-8!" />
-              <div className="grid flex-1 text-left text-base/tight">
+              <div className="grid flex-1 text-start text-base/tight">
                 <span className="truncate font-bold text-foreground">{APP_CONFIG.title}</span>
                 <span className="truncate text-xs text-muted-foreground">
                   {t('sidebar.subtitle')}

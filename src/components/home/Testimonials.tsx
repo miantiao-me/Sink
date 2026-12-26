@@ -21,7 +21,7 @@ export function HomeTestimonials() {
   return (
     <section className="relative w-full">
       <div className={siteContainerClassName}>
-        <div className="flex flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:px-6 sm:text-left md:py-10">
+        <div className="flex flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:px-6 sm:text-start md:py-10">
           <div className="space-y-1.5">
             <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
               {t('home.testimonials.title')}
@@ -102,7 +102,10 @@ export function HomeTestimonials() {
                         </svg>
                       ) : null}
                     </div>
-                    <span className="block truncate font-mono text-xs text-muted-foreground">
+                    <span
+                      dir="ltr"
+                      className="block truncate font-mono text-xs text-muted-foreground rtl:text-right"
+                    >
                       @{testimonial.username}
                     </span>
                   </div>
@@ -125,6 +128,7 @@ export function HomeTestimonials() {
                 </figcaption>
 
                 <blockquote
+                  dir="auto"
                   cite={testimonial.url}
                   className={cn(
                     'text-pretty whitespace-pre-line text-foreground/90',

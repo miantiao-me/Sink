@@ -252,7 +252,7 @@ export function LinkOptionsFields({
                   density="compact"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
-                  className="pr-8"
+                  className="pe-8"
                   placeholder={
                     link?.password
                       ? t('popup.form.password_keep_placeholder')
@@ -269,7 +269,7 @@ export function LinkOptionsFields({
                   aria-label={
                     showPassword ? t('popup.form.hide_password') : t('popup.form.show_password')
                   }
-                  className="absolute top-1/2 right-1 -translate-y-1/2"
+                  className="absolute end-1 top-1/2 -translate-y-1/2"
                   onClick={() => setShowPassword((prev) => !prev)}
                 >
                   {showPassword ? (

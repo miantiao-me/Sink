@@ -43,7 +43,7 @@ export function RealtimeLogs({ className }: RealtimeLogsProps) {
                 <div className="min-w-0 flex-1">
                   <div className="flex h-5 min-w-0 items-center gap-2">
                     <Skeleton className="h-4 w-1/2 min-w-0" />
-                    <Skeleton className="ml-auto h-3 w-10 shrink-0" />
+                    <Skeleton className="ms-auto h-3 w-10 shrink-0" />
                   </div>
                   <Skeleton className="my-0.5 h-3 w-2/3" />
                 </div>
@@ -93,7 +93,7 @@ export function RealtimeLogs({ className }: RealtimeLogsProps) {
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-center justify-between gap-2">
-                          <span className="truncate font-mono text-sm font-medium">
+                          <span dir="ltr" className="truncate font-mono text-sm font-medium">
                             {item.slug}
                           </span>
                           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">

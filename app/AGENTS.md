@@ -46,7 +46,7 @@ After changing signing variables, run `pnpm prebuild:clean` before `pnpm ios` / 
 - `src/lib/api/`: Pure TypeScript Sink REST client (`SinkAPI`) with GET coalescing, single 429 `Retry-After` retry, explicit error types, and payload assembly.
 - `src/lib/analytics/`: Analytics loaders, date ranges, dimension filters, and chart data transformations.
 - `src/lib/theme/`: Bklit light/dark surface tokens and 6 chart palettes (`Primary`, `Ocean`, `Sunset`, `Grove`, `Vivid`, `Monochrome`) synced with root `DESIGN.md` and `shared/config/chart-palettes.ts`.
-- `src/lib/i18n/` & `src/locales/`: 12-locale i18n engine (`I18nProvider` persisted via `expo-secure-store` with system auto-detection + manual selector) and JSON dictionaries aligned with root `i18n/config.json`; verified by root `pnpm locales:check`.
+- `src/lib/i18n/` & `src/locales/`: 13-locale i18n engine (`I18nProvider` persisted via `expo-secure-store` with system auto-detection + manual selector) and JSON dictionaries aligned with root `i18n/config.json`; verified by root `pnpm locales:check`.
 - `src/lib/session/`: `expo-secure-store` credential persistence and auth failure escalation.
 - `assets/images/`: Platform icons (`sink-icon.png`, `android-icon-{foreground,background,monochrome}.png`, `splash-icon.png`), regenerated via root `pnpm build:icons`.
 - `/ios` and `/android` are generated via Expo CNG (`expo prebuild`) and gitignored. Never hand-edit them; configure native behavior in `app.config.ts` and `plugins/`.
