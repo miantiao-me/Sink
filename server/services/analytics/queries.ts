@@ -82,7 +82,7 @@ export async function buildCountersQuery(query: FilterQuery, event: H3Event) {
   const statement = (await filteredQuery(query, event)).select([
     sql<number>`COUNT(*)`.as('visits'),
     distinctCount(logsMap.ip).as('visitors'),
-    distinctCount(logsMap.referer).as('referers'),
+    distinctReferers().as('referers'),
   ])
 
   return query.id

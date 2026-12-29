@@ -10,6 +10,7 @@ import { toErrorMessage } from '#shared/utils/error'
 import { createExportFilename } from '#shared/utils/export-file'
 import { apiFetch } from '@/lib/api'
 import { saveAsJson } from '@/lib/file'
+import { resolveImportBatchSize } from '@/lib/import-batch'
 import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
 
 export type ImportMachineState =
@@ -51,8 +52,12 @@ function mergeBatchResult(result: ImportResult, batchResult: ImportResult, batch
 
 export function useLinkImport(options: UseLinkImportOptions = {}) {
   const { t } = useTranslation()
-  const kvBatchLimit = useRuntimeConfigStore((state) => state.config.kvBatchLimit)
-  const batchSize = options.batchSize ?? Math.max(1, Math.floor(kvBatchLimit / 2))
+  const config = useRuntimeConfigStore((state) => state.config)
+  const batchSize = resolveImportBatchSize(
+    config.kvBatchLimit,
+    config.importRequestLimit,
+    options.batchSize,
+  )
 
   const [state, setState] = useState<ImportMachineState>({ phase: 'idle' })
   const stateRef = useRef<ImportMachineState>(state)

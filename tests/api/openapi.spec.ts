@@ -1,4 +1,4 @@
-import { fetch } from './utils'
+import { fetch } from '../utils'
 
 type JsonObject = Record<string, any>
 

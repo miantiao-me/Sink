@@ -33,7 +33,7 @@ describe('analytics query builders', () => {
   it('uses automatic sample weights and distinct counts for counters', async () => {
     const request = compileAnalyticsQuery(await buildCountersQuery(filters, event))
     expect(request.query).toContain(
-      'COUNT(*) as visits, COUNT(DISTINCT blob4) as visitors, COUNT(DISTINCT blob5) as referers',
+      "COUNT(*) as visits, COUNT(DISTINCT blob4) as visitors, COUNT(DISTINCT blob5) - if(countIf(blob5 = '') > 0, 1, 0) as referers",
     )
     expect(request.query).not.toContain('limit')
     expect(request.params).toEqual(['abc'])
