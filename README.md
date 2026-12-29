@@ -83,7 +83,7 @@ Join [sink-android-testers](https://groups.google.com/g/sink-android-testers) be
 
 - [Raycast-Sink](https://github.com/foru17/raycast-sink) — Raycast extension
 - [Apple Shortcuts](https://s.search1api.com/sink001) — Apple Shortcuts
-- [Sink Tool](https://github.com/zhuzhuyule/sink-extension) — Browser extension
+- [Sink Tool](https://chromewebstore.google.com/detail/sink-tool/ddjddgjhkkpcgffnlbigbinddjldpnkn) ([GitHub](https://github.com/zhuzhuyule/sink-extension)) — Browser extension with link workspace, analytics, and QR studio
 - [Sink Quick Shorten](https://chromewebstore.google.com/detail/sink-quick-shorten/emlojomjpenjgkaphajcokijobpkejih) — Chrome extension
 
 ## 🪧 Live Demo
