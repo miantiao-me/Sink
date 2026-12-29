@@ -31,6 +31,6 @@ export function useDuplicateLink(url: string, currentSlug?: string) {
   }, [target])
 
   if (result && result.url === target) {
-    return result.matches.find((item) => item.slug.toLowerCase() !== currentSlug?.toLowerCase())
+    return result.matches.find((item) => item.slug !== currentSlug)
   }
 }

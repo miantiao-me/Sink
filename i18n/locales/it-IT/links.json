@@ -157,6 +157,7 @@
       "utm_invalid_url": "Inserisci un URL valido per visualizzare l'anteprima e applicare i parametri UTM.",
       "ai_og_generate": "Genera OpenGraph AI",
       "duplicate_url_hint": "Questo URL esiste già come {shortLink}",
+      "duplicate_slug_error": "Scegli un codice breve diverso per la copia.",
       "duplicate_image_notice": "La copia e il link originale condividono le immagini caricate. Se le elimini, spariranno da entrambi i link.",
       "duplicate_password_notice": "La password non viene copiata. Impostane una nuova se questo link ne ha bisogno.",
       "proxy_label": "Abilita Reverse Proxy",

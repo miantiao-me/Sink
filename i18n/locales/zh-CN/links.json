@@ -157,6 +157,7 @@
       "utm_invalid_url": "请输入有效 URL 以预览并应用 UTM 参数。",
       "ai_og_generate": "生成 AI OpenGraph",
       "duplicate_url_hint": "该 URL 已存在为 {shortLink}",
+      "duplicate_slug_error": "请为副本设置与原链接不同的短码。",
       "duplicate_image_notice": "副本与原链接共用上传的图片。删除这些图片后，两个链接都将无法显示它们。",
       "duplicate_password_notice": "密码不会被复制。如果此链接需要密码，请重新设置。",
       "proxy_label": "启用反向代理",

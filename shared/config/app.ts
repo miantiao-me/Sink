@@ -27,6 +27,7 @@ export const MAX_CONFIGURED_URL_LENGTH = 24_000
 export const DEFAULT_LIST_QUERY_LIMIT = 500
 
 export interface PublicRuntimeConfig {
+  caseSensitive: boolean
   previewMode: boolean
   slugDefaultLength: number
   kvBatchLimit: number
@@ -37,6 +38,7 @@ export interface PublicRuntimeConfig {
 }
 
 export const DEFAULT_PUBLIC_RUNTIME_CONFIG: PublicRuntimeConfig = {
+  caseSensitive: false,
   previewMode: false,
   slugDefaultLength: DEFAULT_SLUG_LENGTH,
   kvBatchLimit: DEFAULT_KV_BATCH_LIMIT,

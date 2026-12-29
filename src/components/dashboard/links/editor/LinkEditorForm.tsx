@@ -102,7 +102,7 @@ export function LinkEditorForm({
 
   const [utmBuilderOpen, setUtmBuilderOpen] = useState(false)
   const [advancedSections, setAdvancedSections] = useState<string[]>(() =>
-    getInitialLinkAdvancedSections(link, globalDefaults),
+    getInitialLinkAdvancedSections(duplicateOf ?? link, globalDefaults),
   )
   const [geoError, setGeoError] = useState('')
   const tagsInputRef = useRef<TagsInputHandle | null>(null)
@@ -110,7 +110,14 @@ export function LinkEditorForm({
   const validateSlug = ({ value }: { value: string }) => {
     const baseError = validateBaseSlug({ value })
     if (baseError) return baseError
-    if (!isEdit && value.trim() && RESERVED_SLUGS.has(value.trim().toLowerCase())) {
+    const slug = value.trim()
+    if (
+      duplicateOf &&
+      (runtimeConfig.caseSensitive ? slug : slug.toLowerCase()) === duplicateOf.slug
+    ) {
+      return t('links.form.duplicate_slug_error')
+    }
+    if (!isEdit && RESERVED_SLUGS.has(slug.toLowerCase())) {
       return t('links.form.slug_reserved')
     }
     return undefined
@@ -175,6 +182,18 @@ export function LinkEditorForm({
 
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting)
   const isDirty = useStore(form.store, (state) => !state.isDefaultValue)
+  const needsPassword = useStore(form.store, ({ values }) =>
+    Boolean(duplicateOf?.password && !values.password),
+  )
+  const sharesImages = useStore(form.store, ({ values }) =>
+    Boolean(
+      duplicateOf &&
+      [duplicateOf.image, duplicateOf.favicon].some(
+        (url) =>
+          url?.startsWith('/_assets/images/') && (url === values.image || url === values.favicon),
+      ),
+    ),
+  )
   const currentSlug = useStore(form.store, (state) => state.values.slug || '')
   const currentUrl = useStore(form.store, (state) => state.values.url || '')
 
@@ -284,16 +303,13 @@ export function LinkEditorForm({
           </Alert>
         ) : null}
 
-        {duplicateOf &&
-        [duplicateOf.image, duplicateOf.favicon].some((url) =>
-          url?.startsWith('/_assets/images/'),
-        ) ? (
+        {sharesImages ? (
           <Alert>
             <AlertDescription>{t('links.form.duplicate_image_notice')}</AlertDescription>
           </Alert>
         ) : null}
 
-        {duplicateOf?.password ? (
+        {needsPassword ? (
           <Alert>
             <AlertDescription>{t('links.form.duplicate_password_notice')}</AlertDescription>
           </Alert>

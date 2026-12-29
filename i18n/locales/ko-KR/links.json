@@ -157,6 +157,7 @@
       "utm_invalid_url": "UTM 매개변수를 미리보고 적용하려면 유효한 URL을 입력하세요.",
       "ai_og_generate": "AI OpenGraph 생성",
       "duplicate_url_hint": "이 URL은 이미 {shortLink}(으)로 존재합니다",
+      "duplicate_slug_error": "복제할 링크에 다른 슬러그를 지정하세요.",
       "duplicate_image_notice": "사본과 원본 링크는 업로드한 이미지를 공유합니다. 이미지를 삭제하면 두 링크에서 모두 사라집니다.",
       "duplicate_password_notice": "비밀번호는 복사되지 않습니다. 필요한 경우 새 비밀번호를 설정하세요.",
       "proxy_label": "역방향 프록시 활성화",

@@ -61,6 +61,30 @@ async function check(url, width, selector, count, ready) {
   console.log(width, url, after)
 }
 
+async function checkDuplicateLink(caseSensitive) {
+  await browser('click', '[data-link-actions-trigger]')
+  await browser('wait', '[role=menuitem]')
+  await browser('find', 'role', 'menuitem', 'click', '--name', '创建副本')
+  const slug = 'input[name=slug]'
+  await browser('wait', slug)
+  const generated = await browser('eval', "document.querySelector('input[name=slug]').value")
+  assert(generated && generated !== 'item0')
+  assert.equal(await browser('eval', "document.querySelector('input[name=password]').value"), '')
+  await browser('fill', slug, caseSensitive ? 'item0' : 'ITEM0')
+  await browser('press', 'Tab')
+  await browser('wait', '--fn', "document.querySelector('input[name=slug]').ariaInvalid === 'true'")
+  const copySlug = caseSensitive ? 'ITEM0' : 'item-copy'
+  await browser('fill', slug, copySlug)
+  await browser('find', 'role', 'button', 'click', '--name', '保存', '--exact')
+  await browser('wait', '--fn', '!!window.createdLink')
+  const created = await browser('eval', 'window.createdLink')
+  assert.equal(created.slug, copySlug)
+  assert.equal(created.url, 'https://example.invalid/0')
+  assert.equal(created.expiration, 2_000_000_000)
+  assert.equal(created.password, undefined)
+  assert.equal(created.id, undefined)
+}
+
 async function pickCustomDateRange(dateTrigger) {
   await browser('wait', dateTrigger)
   await browser('click', dateTrigger)
@@ -81,14 +105,18 @@ async function pickCustomDateRange(dateTrigger) {
 try {
   await browser('--init-script', resolve(import.meta.dirname, 'fixture.js'), 'open', 'about:blank')
   const cards = '#dashboard-main [data-slot=card]'
-  for (const width of [375, 1440]) {
+  for (const [width, caseSensitive] of [
+    [375, false],
+    [1440, true],
+  ]) {
     await check(
-      'http://localhost:7465/dashboard/links',
+      'http://localhost:7465/dashboard/links?caseSensitive=' + caseSensitive,
       width,
       cards,
       3,
       "document.body.innerText.includes('item0')",
     )
+    await checkDuplicateLink(caseSensitive)
     await check(
       'http://localhost:7465/dashboard/analysis',
       width,

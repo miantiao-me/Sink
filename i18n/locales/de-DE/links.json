@@ -157,6 +157,7 @@
       "utm_invalid_url": "Gib eine gültige URL ein, um UTM-Parameter in der Vorschau zu sehen und anzuwenden.",
       "ai_og_generate": "KI-OpenGraph generieren",
       "duplicate_url_hint": "Diese URL existiert bereits als {shortLink}",
+      "duplicate_slug_error": "Wähle für die Kopie einen anderen Kurzcode.",
       "duplicate_image_notice": "Die Kopie und das Original verwenden dieselben hochgeladenen Bilder. Wenn du sie löschst, fehlen sie bei beiden Links.",
       "duplicate_password_notice": "Das Passwort wird nicht übernommen. Lege ein neues fest, falls dieser Link eines braucht.",
       "proxy_label": "Reverse-Proxy aktivieren",

@@ -142,6 +142,7 @@ export function getRuntimeConfigFromEnv(rawEnv?: unknown): ServerRuntimeConfig {
   const rawSlugLength = readRawEnv(env, keysFor('SLUG_DEFAULT_LENGTH', true))
   const rawListLimit = readRawEnv(env, keysFor('LIST_QUERY_LIMIT'))
   const publicConfig: PublicRuntimeConfig = {
+    caseSensitive: readBoolean(env, keysFor('CASE_SENSITIVE'), false),
     previewMode: readBoolean(env, keysFor('PREVIEW_MODE', true), false),
     slugDefaultLength: resolveConfiguredSlugLength(rawSlugLength || undefined),
     kvBatchLimit: readNumber(env, keysFor('KV_BATCH_LIMIT', true), DEFAULT_KV_BATCH_LIMIT),
@@ -166,7 +167,7 @@ export function getRuntimeConfigFromEnv(rawEnv?: unknown): ServerRuntimeConfig {
     aiModel: readString(env, keysFor('AI_MODEL'), DEFAULT_AI_MODEL),
     aiPrompt: readString(env, keysFor('AI_PROMPT'), DEFAULT_AI_PROMPT),
     aiOgPrompt: readString(env, keysFor('AI_OG_PROMPT'), DEFAULT_AI_OG_PROMPT),
-    caseSensitive: readBoolean(env, keysFor('CASE_SENSITIVE'), false),
+    caseSensitive: publicConfig.caseSensitive,
     importRequestLimit: readNumber(env, keysFor('IMPORT_REQUEST_LIMIT'), 100),
     listQueryLimit: resolveConfiguredListQueryLimit(rawListLimit || undefined),
     disableBotAccessLog: readBoolean(env, keysFor('DISABLE_BOT_ACCESS_LOG'), false),

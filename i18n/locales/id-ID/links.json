@@ -157,6 +157,7 @@
       "utm_invalid_url": "Masukkan URL valid untuk melihat pratinjau dan menerapkan parameter UTM.",
       "ai_og_generate": "Buat OpenGraph AI",
       "duplicate_url_hint": "URL ini sudah ada sebagai {shortLink}",
+      "duplicate_slug_error": "Pilih kode pendek yang berbeda untuk salinan ini.",
       "duplicate_image_notice": "Salinan dan tautan asli menggunakan gambar unggahan yang sama. Jika dihapus, gambar akan hilang dari kedua tautan.",
       "duplicate_password_notice": "Kata sandi tidak ikut disalin. Atur kata sandi baru jika tautan ini memerlukannya.",
       "proxy_label": "Aktifkan Reverse Proxy",
