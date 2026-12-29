@@ -1,6 +1,21 @@
 import { useAnalysisStore } from '../../src/stores/useAnalysisStore'
 
 describe('useAnalysisStore', () => {
+  it('replaces the opposite dimension when selecting a metric from a chart', () => {
+    const { updateFilter } = useAnalysisStore.getState()
+    useAnalysisStore.setState({
+      filters: { slug: 'one', excludeCountry: 'US,DE', utm_source: 'label' },
+    })
+    updateFilter('country', 'US')
+    updateFilter('excludeUtmSource', '')
+    expect(useAnalysisStore.getState().filters).toEqual({
+      slug: 'one',
+      country: 'US',
+      excludeUtmSource: '',
+    })
+    useAnalysisStore.setState({ filters: {} })
+  })
+
   beforeEach(() => {
     useAnalysisStore.getState().syncFromQuery({
       datePreset: 'last-7d',

@@ -1,5 +1,7 @@
+import { invert } from 'es-toolkit'
 import { create } from 'zustand'
 
+import { exclusionKeys } from '#shared/schemas/analytics'
 import type { UnixRange } from '#shared/utils/analytics-range'
 import {
   type AnalysisDatePreset,
@@ -13,6 +15,11 @@ import {
 import { computeDateRange } from '@/lib/time'
 
 export type AnalysisFilters = DashboardSlugFilters & AnalysisDimensions
+
+const oppositeFilters: Partial<Record<keyof AnalysisFilters, keyof AnalysisFilters>> = {
+  ...exclusionKeys,
+  ...invert(exclusionKeys),
+}
 
 interface AnalysisState {
   datePreset: AnalysisDatePreset | null
@@ -57,7 +64,11 @@ export const useAnalysisStore = create<AnalysisState>((set) => ({
     set((state) => {
       const next = { ...state.filters }
       if (value === undefined || (!value && !isUtmDimension(key))) delete next[key]
-      else next[key] = value
+      else {
+        const opposite = oppositeFilters[key]
+        if (opposite) delete next[opposite]
+        next[key] = value
+      }
       return { filters: next }
     })
   },

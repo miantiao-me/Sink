@@ -1,6 +1,7 @@
 import {
   DEFAULT_MAX_URL_LENGTH,
   DEFAULT_SLUG_LENGTH,
+  normalizeSlugLength,
   SLUG_PATTERN,
   RESERVED_SLUGS,
 } from './link-defaults'
@@ -93,8 +94,7 @@ export function resolveConfiguredSlugLength(raw?: string): number {
       'NUXT_PUBLIC_SLUG_DEFAULT_LENGTH',
       'NUXT_SLUG_DEFAULT_LENGTH',
     ])
-  const parsed = rawValue === undefined ? DEFAULT_SLUG_LENGTH : Number(rawValue)
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : DEFAULT_SLUG_LENGTH
+  return normalizeSlugLength(Number(rawValue))
 }
 
 export function resolveConfiguredListQueryLimit(raw?: string): number {

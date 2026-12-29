@@ -258,7 +258,7 @@ export function LinkEditorForm({
 
     await form.handleSubmit()
 
-    const fieldOrder = ['url', 'slug', 'comment', 'google', 'apple'] as const
+    const fieldOrder = ['url', 'slug', 'expiration', 'comment', 'google', 'apple'] as const
     const firstInvalidField = fieldOrder.find((name) =>
       Boolean(form.getFieldMeta(name)?.errors.length),
     )

@@ -126,7 +126,9 @@ export function LinkAccessFields({ form, formId }: Props) {
         name="expiration"
         validators={{
           onSubmit: ({ value }) =>
-            value && !(value.getTime() > Date.now()) ? t('links.form.exp_future') : undefined,
+            value && !(Math.floor(value.getTime() / 1000) > Math.floor(Date.now() / 1000))
+              ? t('links.form.exp_future')
+              : undefined,
         }}
       >
         {(field) =>

@@ -1,7 +1,7 @@
 import { ChevronDown, LoaderCircle, Shuffle, Sparkles } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 
-import { DEFAULT_SLUG_LENGTH } from '#shared/config/app'
+import { normalizeSlugLength } from '#shared/config/link-defaults'
 import { type Link, nanoid } from '#shared/schemas/link'
 import { toast } from '#shared/utils/browser-toast'
 import { chooseSlug } from '#shared/utils/reserved-slugs'
@@ -45,7 +45,7 @@ export function QuickShortenForm({
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [aiState, setAiState] = useState<AiSlugState>('idle')
   const aiAbortRef = useRef<AbortController | null>(null)
-  const slugLength = instance.cachedConfig?.slugDefaultLength ?? DEFAULT_SLUG_LENGTH
+  const slugLength = normalizeSlugLength(instance.cachedConfig?.slugDefaultLength)
 
   useEffect(() => {
     return () => {

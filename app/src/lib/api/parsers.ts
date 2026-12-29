@@ -1,5 +1,5 @@
 import {
-  DEFAULT_SLUG_LENGTH,
+  normalizeSlugLength,
   DEFAULT_MAX_URL_LENGTH,
 } from '../../../../shared/config/link-defaults'
 import { parseConfiguredDomains } from '../../../../shared/utils/domain'
@@ -204,7 +204,7 @@ export function parsePublicConfig(data: unknown): PublicInstanceConfig | null {
           ),
         }
       : {}),
-    slugDefaultLength: slugLen > 0 ? slugLen : DEFAULT_SLUG_LENGTH,
+    slugDefaultLength: normalizeSlugLength(slugLen),
     maxUrlLength: maxUrlLen >= 256 ? maxUrlLen : DEFAULT_MAX_URL_LENGTH,
     domains: parseConfiguredDomains(data.domains),
     linkProxyEnabled: Boolean(data.linkProxyEnabled),
