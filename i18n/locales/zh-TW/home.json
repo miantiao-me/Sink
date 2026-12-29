@@ -4,6 +4,10 @@
       "github_repo": "GitHub 倉庫",
       "description": "簡單、快速、安全、無伺服器的短網址與數據分析工具，完全運行在 Cloudflare 上。"
     },
+    "downloads": {
+      "platforms": "行動應用程式與瀏覽器擴充功能",
+      "android_testers": "安裝 Android 版前，請先加入測試群組"
+    },
     "features": {
       "title": "功能特色",
       "subtitle": "簡單而實用的功能",

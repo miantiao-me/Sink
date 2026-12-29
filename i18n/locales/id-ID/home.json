@@ -4,6 +4,10 @@
       "github_repo": "Repositori GitHub",
       "description": "Pemendek tautan yang sederhana, cepat, aman, dan tanpa server dengan analitik, berjalan sepenuhnya di Cloudflare."
     },
+    "downloads": {
+      "platforms": "Aplikasi dan ekstensi",
+      "android_testers": "Gabung ke grup penguji Android sebelum menginstal aplikasi"
+    },
     "features": {
       "title": "Fitur",
       "subtitle": "Fungsi sederhana dan cukup",

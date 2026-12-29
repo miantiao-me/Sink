@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect } from 'react'
 
 import { HomeCta } from '@/components/home/Cta'
+import { HomeDownloads } from '@/components/home/Downloads'
 import { HomeFeatures } from '@/components/home/Features'
 import { HomeHero } from '@/components/home/Hero'
 import { SiteDivider } from '@/components/home/SiteChrome'
@@ -27,6 +28,8 @@ function HomePage() {
   return (
     <HomeLayout>
       <HomeHero />
+      <SiteDivider />
+      <HomeDownloads />
       <SiteDivider />
       <HomeStats />
       <SiteDivider />

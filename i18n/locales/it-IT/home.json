@@ -4,6 +4,10 @@
       "github_repo": "Repository GitHub",
       "description": "Un accorciatore di link semplice, veloce, sicuro e serverless con analisi, interamente su Cloudflare."
     },
+    "downloads": {
+      "platforms": "App ed estensioni",
+      "android_testers": "Entra nel gruppo di test Android prima di installare l’app"
+    },
     "features": {
       "title": "Funzionalità",
       "subtitle": "Funzionalità semplici e sufficienti",

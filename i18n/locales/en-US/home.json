@@ -4,6 +4,10 @@
       "github_repo": "GitHub Repo",
       "description": "A Simple, Speedy, Secure, and Serverless Link Shortener with Analytics, Running Entirely on Cloudflare."
     },
+    "downloads": {
+      "platforms": "Apps and extensions",
+      "android_testers": "Join the Android test group before installing"
+    },
     "features": {
       "title": "Features",
       "subtitle": "Simple and sufficient functionality",
