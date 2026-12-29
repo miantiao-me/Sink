@@ -281,7 +281,7 @@ export function LinkEditorForm({
     <>
       <form
         id={formId}
-        className="w-full space-y-4 px-1"
+        className="w-full min-w-0 space-y-4"
         aria-busy={isSubmitting}
         onSubmit={(event) => {
           event.preventDefault()
@@ -310,7 +310,7 @@ export function LinkEditorForm({
           </Alert>
         ) : null}
 
-        <fieldset disabled={isSubmitting} className="space-y-4">
+        <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
           <FieldGroup className="gap-4">
             <form.Field name="url" validators={{ onBlur: validateUrl, onSubmit: validateUrl }}>
               {(field) => {
