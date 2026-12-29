@@ -41,6 +41,7 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
 import type { DashboardLink } from '@/types/dashboard-links'
 
+import { LinkAccessFields } from './LinkAccessFields'
 import { LinkDeviceRedirectSection } from './LinkDeviceRedirectSection'
 import { createGeoRow, type LinkEditorFormValues, useLinkEditorForm } from './LinkEditorShared'
 import { LinkGeoRoutingSection } from './LinkGeoRoutingSection'
@@ -124,12 +125,7 @@ export function LinkEditorForm({
 
   const form = useLinkEditorForm(initialValues, async (value) => {
     try {
-      const linkData = normalizeLinkFormSubmitPayload(
-        value,
-        isEdit,
-        globalDefaults,
-        link.expiration,
-      )
+      const linkData = normalizeLinkFormSubmitPayload(value, isEdit, globalDefaults)
       const { link: savedLink, shortLink: responseShortLink } = await apiFetch<{
         link: DashboardLink
         shortLink?: string
@@ -485,6 +481,7 @@ export function LinkEditorForm({
               </form.Field>
             ) : null}
 
+            <LinkAccessFields form={form} formId={formId} />
             <form.Field
               name="comment"
               validators={{ onBlur: validateComment, onSubmit: validateComment }}

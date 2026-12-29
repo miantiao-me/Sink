@@ -2,7 +2,7 @@ import DateTimePicker, { type DateTimePickerEvent } from '@react-native-communit
 import * as Haptics from 'expo-haptics'
 import { AlertTriangle } from 'lucide-react-native'
 import { useMemo, useState } from 'react'
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { Hairline, ToggleRow } from '@/components/ui'
 import type { LinkEditorFields } from '@/lib/api/payload'
@@ -11,32 +11,19 @@ import { useI18n } from '@/lib/i18n/provider'
 import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
 
+import { durationUnits, presets, type DurationUnit } from '../../../../../shared/utils/expiration'
 import { advancedStyles } from './accordion-section'
 
-const EXPIRATION_PRESETS: readonly { label: string; hours: number }[] = [
-  { label: '24h', hours: 24 },
-  { label: '7d', hours: 24 * 7 },
-  { label: '30d', hours: 24 * 30 },
-  { label: '1y', hours: 24 * 365 },
-]
-
 interface ExpirationGroupProps {
-  hasExpiration: boolean
-  expirationDate: Date
-  expSec: number
-  isExpirationPast: boolean
+  fields: LinkEditorFields
   mountNow: Date
   onChange: (patch: Partial<LinkEditorFields>) => void
 }
 
-export function ExpirationGroup({
-  hasExpiration,
-  expirationDate,
-  expSec,
-  isExpirationPast,
-  mountNow,
-  onChange,
-}: ExpirationGroupProps) {
+export function ExpirationGroup({ fields, mountNow, onChange }: ExpirationGroupProps) {
+  const { hasExpiration, expirationDate, duration } = fields
+  const expSec = Math.floor(expirationDate.getTime() / 1000)
+  const isExpirationPast = !duration && expirationDate <= mountNow
   const { colors, isDark } = useAppTheme()
   const { t } = useI18n()
   const [androidPickerMode, setAndroidPickerMode] = useState<'date' | 'time' | null>(null)
@@ -50,17 +37,17 @@ export function ExpirationGroup({
     if (Platform.OS === 'android') {
       setAndroidPickerMode(null)
       if (event.type !== 'set' || !selectedDate) return
-      onChange({ expirationDate: selectedDate })
+      onChange({ duration: undefined, expirationDate: selectedDate })
       return
     }
-    if (selectedDate) onChange({ expirationDate: selectedDate })
+    if (selectedDate) onChange({ duration: undefined, expirationDate: selectedDate })
   }
 
   return (
     <View style={advancedStyles.groupBody}>
       <ToggleRow
         onValueChange={(v) => {
-          if (v && expSec <= Math.floor(Date.now() / 1000)) {
+          if (v && !duration && expSec <= Math.floor(Date.now() / 1000)) {
             onChange({
               hasExpiration: true,
               expirationDate: new Date(Date.now() + 7 * 86_400_000),
@@ -91,82 +78,169 @@ export function ExpirationGroup({
             </View>
           ) : null}
           <View style={styles.presetRow}>
-            {EXPIRATION_PRESETS.map((preset) => (
+            {(Object.keys(presets) as (keyof typeof presets)[]).map((key) => (
               <Pressable
-                key={preset.label}
+                key={key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: duration === key }}
                 onPress={() => {
                   Haptics.selectionAsync().catch(() => {})
-                  onChange({
-                    expirationDate: new Date(Date.now() + preset.hours * 3600_000),
-                  })
+                  onChange({ duration: key })
                 }}
                 style={[
                   styles.presetChip,
                   {
-                    backgroundColor: colors.surfaceMuted,
+                    backgroundColor: duration === key ? colors.primary : colors.surfaceMuted,
                     borderColor: colors.border,
                   },
                 ]}
               >
-                <Text style={[styles.presetText, { color: colors.fg }]}>+{preset.label}</Text>
+                <Text
+                  style={[
+                    styles.presetText,
+                    { color: duration === key ? colors.primaryFg : colors.fg },
+                  ]}
+                >
+                  +{key}
+                </Text>
               </Pressable>
             ))}
           </View>
-          <Hairline />
-          {Platform.OS === 'ios' ? (
-            <View style={styles.iosDateRow}>
-              <Text style={[styles.subLabel, { color: colors.fg }]}>{t('detail.expires')}</Text>
-              <DateTimePicker
-                display="compact"
-                minimumDate={minDateProp}
-                mode="datetime"
-                onChange={handleDateChange}
-                themeVariant={isDark ? 'dark' : 'light'}
-                value={expirationDate}
-              />
-            </View>
-          ) : (
-            <View style={styles.androidDateRow}>
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.subValue,
-                  {
-                    color: isExpirationPast ? colors.negative : colors.muted,
-                  },
-                ]}
-              >
-                {formatDetailTimestamp(expSec)}
+          <View style={styles.presetRow}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onChange({ duration: { amount: 1, unit: 'hours' } })}
+              style={[
+                styles.datePill,
+                {
+                  backgroundColor:
+                    typeof duration === 'object' ? colors.primary : colors.surfaceMuted,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={{ color: typeof duration === 'object' ? colors.primaryFg : colors.fg }}>
+                {t('editor.exp_custom')}
               </Text>
-              <View style={styles.androidDateBtns}>
-                {(['date', 'time'] as const).map((mode) => (
-                  <Pressable
-                    key={mode}
-                    onPress={() => setAndroidPickerMode(mode)}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onChange({ duration: undefined })}
+              style={[
+                styles.datePill,
+                {
+                  backgroundColor: !duration ? colors.primary : colors.surfaceMuted,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Text style={{ color: !duration ? colors.primaryFg : colors.fg }}>
+                {t('editor.date')} · {t('editor.time')}
+              </Text>
+            </Pressable>
+          </View>
+          {typeof duration === 'object' ? (
+            <View style={styles.presetRow}>
+              <TextInput
+                keyboardType="number-pad"
+                maxLength={5}
+                accessibilityLabel={t('editor.exp_custom')}
+                style={[styles.datePill, { color: colors.fg, borderColor: colors.border }]}
+                value={String(duration.amount || '')}
+                onChangeText={(text) =>
+                  onChange({
+                    duration: {
+                      ...duration,
+                      amount: Math.min(36500, Number(text.replace(/[^0-9]/g, ''))),
+                    },
+                  })
+                }
+              />
+              {(Object.keys(durationUnits) as DurationUnit[]).map((unit) => (
+                <Pressable
+                  key={unit}
+                  accessibilityRole="button"
+                  onPress={() => onChange({ duration: { ...duration, unit } })}
+                  style={[
+                    styles.presetChip,
+                    {
+                      borderColor: colors.border,
+                      backgroundColor:
+                        unit === duration.unit ? colors.primary : colors.surfaceMuted,
+                    },
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.datePill,
+                      styles.presetText,
+                      { color: unit === duration.unit ? colors.primaryFg : colors.fg },
+                    ]}
+                  >
+                    {t(`editor.${unit}`)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          {!duration ? (
+            <>
+              <Hairline />
+              {Platform.OS === 'ios' ? (
+                <View style={styles.iosDateRow}>
+                  <Text style={[styles.subLabel, { color: colors.fg }]}>{t('detail.expires')}</Text>
+                  <DateTimePicker
+                    display="compact"
+                    minimumDate={minDateProp}
+                    mode="datetime"
+                    onChange={handleDateChange}
+                    themeVariant={isDark ? 'dark' : 'light'}
+                    value={expirationDate}
+                  />
+                </View>
+              ) : (
+                <View style={styles.androidDateRow}>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.subValue,
                       {
-                        backgroundColor: colors.surfaceMuted,
-                        borderColor: colors.border,
+                        color: isExpirationPast ? colors.negative : colors.muted,
                       },
                     ]}
                   >
-                    <Text style={[styles.datePillText, { color: colors.fg }]}>
-                      {mode === 'date' ? t('editor.date') : t('editor.time')}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-              {androidPickerMode ? (
-                <DateTimePicker
-                  minimumDate={androidPickerMode === 'date' ? minDateProp : undefined}
-                  mode={androidPickerMode}
-                  onChange={handleDateChange}
-                  value={expirationDate}
-                />
-              ) : null}
-            </View>
-          )}
+                    {formatDetailTimestamp(expSec)}
+                  </Text>
+                  <View style={styles.androidDateBtns}>
+                    {(['date', 'time'] as const).map((mode) => (
+                      <Pressable
+                        key={mode}
+                        onPress={() => setAndroidPickerMode(mode)}
+                        style={[
+                          styles.datePill,
+                          {
+                            backgroundColor: colors.surfaceMuted,
+                            borderColor: colors.border,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.datePillText, { color: colors.fg }]}>
+                          {mode === 'date' ? t('editor.date') : t('editor.time')}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  {androidPickerMode ? (
+                    <DateTimePicker
+                      minimumDate={androidPickerMode === 'date' ? minDateProp : undefined}
+                      mode={androidPickerMode}
+                      onChange={handleDateChange}
+                      value={expirationDate}
+                    />
+                  ) : null}
+                </View>
+              )}
+            </>
+          ) : null}
         </>
       ) : null}
     </View>
@@ -192,12 +266,14 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   presetRow: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     gap: 8,
     paddingHorizontal: BKLIT_SPACING.cardPad,
     paddingBottom: 12,
   },
   presetChip: {
+    minWidth: 44,
     flex: 1,
     minHeight: 34,
     borderRadius: BKLIT_RADIUS.chip,

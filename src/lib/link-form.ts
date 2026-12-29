@@ -1,3 +1,4 @@
+import { expiresAfter } from '#shared/utils/expiration'
 import { isMaskedLinkPassword } from '#shared/utils/link-password'
 import type { DashboardLink, DashboardLinkFormData } from '@/types/dashboard-links'
 
@@ -41,14 +42,7 @@ export function getInitialLinkAdvancedSections(
   if (link.title || link.description || link.image || link.favicon || hasDisableOgOverride)
     sections.push('og')
   if (link.google || link.apple) sections.push('device')
-  if (
-    link.expiration ||
-    link.cloaking ||
-    hasRedirectWithQueryOverride ||
-    link.proxy ||
-    link.password ||
-    link.unsafe
-  )
+  if (link.cloaking || hasRedirectWithQueryOverride || link.proxy || link.unsafe)
     sections.push('link_settings')
   if (link.geo && Object.keys(link.geo).length) sections.push('geo')
   return sections
@@ -106,7 +100,6 @@ export function normalizeLinkFormSubmitPayload(
   value: DashboardLinkFormData,
   isEdit: boolean,
   defaults: LinkFormGlobalDefaults = {},
-  originalExpiration?: number,
 ) {
   const defaultDisableOg = defaults.disableOg ?? false
   const defaultRedirectWithQuery = defaults.redirectWithQuery ?? false
@@ -126,13 +119,11 @@ export function normalizeLinkFormSubmitPayload(
     domain: value.domain || undefined,
     comment: value.comment || undefined,
     tags: value.tags,
-    // Preserve exact API timestamps unless the user picked a new calendar date.
-    expiration:
-      value.expiration && date2unix(value.expiration) === originalExpiration
-        ? originalExpiration
-        : value.expiration
-          ? date2unix(value.expiration, 'end')
-          : undefined,
+    expiration: value.duration
+      ? expiresAfter(value.duration)
+      : value.expiration
+        ? date2unix(value.expiration)
+        : undefined,
     google: value.google || undefined,
     apple: value.apple || undefined,
     title: value.title || undefined,

@@ -117,7 +117,6 @@ export function QuickShortenForm({
 
   return (
     <form
-      noValidate
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()

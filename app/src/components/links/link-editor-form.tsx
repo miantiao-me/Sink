@@ -1,4 +1,5 @@
 import { X } from 'lucide-react-native'
+import { useState } from 'react'
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { BklitCard, Hairline, SectionLabel, SkeletonBox } from '@/components/ui'
@@ -11,6 +12,8 @@ import { useAppTheme } from '@/lib/theme/provider'
 import { BKLIT_RADIUS, BKLIT_SPACING } from '@/lib/theme/tokens'
 
 import { AdvancedFields, type AdvancedGroup } from './advanced-fields'
+import { ExpirationGroup } from './advanced/expiration-group'
+import { PasswordGroup } from './advanced/password-group'
 import { LinkAddressFields, LinkAddressSkeleton } from './link-address-fields'
 import { editorFieldStyles } from './link-editor-field-styles'
 
@@ -52,13 +55,9 @@ function EditorFields({ editor, busy, error }: LinkEditorFormProps) {
   const { tags: existingTags } = useLinksStore()
   const addressError = error?.kind === 'url' || error?.kind === 'slug' ? error : null
   const forceOpenGroup: AdvancedGroup | null =
-    error?.kind === 'expiration' ||
-    error?.kind === 'password' ||
-    error?.kind === 'og' ||
-    error?.kind === 'redirects'
-      ? error.kind
-      : null
+    error?.kind === 'og' || error?.kind === 'redirects' ? error.kind : null
 
+  const [mountNow] = useState(() => new Date())
   const suggestedTags = existingTags
     .map((item) => item.name)
     .filter((name) => !editor.fields.tags.includes(name))
@@ -66,7 +65,11 @@ function EditorFields({ editor, busy, error }: LinkEditorFormProps) {
 
   const handleAdvancedChange = (patch: Partial<LinkEditorFields>) => {
     editor.patchFields(patch)
-    if (patch.expirationDate !== undefined || patch.hasExpiration !== undefined) {
+    if (
+      'duration' in patch ||
+      patch.expirationDate !== undefined ||
+      patch.hasExpiration !== undefined
+    ) {
       editor.clearErrorKind('expiration')
     }
     if (patch.hasPassword !== undefined || patch.passwordInput !== undefined) {
@@ -93,6 +96,21 @@ function EditorFields({ editor, busy, error }: LinkEditorFormProps) {
         <Text style={[styles.inlineError, { color: colors.negative }]}>{addressError.message}</Text>
       ) : null}
 
+      <BklitCard>
+        <ExpirationGroup
+          fields={editor.fields}
+          mountNow={mountNow}
+          onChange={handleAdvancedChange}
+        />
+        <Hairline />
+        <PasswordGroup
+          hadStoredPassword={Boolean(editor.existing?.password)}
+          hasPassword={editor.fields.hasPassword}
+          isEditing={editor.isEditing}
+          onChange={handleAdvancedChange}
+          passwordInput={editor.fields.passwordInput}
+        />
+      </BklitCard>
       <View>
         <SectionLabel>{t('editor.organization')}</SectionLabel>
         <BklitCard>
@@ -190,10 +208,6 @@ function EditorFields({ editor, busy, error }: LinkEditorFormProps) {
         busy={busy}
         fields={editor.fields}
         forceOpenGroup={forceOpenGroup}
-        hadStoredPassword={Boolean(
-          editor.existing?.password && editor.existing.password.length > 0,
-        )}
-        isEditing={editor.isEditing}
         onChange={handleAdvancedChange}
         onSuggestAiOg={editor.suggestAiOg}
         onUploadFavicon={() => editor.uploadMedia('favicon')}
@@ -213,6 +227,15 @@ function LinkEditorSkeleton() {
   return (
     <>
       <LinkAddressSkeleton />
+      <BklitCard>
+        <View style={editorFieldStyles.placeholderRow}>
+          <SkeletonBox height={18} width={112} />
+        </View>
+        <Hairline />
+        <View style={editorFieldStyles.placeholderRow}>
+          <SkeletonBox height={18} width={112} />
+        </View>
+      </BklitCard>
       <View>
         <SectionLabel>{t('editor.organization')}</SectionLabel>
         <BklitCard>
@@ -237,7 +260,7 @@ function LinkEditorSkeleton() {
       <View>
         <SectionLabel>{t('editor.options')}</SectionLabel>
         <BklitCard>
-          {Array.from({ length: 6 }, (_, index) => (
+          {Array.from({ length: 4 }, (_, index) => (
             <View key={index}>
               {index > 0 && <Hairline />}
               <View style={[editorFieldStyles.placeholderRow, styles.optionRow]}>

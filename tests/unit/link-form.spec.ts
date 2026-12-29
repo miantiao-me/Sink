@@ -145,11 +145,10 @@ describe('duplicate link values', () => {
       createDuplicateLinkValues({ ...source, expiration }, now),
     )
     const submit = (date?: Date) =>
-      normalizeLinkFormSubmitPayload({ ...values, expiration: date }, false, {}, expiration)
-        .expiration
+      normalizeLinkFormSubmitPayload({ ...values, expiration: date }, false).expiration
     expect(submit(values.expiration)).toBe(expiration)
     expect(submit()).toBeUndefined()
-    expect(submit(new Date(2030, 0, 1))).toBe(new Date(2030, 0, 1, 23, 59, 59).getTime() / 1000)
+    expect(submit(new Date(2030, 0, 1))).toBe(new Date(2030, 0, 1).getTime() / 1000)
   })
 
   it('keeps a future expiration and drops one that has passed', () => {
@@ -323,7 +322,7 @@ describe('link form submit payload', () => {
       }),
       false,
     )
-    const expectedExpiration = Math.floor(new Date(2030, 0, 2, 23, 59, 59).getTime() / 1000)
+    const expectedExpiration = Math.floor(new Date(2030, 0, 2).getTime() / 1000)
 
     expect(createPayload).toMatchObject({
       comment: undefined,
@@ -387,4 +386,24 @@ describe('link password masking and hashing', () => {
     )
     await expect(verifyLinkPassword('secret989', hashWithoutTail)).resolves.toBe(true)
   })
+})
+
+it('resolves relative expiration at submission even when the editor has been open', () => {
+  vi.useFakeTimers()
+  try {
+    const values = createLinkFormInitialValues({})
+    vi.setSystemTime(1_800_000_000_000)
+    expect(normalizeLinkFormSubmitPayload({ ...values, duration: '1h' }, false).expiration).toBe(
+      1_800_003_600,
+    )
+    vi.advanceTimersByTime(600_000)
+    expect(
+      normalizeLinkFormSubmitPayload(
+        { ...values, duration: { amount: 15, unit: 'minutes' } },
+        false,
+      ).expiration,
+    ).toBe(1_800_001_500)
+  } finally {
+    vi.useRealTimers()
+  }
 })

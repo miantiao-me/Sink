@@ -69,7 +69,14 @@ async function checkDuplicateLink(caseSensitive) {
   await browser('wait', slug)
   const generated = await browser('eval', "document.querySelector('input[name=slug]').value")
   assert(generated && generated !== 'item0')
+  assert.equal(
+    await browser('eval', "document.querySelector('input[name=password]') === null"),
+    true,
+  )
+  await browser('click', 'label[for$="-password-enabled"]')
   assert.equal(await browser('eval', "document.querySelector('input[name=password]').value"), '')
+  await browser('focus', '[id$="-password-enabled"]')
+  await browser('press', 'Space')
   await browser('fill', slug, caseSensitive ? 'item0' : 'ITEM0')
   await browser('press', 'Tab')
   await browser('wait', '--fn', "document.querySelector('input[name=slug]').ariaInvalid === 'true'")

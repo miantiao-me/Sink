@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 import type { Link } from '#shared/schemas/link'
 import { toast } from '#shared/utils/browser-toast'
 import { parseConfiguredDomains } from '#shared/utils/domain'
+import { durationUnits, type DurationUnit } from '#shared/utils/expiration'
 import { cleanTrackingParams } from '#shared/utils/url-clean'
 import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
@@ -145,6 +146,125 @@ export function LinkOptionsFields({
         </form.Field>
       ) : null}
 
+      <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
+        <form.Field name="expiration">
+          {(field) => (
+            <Field className="gap-1">
+              <FieldLabel htmlFor={`${formId}-expiration`} className="text-xs">
+                {t('popup.form.expiration')}
+              </FieldLabel>
+              <Select
+                value={field.state.value}
+                onValueChange={(value) => {
+                  if (value) field.handleChange(value as ExpirationPreset)
+                }}
+              >
+                <SelectTrigger id={`${formId}-expiration`} size="sm" className="w-full min-w-0">
+                  <SelectValue>
+                    <span className="truncate">{t(EXPIRATION_LABEL_KEYS[field.state.value])}</span>
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {canKeepExpiration ? (
+                    <SelectItem value="keep">{t('popup.form.exp_keep')}</SelectItem>
+                  ) : null}
+                  {(['never', '1h', '1d', '7d', '30d', '1y', 'custom'] as const).map((key) => (
+                    <SelectItem value={key} key={key}>
+                      {t(EXPIRATION_LABEL_KEYS[key])}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+        </form.Field>
+        <form.Field name="password">
+          {(field) => (
+            <Field className="gap-1">
+              <FieldLabel htmlFor={`${formId}-password`} className="text-xs">
+                {t('popup.form.password')}
+              </FieldLabel>
+              <div className="relative">
+                <ExtensionInput
+                  id={`${formId}-password`}
+                  density="compact"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  className="pr-8"
+                  placeholder={
+                    link?.password
+                      ? t('popup.form.password_keep_placeholder')
+                      : t('popup.form.password_placeholder')
+                  }
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={
+                    showPassword ? t('popup.form.hide_password') : t('popup.form.show_password')
+                  }
+                  className="absolute top-1/2 right-1 -translate-y-1/2"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-3.5" aria-hidden="true" />
+                  ) : (
+                    <Eye className="size-3.5" aria-hidden="true" />
+                  )}
+                </Button>
+              </div>
+            </Field>
+          )}
+        </form.Field>
+      </div>
+      <form.Subscribe selector={({ values }) => values.expiration}>
+        {(preset) =>
+          preset === 'custom' ? (
+            <form.Field name="duration">
+              {(field) => {
+                const duration = field.state.value ?? { amount: 1, unit: 'hours' }
+                return (
+                  <div className="grid grid-cols-2 gap-2">
+                    <ExtensionInput
+                      density="compact"
+                      type="number"
+                      min={1}
+                      max={36500}
+                      required
+                      aria-label={t('popup.form.exp_custom')}
+                      value={duration.amount || ''}
+                      onChange={(e) =>
+                        field.handleChange({ ...duration, amount: Number(e.target.value) })
+                      }
+                    />
+                    <Select
+                      value={duration.unit}
+                      onValueChange={(unit) => {
+                        if (unit) field.handleChange({ ...duration, unit: unit as DurationUnit })
+                      }}
+                    >
+                      <SelectTrigger aria-label={t('popup.form.expiration')}>
+                        <SelectValue>{t(`popup.form.${duration.unit}`)}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(Object.keys(durationUnits) as DurationUnit[]).map((unit) => (
+                          <SelectItem key={unit} value={unit}>
+                            {t(`popup.form.${unit}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )
+              }}
+            </form.Field>
+          ) : null
+        }
+      </form.Subscribe>
       <form.Field name="comment">
         {(field) => (
           <Field className="gap-1">
@@ -208,81 +328,6 @@ export function LinkOptionsFields({
           )
         }}
       </form.Field>
-
-      <div className="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
-        <form.Field name="expiration">
-          {(field) => (
-            <Field className="gap-1">
-              <FieldLabel htmlFor={`${formId}-expiration`} className="text-xs">
-                {t('popup.form.expiration')}
-              </FieldLabel>
-              <Select
-                value={field.state.value}
-                onValueChange={(value) => {
-                  if (value) field.handleChange(value as ExpirationPreset)
-                }}
-              >
-                <SelectTrigger id={`${formId}-expiration`} size="sm" className="w-full min-w-0">
-                  <SelectValue>
-                    <span className="truncate">{t(EXPIRATION_LABEL_KEYS[field.state.value])}</span>
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {canKeepExpiration ? (
-                    <SelectItem value="keep">{t('popup.form.exp_keep')}</SelectItem>
-                  ) : null}
-                  <SelectItem value="never">{t('popup.form.exp_never')}</SelectItem>
-                  <SelectItem value="1d">{t('popup.form.exp_1d')}</SelectItem>
-                  <SelectItem value="7d">{t('popup.form.exp_7d')}</SelectItem>
-                  <SelectItem value="30d">{t('popup.form.exp_30d')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
-        </form.Field>
-        <form.Field name="password">
-          {(field) => (
-            <Field className="gap-1">
-              <FieldLabel htmlFor={`${formId}-password`} className="text-xs">
-                {t('popup.form.password')}
-              </FieldLabel>
-              <div className="relative">
-                <ExtensionInput
-                  id={`${formId}-password`}
-                  density="compact"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  className="pr-8"
-                  placeholder={
-                    link?.password
-                      ? t('popup.form.password_keep_placeholder')
-                      : t('popup.form.password_placeholder')
-                  }
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={
-                    showPassword ? t('popup.form.hide_password') : t('popup.form.show_password')
-                  }
-                  className="absolute top-1/2 right-1 -translate-y-1/2"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                >
-                  {showPassword ? (
-                    <EyeOff className="size-3.5" aria-hidden="true" />
-                  ) : (
-                    <Eye className="size-3.5" aria-hidden="true" />
-                  )}
-                </Button>
-              </div>
-            </Field>
-          )}
-        </form.Field>
-      </div>
     </>
   )
 }

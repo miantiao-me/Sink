@@ -4,6 +4,7 @@ import {
   DEFAULT_MAX_URL_LENGTH,
   RESERVED_SLUGS as reserved,
 } from '../../../../shared/config/link-defaults'
+import { expiresAfter, type RelativeExpiration } from '../../../../shared/utils/expiration'
 import { LINK_PASSWORD_MASK_PREFIX } from '../../../../shared/utils/link-password'
 import { isValidDestinationURL, normalizeTags, validateNewTag } from '../formatters'
 import { getActiveIntlLocale, t } from '../i18n'
@@ -35,6 +36,7 @@ export interface LinkEditorFields {
   proxy: boolean
   unsafe: boolean
   hasExpiration: boolean
+  duration?: RelativeExpiration
   expirationDate: Date
   hasPassword: boolean
   passwordInput: string
@@ -245,7 +247,9 @@ export function validateEditorFields(
   }
 
   if (fields.hasExpiration) {
-    const expSec = Math.floor(fields.expirationDate.getTime() / 1000)
+    const expSec = fields.duration
+      ? expiresAfter(fields.duration, nowSec)
+      : Math.floor(fields.expirationDate.getTime() / 1000)
     if (expSec <= nowSec) {
       return {
         kind: 'expiration',
@@ -361,7 +365,9 @@ export function buildLinkPayload(
     comment: nilIfEmpty(fields.comment),
     tags: normalizeTags(fields.tags),
     expiration: fields.hasExpiration
-      ? Math.floor(fields.expirationDate.getTime() / 1000)
+      ? fields.duration
+        ? expiresAfter(fields.duration)
+        : Math.floor(fields.expirationDate.getTime() / 1000)
       : undefined,
     title: nilIfEmpty(fields.title),
     description: nilIfEmpty(fields.description),
@@ -415,6 +421,7 @@ export function isEditorDirty(
     fields.proxy !== initial.proxy ||
     fields.unsafe !== initial.unsafe ||
     fields.hasExpiration !== initial.hasExpiration ||
+    (fields.hasExpiration && fields.duration !== initial.duration) ||
     fields.hasPassword !== initial.hasPassword ||
     fields.title !== initial.title ||
     fields.description !== initial.description ||

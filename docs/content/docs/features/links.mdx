@@ -21,6 +21,8 @@ Attach multiple custom domains to your Sink Worker in the Cloudflare dashboard, 
 
 ## Expiration and preview mode
 
+Links stay active by default. Select a preset or a custom number of minutes, hours, or days to start the countdown when you save. Each day lasts 24 hours. You can also choose a local date and time. Enable password protection to require a password from visitors.
+
 - Set an expiration time in the future to automatically stop a link from resolving once expired. (JSON import allows already-expired records so you can keep historical data.)
 - To automatically purge old expired links on the daily cron schedule, configure `SINK_EXPIRED_LINK_RETENTION_DAYS`.
 

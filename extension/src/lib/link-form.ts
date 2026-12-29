@@ -1,17 +1,18 @@
-import { addDays } from 'date-fns'
-
 import { APP_CONFIG, DEFAULT_MAX_URL_LENGTH } from '#shared/config/app'
 import { type EditLink, type Link, LinkFieldsSchema } from '#shared/schemas/link'
+import { expiresAfter, type Duration, type RelativeExpiration } from '#shared/utils/expiration'
 import { MAX_SLUG_LENGTH } from '#shared/utils/link-search'
 
 import type { MessageKey, Translator } from './i18n'
 import { isShortenableTabUrl } from './url'
 
-const EXPIRATION_DAYS = { '1d': 1, '7d': 7, '30d': 30 }
-export type ExpirationPreset = keyof typeof EXPIRATION_DAYS | 'never' | 'keep'
+export type ExpirationPreset = Exclude<RelativeExpiration, Duration> | 'custom' | 'never' | 'keep'
 
 export const EXPIRATION_LABEL_KEYS = {
   keep: 'popup.form.exp_keep',
+  '1h': 'popup.form.exp_1h',
+  '1y': 'popup.form.exp_1y',
+  custom: 'popup.form.exp_custom',
   never: 'popup.form.exp_never',
   '1d': 'popup.form.exp_1d',
   '7d': 'popup.form.exp_7d',
@@ -25,6 +26,7 @@ export interface LinkFormValues {
   domain: string
   comment: string
   password: string
+  duration?: Duration
   expiration: ExpirationPreset
 }
 
@@ -81,10 +83,10 @@ export function validateTags(raw: string, t: Translator) {
   }
 }
 
-function expirationTime(preset: ExpirationPreset, existing?: number) {
+function expirationTime({ expiration: preset, duration }: LinkFormValues, existing?: number) {
   if (preset === 'keep') return existing
   if (preset === 'never') return undefined
-  return Math.floor(addDays(new Date(), EXPIRATION_DAYS[preset]).getTime() / 1000)
+  return expiresAfter(preset === 'custom' ? (duration ?? '1h') : preset)
 }
 
 export function linkFields(value: LinkFormValues, existing?: number) {
@@ -93,7 +95,7 @@ export function linkFields(value: LinkFormValues, existing?: number) {
     domain: value.domain || undefined,
     comment: value.comment.trim() || undefined,
     password: value.password.trim() || undefined,
-    expiration: expirationTime(value.expiration, existing),
+    expiration: expirationTime(value, existing),
     tags: LinkFieldsSchema.shape.tags.parse(splitTags(value.tags)),
   }
 }
