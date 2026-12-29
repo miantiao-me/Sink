@@ -8,6 +8,14 @@ export const UtmValueSchema = z
 
 export const exclusionKeys = {
   country: 'excludeCountry',
+  region: 'excludeRegion',
+  city: 'excludeCity',
+  language: 'excludeLanguage',
+  timezone: 'excludeTimezone',
+  device: 'excludeDevice',
+  browserType: 'excludeBrowserType',
+  slug: 'excludeSlug',
+  domain: 'excludeDomain',
   os: 'excludeOs',
   browser: 'excludeBrowser',
   deviceType: 'excludeDeviceType',
@@ -15,4 +23,5 @@ export const exclusionKeys = {
   utm_source: 'excludeUtmSource',
   utm_campaign: 'excludeUtmCampaign',
 } as const
+export type MetricField = keyof typeof exclusionKeys
 export const trafficOptions = ['regular', 'all', 'bot', 'preview'] as const

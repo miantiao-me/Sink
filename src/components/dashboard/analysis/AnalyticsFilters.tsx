@@ -3,8 +3,9 @@ import { ListFilter, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { exclusionKeys, trafficOptions } from '#shared/schemas/analytics'
+import { exclusionKeys, type MetricField, trafficOptions } from '#shared/schemas/analytics'
 import type { UnixRange } from '#shared/utils/analytics-range'
+import { parseMetricValues, serializeMetricValues } from '#shared/utils/metric-values'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -17,15 +18,18 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useAnalysisMetrics } from '@/hooks/use-analysis-queries'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { ANALYSIS_DIMENSION_KEYS, isUtmDimension } from '@/lib/dashboard-query'
 import { formatMetricLabel } from '@/lib/geo-chart'
+import { cn } from '@/lib/utils'
 import type { AnalysisFilters } from '@/stores/useAnalysisStore'
 
-type Field = keyof typeof exclusionKeys
-const fields = Object.keys(exclusionKeys) as Field[]
+const fields = Object.keys(exclusionKeys) as MetricField[]
+const pickerFields = fields.filter((field) => field !== 'slug' && field !== 'domain')
 interface Props {
+  sticky?: boolean
   range: UnixRange
   filters: AnalysisFilters
   linkId?: string
@@ -34,12 +38,12 @@ interface Props {
 
 function values(field: string, value: string | undefined) {
   if (value === undefined) return []
-  return isUtmDimension(field) ? [value] : value.split(',')
+  return isUtmDimension(field) ? [value] : parseMetricValues(value)
 }
 
 function DimensionPicker({ range, filters, linkId, onChange }: Props) {
   const { t, i18n } = useTranslation()
-  const [field, setField] = useState<Field>('country')
+  const [field, setField] = useState<MetricField>('country')
   const [search, setSearch] = useState('')
   const [draft, setDraft] = useState(filters)
   const excluded = exclusionKeys[field]
@@ -53,6 +57,7 @@ function DimensionPicker({ range, filters, linkId, onChange }: Props) {
     linkId,
     queryKeyPrefix: 'filter-options',
   })
+  const loading = query.isPending || query.isPlaceholderData
   const format = (value: string) =>
     formatMetricLabel(value, field, i18n.language, t('dashboard.none'))
   const options = Array.from(
@@ -61,16 +66,14 @@ function DimensionPicker({ range, filters, linkId, onChange }: Props) {
       ...selected,
       ...(query.isPlaceholderData ? [] : (query.data ?? [])).map((row) => row.name),
     ]),
-  ).filter(
-    (value) =>
-      (isUtmDimension(field) || Boolean(value)) &&
-      (format(value) + ' ' + value).toLowerCase().includes(search.trim().toLowerCase()),
+  ).filter((value) =>
+    (format(value) + ' ' + value).toLowerCase().includes(search.trim().toLowerCase()),
   )
   function changeValues(next: string[], negative: boolean) {
     const updated = { ...draft }
     delete updated[field]
     delete updated[excluded]
-    if (next.length) updated[negative ? excluded : field] = next.join(',')
+    if (next.length) updated[negative ? excluded : field] = serializeMetricValues(field, next)
     setDraft(updated)
   }
   return (
@@ -90,7 +93,7 @@ function DimensionPicker({ range, filters, linkId, onChange }: Props) {
             <SelectValue>{t('dashboard.metrics.' + field)}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            {fields.map((item) => (
+            {pickerFields.map((item) => (
               <SelectItem key={item} value={item}>
                 {t('dashboard.metrics.' + item)}
               </SelectItem>
@@ -125,36 +128,51 @@ function DimensionPicker({ range, filters, linkId, onChange }: Props) {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-      <div className="max-h-56 min-h-12 overflow-y-auto overscroll-contain">
-        {options.map((value) => (
-          <label key={value} className="flex cursor-pointer items-center gap-3 px-3 py-2">
-            <Checkbox
-              checked={selected.includes(value)}
-              onCheckedChange={(checked) =>
-                changeValues(
-                  checked
-                    ? isUtmDimension(field)
-                      ? [value]
-                      : [...selected, value]
-                    : selected.filter((v) => v !== value),
-                  exclude,
-                )
-              }
-            />
-            <span className="min-w-0 break-all">{format(value)}</span>
-          </label>
-        ))}
-        {!options.length ? (
-          <output>
-            {t(
-              query.isError
-                ? 'dashboard.stats_error'
-                : query.isFetching
-                  ? 'dashboard.loading'
-                  : 'dashboard.no_data',
-            )}
+      <div className="h-56 min-h-16 overflow-y-auto overscroll-contain" aria-busy={loading}>
+        {loading ? (
+          <div>
+            <output className="sr-only">{t('dashboard.loading')}</output>
+            {['w-24', 'w-16', 'w-28', 'w-20', 'w-24', 'w-16'].map((width, index) => (
+              <div key={index} aria-hidden="true" className="flex h-9 items-center gap-3 px-3">
+                <Skeleton className="size-4 motion-reduce:animate-none" />
+                <Skeleton className={cn('h-3 motion-reduce:animate-none', width)} />
+              </div>
+            ))}
+          </div>
+        ) : query.isError ? (
+          <div
+            role="alert"
+            className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground"
+          >
+            {t('dashboard.stats_error')}
+            <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
+              {t('common.try_again')}
+            </Button>
+          </div>
+        ) : options.length ? (
+          options.map((value) => (
+            <label key={value} className="flex cursor-pointer items-center gap-3 px-3 py-2">
+              <Checkbox
+                checked={selected.includes(value)}
+                onCheckedChange={(checked) =>
+                  changeValues(
+                    checked
+                      ? isUtmDimension(field)
+                        ? [value]
+                        : [...selected, value]
+                      : selected.filter((v) => v !== value),
+                    exclude,
+                  )
+                }
+              />
+              <span className="min-w-0 break-all">{format(value)}</span>
+            </label>
+          ))
+        ) : (
+          <output className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            {t('dashboard.no_data')}
           </output>
-        ) : null}
+        )}
       </div>
       <div className="flex flex-wrap justify-between gap-2">
         <Button
@@ -177,7 +195,7 @@ function DimensionPicker({ range, filters, linkId, onChange }: Props) {
 }
 
 export function AnalyticsFilters(props: Props) {
-  const { filters, onChange } = props
+  const { filters, onChange, sticky } = props
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
   const desktop = useMediaQuery('(min-width: 640px)', true)
@@ -200,7 +218,13 @@ export function AnalyticsFilters(props: Props) {
     (key) => key !== 'trafficType' && filters[key] !== undefined,
   )
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-2',
+        sticky &&
+          'sticky -top-4 z-20 -mx-4 -mt-4 max-h-[max(5rem,30dvh)] shrink-0 overflow-y-auto border-b bg-background px-4 py-3',
+      )}
+    >
       <Select
         value={filters.trafficType ?? 'regular'}
         onValueChange={(value) => {
@@ -268,7 +292,7 @@ export function AnalyticsFilters(props: Props) {
               onChange(next)
             }}
           >
-            <span className="max-w-48 truncate">{label}</span>
+            <span className="max-w-[min(12rem,55vw)] truncate">{label}</span>
             <X />
           </Button>
         )

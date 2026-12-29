@@ -16,6 +16,25 @@ describe('useAnalysisStore', () => {
     useAnalysisStore.setState({ filters: {} })
   })
 
+  it('replaces the active slug or device filter while keeping unrelated dimensions', () => {
+    const { selectMetric } = useAnalysisStore.getState()
+    useAnalysisStore.setState({ filters: { slug: 'one,two', country: 'US', device: 'desktop' } })
+    selectMetric('slug', 'two', true)
+    selectMetric('device', 'Tablet, XL', true)
+    expect(useAnalysisStore.getState().filters).toEqual({
+      excludeSlug: 'two',
+      country: 'US',
+      excludeDevice: '["Tablet, XL"]',
+    })
+    selectMetric('slug', 'one')
+    selectMetric('device', '')
+    expect(useAnalysisStore.getState().filters).toEqual({
+      slug: 'one',
+      country: 'US',
+      device: '[""]',
+    })
+  })
+
   beforeEach(() => {
     useAnalysisStore.getState().syncFromQuery({
       datePreset: 'last-7d',

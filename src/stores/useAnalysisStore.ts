@@ -1,8 +1,9 @@
 import { invert } from 'es-toolkit'
 import { create } from 'zustand'
 
-import { exclusionKeys } from '#shared/schemas/analytics'
+import { exclusionKeys, type MetricField } from '#shared/schemas/analytics'
 import type { UnixRange } from '#shared/utils/analytics-range'
+import { serializeMetricValues } from '#shared/utils/metric-values'
 import {
   type AnalysisDatePreset,
   type AnalysisDimensions,
@@ -29,6 +30,7 @@ interface AnalysisState {
   heatmapMetric: HeatmapMetric
   selectPreset: (preset: AnalysisDatePreset) => void
   setCustomDateRange: (startAt: number, endAt: number) => void
+  selectMetric: (type: MetricField, name: string, exclude?: boolean) => void
   updateFilter: (key: keyof AnalysisFilters, value: string | undefined) => void
 
   setViewMode: (view: AnalysisView) => void
@@ -38,7 +40,7 @@ interface AnalysisState {
 
 const [initialStart, initialEnd] = computeDateRange('last-7d')
 
-export const useAnalysisStore = create<AnalysisState>((set) => ({
+export const useAnalysisStore = create<AnalysisState>((set, get) => ({
   datePreset: 'last-7d',
   dateRange: { startAt: initialStart, endAt: initialEnd },
   filters: {},
@@ -58,6 +60,10 @@ export const useAnalysisStore = create<AnalysisState>((set) => ({
       datePreset: null,
       dateRange: { startAt, endAt },
     })
+  },
+
+  selectMetric(type, name, exclude = false) {
+    get().updateFilter(exclude ? exclusionKeys[type] : type, serializeMetricValues(type, [name]))
   },
 
   updateFilter(key, value) {

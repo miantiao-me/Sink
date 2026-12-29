@@ -35,6 +35,7 @@ export function AnalysisPanel({ link = null }: { link?: Link | null }) {
       ) : null}
 
       <AnalyticsFilters
+        sticky
         range={range}
         filters={filters}
         linkId={linkId}

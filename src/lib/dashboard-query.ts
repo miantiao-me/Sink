@@ -51,14 +51,12 @@ export const ANALYSIS_DIMENSION_KEYS = [
   'browserType',
 ] as const
 
+const detailDimensions = ANALYSIS_DIMENSION_KEYS.filter(
+  (key) => key !== 'excludeSlug' && key !== 'excludeDomain',
+)
+
 export type AnalysisDimensionKey = (typeof ANALYSIS_DIMENSION_KEYS)[number]
 export type AnalysisDimensions = Partial<Record<AnalysisDimensionKey, string>>
-
-const analysisDimensionKeys = new Set<string>(ANALYSIS_DIMENSION_KEYS)
-
-export function isAnalysisDimensionKey(value: string): value is AnalysisDimensionKey {
-  return analysisDimensionKeys.has(value)
-}
 
 export function isUtmDimension(key: string): boolean {
   return (
@@ -162,9 +160,9 @@ function parseDashboardDomain(value: DashboardQueryValue): string | undefined {
   return candidate ? normalizeDomain(candidate) : undefined
 }
 
-function parseDimensions(query: DashboardQuery) {
+function parseDimensions(query: DashboardQuery, allowSlugs = true) {
   const dimensions: AnalysisDimensions = {}
-  for (const key of ANALYSIS_DIMENSION_KEYS) {
+  for (const key of allowSlugs ? ANALYSIS_DIMENSION_KEYS : detailDimensions) {
     if (key === 'trafficType') {
       const traffic = enumValue(query[key], trafficOptions)
       if (traffic && traffic !== 'regular') dimensions[key] = traffic
@@ -198,7 +196,7 @@ export function parseAnalysisQuery(query: DashboardQuery, allowSlugs = true): An
     dateRange: customRange,
     slugs: allowSlugs ? routeSlugs : [],
     ...(domain ? { domain } : {}),
-    ...parseDimensions(query),
+    ...parseDimensions(query, allowSlugs),
     view: enumValue(query.view, ANALYSIS_VIEWS) ?? 'trend',
     metric: enumValue(query.metric, HEATMAP_METRICS) ?? 'visits',
   }
@@ -223,7 +221,7 @@ export function serializeAnalysisQuery(
     const normalizedDomain = normalizeDomain(state.domain)
     if (normalizedDomain) query.domain = normalizedDomain
   }
-  for (const key of ANALYSIS_DIMENSION_KEYS) {
+  for (const key of options.allowSlugs === false ? detailDimensions : ANALYSIS_DIMENSION_KEYS) {
     const value = state.dimensions?.[key]
     if (value !== undefined) query[key] = value
   }

@@ -6,6 +6,7 @@ import { createError } from 'nitro/h3'
 
 import { exclusionKeys } from '#shared/schemas/analytics'
 import type { FilterQuery } from '#shared/schemas/query'
+import { parseMetricValues } from '#shared/utils/metric-values'
 
 import { links } from '../../database/schema'
 import { getRequestDrizzle } from '../../utils/bindings'
@@ -13,14 +14,18 @@ import { getOwnerScope } from '../../utils/ownership'
 import { blobsMap, logsMap } from './fields'
 import { trafficTypes } from './traffic'
 
-function queryValues(value: string): string[] {
+function queryValues(value: string, field?: string): string[] {
+  const values =
+    field && field !== 'slug' && field !== 'domain' && Object.hasOwn(exclusionKeys, field)
+      ? parseMetricValues(value)
+      : value.split(',')
   // oxlint-disable-next-line no-control-regex
-  if (/[\x00-\x1F\x7F]/.test(value))
+  if (values.some((item) => /[\u0000-\u001f\u007f]/u.test(item)))
     throw createError({
       status: 400,
       statusText: 'Analytics filters must not contain control characters',
     })
-  return value.split(',')
+  return values
 }
 
 async function ownerFilter(
@@ -68,7 +73,7 @@ export async function buildAnalyticsFilter(
     const value = query[key]
     if (value === undefined) continue
     const column = sql.ref(logsMap[field as keyof typeof exclusionKeys])
-    const values = field.startsWith('utm_') ? [value] : queryValues(value)
+    const values = field.startsWith('utm_') ? [value] : queryValues(value, field)
     filters.push(sql<boolean>`${column} not in (${sql.join(values)})`)
   }
 
@@ -81,7 +86,7 @@ export async function buildAnalyticsFilter(
     if ((field === 'utm_source' || field === 'utm_campaign') && typeof value === 'string')
       filters.push(sql<boolean>`${sql.ref(column)} = ${value}`)
     else if (typeof value === 'string' && value)
-      filters.push(sql<boolean>`${sql.ref(column)} in (${sql.join(queryValues(value))})`)
+      filters.push(sql<boolean>`${sql.ref(column)} in (${sql.join(queryValues(value, field))})`)
   }
 
   // The SQL API requires a lower bound. Default to the full retention window.

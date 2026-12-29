@@ -62,6 +62,7 @@ function RealtimePage() {
       </DashboardHeaderActions>
 
       <AnalyticsFilters
+        sticky
         range={range}
         filters={filters}
         onChange={(next) => useRealtimeStore.setState({ filters: next, pulses: {} })}

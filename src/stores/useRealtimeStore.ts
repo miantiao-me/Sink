@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 
+import { exclusionKeys } from '#shared/schemas/analytics'
 import type {
   AnalysisDimensions,
   RealtimeQueryState,
@@ -58,7 +59,10 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => ({
     set((state) => {
       const next = { ...state.filters }
       if (!value) delete next[key]
-      else next[key] = value
+      else {
+        delete next[exclusionKeys[key]]
+        next[key] = value
+      }
       return { filters: next, pulses: {} }
     })
   },

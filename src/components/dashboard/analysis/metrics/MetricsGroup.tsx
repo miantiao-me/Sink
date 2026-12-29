@@ -2,6 +2,7 @@ import { ChartBar, ChartNoAxesColumn, ChartPie, CircleDot, List, PanelsTopLeft }
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { MetricField } from '#shared/schemas/analytics'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
@@ -49,7 +50,7 @@ function viewsFor(type: string): readonly MetricViewMode[] {
 
 export interface MetricsGroupProps {
   tabs: readonly string[]
-  rawTabs: readonly string[]
+  rawTabs: readonly MetricField[]
   linkId?: string
   className?: string
 }
@@ -62,7 +63,14 @@ export function MetricsGroup({ tabs, rawTabs, linkId, className }: MetricsGroupP
   const view = views[active] ?? options[0]!
 
   return (
-    <Tabs value={active} onValueChange={setActive} className={cn('h-125 min-w-0', className)}>
+    <Tabs
+      value={active}
+      onValueChange={(value) => {
+        const next = rawTabs.find((tab) => tab === value)
+        if (next) setActive(next)
+      }}
+      className={cn('h-125 min-w-0', className)}
+    >
       <div className="flex shrink-0 items-center justify-between gap-2">
         <div className="min-w-0 overflow-x-auto">
           <TabsList>

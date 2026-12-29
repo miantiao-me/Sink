@@ -2,6 +2,7 @@ import { Maximize } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { MetricField } from '#shared/schemas/analytics'
 import { ResponsiveModal } from '@/components/ResponsiveModal'
 import { Button } from '@/components/ui/button'
 import { CardFooter } from '@/components/ui/card'
@@ -21,7 +22,7 @@ export function MetricFooterSkeleton() {
 export interface MetricDetailsDialogProps {
   title: string
   metrics: MetricItem[]
-  type: string
+  type: MetricField
 }
 
 export function MetricDetailsDialog({ title, metrics, type }: MetricDetailsDialogProps) {
@@ -35,13 +36,13 @@ export function MetricDetailsDialog({ title, metrics, type }: MetricDetailsDialo
       title={title}
       contentClass="md:max-w-2xl"
       trigger={
-        <Button type="button" variant="link" className="w-full">
-          <Maximize aria-hidden="true" className="mr-2 size-4" />
+        <Button type="button" variant="link" className="mx-auto">
+          <Maximize aria-hidden="true" className="size-4" />
           {t('dashboard.details')}
         </Button>
       }
     >
-      <MetricsList metrics={metrics} type={type} />
+      <MetricsList metrics={metrics} type={type} onFilter={() => setOpen(false)} />
     </ResponsiveModal>
   )
 }

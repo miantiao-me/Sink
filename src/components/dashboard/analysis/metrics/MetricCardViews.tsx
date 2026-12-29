@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { MetricField } from '#shared/schemas/analytics'
 import { Bar } from '@/components/charts/bar'
 import { BarChart } from '@/components/charts/bar-chart'
 import { BarLollipop } from '@/components/charts/bar-lollipop'
@@ -17,7 +18,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatMetricLabel } from '@/lib/geo-chart'
 import { formatNumber, formatPercent } from '@/lib/number'
 import { cn } from '@/lib/utils'
+import { useAnalysisStore } from '@/stores/useAnalysisStore'
 import type { MetricItem } from '@/types'
+
+import { MetricFilterActions } from './MetricFilterActions'
 
 const CHART_PALETTE_VARS = [
   'var(--chart-1)',
@@ -30,19 +34,15 @@ const CHART_PALETTE_VARS = [
 export type MetricViewMode = 'list' | 'bar' | 'ring' | 'donut' | 'lollipop' | 'treemap'
 
 export function MetricCardSkeleton({ viewMode }: { viewMode: Exclude<MetricViewMode, 'list'> }) {
-  if (viewMode === 'treemap')
-    return (
-      <CardContent className="flex-1">
-        <Skeleton className="flex-1" />
-      </CardContent>
-    )
   return (
     <CardContent className="flex flex-1 flex-col justify-center gap-3">
       <Skeleton
         className={
           viewMode === 'ring' || viewMode === 'donut'
             ? 'mx-auto size-42 rounded-full'
-            : 'h-40 w-full'
+            : viewMode === 'treemap'
+              ? 'flex-1'
+              : 'h-40 w-full'
         }
       />
       <div className="space-y-1">
@@ -63,15 +63,11 @@ export function MetricChartView({
   totalCount,
   type,
   viewMode,
-  canFilter,
-  onSelect,
 }: {
   items: MetricItem[]
   totalCount: number
-  type: string
+  type: MetricField
   viewMode: Exclude<MetricViewMode, 'list' | 'treemap'>
-  canFilter: boolean
-  onSelect: (rawName: string) => void
 }) {
   const { t, i18n } = useTranslation()
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
@@ -174,35 +170,86 @@ export function MetricChartView({
 
       <div className="w-full space-y-1">
         {data.map((item, index) => (
-          <button
-            key={`${item.rawName}-${index}`}
-            type="button"
-            disabled={!canFilter || (groupTail && index === limit)}
-            onMouseEnter={() => setHoveredIndex(index)}
-            onFocus={() => setHoveredIndex(index)}
-            onBlur={() => setHoveredIndex(null)}
-            onMouseLeave={() => setHoveredIndex(null)}
-            onClick={() => onSelect(item.rawName)}
-            className={cn(
-              'flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-xs transition-colors hover:bg-muted/60 disabled:cursor-default',
-              hoveredIndex === index && 'bg-muted/60',
-            )}
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <span
-                className="size-2 shrink-0 rounded-full"
-                style={{ backgroundColor: item.color }}
-                aria-hidden="true"
-              />
-              <span className="truncate text-foreground">{item.label}</span>
-            </span>
-            <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
-              {formatNumber(item.value, i18n.language)} (
-              {formatPercent(item.percent, i18n.language)})
-            </span>
-          </button>
+          <MetricLegendRow
+            key={index}
+            type={type}
+            name={item.rawName}
+            label={item.label}
+            value={item.value}
+            percent={item.percent}
+            color={item.color}
+            highlighted={hoveredIndex === index}
+            aggregate={groupTail && index === limit}
+            onHighlight={(active) => setHoveredIndex(active ? index : null)}
+          />
         ))}
       </div>
     </CardContent>
+  )
+}
+
+interface LegendRowProps {
+  type: MetricField
+  name: string
+  label: string
+  color?: string
+  value: number
+  percent?: number
+  highlighted: boolean
+  aggregate?: boolean
+  onHighlight: (active: boolean) => void
+}
+
+export function MetricLegendRow({
+  type,
+  name,
+  label,
+  color,
+  value,
+  percent,
+  highlighted,
+  aggregate,
+  onHighlight,
+}: LegendRowProps) {
+  const { i18n } = useTranslation()
+  const selectMetric = useAnalysisStore((state) => state.selectMetric)
+  const enabled = !aggregate && (Boolean(name) || (type !== 'slug' && type !== 'domain'))
+  return (
+    <div
+      onMouseEnter={() => onHighlight(true)}
+      onMouseLeave={() => onHighlight(false)}
+      onFocus={() => onHighlight(true)}
+      onBlur={() => onHighlight(false)}
+      className={cn(
+        'group/metric relative flex min-h-6 items-center gap-1 rounded-md px-1.5 text-xs hover:bg-muted/60 motion-safe:transition-colors',
+        highlighted && 'bg-muted/60',
+      )}
+    >
+      <button
+        type="button"
+        className="flex min-w-0 items-center gap-2 text-left after:absolute after:inset-0 disabled:cursor-default"
+        disabled={!enabled}
+        onClick={() => selectMetric(type, name)}
+        title={label}
+      >
+        <span
+          className="size-2 shrink-0 rounded-full"
+          style={{ backgroundColor: color }}
+          aria-hidden="true"
+        />
+        <span className="truncate">{label}</span>
+      </button>
+      {enabled ? (
+        <MetricFilterActions
+          label={label}
+          onSelect={(exclude) => selectMetric(type, name, exclude)}
+          highlighted={highlighted}
+        />
+      ) : null}
+      <span className="ml-auto shrink-0 font-mono text-muted-foreground tabular-nums">
+        {formatNumber(value, i18n.language)}
+        {percent != null ? ' (' + formatPercent(percent, i18n.language) + ')' : null}
+      </span>
+    </div>
   )
 }

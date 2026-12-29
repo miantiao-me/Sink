@@ -135,12 +135,16 @@ describe('analysis dashboard query', () => {
       {
         slugs: ['beta', 'alpha'],
         domain: 'Go.Example.com',
+        excludeSlug: 'detail',
+        excludeDomain: 'go.example.com',
       },
       false,
     )
     expect(state.slugs).toEqual([])
     expect(state.domain).toBeUndefined()
 
+    expect(state.dimensions).toBeUndefined()
+    state.dimensions = { excludeSlug: 'detail', excludeDomain: 'go.example.com' }
     state.slugs = ['alpha']
     state.domain = 'go.example.com'
     expect(serializeAnalysisQuery(state, { slug: 'detail', allowSlugs: false })).toEqual({

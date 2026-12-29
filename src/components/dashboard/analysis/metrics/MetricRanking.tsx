@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 
+import type { MetricField } from '#shared/schemas/analytics'
 import { formatCompactCount } from '#shared/utils/number'
 import { Bar } from '@/components/charts/bar'
 import { BarChart } from '@/components/charts/bar-chart'
@@ -18,7 +19,7 @@ export function MetricRanking({
   title,
 }: {
   items?: MetricItem[]
-  type: string
+  type: MetricField
   title: string
 }) {
   const { i18n } = useTranslation()
@@ -42,7 +43,7 @@ export function MetricRanking({
           <div>
             {Array.from({ length: limit }, (_, index) => (
               <div key={index} className="h-11">
-                <div className="flex h-5 items-center justify-between">
+                <div className="flex h-6 items-center justify-between">
                   <Skeleton className="h-4 w-1/3" />
                   <Skeleton className="h-4 w-20" />
                 </div>
@@ -53,7 +54,7 @@ export function MetricRanking({
         ) : rows.length ? (
           <div className="relative shrink-0 overflow-hidden">
             {/* Share one scale across rows. Shift each bar below its label. */}
-            <div className="absolute inset-x-0 top-6 h-full" aria-hidden="true">
+            <div className="absolute inset-x-0 top-7 h-full" aria-hidden="true">
               <BarChart
                 className="h-full"
                 aspectRatio="auto"
@@ -69,8 +70,8 @@ export function MetricRanking({
               </BarChart>
             </div>
             {rows.map((item) => (
-              <div key={item.name} className="h-11">
-                <div className="relative flex h-5 items-center justify-between gap-3">
+              <div key={item.name} className="group/metric relative h-11">
+                <div className="flex h-6 items-center justify-between gap-3">
                   <MetricName type={type} name={item.name} compact />
                   {count(item)}
                 </div>
