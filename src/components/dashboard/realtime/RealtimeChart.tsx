@@ -65,7 +65,7 @@ export function RealtimeChart({ className }: { className?: string }) {
             </output>
           ) : (
             <NumberFlow
-              className="block h-8 text-2xl font-bold tabular-nums"
+              className="block h-8 text-2xl font-bold tabular-nums rtl:text-right"
               value={visits}
               locales={getFormatLocale(i18n.language)}
               aria-live="polite"

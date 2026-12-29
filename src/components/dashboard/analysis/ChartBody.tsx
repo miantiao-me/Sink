@@ -196,7 +196,7 @@ export function AnalysisChartBody({
           )}
         >
           {mode === 'full' && showInitialSkeleton ? (
-            <Skeleton className="ml-auto h-5 w-48 max-w-full" />
+            <Skeleton className="ms-auto h-5 w-48 max-w-full" />
           ) : mode === 'full' ? (
             <div className="flex justify-end">
               <Legend

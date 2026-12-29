@@ -114,7 +114,7 @@ export function AnalysisCounters({ linkId }: { linkId?: string }) {
               <div className="relative min-h-8">
                 <NumberFlow
                   className={cn(
-                    'block h-8 text-2xl font-bold tracking-tight tabular-nums',
+                    'block h-8 text-2xl font-bold tracking-tight tabular-nums rtl:text-right',
                     showInitialSkeleton && 'opacity-0',
                   )}
                   value={card.value}

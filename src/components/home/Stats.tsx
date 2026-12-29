@@ -50,7 +50,7 @@ export function HomeStats() {
                   <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
                 </div>
                 <NumberFlow
-                  className="block font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl"
+                  className="block font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl rtl:text-right"
                   value={metric.value}
                   locales={getFormatLocale(i18n.language)}
                 />

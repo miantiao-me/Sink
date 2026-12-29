@@ -4,6 +4,10 @@
       "github_repo": "مستودع GitHub",
       "description": "مختصر روابط بسيط وسريع وآمن وبلا خوادم، مزوّد بالتحليلات، ويعمل بالكامل على Cloudflare."
     },
+    "downloads": {
+      "platforms": "التطبيقات والإضافات",
+      "android_testers": "انضم إلى مجموعة اختبار Android قبل التثبيت"
+    },
     "features": {
       "title": "المزايا",
       "subtitle": "وظائف بسيطة وكافية",

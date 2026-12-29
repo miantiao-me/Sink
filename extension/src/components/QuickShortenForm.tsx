@@ -144,7 +144,7 @@ export function QuickShortenForm({
                 <div className="flex items-center gap-2">
                   <ExtensionInput
                     id={`${formId}-slug`}
-                    className="font-mono"
+                    className="font-mono rtl:placeholder:font-sans"
                     spellCheck={false}
                     autoComplete="off"
                     placeholder={t('popup.form.slug_placeholder')}
