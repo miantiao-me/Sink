@@ -38,6 +38,10 @@ pnpm ios               # or: pnpm android
 
 After changing signing variables, run `pnpm prebuild:clean` before `pnpm ios` / `pnpm android`.
 
+## iOS releases
+
+Prefer the same version and build number for public TestFlight and the App Store. Distribute the release candidate to the external Beta Testers group before the App Store release, then select that tested build for the store. If the candidate changes, repeat the external test when possible. Verify both build numbers in App Store Connect and report any mismatch.
+
 ## Architecture
 
 - `src/app/`: Expo Router routes only (`(auth)`, `(tabs)`, modals, `+native-intent.ts`). Keep business logic and UI primitives outside `src/app/`.
