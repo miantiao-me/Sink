@@ -29,6 +29,7 @@ import { useDuplicateLink } from '@/hooks/use-duplicate-link'
 import { apiFetch, getApiErrorMessage } from '@/lib/api'
 import { copyToClipboard } from '@/lib/clipboard'
 import {
+  createDuplicateLinkValues,
   createLinkFormInitialValues,
   getInitialLinkAdvancedSections,
   getLinkUrlValidationError,
@@ -56,6 +57,7 @@ const validateComment = makeZodValidator(z.string().max(2048).optional())
 
 export interface LinkEditorFormProps {
   link: Partial<DashboardLink>
+  duplicateOf?: DashboardLink
   isEdit: boolean
   formId: string
   onSuccess: (link: DashboardLink) => void
@@ -64,7 +66,8 @@ export interface LinkEditorFormProps {
 }
 
 export function LinkEditorForm({
-  link,
+  link: editedLink,
+  duplicateOf,
   isEdit,
   formId,
   onSuccess,
@@ -76,6 +79,8 @@ export function LinkEditorForm({
   const defaultDisableOg = useAuthStore((state) => state.disableOg)
   const defaultRedirectWithQuery = useAuthStore((state) => state.redirectWithQuery)
   const runtimeConfig = useRuntimeConfigStore((state) => state.config)
+
+  const [link] = useState(() => (duplicateOf ? createDuplicateLinkValues(duplicateOf) : editedLink))
 
   const globalDefaults = useMemo(
     () => ({ disableOg: defaultDisableOg, redirectWithQuery: defaultRedirectWithQuery }),
@@ -113,7 +118,12 @@ export function LinkEditorForm({
 
   const form = useLinkEditorForm(initialValues, async (value) => {
     try {
-      const linkData = normalizeLinkFormSubmitPayload(value, isEdit, globalDefaults)
+      const linkData = normalizeLinkFormSubmitPayload(
+        value,
+        isEdit,
+        globalDefaults,
+        link.expiration,
+      )
       const { link: savedLink, shortLink: responseShortLink } = await apiFetch<{
         link: DashboardLink
         shortLink?: string
@@ -176,7 +186,7 @@ export function LinkEditorForm({
     onDirtyChange(isDirty)
   }, [isDirty, onDirtyChange])
 
-  const duplicateLink = useDuplicateLink(currentUrl, link.slug)
+  const duplicateLink = useDuplicateLink(currentUrl, duplicateOf?.slug ?? link.slug)
   const host = typeof window !== 'undefined' ? window.location.host : ''
   const protocol = typeof window !== 'undefined' ? window.location.protocol : 'https:'
   const shortDuplicateLink = duplicateLink
@@ -271,6 +281,21 @@ export function LinkEditorForm({
         {isExpiredLink ? (
           <Alert>
             <AlertDescription>{t('links.form.expired_recovery')}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        {duplicateOf &&
+        [duplicateOf.image, duplicateOf.favicon].some((url) =>
+          url?.startsWith('/_assets/images/'),
+        ) ? (
+          <Alert>
+            <AlertDescription>{t('links.form.duplicate_image_notice')}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        {duplicateOf?.password ? (
+          <Alert>
+            <AlertDescription>{t('links.form.duplicate_password_notice')}</AlertDescription>
           </Alert>
         ) : null}
 

@@ -83,10 +83,30 @@ export function createLinkFormInitialValues(
   }
 }
 
+/** Starting values for a copy of a link: everything the user configured, but no identity. */
+export function createDuplicateLinkValues(
+  link: DashboardLink,
+  now = Math.floor(Date.now() / 1000),
+): Partial<DashboardLink> {
+  const {
+    id: _id,
+    slug: _slug,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    ownerEmail: _ownerEmail,
+    // The API only returns a masked password, so there is no value to carry over.
+    password: _password,
+    expiration,
+    ...values
+  } = link
+  return expiration && expiration > now ? { ...values, expiration } : values
+}
+
 export function normalizeLinkFormSubmitPayload(
   value: DashboardLinkFormData,
   isEdit: boolean,
   defaults: LinkFormGlobalDefaults = {},
+  originalExpiration?: number,
 ) {
   const defaultDisableOg = defaults.disableOg ?? false
   const defaultRedirectWithQuery = defaults.redirectWithQuery ?? false
@@ -106,7 +126,13 @@ export function normalizeLinkFormSubmitPayload(
     domain: value.domain || undefined,
     comment: value.comment || undefined,
     tags: value.tags,
-    expiration: value.expiration ? date2unix(value.expiration, 'end') : undefined,
+    // Preserve exact API timestamps unless the user picked a new calendar date.
+    expiration:
+      value.expiration && date2unix(value.expiration) === originalExpiration
+        ? originalExpiration
+        : value.expiration
+          ? date2unix(value.expiration, 'end')
+          : undefined,
     google: value.google || undefined,
     apple: value.apple || undefined,
     title: value.title || undefined,
