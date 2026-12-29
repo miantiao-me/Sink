@@ -5,10 +5,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
-import { APP_CONFIG } from '#shared/config/app'
 import { MAX_URL_LENGTH, nanoid, SlugSchema } from '#shared/schemas/link'
 import { toast } from '#shared/utils/browser-toast'
 import { buildShortUrl, parseConfiguredDomains } from '#shared/utils/domain'
+import { chooseSlug } from '#shared/utils/reserved-slugs'
 import { cleanTrackingParams } from '#shared/utils/url-clean'
 import { DomainFilter } from '@/components/dashboard/DomainFilter'
 import { Accordion } from '@/components/ui/accordion'
@@ -30,6 +30,7 @@ import { apiFetch, getApiErrorMessage } from '@/lib/api'
 import { copyToClipboard } from '@/lib/clipboard'
 import { getFormatLocale } from '@/lib/i18n'
 import {
+  createDuplicateLinkValues,
   createLinkFormInitialValues,
   getInitialLinkAdvancedSections,
   getLinkUrlValidationError,
@@ -41,6 +42,7 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import { useRuntimeConfigStore } from '@/stores/useRuntimeConfigStore'
 import type { DashboardLink } from '@/types/dashboard-links'
 
+import { LinkAccessFields } from './LinkAccessFields'
 import { LinkDeviceRedirectSection } from './LinkDeviceRedirectSection'
 import { createGeoRow, type LinkEditorFormValues, useLinkEditorForm } from './LinkEditorShared'
 import { LinkGeoRoutingSection } from './LinkGeoRoutingSection'
@@ -51,12 +53,12 @@ import { TagsInput } from './TagsInput'
 import { useLinkAiAssist } from './use-link-ai-assist'
 import { UtmBuilderModal } from './UtmBuilderModal'
 
-const RESERVED_SLUGS = new Set(APP_CONFIG.reserveSlug.map((slug) => slug.toLowerCase()))
 const validateBaseSlug = makeZodValidator(SlugSchema)
 const validateComment = makeZodValidator(z.string().max(2048).optional())
 
 export interface LinkEditorFormProps {
   link: Partial<DashboardLink>
+  duplicateOf?: DashboardLink
   isEdit: boolean
   formId: string
   onSuccess: (link: DashboardLink) => void
@@ -65,7 +67,8 @@ export interface LinkEditorFormProps {
 }
 
 export function LinkEditorForm({
-  link,
+  link: editedLink,
+  duplicateOf,
   isEdit,
   formId,
   onSuccess,
@@ -78,13 +81,15 @@ export function LinkEditorForm({
   const defaultRedirectWithQuery = useAuthStore((state) => state.redirectWithQuery)
   const runtimeConfig = useRuntimeConfigStore((state) => state.config)
 
+  const [link] = useState(() => (duplicateOf ? createDuplicateLinkValues(duplicateOf) : editedLink))
+
   const globalDefaults = useMemo(
     () => ({ disableOg: defaultDisableOg, redirectWithQuery: defaultRedirectWithQuery }),
     [defaultDisableOg, defaultRedirectWithQuery],
   )
   const generateSlug = useMemo(
-    () => nanoid(runtimeConfig.slugDefaultLength),
-    [runtimeConfig.slugDefaultLength],
+    () => () => chooseSlug(nanoid(runtimeConfig.slugDefaultLength), runtimeConfig.reservedSlugs),
+    [runtimeConfig.slugDefaultLength, runtimeConfig.reservedSlugs],
   )
 
   const [initialValues] = useState<LinkEditorFormValues>(() => {
@@ -98,7 +103,7 @@ export function LinkEditorForm({
 
   const [utmBuilderOpen, setUtmBuilderOpen] = useState(false)
   const [advancedSections, setAdvancedSections] = useState<string[]>(() =>
-    getInitialLinkAdvancedSections(link, globalDefaults),
+    getInitialLinkAdvancedSections(duplicateOf ?? link, globalDefaults),
   )
   const [geoError, setGeoError] = useState('')
   const tagsInputRef = useRef<TagsInputHandle | null>(null)
@@ -106,7 +111,14 @@ export function LinkEditorForm({
   const validateSlug = ({ value }: { value: string }) => {
     const baseError = validateBaseSlug({ value })
     if (baseError) return baseError
-    if (!isEdit && value.trim() && RESERVED_SLUGS.has(value.trim().toLowerCase())) {
+    const slug = value.trim()
+    if (
+      duplicateOf &&
+      (runtimeConfig.caseSensitive ? slug : slug.toLowerCase()) === duplicateOf.slug
+    ) {
+      return t('links.form.duplicate_slug_error')
+    }
+    if (!isEdit && runtimeConfig.reservedSlugs.includes(slug.toLowerCase())) {
       return t('links.form.slug_reserved')
     }
     return undefined
@@ -166,6 +178,18 @@ export function LinkEditorForm({
 
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting)
   const isDirty = useStore(form.store, (state) => !state.isDefaultValue)
+  const needsPassword = useStore(form.store, ({ values }) =>
+    Boolean(duplicateOf?.password && !values.password),
+  )
+  const sharesImages = useStore(form.store, ({ values }) =>
+    Boolean(
+      duplicateOf &&
+      [duplicateOf.image, duplicateOf.favicon].some(
+        (url) =>
+          url?.startsWith('/_assets/images/') && (url === values.image || url === values.favicon),
+      ),
+    ),
+  )
   const currentSlug = useStore(form.store, (state) => state.values.slug || '')
   const currentUrl = useStore(form.store, (state) => state.values.url || '')
 
@@ -177,7 +201,7 @@ export function LinkEditorForm({
     onDirtyChange(isDirty)
   }, [isDirty, onDirtyChange])
 
-  const duplicateLink = useDuplicateLink(currentUrl, link.slug)
+  const duplicateLink = useDuplicateLink(currentUrl, duplicateOf?.slug ?? link.slug)
   const host = typeof window !== 'undefined' ? window.location.host : ''
   const protocol = typeof window !== 'undefined' ? window.location.protocol : 'https:'
   const shortDuplicateLink = duplicateLink
@@ -236,7 +260,7 @@ export function LinkEditorForm({
 
     await form.handleSubmit()
 
-    const fieldOrder = ['url', 'slug', 'comment', 'google', 'apple'] as const
+    const fieldOrder = ['url', 'slug', 'expiration', 'comment', 'google', 'apple'] as const
     const firstInvalidField = fieldOrder.find((name) =>
       Boolean(form.getFieldMeta(name)?.errors.length),
     )
@@ -259,7 +283,7 @@ export function LinkEditorForm({
     <>
       <form
         id={formId}
-        className="w-full space-y-4 px-1"
+        className="w-full min-w-0 space-y-4"
         aria-busy={isSubmitting}
         onSubmit={(event) => {
           event.preventDefault()
@@ -276,7 +300,19 @@ export function LinkEditorForm({
           </Alert>
         ) : null}
 
-        <fieldset disabled={isSubmitting} className="space-y-4">
+        {sharesImages ? (
+          <Alert>
+            <AlertDescription>{t('links.form.duplicate_image_notice')}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        {needsPassword ? (
+          <Alert>
+            <AlertDescription>{t('links.form.duplicate_password_notice')}</AlertDescription>
+          </Alert>
+        ) : null}
+
+        <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
           <FieldGroup className="gap-4">
             <form.Field name="url" validators={{ onBlur: validateUrl, onSubmit: validateUrl }}>
               {(field) => {
@@ -447,6 +483,7 @@ export function LinkEditorForm({
               </form.Field>
             ) : null}
 
+            <LinkAccessFields form={form} formId={formId} />
             <form.Field
               name="comment"
               validators={{ onBlur: validateComment, onSubmit: validateComment }}

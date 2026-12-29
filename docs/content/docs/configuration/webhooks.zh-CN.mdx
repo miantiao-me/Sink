@@ -5,7 +5,7 @@ description: 在短链被点击时异步推送 JSON 事件，并校验 HMAC 请�
 
 可选功能。配置 `SINK_WEBHOOK_URL`（以及可选的 `SINK_WEBHOOK_SECRET`）后，每当短链被访问，Sink 会向你的接口发送一条 JSON `POST` 通知。详见 [配置参考](/zh-CN/configuration#可选运行时配置)。
 
-若已通过 `SINK_DISABLE_BOT_ACCESS_LOG=true` 过滤机器人流量，机器人点击同样不会触发 Webhook。
+点击事件的 `data.click.trafficType` 为 `regular`、`bot` 或 `preview`。设置 `SINK_DISABLE_BOT_ACCESS_LOG=true` 后，机器人和链接预览不会触发 Webhook。
 
 ## 签名校验（推荐）
 

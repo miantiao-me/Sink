@@ -2,11 +2,11 @@ import { LoaderCircle } from 'lucide-react'
 import { lazy, Suspense, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { MetricField } from '#shared/schemas/analytics'
 import { metricTotal } from '#shared/utils/analytics-range'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { useAnalysisCounters, useAnalysisMetrics } from '@/hooks/use-analysis-queries'
-import { isAnalysisDimensionKey, isUtmDimension } from '@/lib/dashboard-query'
 import { cn } from '@/lib/utils'
 import { useAnalysisStore } from '@/stores/useAnalysisStore'
 import type { MetricItem } from '@/types'
@@ -18,7 +18,7 @@ import { MetricRanking } from './MetricRanking'
 const MetricTreemap = lazy(() => import('./MetricTreemap'))
 
 export interface MetricCardProps {
-  type: string
+  type: MetricField
   name: string
   linkId?: string
   viewMode: MetricViewMode
@@ -28,7 +28,6 @@ export function MetricCard({ type, name, linkId, viewMode }: MetricCardProps) {
   const { t } = useTranslation()
   const dateRange = useAnalysisStore((state) => state.dateRange)
   const filters = useAnalysisStore((state) => state.filters)
-  const updateFilter = useAnalysisStore((state) => state.updateFilter)
 
   const query = useAnalysisMetrics(type, dateRange, filters, { linkId })
 
@@ -50,12 +49,6 @@ export function MetricCard({ type, name, linkId, viewMode }: MetricCardProps) {
 
   const hasMore = viewMode !== 'list' && (viewMode === 'treemap' || metrics.length > 5)
   const showInitialSkeleton = query.isPending && !query.isPlaceholderData
-  const canFilter = isAnalysisDimensionKey(type) || type === 'domain'
-
-  const handleSelectItem = (rawName: string) => {
-    if (canFilter && (rawName || isUtmDimension(type))) updateFilter(type, rawName)
-  }
-
   return (
     <Card
       size="sm"
@@ -98,7 +91,7 @@ export function MetricCard({ type, name, linkId, viewMode }: MetricCardProps) {
             <MetricRanking type={type} title={name} items={metrics} />
           ) : viewMode === 'treemap' ? (
             <Suspense fallback={<MetricCardSkeleton viewMode={viewMode} />}>
-              <MetricTreemap name={name} items={metrics} />
+              <MetricTreemap type={type} name={name} items={metrics} />
             </Suspense>
           ) : (
             <MetricChartView
@@ -106,8 +99,6 @@ export function MetricCard({ type, name, linkId, viewMode }: MetricCardProps) {
               viewMode={viewMode}
               totalCount={totalCount}
               type={type}
-              canFilter={canFilter}
-              onSelect={handleSelectItem}
             />
           )}
 

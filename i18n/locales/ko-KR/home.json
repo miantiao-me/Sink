@@ -4,6 +4,10 @@
       "github_repo": "GitHub 저장소",
       "description": "Cloudflare에서 완전히 실행되는 간단하고 빠르며 안전한 서버리스 단축 링크 및 분석 도구입니다."
     },
+    "downloads": {
+      "platforms": "앱 및 브라우저 확장 프로그램",
+      "android_testers": "Android 앱 설치 전에 테스트 그룹에 가입하세요"
+    },
     "features": {
       "title": "기능",
       "subtitle": "간단하면서도 충분한 기능",

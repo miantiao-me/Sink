@@ -3,6 +3,7 @@ import { Pause, Play } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AnalyticsFilters } from '@/components/dashboard/analysis/AnalyticsFilters'
 import { DashboardHeaderActions } from '@/components/dashboard/DashboardHeaderActions'
 import { DomainFilter } from '@/components/dashboard/DomainFilter'
 import { DashboardFilters } from '@/components/dashboard/Filters'
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/dashboard/realtime')({
 
 function RealtimePage() {
   const { t } = useTranslation()
+  const range = useRealtimeStore((state) => state.timeRange)
   const filters = useRealtimeStore((state) => state.filters)
   const isPaused = useRealtimeStore((state) => state.isPaused)
   const togglePaused = useRealtimeStore((state) => state.togglePaused)
@@ -40,7 +42,7 @@ function RealtimePage() {
   }, [isPaused, visibility, refreshTimeRange])
 
   return (
-    <div className="w-full lg:h-full lg:min-h-80">
+    <div className="flex w-full flex-col gap-4 lg:h-full lg:min-h-80">
       <h1 className="sr-only">{t('nav.realtime')}</h1>
 
       <DashboardHeaderActions>
@@ -59,7 +61,13 @@ function RealtimePage() {
         <DashboardFilters filters={filters} onChange={(key, value) => updateFilter(key, value)} />
       </DashboardHeaderActions>
 
-      <div className="relative flex w-full flex-col gap-4 lg:block lg:h-full">
+      <AnalyticsFilters
+        sticky
+        range={range}
+        filters={filters}
+        onChange={(next) => useRealtimeStore.setState({ filters: next, pulses: {} })}
+      />
+      <div className="relative flex w-full flex-col gap-4 lg:block lg:min-h-0 lg:flex-1">
         <RealtimeChart className="z-10 lg:absolute lg:top-0 lg:left-0" />
 
         <div className="aspect-square lg:absolute lg:inset-0 lg:aspect-auto">

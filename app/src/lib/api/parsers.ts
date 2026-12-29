@@ -1,5 +1,5 @@
 import {
-  DEFAULT_SLUG_LENGTH,
+  normalizeSlugLength,
   DEFAULT_MAX_URL_LENGTH,
 } from '../../../../shared/config/link-defaults'
 import { parseConfiguredDomains } from '../../../../shared/utils/domain'
@@ -197,7 +197,14 @@ export function parsePublicConfig(data: unknown): PublicInstanceConfig | null {
   const maxUrlLen = toSafeInt(data.maxUrlLength)
   return {
     previewMode: Boolean(data.previewMode),
-    slugDefaultLength: slugLen > 0 ? slugLen : DEFAULT_SLUG_LENGTH,
+    ...(Array.isArray(data.reservedSlugs)
+      ? {
+          reservedSlugs: data.reservedSlugs.filter(
+            (value): value is string => typeof value === 'string',
+          ),
+        }
+      : {}),
+    slugDefaultLength: normalizeSlugLength(slugLen),
     maxUrlLength: maxUrlLen >= 256 ? maxUrlLen : DEFAULT_MAX_URL_LENGTH,
     domains: parseConfiguredDomains(data.domains),
     linkProxyEnabled: Boolean(data.linkProxyEnabled),

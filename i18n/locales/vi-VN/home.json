@@ -4,6 +4,10 @@
       "github_repo": "Kho GitHub",
       "description": "Trình rút gọn liên kết đơn giản, nhanh chóng, an toàn và không cần máy chủ có kèm phân tích, chạy hoàn toàn trên Cloudflare."
     },
+    "downloads": {
+      "platforms": "Ứng dụng và tiện ích mở rộng",
+      "android_testers": "Tham gia nhóm thử nghiệm Android trước khi cài đặt"
+    },
     "features": {
       "title": "Tính năng",
       "subtitle": "Đơn giản và đủ dùng",

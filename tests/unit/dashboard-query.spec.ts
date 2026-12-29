@@ -135,12 +135,16 @@ describe('analysis dashboard query', () => {
       {
         slugs: ['beta', 'alpha'],
         domain: 'Go.Example.com',
+        excludeSlug: 'detail',
+        excludeDomain: 'go.example.com',
       },
       false,
     )
     expect(state.slugs).toEqual([])
     expect(state.domain).toBeUndefined()
 
+    expect(state.dimensions).toBeUndefined()
+    state.dimensions = { excludeSlug: 'detail', excludeDomain: 'go.example.com' }
     state.slugs = ['alpha']
     state.domain = 'go.example.com'
     expect(serializeAnalysisQuery(state, { slug: 'detail', allowSlugs: false })).toEqual({
@@ -268,4 +272,16 @@ describe('dashboard query comparison', () => {
     expect(isSameDashboardQuery({ unknown: null }, {})).toBe(false)
     expect(isSameDashboardQuery({ slugs: ['alpha', null] }, { slugs: ['alpha'] })).toBe(false)
   })
+})
+
+it('shares traffic and exclusions across analytics and realtime URLs', () => {
+  const query = {
+    trafficType: 'preview',
+    excludeCountry: 'US,CA',
+    excludeUtmSource: 'a,b',
+    utm_campaign: '',
+  }
+  expect(serializeAnalysisQuery(parseAnalysisQuery(query))).toEqual(query)
+  expect(serializeRealtimeQuery(parseRealtimeQuery(query))).toEqual(query)
+  expect(parseRealtimeQuery({ trafficType: 'invalid' }).dimensions).toBeUndefined()
 })

@@ -1,6 +1,7 @@
 import {
   DEFAULT_MAX_URL_LENGTH,
   DEFAULT_SLUG_LENGTH,
+  normalizeSlugLength,
   SLUG_PATTERN,
   RESERVED_SLUGS,
 } from './link-defaults'
@@ -27,6 +28,9 @@ export const MAX_CONFIGURED_URL_LENGTH = 24_000
 export const DEFAULT_LIST_QUERY_LIMIT = 500
 
 export interface PublicRuntimeConfig {
+  reservedSlugs: string[]
+  importRequestLimit: number
+  caseSensitive: boolean
   previewMode: boolean
   slugDefaultLength: number
   kvBatchLimit: number
@@ -37,6 +41,9 @@ export interface PublicRuntimeConfig {
 }
 
 export const DEFAULT_PUBLIC_RUNTIME_CONFIG: PublicRuntimeConfig = {
+  reservedSlugs: [...RESERVED_SLUGS],
+  importRequestLimit: 100,
+  caseSensitive: false,
   previewMode: false,
   slugDefaultLength: DEFAULT_SLUG_LENGTH,
   kvBatchLimit: DEFAULT_KV_BATCH_LIMIT,
@@ -87,8 +94,7 @@ export function resolveConfiguredSlugLength(raw?: string): number {
       'NUXT_PUBLIC_SLUG_DEFAULT_LENGTH',
       'NUXT_SLUG_DEFAULT_LENGTH',
     ])
-  const parsed = rawValue === undefined ? DEFAULT_SLUG_LENGTH : Number(rawValue)
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : DEFAULT_SLUG_LENGTH
+  return normalizeSlugLength(Number(rawValue))
 }
 
 export function resolveConfiguredListQueryLimit(raw?: string): number {

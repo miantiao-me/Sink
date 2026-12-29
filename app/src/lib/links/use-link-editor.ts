@@ -213,8 +213,8 @@ export function useLinkEditor({
     Haptics.selectionAsync().catch(() => {})
     clearErrorKind('slug')
     const len = instanceConfig?.slugDefaultLength ?? DEFAULT_SLUG_LENGTH
-    patchFields({ slug: generateRandomSlug(len) })
-  }, [clearErrorKind, instanceConfig?.slugDefaultLength, patchFields])
+    patchFields({ slug: generateRandomSlug(len, instanceConfig?.reservedSlugs) })
+  }, [clearErrorKind, instanceConfig, patchFields])
 
   const suggestAiSlug = useCallback(async () => {
     if (!api || phase.status !== 'editing' || phase.busy !== 'idle') return
@@ -302,7 +302,11 @@ export function useLinkEditor({
       if (!api || phase.status !== 'editing' || phase.busy !== 'idle') return
 
       const trimmedSlug = fields.slug.trim()
-      if (trimmedSlug && (!isValidSlugFormat(trimmedSlug) || isReservedSlug(trimmedSlug))) {
+      if (
+        trimmedSlug &&
+        (!isValidSlugFormat(trimmedSlug) ||
+          isReservedSlug(trimmedSlug, instanceConfig?.reservedSlugs))
+      ) {
         setPhase({
           status: 'editing',
           busy: 'idle',
@@ -319,6 +323,7 @@ export function useLinkEditor({
           api,
           kind,
           currentSlug: trimmedSlug,
+          reservedSlugs: instanceConfig?.reservedSlugs,
           slugDefaultLength: instanceConfig?.slugDefaultLength ?? DEFAULT_SLUG_LENGTH,
         })
         if (!mountedRef.current || result.status === 'cancelled') return
@@ -383,6 +388,7 @@ export function useLinkEditor({
 
     const validationError = validateEditorFields(workingFields, {
       existing,
+      reservedSlugs: instanceConfig?.reservedSlugs,
       maxUrlLength: instanceConfig?.maxUrlLength,
     })
     if (validationError) {
@@ -439,6 +445,7 @@ export function useLinkEditor({
     fields,
     globalDefaults,
     handleAuthFailure,
+    instanceConfig?.reservedSlugs,
     instanceConfig?.maxUrlLength,
     isEditing,
     onEdited,

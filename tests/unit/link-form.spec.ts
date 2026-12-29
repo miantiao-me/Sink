@@ -11,6 +11,7 @@ import {
   maskLinkPassword,
 } from '../../shared/utils/link-password'
 import {
+  createDuplicateLinkValues,
   createLinkFormInitialValues,
   getInitialLinkAdvancedSections,
   getLinkUrlValidationError,
@@ -90,6 +91,73 @@ describe('link form values', () => {
         geo: { US: 'https://us.example.com' },
       }),
     ).toEqual(['og', 'device', 'link_settings', 'geo'])
+  })
+})
+
+describe('duplicate link values', () => {
+  const now = 1_800_000_000
+  const source = {
+    id: 'source-id',
+    slug: 'spring',
+    url: 'https://example.com/sale',
+    domain: 'go.example.com',
+    comment: 'Spring sale',
+    tags: ['sale'],
+    title: 'Sale',
+    image: '/_assets/images/spring/cover.png',
+    cloaking: true,
+    redirectWithQuery: false,
+    geo: { US: 'https://us.example.com' },
+    createdAt: now - 100,
+    updatedAt: now - 50,
+    ownerEmail: 'owner@example.com',
+  }
+
+  it('copies the settings without the identity of the source link', () => {
+    expect(createDuplicateLinkValues(source, now)).toEqual({
+      url: 'https://example.com/sale',
+      domain: 'go.example.com',
+      comment: 'Spring sale',
+      tags: ['sale'],
+      title: 'Sale',
+      image: '/_assets/images/spring/cover.png',
+      cloaking: true,
+      redirectWithQuery: false,
+      geo: { US: 'https://us.example.com' },
+    })
+  })
+
+  it('leaves the masked password out of the form and the create payload', () => {
+    const values = createDuplicateLinkValues(
+      { ...source, password: `${LINK_PASSWORD_MASK_PREFIX}•••ret` },
+      now,
+    )
+
+    expect(values).not.toHaveProperty('password')
+    const form = createLinkFormInitialValues(values)
+    expect(form.password).toBe('')
+    expect(normalizeLinkFormSubmitPayload(form, false).password).toBeUndefined()
+  })
+
+  it('preserves an exact expiration on save unless the date is changed or cleared', () => {
+    const expiration = now + 60
+    const values = createLinkFormInitialValues(
+      createDuplicateLinkValues({ ...source, expiration }, now),
+    )
+    const submit = (date?: Date) =>
+      normalizeLinkFormSubmitPayload({ ...values, expiration: date }, false).expiration
+    expect(submit(values.expiration)).toBe(expiration)
+    expect(submit()).toBeUndefined()
+    expect(submit(new Date(2030, 0, 1))).toBe(new Date(2030, 0, 1).getTime() / 1000)
+  })
+
+  it('keeps a future expiration and drops one that has passed', () => {
+    expect(createDuplicateLinkValues({ ...source, expiration: now + 60 }, now).expiration).toBe(
+      now + 60,
+    )
+    expect(createDuplicateLinkValues({ ...source, expiration: now }, now)).not.toHaveProperty(
+      'expiration',
+    )
   })
 })
 
@@ -254,7 +322,7 @@ describe('link form submit payload', () => {
       }),
       false,
     )
-    const expectedExpiration = Math.floor(new Date(2030, 0, 2, 23, 59, 59).getTime() / 1000)
+    const expectedExpiration = Math.floor(new Date(2030, 0, 2).getTime() / 1000)
 
     expect(createPayload).toMatchObject({
       comment: undefined,
@@ -318,4 +386,24 @@ describe('link password masking and hashing', () => {
     )
     await expect(verifyLinkPassword('secret989', hashWithoutTail)).resolves.toBe(true)
   })
+})
+
+it('resolves relative expiration at submission even when the editor has been open', () => {
+  vi.useFakeTimers()
+  try {
+    const values = createLinkFormInitialValues({})
+    vi.setSystemTime(1_800_000_000_000)
+    expect(normalizeLinkFormSubmitPayload({ ...values, duration: '1h' }, false).expiration).toBe(
+      1_800_003_600,
+    )
+    vi.advanceTimersByTime(600_000)
+    expect(
+      normalizeLinkFormSubmitPayload(
+        { ...values, duration: { amount: 15, unit: 'minutes' } },
+        false,
+      ).expiration,
+    ).toBe(1_800_001_500)
+  } finally {
+    vi.useRealTimers()
+  }
 })

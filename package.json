@@ -45,9 +45,9 @@
     "@modelcontextprotocol/server": "^2.6.0",
     "@number-flow/react": "^0.6.2",
     "@tanstack/react-form": "^1.33.6",
-    "@tanstack/react-query": "^5.108.9",
-    "@tanstack/react-router": "^1.171.0",
-    "@tanstack/react-start": "^1.170.1",
+    "@tanstack/react-query": "^5.109.0",
+    "@tanstack/react-router": "^1.172.1",
+    "@tanstack/react-start": "^1.170.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "d3-array": "^3.2.5",
@@ -58,11 +58,11 @@
     "destr": "^2.0.5",
     "drizzle-orm": "^0.45.4",
     "es-toolkit": "^1.54.0",
-    "i18next": "^27.2.16",
+    "i18next": "^27.2.17",
     "intl-parse-accept-language": "^1.0.0",
     "jose": "^6.3.1",
     "kysely": "^0.29.10",
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
     "nanoid": "^6.0.2",
     "ofetch": "^1.5.1",
@@ -70,19 +70,19 @@
     "react": "^19.3.1",
     "react-day-picker": "^10.0.3",
     "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.4",
+    "react-i18next": "^18.0.5",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
     "ua-parser-js": "^2.0.11",
     "ufo": "^1.6.4",
     "virtua": "^0.56.1",
     "zod": "^4.6.7",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@cloudflare/build-output-utils": "^1.0.5",
     "@cloudflare/config": "^1.3.1",
-    "@cloudflare/vitest-plugin": "^1.13.0",
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/d3-array": "^3.2.2",
     "@types/d3-geo": "^3.1.1",
@@ -92,12 +92,12 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "cf": "^1.2.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "cf": "^1.4.0",
     "drizzle-kit": "^0.31.11",
     "lint-staged": "^17.7.1",
     "miniflare-v4": "npm:miniflare@^4.20260730.0",
-    "nitro": "^3.0.261211-rc",
+    "nitro": "^3.0.26122300",
     "oxlint-tsgolint": "^7.1.2000",
     "shadcn": "^4.24.1",
     "simple-git-hooks": "^2.14.0",
@@ -105,7 +105,7 @@
     "topojson-client": "^3.1.0",
     "tw-animate-css": "^1.5.0",
     "typescript": "^7.1.2",
-    "vite-plus": "^1.11.1",
+    "vite-plus": "^1.12.0",
     "world-atlas": "^2.0.2"
   },
   "simple-git-hooks": {
@@ -120,5 +120,5 @@
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@12.30.1"
+  "packageManager": "pnpm@12.31.0"
 }

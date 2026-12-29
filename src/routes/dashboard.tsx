@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, redirect, useLocation } from '@tanstack/react-router'
+import { createFileRoute, isRedirect, Outlet, redirect, useLocation } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -34,7 +34,7 @@ export const Route = createFileRoute('/dashboard')({
       authStore.setAuthSession(response)
       if (isLoginPath) throw redirect({ to: '/dashboard/links' })
     } catch (error) {
-      if (error && typeof error === 'object' && 'isRedirect' in error) throw error
+      if (isRedirect(error)) throw error
       authStore.clearAuthSession()
       if (!isLoginPath) throw redirect({ to: '/dashboard/login' })
     }

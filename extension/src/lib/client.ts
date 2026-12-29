@@ -364,7 +364,7 @@ export async function getLinkCounters(
   signal?: AbortSignal,
 ): Promise<CounterRow[]> {
   const response = await requestJson<{ data?: CounterRow[] }>(profile, '/api/stats/counters', {
-    query: { ...params },
+    query: { trafficType: 'regular', ...params },
     signal,
   })
   return (response.data ?? []).map((row) => ({
@@ -381,7 +381,7 @@ export async function getLinkViews(
   signal?: AbortSignal,
 ): Promise<ViewDataPoint[]> {
   const response = await requestJson<{ data?: ViewDataPoint[] }>(profile, '/api/stats/views', {
-    query: { ...params },
+    query: { trafficType: 'regular', ...params },
     signal,
   })
   return (response.data ?? []).map((row) => ({

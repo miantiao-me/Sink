@@ -28,8 +28,10 @@ import { getRuntimeConfig } from '../../config/runtime'
 import { getCloudflareContext } from '../../utils/bindings'
 import type { AccessLogFields } from './fields'
 import { blobFields, doubleFields } from './fields'
+import { classifyTraffic, trafficTypes, type TrafficType } from './traffic'
 
 export interface WebhookClickContext {
+  trafficType?: TrafficType
   country: string
   region: string
   city: string
@@ -111,10 +113,8 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
     ['spider', 'bot'].includes(uaInfo?.browser?.name?.toLowerCase() || '')
 
   const { disableBotAccessLog } = getRuntimeConfig(event)
-  if (isBot && disableBotAccessLog) {
-    console.log('bot access log disabled:', userAgent)
-    return
-  }
+  const trafficType = classifyTraffic(event.req, userAgent, isBot)
+  if (trafficType !== 'regular' && disableBotAccessLog) return
 
   const country = typeof cf?.country === 'string' ? cf.country : undefined
   const countryName = getCountryName(country)
@@ -122,6 +122,7 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
   const requestUrl = getRequestURL(event)
   const params = requestUrl.search ? requestUrl.searchParams : undefined
   const logs = {
+    trafficCode: trafficTypes.indexOf(trafficType),
     url: link.url,
     slug: link.slug,
     ua: userAgent,
@@ -150,6 +151,7 @@ export function collectAccessLog(event: H3Event): AccessLogResult | undefined {
   return {
     logs,
     click: {
+      trafficType,
       country: country || '',
       region: typeof cf?.region === 'string' ? cf.region : '',
       city: typeof cf?.city === 'string' ? cf.city : '',
@@ -172,7 +174,10 @@ export function writeAccessLog(event: H3Event, accessLogs: AccessLogFields): voi
     analytics.writeDataPoint({
       indexes: [link.id || ''], // only one index
       blobs: blobFields.map((field) => accessLogs[field] || ''),
-      doubles: doubleFields.map((field) => accessLogs[field] || 0),
+      doubles: [
+        ...doubleFields.map((field) => accessLogs[field] || 0),
+        accessLogs.trafficCode ?? 0,
+      ],
     })
     return
   }

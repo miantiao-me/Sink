@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { Trash2 } from 'lucide-react'
+import { Download, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { toast } from '#shared/utils/browser-toast'
+import { ClearResultsDialog } from '@/components/dashboard/check/ClearResultsDialog'
 import { CheckConfigForm } from '@/components/dashboard/check/ConfigForm'
 import { CheckResultsTable } from '@/components/dashboard/check/ResultsTable'
 import { CheckStatusTabs } from '@/components/dashboard/check/StatusTabs'
@@ -40,6 +41,7 @@ function CheckPage() {
   const wasStopped = phase === 'stopped'
   const [activeFilter, setActiveFilter] = useState('abnormal')
   const [selectedSlugs, setSelectedSlugs] = useState<Set<string>>(() => new Set())
+  const [clearDialogOpen, setClearDialogOpen] = useState(false)
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false)
 
   const handleToggleSlug = useCallback((slug: string) => {
@@ -119,8 +121,11 @@ function CheckPage() {
     exportAbnormalCheckResultsCsv(results, (key) => t(key), window.location.origin)
   }
 
-  const statCards = [
-    { key: 'total', label: t('check.stats.total'), value: totalCount },
+  const progressText = t('check.progress.description', {
+    checked: processedCount,
+    total: totalCount,
+  })
+  const stats = [
     { key: 'checked', label: t('check.stats.checked'), value: checkedCount },
     { key: 'normal', label: t('check.stats.normal'), value: normalCount },
     { key: 'abnormal', label: t('check.stats.abnormal'), value: abnormalCount },
@@ -128,130 +133,135 @@ function CheckPage() {
       key: 'network_error',
       label: t('check.stats.network_error'),
       value: networkErrorCount,
-      span: true,
     },
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="@container space-y-4">
       <h1 className="sr-only">{t('nav.check')}</h1>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>{t('check.title')}</h2>
-          </CardTitle>
-          <CardDescription>{t('check.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <CheckConfigForm
-            phase={phase}
-            hasLinks={hasLinks}
-            hasResults={hasResults}
-            exportDisabled={checking || abnormalCount === 0}
-            onStart={(config) => {
-              void handleStart(config)
-            }}
-            onStop={stopCheck}
-            onClear={() => {
-              clearResults()
-              setActiveFilter('abnormal')
-              setSelectedSlugs(new Set())
-            }}
-            onExport={handleExport}
-            onReload={() => {
-              void reloadLinks()
-                .then(() => {
-                  setActiveFilter('abnormal')
-                  setSelectedSlugs(new Set())
-                })
-                .catch(reportLoadFailure)
-            }}
-          />
-        </CardContent>
-      </Card>
+      <div className="grid min-w-0 grid-cols-1 gap-4 @4xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>{t('check.title')}</h2>
+            </CardTitle>
+            <CardDescription>{t('check.description')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <CheckConfigForm
+              phase={phase}
+              hasLinks={hasLinks}
+              onStart={(config) => {
+                void handleStart(config)
+              }}
+              onStop={stopCheck}
+              onReload={() => {
+                void reloadLinks()
+                  .then(() => {
+                    setActiveFilter('abnormal')
+                    setSelectedSlugs(new Set())
+                  })
+                  .catch(reportLoadFailure)
+              }}
+            />
+          </CardContent>
+        </Card>
 
-      <section aria-label={t('check.title')} className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        {statCards.map((card) => (
-          <Card
-            key={card.key}
-            size="sm"
-            className={card.span ? 'col-span-2 lg:col-span-1' : undefined}
-          >
-            <CardHeader>
-              <CardDescription>{card.label}</CardDescription>
-              <CardTitle className="tabular-nums">
-                <h3 aria-label={`${card.label}: ${card.value}`}>{card.value}</h3>
-              </CardTitle>
-            </CardHeader>
-          </Card>
-        ))}
-      </section>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>{t('check.progress.title')}</h2>
-          </CardTitle>
-          <CardDescription className="tabular-nums">
-            {wasStopped
-              ? t('check.progress.stopped')
-              : t('check.progress.description', { checked: processedCount, total: totalCount })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Progress
-            value={progress}
-            aria-label={t('check.progress.title')}
-            aria-valuetext={t('check.progress.description', {
-              checked: processedCount,
-              total: totalCount,
-            })}
-          />
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>{t('check.progress.title')}</h2>
+            </CardTitle>
+            <CardDescription className="tabular-nums">
+              {wasStopped ? t('check.progress.stopped') + ' · ' : null}
+              {progressText}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex-1 justify-between gap-4">
+            <Progress
+              value={progress}
+              aria-label={t('check.progress.title')}
+              aria-valuetext={progressText}
+            />
+            <dl className="grid grid-cols-2 gap-4 tabular-nums">
+              {stats.map((stat) => (
+                <div key={stat.key}>
+                  <dt className="text-muted-foreground">{stat.label}</dt>
+                  <dd className="text-xl font-medium">{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
+      </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>{t('check.results.title')}</h2>
-          </CardTitle>
-          <CardDescription>{t('check.results.description')}</CardDescription>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <CardTitle>
+              <h2>{t('check.results.title')}</h2>
+            </CardTitle>
+            <CardDescription>{t('check.results.description')}</CardDescription>
+          </div>
+          {hasResults ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={checking || abnormalCount === 0}
+                onClick={handleExport}
+              >
+                <Download aria-hidden="true" />
+                {t('check.actions.export')}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={checking || phase === 'loading'}
+                onClick={() => setClearDialogOpen(true)}
+              >
+                {t('check.actions.clear')}
+              </Button>
+            </div>
+          ) : null}
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="gap-4">
           {hasSkipped ? (
             <p className="text-sm text-muted-foreground">
               {t('check.results.skipped_description')}
             </p>
           ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CheckStatusTabs value={activeFilter} onChange={setActiveFilter} results={results} />
-            {selectedSlugs.size > 0 ? (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {t('links.batch.selected', { count: selectedSlugs.size })}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelectedSlugs(new Set())}
-                >
-                  {t('dashboard.clear_selection')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  disabled={checking || phase === 'loading'}
-                  onClick={() => setBatchDeleteOpen(true)}
-                >
-                  <Trash2 aria-hidden="true" className="size-4" />
-                  {t('links.batch.delete_selected')}
-                </Button>
-              </div>
-            ) : null}
-          </div>
+          {hasResults ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CheckStatusTabs value={activeFilter} onChange={setActiveFilter} results={results} />
+              {selectedSlugs.size > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {t('links.batch.selected', { count: selectedSlugs.size })}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedSlugs(new Set())}
+                  >
+                    {t('dashboard.clear_selection')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    disabled={checking || phase === 'loading'}
+                    onClick={() => setBatchDeleteOpen(true)}
+                  >
+                    <Trash2 aria-hidden="true" className="size-4" />
+                    {t('links.batch.delete_selected')}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           <CheckResultsTable
             results={filteredResults}
             emptyMessage={emptyMessage}
@@ -263,6 +273,15 @@ function CheckPage() {
         </CardContent>
       </Card>
 
+      <ClearResultsDialog
+        open={clearDialogOpen}
+        onOpenChange={setClearDialogOpen}
+        onConfirm={() => {
+          clearResults()
+          setActiveFilter('abnormal')
+          setSelectedSlugs(new Set())
+        }}
+      />
       <DeleteLinkDialog
         open={batchDeleteOpen}
         onOpenChange={setBatchDeleteOpen}

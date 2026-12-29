@@ -1,3 +1,4 @@
+import type { RelativeExpiration } from '#shared/utils/expiration'
 import type { Link, LinkFormData, LinkListResponse, LinkSearchItem } from '@/types'
 
 export type DashboardLinkStatus = 'active' | 'expired'
@@ -9,6 +10,7 @@ export type DashboardLink = Link & {
 }
 
 export type DashboardLinkFormData = Omit<LinkFormData, 'tags'> & {
+  duration?: RelativeExpiration
   tags: string[]
 }
 

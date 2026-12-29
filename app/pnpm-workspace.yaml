@@ -1,1 +1,5 @@
 nodeLinker: hoisted
+
+overrides:
+  react-native-svg>css-select: 7.0.0
+  '@expo/fingerprint>minimatch': ^11.0.8

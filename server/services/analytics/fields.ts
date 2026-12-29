@@ -1,5 +1,7 @@
 import { invert, mapValues } from 'es-toolkit/object'
 
+import { trafficTypes } from './traffic'
+
 // Analytics Engine stores fields by position. Keep existing positions stable and append new ones.
 export const blobsMap = {
   blob1: 'slug',
@@ -35,7 +37,7 @@ const blobColumns = invert(blobsMap)
 const doubleColumns = invert(doublesMap)
 export const logsMap = { ...blobColumns, ...doubleColumns }
 
-export type AccessLogFields = Partial<
+export type AccessLogFields = { trafficCode?: number } & Partial<
   Record<keyof typeof blobColumns, string> & Record<keyof typeof doubleColumns, number>
 >
 
@@ -48,6 +50,7 @@ export interface AnalyticsRow {
 
 export function readAccessLog(row: AnalyticsRow) {
   return {
+    trafficType: trafficTypes[row.double3] ?? 'regular',
     ...mapValues(blobColumns, (column) => row[column] ?? ''),
     ...mapValues(doubleColumns, (column) => Number(row[column] ?? 0)),
   }

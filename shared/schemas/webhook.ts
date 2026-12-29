@@ -11,6 +11,7 @@ export const WebhookClickSchema = z
     browser: z.string(),
     os: z.string(),
     referer: z.string(),
+    trafficType: z.enum(['regular', 'bot', 'preview']).optional(),
   })
   .strict()
 

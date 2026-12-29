@@ -4,6 +4,10 @@
       "github_repo": "Repositório GitHub",
       "description": "Um encurtador de links simples, rápido, seguro e serverless com análises, rodando inteiramente no Cloudflare."
     },
+    "downloads": {
+      "platforms": "Apps e extensões",
+      "android_testers": "Entre no grupo de testes do Android antes de instalar o app"
+    },
     "features": {
       "title": "Funcionalidades",
       "subtitle": "Funcionalidade simples e suficiente",

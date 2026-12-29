@@ -128,12 +128,13 @@ export function useRealtimeLogs(options: UseRealtimeLogsOptions = {}) {
   }, [playNext])
 
   // Reset replay state whenever the window preset or filters change.
-  const filterKey = `${timeName}|${filters.slug ?? ''}|${filters.domain ?? ''}`
+  const filterKey = JSON.stringify([timeName, filters])
   const prevFilterKeyRef = useRef(filterKey)
 
   useEffect(() => {
     if (prevFilterKeyRef.current === filterKey) return
     prevFilterKeyRef.current = filterKey
+    setView({ phase: 'loading' })
     stopReplayTimer()
     pendingLogsRef.current = []
     knownIdsRef.current.clear()

@@ -226,11 +226,11 @@ export function MetricNameIcon({
   const Icon = ICON_MAP[name.toLowerCase()] ?? ICON_MAP[type]
 
   return (
-    <div className="flex w-full min-w-0 items-start gap-1.5">
+    <span className="flex w-full min-w-0 items-start gap-1.5">
       {Icon ? <Icon aria-hidden="true" className="size-4 shrink-0 translate-y-0.5" /> : null}
-      <span className={compact ? 'truncate' : 'min-w-0 break-words'} title={name}>
+      <span className={compact ? 'truncate' : 'min-w-0 wrap-anywhere'} title={name}>
         {name}
       </span>
-    </div>
+    </span>
   )
 }

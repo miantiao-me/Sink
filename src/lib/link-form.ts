@@ -1,3 +1,4 @@
+import { expiresAfter } from '#shared/utils/expiration'
 import { isMaskedLinkPassword } from '#shared/utils/link-password'
 import type { DashboardLink, DashboardLinkFormData } from '@/types/dashboard-links'
 
@@ -41,14 +42,7 @@ export function getInitialLinkAdvancedSections(
   if (link.title || link.description || link.image || link.favicon || hasDisableOgOverride)
     sections.push('og')
   if (link.google || link.apple) sections.push('device')
-  if (
-    link.expiration ||
-    link.cloaking ||
-    hasRedirectWithQueryOverride ||
-    link.proxy ||
-    link.password ||
-    link.unsafe
-  )
+  if (link.cloaking || hasRedirectWithQueryOverride || link.proxy || link.unsafe)
     sections.push('link_settings')
   if (link.geo && Object.keys(link.geo).length) sections.push('geo')
   return sections
@@ -83,6 +77,25 @@ export function createLinkFormInitialValues(
   }
 }
 
+/** Starting values for a copy of a link: everything the user configured, but no identity. */
+export function createDuplicateLinkValues(
+  link: DashboardLink,
+  now = Math.floor(Date.now() / 1000),
+): Partial<DashboardLink> {
+  const {
+    id: _id,
+    slug: _slug,
+    createdAt: _createdAt,
+    updatedAt: _updatedAt,
+    ownerEmail: _ownerEmail,
+    // The API only returns a masked password, so there is no value to carry over.
+    password: _password,
+    expiration,
+    ...values
+  } = link
+  return expiration && expiration > now ? { ...values, expiration } : values
+}
+
 export function normalizeLinkFormSubmitPayload(
   value: DashboardLinkFormData,
   isEdit: boolean,
@@ -106,7 +119,11 @@ export function normalizeLinkFormSubmitPayload(
     domain: value.domain || undefined,
     comment: value.comment || undefined,
     tags: value.tags,
-    expiration: value.expiration ? date2unix(value.expiration, 'end') : undefined,
+    expiration: value.duration
+      ? expiresAfter(value.duration)
+      : value.expiration
+        ? date2unix(value.expiration)
+        : undefined,
     google: value.google || undefined,
     apple: value.apple || undefined,
     title: value.title || undefined,

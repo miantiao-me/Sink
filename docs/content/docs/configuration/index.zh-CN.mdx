@@ -49,16 +49,17 @@ description: 与 .env.example 一一对应的全部 Sink 环境变量说明与 C
 
 在 **Settings → Build → Variables and secrets** 中配置（由 `cloudflare.config.ts` 自动写入部署后 Worker 的运行时 `vars`，并通过 `/api/config` 提供给仪表盘，其中 `SINK_OUTBOUND_TRUSTED_ORIGINS` 仅在服务端使用，不对外暴露）：
 
-| 变量                            | 默认值  | 说明                                                                            |
-| ------------------------------- | ------- | ------------------------------------------------------------------------------- |
-| `SINK_PREVIEW_MODE`             | `false` | `true` 开启演示模式（新建短链 5 分钟后过期，且不可编辑或删除）                  |
-| `SINK_SLUG_DEFAULT_LENGTH`      | `6`     | 自动生成短码的默认长度                                                          |
-| `SINK_KV_BATCH_LIMIT`           | `50`    | 导出分页大小；仪表盘导入默认每次发送 `floor(该值 / 2)` 条                       |
-| `SINK_MAX_URL_LENGTH`           | `16384` | 目标链接最大长度，范围 `256`–`24000` 字符                                       |
-| `SINK_HOME_URL`                 | 空      | 非空时访问 `/` 将 302 跳转至该地址；为空时显示内置 Sink 首页                    |
-| `SINK_DOMAINS`                  | 空      | 逗号分隔的自定义域名列表（如 `go.example.com,s.example.org`）；留空为单域名模式 |
-| `SINK_LINK_PROXY_ENABLED`       | `false` | `true` 允许管理员为短链开启反向代理；关闭时已有代理短链自动回退为普通跳转       |
-| `SINK_OUTBOUND_TRUSTED_ORIGINS` | 空      | 仅服务端生效，逗号分隔的精确受信任源站白名单，用于反向代理                      |
+| 变量                            | 默认值  | 说明                                                                                         |
+| ------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `SINK_PREVIEW_MODE`             | `false` | `true` 开启演示模式（新建短链 5 分钟后过期，且不可编辑或删除）                               |
+| `SINK_SLUG_DEFAULT_LENGTH`      | `6`     | 自动生成短码的默认长度                                                                       |
+| `SINK_RESERVED_SLUGS`           | —       | 用逗号分隔需要保留的短码，例如 `admin,login`。忽略大小写，精确匹配。已有链接仍可访问和编辑。 |
+| `SINK_KV_BATCH_LIMIT`           | `50`    | 导出分页大小；仪表盘导入默认每次发送 `floor(该值 / 2)` 条                                    |
+| `SINK_MAX_URL_LENGTH`           | `16384` | 目标链接最大长度，范围 `256`–`24000` 字符                                                    |
+| `SINK_HOME_URL`                 | 空      | 非空时访问 `/` 将 302 跳转至该地址；为空时显示内置 Sink 首页                                 |
+| `SINK_DOMAINS`                  | 空      | 逗号分隔的自定义域名列表（如 `go.example.com,s.example.org`）；留空为单域名模式              |
+| `SINK_LINK_PROXY_ENABLED`       | `false` | `true` 允许管理员为短链开启反向代理；关闭时已有代理短链自动回退为普通跳转                    |
+| `SINK_OUTBOUND_TRUSTED_ORIGINS` | 空      | 仅服务端生效，逗号分隔的精确受信任源站白名单，用于反向代理                                   |
 
 ## 可选构建配置与 R2 存储
 
@@ -91,7 +92,7 @@ description: 与 .env.example 一一对应的全部 Sink 环境变量说明与 C
 | `SINK_DATASET`                     | `sink`                 | 分析数据集名称（需与 `DEPLOY_ANALYTICS_DATASET` 一致）                   |
 | `SINK_IMPORT_REQUEST_LIMIT`        | `100`                  | 单次 `POST /api/link/import` 请求允许的最大导入条数                      |
 | `SINK_LIST_QUERY_LIMIT`            | `500`                  | 访问分析列表查询返回的最大行数                                           |
-| `SINK_DISABLE_BOT_ACCESS_LOG`      | `false`                | `true` 在访问分析与点击 Webhook 中排除识别到的机器人                     |
+| `SINK_DISABLE_BOT_ACCESS_LOG`      | `false`                | 设为 `true` 时不记录机器人和链接预览，也不发送对应的点击 Webhook。       |
 | `SINK_DISABLE_AUTO_BACKUP`         | `false`                | `true` 关闭每日自动 R2 备份（`UTC 00:00`）                               |
 | `SINK_DISABLE_OG`                  | `false`                | `true` 全局关闭社交 OpenGraph 预览卡片（仍可按单条链接覆盖）             |
 | `SINK_EXPIRED_LINK_RETENTION_DAYS` | 空                     | 过期链接保留天数，到期后由每日定时任务清理；留空不清理，`0` 下次立即清理 |

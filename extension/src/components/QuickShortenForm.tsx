@@ -1,9 +1,10 @@
 import { ChevronDown, LoaderCircle, Shuffle, Sparkles } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 
-import { DEFAULT_SLUG_LENGTH } from '#shared/config/app'
+import { normalizeSlugLength } from '#shared/config/link-defaults'
 import { type Link, nanoid } from '#shared/schemas/link'
 import { toast } from '#shared/utils/browser-toast'
+import { chooseSlug } from '#shared/utils/reserved-slugs'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -44,7 +45,7 @@ export function QuickShortenForm({
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [aiState, setAiState] = useState<AiSlugState>('idle')
   const aiAbortRef = useRef<AbortController | null>(null)
-  const slugLength = instance.cachedConfig?.slugDefaultLength ?? DEFAULT_SLUG_LENGTH
+  const slugLength = normalizeSlugLength(instance.cachedConfig?.slugDefaultLength)
 
   useEffect(() => {
     return () => {
@@ -116,7 +117,6 @@ export function QuickShortenForm({
 
   return (
     <form
-      noValidate
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
@@ -129,8 +129,8 @@ export function QuickShortenForm({
         <form.Field
           name="slug"
           validators={{
-            onBlur: ({ value }) => validateSlug(value, t),
-            onSubmit: ({ value }) => validateSlug(value, t),
+            onBlur: ({ value }) => validateSlug(value, t, instance.cachedConfig?.reservedSlugs),
+            onSubmit: ({ value }) => validateSlug(value, t, instance.cachedConfig?.reservedSlugs),
           }}
         >
           {(field) => {
@@ -162,7 +162,12 @@ export function QuickShortenForm({
                           variant="outline"
                           size="icon"
                           aria-label={t('popup.form.random_slug')}
-                          onClick={() => form.setFieldValue('slug', nanoid(slugLength)())}
+                          onClick={() =>
+                            form.setFieldValue(
+                              'slug',
+                              chooseSlug(nanoid(slugLength), instance.cachedConfig?.reservedSlugs),
+                            )
+                          }
                         />
                       }
                     >

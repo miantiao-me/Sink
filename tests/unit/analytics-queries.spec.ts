@@ -12,7 +12,8 @@ import {
   buildViewsQuery,
 } from '../../server/services/analytics/queries'
 import { compileAnalyticsQuery } from '../../server/services/analytics/sql'
-import type { FilterQuery, Query } from '../../shared/schemas/query'
+import { FilterQuerySchema, type FilterQuery, type Query } from '../../shared/schemas/query'
+import { serializeMetricValues } from '../../shared/utils/metric-values'
 import { db, deleteStoredLinks } from '../utils'
 
 vi.hoisted(() => {
@@ -33,7 +34,7 @@ describe('analytics query builders', () => {
   it('uses automatic sample weights and distinct counts for counters', async () => {
     const request = compileAnalyticsQuery(await buildCountersQuery(filters, event))
     expect(request.query).toContain(
-      'COUNT(*) as visits, COUNT(DISTINCT blob4) as visitors, COUNT(DISTINCT blob5) as referers',
+      "COUNT(*) as visits, COUNT(DISTINCT blob4) as visitors, COUNT(DISTINCT blob5) - if(countIf(blob5 = '') > 0, 1, 0) as referers",
     )
     expect(request.query).not.toContain('limit')
     expect(request.params).toEqual(['abc'])
@@ -210,4 +211,58 @@ describe('analytics query builders', () => {
       expect(compiled.params).toEqual([])
     }
   })
+})
+
+it('combines traffic, multiple exclusions and exact campaign labels', async () => {
+  const result = compileAnalyticsQuery(
+    await buildCountersQuery(
+      {
+        trafficType: 'preview',
+        excludeCountry: 'DE,GB',
+        excludeUtmSource: 'news,print',
+        utm_campaign: '',
+        browser: 'Chrome,Firefox',
+      },
+      event,
+    ),
+  )
+  expect(result.query).toContain('double3 = ')
+  expect(result.query).toContain('blob6 not in')
+  expect(result.query).toContain('blob18 not in')
+  expect(result.query).toContain('blob12 in')
+  expect(result.params).toEqual(
+    expect.arrayContaining([2, 'DE', 'GB', 'news,print', 'Chrome', 'Firefox', '']),
+  )
+})
+
+it('applies chart exclusions to exact device, location and link labels', async () => {
+  const query = FilterQuerySchema.parse({
+    deviceType: serializeMetricValues('deviceType', ['']),
+    excludeDevice: serializeMetricValues('device', ['Example, XL', 'tablet']),
+    excludeCity: 'Berlin',
+    excludeLanguage: 'en',
+    excludeRegion: 'CA',
+    excludeTimezone: 'Europe/London',
+    excludeBrowserType: 'crawler',
+    excludeDomain: 'go.example.com',
+    excludeSlug: 'abc',
+  })
+  const result = compileAnalyticsQuery(await buildCountersQuery(query, event))
+  expect(result.query).toContain('blob15 in')
+  for (const column of [1, 7, 8, 9, 10, 13, 14, 17])
+    expect(result.query).toContain('blob' + column + ' not in')
+  expect(result.params).toEqual(
+    expect.arrayContaining([
+      '',
+      'Example, XL',
+      'tablet',
+      'Berlin',
+      'en',
+      'CA',
+      'Europe/London',
+      'crawler',
+      'go.example.com',
+      'abc',
+    ]),
+  )
 })

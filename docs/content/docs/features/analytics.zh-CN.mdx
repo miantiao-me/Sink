@@ -16,7 +16,14 @@ description: 查看点击统计、按 UTM 归因筛选、浏览近实时地球�
 每次有效访问都会汇总到总览指标、趋势图、7×24 活跃热力图、排行榜与地理分布图，并支持按短链、域名、时间范围、国家、浏览器、系统、设备、来源及 UTM 参数筛选。
 
 - **抽样说明：** 高流量场景下数据可能为近似值（受 Cloudflare Analytics Engine 抽样机制影响）。
-- **排除机器人：** 设置 `SINK_DISABLE_BOT_ACCESS_LOG=true`，即可将识别到的机器人同时排除在访问统计与 [点击 Webhook](/zh-CN/configuration/webhooks) 之外。
+
+## 区分普通访问、机器人与链接预览
+
+仪表盘和 CSV 导出默认显示普通访问。切换流量类型即可查看全部访问、机器人或链接预览。历史数据归入普通访问。系统根据 HEAD 请求、预取标头、预览客户端和爬虫标识判断流量类型，无法保证每次都能准确识别。设置 `SINK_DISABLE_BOT_ACCESS_LOG=true` 后，机器人与预览访问都不会写入统计或触发点击 Webhook。
+
+在分析页或实时页选择筛选条件，按国家、系统、浏览器、设备类型、来源站点或 UTM 标签包含或排除访问。一个维度内的多选值匹配任意一项，多个维度需要同时满足。UTM 每项匹配一个完整标签，保留逗号和空值。复制页面地址即可分享筛选条件。
+
+API 和 MCP 默认返回全部已记录的流量。`trafficType` 支持 `regular`、`all`、`bot`、`preview`。例如 `/api/stats/counters?trafficType=regular&excludeCountry=US,CA` 返回排除美国和加拿大后的普通访问统计。其他排除参数包括 `excludeOs`、`excludeBrowser`、`excludeDeviceType`、`excludeReferer`、`excludeUtmSource`、`excludeUtmCampaign`。
 
 ## UTM 渠道归因
 

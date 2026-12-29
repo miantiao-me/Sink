@@ -29,11 +29,13 @@ export async function pickAndUploadLinkMedia({
   api,
   kind,
   currentSlug,
+  reservedSlugs,
   slugDefaultLength,
 }: {
   api: SinkAPI
   kind: 'image' | 'favicon'
   currentSlug: string
+  reservedSlugs?: string[]
   slugDefaultLength: number
 }): Promise<UploadMediaResult> {
   const result = await ImagePicker.launchImageLibraryAsync({
@@ -72,8 +74,11 @@ export async function pickAndUploadLinkMedia({
 
   // Server upload requires a non-empty slug; auto-fill one when creating.
   const trimmedSlug = currentSlug.trim()
-  const generatedSlug = trimmedSlug ? undefined : generateRandomSlug(slugDefaultLength)
-  const slugForUpload = trimmedSlug || generatedSlug!
+  const generatedSlug = trimmedSlug
+    ? undefined
+    : generateRandomSlug(slugDefaultLength, reservedSlugs)
+  const slugForUpload = trimmedSlug || generatedSlug
+  if (!slugForUpload) return { status: 'validationError', message: t('validation.slug_invalid') }
 
   const ext =
     mimeType === 'image/x-icon' || mimeType === 'image/vnd.microsoft.icon'

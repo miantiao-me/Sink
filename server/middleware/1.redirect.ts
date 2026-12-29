@@ -23,6 +23,7 @@ import {
   getNormalizedRequestHost,
   writeAccessLog,
 } from '../services/analytics/access-log'
+import { isSocialBot } from '../services/analytics/traffic'
 import { proxyLinkRequest } from '../services/link-proxy'
 import { getLink } from '../services/link-store'
 import { getCloudflareContext } from '../utils/bindings'
@@ -37,41 +38,9 @@ import {
 } from '../utils/template'
 import { queueLinkClickedWebhook } from '../utils/webhook'
 
-const SOCIAL_BOTS = [
-  'applebot',
-  'bluesky',
-  'discordbot',
-  'embedly',
-  'facebot',
-  'facebookexternalhit',
-  'kakaotalk-scrap',
-  'line-poker',
-  'linkedinbot',
-  'linkexpanding',
-  'mastodon',
-  'meta-externalagent',
-  'pinterestbot',
-  'redditbot',
-  'skypeuripreview',
-  'slackbot',
-  'slackbot-linkexpanding',
-  'snapchat',
-  'telegrambot',
-  'tiktok',
-  'twitterbot',
-  'viber',
-  'vkshare',
-  'whatsapp',
-]
-
 const APPLE_DEVICE_UA_MARKERS = ['iphone', 'ipad', 'ipod', 'crios']
 
 type GateDecision = { kind: 'passed'; viaForm: boolean } | { kind: 'challenge'; html: string }
-
-function isSocialBot(userAgent: string): boolean {
-  const ua = userAgent.toLowerCase()
-  return SOCIAL_BOTS.some((bot) => ua.includes(bot))
-}
 
 function getDeviceRedirectUrl(userAgent: string, link: Link): string | null {
   if (!link.apple && !link.google) return null

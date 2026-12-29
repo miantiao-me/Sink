@@ -4,6 +4,10 @@
       "github_repo": "Dépôt GitHub",
       "description": "Un raccourcisseur de liens simple, rapide, sécurisé et serverless avec analyses, fonctionnant entièrement sur Cloudflare."
     },
+    "downloads": {
+      "platforms": "Applications et extensions",
+      "android_testers": "Rejoignez le groupe de test Android avant l’installation"
+    },
     "features": {
       "title": "Fonctionnalités",
       "subtitle": "Fonctionnalité simple et adéquate",

@@ -8,7 +8,7 @@ export function MigrateAccessExport() {
   const { t } = useTranslation()
 
   return (
-    <Card className="h-fit">
+    <Card id="migrate-access-export" tabIndex={-1} className="min-w-0 scroll-mt-4">
       <CardHeader>
         <CardTitle>
           <h2>{t('migrate.access_export.title')}</h2>

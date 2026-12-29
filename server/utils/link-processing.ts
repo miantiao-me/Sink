@@ -1,8 +1,9 @@
 import type { H3Event } from 'nitro/h3'
 import { createError } from 'nitro/h3'
 
-import type { EditLink, Link } from '#shared/schemas/link'
+import { nanoid, SlugSchema, type EditLink, type Link } from '#shared/schemas/link'
 import { normalizeDomain } from '#shared/utils/domain'
+import { chooseSlug } from '#shared/utils/reserved-slugs'
 
 import { getRuntimeConfig } from '../config/runtime'
 import {
@@ -77,9 +78,24 @@ export function assertProxyPermission(event: H3Event, link: Pick<Link, 'proxy'>)
     })
 }
 
+export function suggestSlug(event: H3Event, candidate = '') {
+  const { reservedSlugs, slugDefaultLength } = getRuntimeConfig(event).public
+  if (SlugSchema.safeParse(candidate).success && !reservedSlugs.includes(candidate.toLowerCase()))
+    return normalizeSlug(event, candidate)
+  const generated = chooseSlug(nanoid(slugDefaultLength), reservedSlugs)
+  if (!generated)
+    throw createError({ status: 409, statusText: 'No available slug. Choose a custom slug.' })
+  return generated
+}
+
 async function prepareIncomingLink(event: H3Event, link: Link): Promise<void> {
   assertProxyPermission(event, link)
-  link.slug = normalizeSlug(event, link.slug)
+  if (link.slug && getRuntimeConfig(event).public.reservedSlugs.includes(link.slug.toLowerCase()))
+    throw createError({
+      status: 400,
+      statusText: 'This slug is reserved. Choose a different slug.',
+    })
+  link.slug = link.slug ? normalizeSlug(event, link.slug) : suggestSlug(event)
   if (link.domain) link.domain = normalizeDomain(link.domain)
   await detectUnsafeLink(event, link)
 }

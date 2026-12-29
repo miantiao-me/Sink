@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 
-import type { DashboardSlugFilters, RealtimeWindow } from '@/lib/dashboard-query'
+import { exclusionKeys } from '#shared/schemas/analytics'
+import type {
+  AnalysisDimensions,
+  RealtimeQueryState,
+  DashboardSlugFilters,
+  RealtimeWindow,
+} from '@/lib/dashboard-query'
 import { computeRealtimeRange } from '@/lib/time'
 
 export interface RealtimeCityPulse {
@@ -14,7 +20,7 @@ export interface RealtimeCityPulse {
 interface RealtimeState {
   timeName: RealtimeWindow
   timeRange: { startAt: number; endAt: number }
-  filters: DashboardSlugFilters
+  filters: DashboardSlugFilters & AnalysisDimensions
   isPaused: boolean
   pulses: Record<string, RealtimeCityPulse>
   selectPreset: (window: RealtimeWindow) => void
@@ -23,7 +29,7 @@ interface RealtimeState {
   setPaused: (paused: boolean) => void
   togglePaused: () => void
   recordPulse: (city: string, country: string, longitude: number, latitude: number) => void
-  syncFromQuery: (state: { window: RealtimeWindow; slugs: string[]; domain?: string }) => void
+  syncFromQuery: (state: RealtimeQueryState) => void
 }
 
 const [initialStart, initialEnd] = computeRealtimeRange('last-1h')
@@ -53,7 +59,10 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => ({
     set((state) => {
       const next = { ...state.filters }
       if (!value) delete next[key]
-      else next[key] = value
+      else {
+        delete next[exclusionKeys[key]]
+        next[key] = value
+      }
       return { filters: next, pulses: {} }
     })
   },
@@ -98,7 +107,8 @@ export const useRealtimeStore = create<RealtimeState>((set, get) => ({
     set({
       timeName: next.window,
       timeRange: { startAt, endAt },
-      filters,
+      filters: { ...filters, ...next.dimensions },
+      pulses: {},
     })
   },
 }))

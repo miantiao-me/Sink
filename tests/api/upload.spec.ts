@@ -132,18 +132,21 @@ describe('/api/upload/image', () => {
     expect(response.status).toBe(400)
   })
 
-  it('returns 400 for invalid slug format', async () => {
-    const formData = new FormData()
-    const file = new File([TEST_PNG_BYTES], 'test.png', { type: 'image/png' })
-    formData.append('file', file)
-    formData.append('slug', 'invalid<>slug/path')
+  it.each(['invalid<>slug/path', '../escape', '%2e%2e', '/absolute'])(
+    'rejects invalid upload slug %s',
+    async (slug) => {
+      const formData = new FormData()
+      const file = new File([TEST_PNG_BYTES], 'test.png', { type: 'image/png' })
+      formData.append('file', file)
+      formData.append('slug', slug)
 
-    const response = await fetchWithAuth('/api/upload/image', {
-      method: 'POST',
-      body: formData,
-    })
-    expect(response.status).toBe(400)
-  })
+      const response = await fetchWithAuth('/api/upload/image', {
+        method: 'POST',
+        body: formData,
+      })
+      expect(response.status).toBe(400)
+    },
+  )
 
   it('retains uploaded R2 assets by default on link delete and deletes them when requested', async () => {
     await setLinkStoreD1Mode()

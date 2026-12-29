@@ -10,6 +10,7 @@ const links = Array.from({ length: 12 }, (_, index) => ({
   createdAt: 1780000000,
   updatedAt: 1780000000,
 }))
+Object.assign(links[0], { password: '•••ret', expiration: 2_000_000_000 })
 
 if (location.hostname === 'localhost') {
   localStorage.setItem('SinkSiteToken', 'test-layout')
@@ -44,10 +45,30 @@ if (location.hostname === 'localhost') {
   Object.assign(window.chrome, window.browser)
 }
 
+function metricRows(type) {
+  if (type === 'referer')
+    return links.map(({ slug }) => ({ name: slug + '.example.invalid', count: 10 }))
+  if (type === 'deviceType')
+    return [
+      { name: '', count: 90 },
+      { name: 'mobile', count: 20 },
+      { name: 'tablet', count: 10 },
+    ]
+  if (type === 'os')
+    return [
+      { name: 'Linux', count: 75 },
+      { name: 'Android', count: 45 },
+    ]
+  if (type === 'language') return [{ name: 'en', count: 120 }]
+  return [{ name: 'US', count: 120 }]
+}
+
 const originalFetch = window.fetch.bind(window)
 window.fetch = async (input, ...args) => {
   const { pathname: path, searchParams } = new URL(input.url || input, location.href)
   if (!path.startsWith('/api/')) return originalFetch(input, ...args)
+  if (path === '/api/config')
+    return Response.json({ caseSensitive: location.search.includes('caseSensitive=true') })
   if (path === '/api/verify') return Response.json({ isAdmin: true, authMethod: 'site-token' })
   if (path === '/api/link/migration/status') return Response.json({ completed: true })
   if (path === '/api/link/tags') return Response.json([])
@@ -67,6 +88,10 @@ window.fetch = async (input, ...args) => {
       })),
       list_complete: true,
     })
+  }
+  if (path === '/api/link/create') {
+    window.createdLink = await new Request(input, args[0]).json()
+    return Response.json({ link: { ...window.createdLink, id: 'copy' } })
   }
   if (path === '/api/link/list') return Response.json({ links, list_complete: true })
   if (path === '/api/link/search') {
@@ -97,10 +122,13 @@ window.fetch = async (input, ...args) => {
         searchParams
           .get('types')
           .split(',')
-          .map((type) => [type, [{ name: 'US', count: 120 }]]),
+          .map((type) => [type, metricRows(type)]),
       ),
     })
   }
-  if (path === '/api/stats/metrics') return Response.json({ data: [{ name: 'US', count: 120 }] })
+  if (path === '/api/stats/metrics') {
+    await window.metricOptionsGate
+    return Response.json({ data: metricRows(searchParams.get('type')) })
+  }
   return Response.json([])
 }

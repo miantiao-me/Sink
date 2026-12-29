@@ -18,7 +18,10 @@ export type ApiTextRequestOptions = Omit<FetchOptions<'text'>, 'headers' | 'resp
 
 const apiClient = ofetch.create({
   retry: 0,
-  onRequest({ options }) {
+  onRequest({ request: target, options }) {
+    if (typeof target === 'string' && /^\/api\/(?:stats|logs)\//.test(target))
+      options.query = { trafficType: 'regular', ...options.query }
+
     const headers = new Headers(options.headers)
     headers.set('X-Requested-With', 'XMLHttpRequest')
     const token = getAuthToken()

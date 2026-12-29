@@ -4,6 +4,10 @@
       "github_repo": "GitHub リポジトリ",
       "description": "Cloudflare 上で完結する、シンプル・高速・安全・サーバーレスな分析付き短縮リンクサービス。"
     },
+    "downloads": {
+      "platforms": "アプリとブラウザー拡張機能",
+      "android_testers": "Android 版のインストール前にテストグループに参加してください"
+    },
     "features": {
       "title": "機能",
       "subtitle": "シンプルかつ過不足ない機能",

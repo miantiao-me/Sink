@@ -1,5 +1,6 @@
 import { buildShortUrl, isHttpUrl as isValidDestinationURL } from '../../../shared/utils/domain'
 import { formatCompactCount, formatPercent } from '../../../shared/utils/number'
+import { chooseSlug } from '../../../shared/utils/reserved-slugs'
 import type { SinkLink, StatsBucket, StatsDimension, ViewDataPoint } from './api/types'
 import { getActiveIntlLocale, t } from './i18n'
 
@@ -144,13 +145,15 @@ export function displayShortURL(absoluteURL: string): string {
   return absoluteURL.replace(/^https?:\/\//i, '')
 }
 
-export function generateRandomSlug(length = 6): string {
-  let out = ''
-  for (let i = 0; i < length; i += 1) {
-    const idx = Math.floor(Math.random() * SLUG_ALPHABET.length)
-    out += SLUG_ALPHABET[idx]
-  }
-  return out
+export function generateRandomSlug(length = 6, reservedSlugs?: string[]): string {
+  return chooseSlug(() => {
+    let out = ''
+    for (let i = 0; i < length; i += 1) {
+      const idx = Math.floor(Math.random() * SLUG_ALPHABET.length)
+      out += SLUG_ALPHABET[idx]
+    }
+    return out
+  }, reservedSlugs)
 }
 
 /**

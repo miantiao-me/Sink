@@ -1,7 +1,9 @@
-import { pick } from 'es-toolkit'
+import { invert } from 'es-toolkit'
 import { create } from 'zustand'
 
+import { exclusionKeys, type MetricField } from '#shared/schemas/analytics'
 import type { UnixRange } from '#shared/utils/analytics-range'
+import { serializeMetricValues } from '#shared/utils/metric-values'
 import {
   type AnalysisDatePreset,
   type AnalysisDimensions,
@@ -15,6 +17,11 @@ import { computeDateRange } from '@/lib/time'
 
 export type AnalysisFilters = DashboardSlugFilters & AnalysisDimensions
 
+const oppositeFilters: Partial<Record<keyof AnalysisFilters, keyof AnalysisFilters>> = {
+  ...exclusionKeys,
+  ...invert(exclusionKeys),
+}
+
 interface AnalysisState {
   datePreset: AnalysisDatePreset | null
   dateRange: UnixRange
@@ -23,8 +30,9 @@ interface AnalysisState {
   heatmapMetric: HeatmapMetric
   selectPreset: (preset: AnalysisDatePreset) => void
   setCustomDateRange: (startAt: number, endAt: number) => void
+  selectMetric: (type: MetricField, name: string, exclude?: boolean) => void
   updateFilter: (key: keyof AnalysisFilters, value: string | undefined) => void
-  clearAllDimensionFilters: () => void
+
   setViewMode: (view: AnalysisView) => void
   setHeatmapMetric: (metric: HeatmapMetric) => void
   syncFromQuery: (state: AnalysisQueryState) => void
@@ -32,7 +40,7 @@ interface AnalysisState {
 
 const [initialStart, initialEnd] = computeDateRange('last-7d')
 
-export const useAnalysisStore = create<AnalysisState>((set) => ({
+export const useAnalysisStore = create<AnalysisState>((set, get) => ({
   datePreset: 'last-7d',
   dateRange: { startAt: initialStart, endAt: initialEnd },
   filters: {},
@@ -54,17 +62,21 @@ export const useAnalysisStore = create<AnalysisState>((set) => ({
     })
   },
 
+  selectMetric(type, name, exclude = false) {
+    get().updateFilter(exclude ? exclusionKeys[type] : type, serializeMetricValues(type, [name]))
+  },
+
   updateFilter(key, value) {
     set((state) => {
       const next = { ...state.filters }
       if (value === undefined || (!value && !isUtmDimension(key))) delete next[key]
-      else next[key] = value
+      else {
+        const opposite = oppositeFilters[key]
+        if (opposite) delete next[opposite]
+        next[key] = value
+      }
       return { filters: next }
     })
-  },
-
-  clearAllDimensionFilters() {
-    set((state) => ({ filters: pick(state.filters, ['slug', 'domain']) }))
   },
 
   setViewMode: (viewMode) => set({ viewMode }),

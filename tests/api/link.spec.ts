@@ -9,6 +9,7 @@ import {
   fetch,
   fetchWithAuth,
   getStoredLink,
+  getD1Link,
   postJson,
   putJson,
   setLinkStoreD1Mode,
@@ -849,4 +850,43 @@ describe('multi-domain link persistence and filtering', { concurrent: false }, (
     )
     expect(await countAfterClear.json()).toEqual({ count: 0 })
   })
+})
+
+it('blocks configured slugs on writes and skips only reserved import entries', async () => {
+  env.SINK_RESERVED_SLUGS = ' Admin , admin, Login '
+  try {
+    const config = await (await fetch('/api/config')).json()
+    expect(config).toMatchObject({ reservedSlugs: ['dashboard', 'admin', 'login'] })
+    const blocked = { slug: 'AdMiN', url: 'https://example.com' }
+    for (const path of ['create', 'upsert'])
+      expect((await postJson('/api/link/' + path, blocked)).status).toBe(400)
+    const allowed = createLinkPayload()
+    const imported = await postJson('/api/link/import', { links: [blocked, allowed] })
+    expect(await imported.json()).toMatchObject({
+      success: 1,
+      skipped: 1,
+      skippedItems: [{ index: 0, reason: 'Reserved slug' }],
+    })
+  } finally {
+    delete env.SINK_RESERVED_SLUGS
+  }
+})
+
+it('caps demo links at five minutes and rejects import, edit and deletion', async () => {
+  env.SINK_PREVIEW_MODE = 'true'
+  try {
+    const link = createLinkPayload()
+    const now = Math.floor(Date.now() / 1000)
+    expect((await postJson('/api/link/create', { ...link, expiration: now + 86400 })).status).toBe(
+      201,
+    )
+    const stored = await getD1Link(link.slug)
+    expect(stored?.effectiveExpiresAt).toBeGreaterThanOrEqual(now + 300)
+    expect(stored?.effectiveExpiresAt).toBeLessThanOrEqual(Math.floor(Date.now() / 1000) + 300)
+    expect((await postJson('/api/link/import', { links: [link] })).status).toBe(403)
+    expect((await putJson('/api/link/edit', link)).status).toBe(403)
+    expect((await postJson('/api/link/delete', { slug: link.slug })).status).toBe(403)
+  } finally {
+    delete env.SINK_PREVIEW_MODE
+  }
 })

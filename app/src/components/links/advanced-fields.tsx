@@ -1,11 +1,11 @@
 import * as Haptics from 'expo-haptics'
-import { Clock, Globe, Lock, SlidersHorizontal, Sparkles, Tag } from 'lucide-react-native'
+import { Globe, SlidersHorizontal, Sparkles, Tag } from 'lucide-react-native'
 import { useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
 
 import { BklitCard, Hairline, SectionLabel } from '@/components/ui'
 import type { LinkEditorFields } from '@/lib/api/payload'
-import { formatRowDate, isValidDestinationURL } from '@/lib/formatters'
+import { isValidDestinationURL } from '@/lib/formatters'
 import { useI18n } from '@/lib/i18n/provider'
 import { extractUtmParams, UTM_KEYS } from '@/lib/links/url-params'
 import type { EditorBusyTask } from '@/lib/links/use-link-editor'
@@ -14,18 +14,14 @@ import { useAppTheme } from '@/lib/theme/provider'
 
 import { AccordionHeader } from './advanced/accordion-section'
 import { BehaviorGroup } from './advanced/behavior-group'
-import { ExpirationGroup } from './advanced/expiration-group'
 import { OgGroup } from './advanced/og-group'
-import { PasswordGroup } from './advanced/password-group'
 import { RedirectsGroup } from './advanced/redirects-group'
 import { UtmGroup } from './advanced/utm-group'
 
-export type AdvancedGroup = 'expiration' | 'password' | 'utm' | 'og' | 'redirects' | 'behavior'
+export type AdvancedGroup = 'utm' | 'og' | 'redirects' | 'behavior'
 
 interface AdvancedFieldsProps {
   fields: LinkEditorFields
-  isEditing: boolean
-  hadStoredPassword?: boolean
   busy: EditorBusyTask
   forceOpenGroup?: AdvancedGroup | null
   onChange: (patch: Partial<LinkEditorFields>) => void
@@ -36,8 +32,6 @@ interface AdvancedFieldsProps {
 
 export function AdvancedFields({
   fields,
-  isEditing,
-  hadStoredPassword = false,
   busy,
   forceOpenGroup,
   onChange,
@@ -55,7 +49,6 @@ export function AdvancedFields({
   } = useSession()
 
   const [openGroups, setOpenGroups] = useState<Set<AdvancedGroup>>(() => new Set())
-  const [mountNow] = useState(() => new Date())
 
   useEffect(() => {
     if (!forceOpenGroup) return
@@ -76,24 +69,6 @@ export function AdvancedFields({
       return next
     })
   }
-
-  const expSec = Math.floor(fields.expirationDate.getTime() / 1000)
-  const isExpirationPast = fields.hasExpiration && expSec <= Math.floor(mountNow.getTime() / 1000)
-  const expirationSummary = fields.hasExpiration
-    ? isExpirationPast
-      ? t('common.expired')
-      : formatRowDate(expSec)
-    : t('common.never')
-
-  const passwordSummary = fields.hasPassword
-    ? fields.passwordInput.trim().length > 0
-      ? isEditing && hadStoredPassword
-        ? t('detail.updated')
-        : t('editor.password_protected')
-      : isEditing && hadStoredPassword
-        ? t('editor.password_protected')
-        : t('editor.password_required')
-    : t('common.off')
 
   const ogParts = [
     fields.title.trim() ? t('editor.og_summary_title') : null,
@@ -142,46 +117,6 @@ export function AdvancedFields({
     <View>
       <SectionLabel>{t('editor.options')}</SectionLabel>
       <BklitCard>
-        <AccordionHeader
-          active={fields.hasExpiration}
-          danger={isExpirationPast}
-          icon={<Clock color={colors.fg} size={15} strokeWidth={2} />}
-          onToggle={() => toggleGroup('expiration')}
-          open={openGroups.has('expiration')}
-          summary={expirationSummary}
-          title={t('editor.expiration')}
-        />
-        {openGroups.has('expiration') ? (
-          <ExpirationGroup
-            expirationDate={fields.expirationDate}
-            expSec={expSec}
-            hasExpiration={fields.hasExpiration}
-            isExpirationPast={isExpirationPast}
-            mountNow={mountNow}
-            onChange={onChange}
-          />
-        ) : null}
-
-        <Hairline />
-        <AccordionHeader
-          active={fields.hasPassword}
-          icon={<Lock color={colors.fg} size={15} strokeWidth={2} />}
-          onToggle={() => toggleGroup('password')}
-          open={openGroups.has('password')}
-          summary={passwordSummary}
-          title={t('editor.password')}
-        />
-        {openGroups.has('password') ? (
-          <PasswordGroup
-            hadStoredPassword={hadStoredPassword}
-            hasPassword={fields.hasPassword}
-            isEditing={isEditing}
-            onChange={onChange}
-            passwordInput={fields.passwordInput}
-          />
-        ) : null}
-
-        <Hairline />
         <AccordionHeader
           active={utmActiveCount > 0}
           icon={<Tag color={colors.fg} size={15} strokeWidth={2} />}

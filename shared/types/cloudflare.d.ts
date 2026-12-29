@@ -45,6 +45,7 @@ declare global {
       SINK_AI_PROMPT?: string
       SINK_AI_OG_PROMPT?: string
       SINK_CASE_SENSITIVE?: string
+      SINK_RESERVED_SLUGS?: string
       SINK_IMPORT_REQUEST_LIMIT?: string
       SINK_LIST_QUERY_LIMIT?: string
       SINK_DISABLE_BOT_ACCESS_LOG?: string

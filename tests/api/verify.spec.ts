@@ -2,6 +2,26 @@ import type { VerifyResponse } from '../../shared/types/auth'
 import { fetch, fetchWithAuth } from '../utils'
 
 describe('/api/verify', () => {
+  it.each([
+    ['/api/link/list', 'GET'],
+    ['/api/link/create', 'POST'],
+    ['/api/link/edit', 'PUT'],
+    ['/api/link/delete', 'POST'],
+    ['/api/link/import', 'POST'],
+    ['/api/link/export', 'GET'],
+    ['/api/link/ai', 'GET'],
+    ['/api/link/og-ai', 'GET'],
+    ['/api/stats/counters', 'GET'],
+    ['/api/logs/events', 'GET'],
+    ['/api/upload/image', 'POST'],
+    ['/api/backup', 'POST'],
+  ])('guards %s before processing its request', async (path, method) => {
+    expect((await fetch(path, { method })).status).toBe(401)
+    expect(
+      (await fetch(path, { method, headers: { Authorization: 'Basic invalid' } })).status,
+    ).toBe(401)
+  })
+
   it('returns the expected verification data with valid auth', async () => {
     const response = await fetchWithAuth('/api/verify')
     expect(response.status).toBe(200)
