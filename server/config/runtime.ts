@@ -10,6 +10,7 @@ import {
   resolveConfiguredMaxUrlLength,
   resolveConfiguredSlugLength,
 } from '#shared/config/app'
+import { parseReservedSlugs } from '#shared/utils/reserved-slugs'
 
 import { getCloudflareEnv } from '../utils/bindings'
 
@@ -142,6 +143,9 @@ export function getRuntimeConfigFromEnv(rawEnv?: unknown): ServerRuntimeConfig {
   const rawSlugLength = readRawEnv(env, keysFor('SLUG_DEFAULT_LENGTH', true))
   const rawListLimit = readRawEnv(env, keysFor('LIST_QUERY_LIMIT'))
   const publicConfig: PublicRuntimeConfig = {
+    get reservedSlugs() {
+      return parseReservedSlugs(readString(env, keysFor('RESERVED_SLUGS')))
+    },
     importRequestLimit: readNumber(env, keysFor('IMPORT_REQUEST_LIMIT'), 100),
     caseSensitive: readBoolean(env, keysFor('CASE_SENSITIVE'), false),
     previewMode: readBoolean(env, keysFor('PREVIEW_MODE', true), false),

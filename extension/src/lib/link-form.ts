@@ -7,7 +7,6 @@ import { MAX_SLUG_LENGTH } from '#shared/utils/link-search'
 import type { MessageKey, Translator } from './i18n'
 import { isShortenableTabUrl } from './url'
 
-const RESERVED_SLUGS = new Set<string>(APP_CONFIG.reserveSlug.map((slug) => slug.toLowerCase()))
 const EXPIRATION_DAYS = { '1d': 1, '7d': 7, '30d': 30 }
 export type ExpirationPreset = keyof typeof EXPIRATION_DAYS | 'never' | 'keep'
 
@@ -49,14 +48,18 @@ export function validateUrl(raw: string, t: Translator, max = DEFAULT_MAX_URL_LE
   if (url.length > max) return t('popup.validation.url_too_long', { max })
 }
 
-export function validateSlug(raw: string, t: Translator): string | undefined {
+export function validateSlug(
+  raw: string,
+  t: Translator,
+  reserved: readonly string[] = APP_CONFIG.reserveSlug,
+): string | undefined {
   const trimmed = raw.trim()
   if (!trimmed) return undefined
   if (trimmed.length > MAX_SLUG_LENGTH) {
     return t('popup.validation.slug_too_long', { max: MAX_SLUG_LENGTH })
   }
   if (!APP_CONFIG.slugRegex.test(trimmed)) return t('popup.validation.slug_invalid')
-  if (RESERVED_SLUGS.has(trimmed.toLowerCase())) return t('popup.validation.slug_reserved')
+  if (reserved.includes(trimmed.toLowerCase())) return t('popup.validation.slug_reserved')
   return undefined
 }
 

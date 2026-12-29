@@ -29,6 +29,6 @@ export interface ImportResult {
   skipped: number
   failed: number
   successItems: ImportResultItem[]
-  skippedItems: ImportResultItem[]
+  skippedItems: (ImportResultItem & { reason?: string })[]
   failedItems: (ImportResultItem & { reason: string })[]
 }

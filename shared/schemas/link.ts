@@ -198,7 +198,8 @@ export const CreateLinkSchema = LinkFieldsSchema.extend({
   slug: z
     .preprocess(
       (value) => (typeof value === 'string' && !value.trim() ? undefined : value),
-      NewSlugSchema.default(nanoid()),
+      // Generate after parsing so the request's instance configuration is available.
+      NewSlugSchema.default(''),
     )
     .describe(
       'The slug identifying the short link. Omit it or send an empty string to generate one.',

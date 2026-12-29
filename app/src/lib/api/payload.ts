@@ -141,8 +141,9 @@ export function isValidSlugFormat(slug: string): boolean {
   return SLUG_PATTERN.test(trimmed)
 }
 
-export function isReservedSlug(slug: string): boolean {
-  return RESERVED_SLUGS.has(slug.trim().toLowerCase())
+export function isReservedSlug(slug: string, reservedSlugs?: string[]): boolean {
+  const key = slug.trim().toLowerCase()
+  return RESERVED_SLUGS.has(key) || Boolean(reservedSlugs?.includes(key))
 }
 
 export function isValidFaviconValue(value: string): boolean {
@@ -195,6 +196,7 @@ export function validateEditorFields(
   fields: LinkEditorFields,
   options?: {
     existing?: SinkLink | null
+    reservedSlugs?: string[]
     maxUrlLength?: number
     nowSec?: number
   },
@@ -229,7 +231,7 @@ export function validateEditorFields(
           message: t('validation.slug_invalid'),
         }
       }
-      if (isReservedSlug(trimmedSlug)) {
+      if (isReservedSlug(trimmedSlug, options?.reservedSlugs)) {
         return {
           kind: 'slug',
           message: t('validation.slug_reserved', { slug: trimmedSlug }),

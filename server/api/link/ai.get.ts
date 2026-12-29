@@ -6,8 +6,8 @@ import { z } from 'zod'
 import { APP_CONFIG } from '#shared/config/app'
 
 import { getRuntimeConfig } from '../../config/runtime'
-import { normalizeSlug } from '../../services/link-store'
 import { type AiChatMessage, runAiJsonCompletion } from '../../utils/ai'
+import { suggestSlug } from '../../utils/link-processing'
 
 defineRouteMeta({
   openAPI: {
@@ -42,7 +42,7 @@ function fallbackSlug(event: H3Event, url: string): string {
       .slice(0, 50)
       .replace(/^-+|-+$/g, '') || 'link'
 
-  return normalizeSlug(event, sanitizedSlug)
+  return suggestSlug(event, sanitizedSlug)
 }
 
 export default defineHandler(async (event) => {
@@ -66,6 +66,6 @@ export default defineHandler(async (event) => {
   const result = await runAiJsonCompletion(event, messages, 'slug generation')
   const slug = typeof result?.slug === 'string' ? result.slug.trim() : ''
   return {
-    slug: slug ? normalizeSlug(event, slug) : fallbackSlug(event, url),
+    slug: slug ? suggestSlug(event, slug) : fallbackSlug(event, url),
   }
 })

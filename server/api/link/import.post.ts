@@ -41,7 +41,10 @@ function getImportLinkCount(body: unknown): number {
 export default defineHandler(async (event) => {
   assertLinkWritesAllowed(event, 'import')
 
-  const { importRequestLimit } = getRuntimeConfig(event)
+  const {
+    importRequestLimit,
+    public: { reservedSlugs },
+  } = getRuntimeConfig(event)
   const rawBody = await readBody(event)
   if (getImportLinkCount(rawBody) > importRequestLimit) {
     throw createError({
@@ -68,6 +71,8 @@ export default defineHandler(async (event) => {
       batch.map(async (linkData, chunkIndex) => {
         const index = offset + chunkIndex
 
+        if (reservedSlugs.includes(linkData.slug.toLowerCase()))
+          return { index, linkData, reserved: true }
         try {
           assertProxyPermission(event, linkData)
           const slug = normalizeSlug(event, linkData.slug)
@@ -96,6 +101,16 @@ export default defineHandler(async (event) => {
     )
     let writeIndex = 0
     for (const item of prepared) {
+      if ('reserved' in item) {
+        result.skipped++
+        result.skippedItems.push({
+          index: item.index,
+          slug: item.linkData.slug,
+          url: item.linkData.url,
+          reason: 'Reserved slug',
+        })
+        continue
+      }
       if ('error' in item) {
         result.failed++
         result.failedItems.push({

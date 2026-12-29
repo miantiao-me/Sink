@@ -27,6 +27,7 @@ export const MAX_CONFIGURED_URL_LENGTH = 24_000
 export const DEFAULT_LIST_QUERY_LIMIT = 500
 
 export interface PublicRuntimeConfig {
+  reservedSlugs: string[]
   importRequestLimit: number
   caseSensitive: boolean
   previewMode: boolean
@@ -39,6 +40,7 @@ export interface PublicRuntimeConfig {
 }
 
 export const DEFAULT_PUBLIC_RUNTIME_CONFIG: PublicRuntimeConfig = {
+  reservedSlugs: [...RESERVED_SLUGS],
   importRequestLimit: 100,
   caseSensitive: false,
   previewMode: false,

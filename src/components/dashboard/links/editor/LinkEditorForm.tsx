@@ -5,10 +5,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
-import { APP_CONFIG } from '#shared/config/app'
 import { MAX_URL_LENGTH, nanoid, SlugSchema } from '#shared/schemas/link'
 import { toast } from '#shared/utils/browser-toast'
 import { buildShortUrl, parseConfiguredDomains } from '#shared/utils/domain'
+import { chooseSlug } from '#shared/utils/reserved-slugs'
 import { cleanTrackingParams } from '#shared/utils/url-clean'
 import { DomainFilter } from '@/components/dashboard/DomainFilter'
 import { Accordion } from '@/components/ui/accordion'
@@ -51,7 +51,6 @@ import { TagsInput } from './TagsInput'
 import { useLinkAiAssist } from './use-link-ai-assist'
 import { UtmBuilderModal } from './UtmBuilderModal'
 
-const RESERVED_SLUGS = new Set(APP_CONFIG.reserveSlug.map((slug) => slug.toLowerCase()))
 const validateBaseSlug = makeZodValidator(SlugSchema)
 const validateComment = makeZodValidator(z.string().max(2048).optional())
 
@@ -87,8 +86,8 @@ export function LinkEditorForm({
     [defaultDisableOg, defaultRedirectWithQuery],
   )
   const generateSlug = useMemo(
-    () => nanoid(runtimeConfig.slugDefaultLength),
-    [runtimeConfig.slugDefaultLength],
+    () => () => chooseSlug(nanoid(runtimeConfig.slugDefaultLength), runtimeConfig.reservedSlugs),
+    [runtimeConfig.slugDefaultLength, runtimeConfig.reservedSlugs],
   )
 
   const [initialValues] = useState<LinkEditorFormValues>(() => {
@@ -117,7 +116,7 @@ export function LinkEditorForm({
     ) {
       return t('links.form.duplicate_slug_error')
     }
-    if (!isEdit && RESERVED_SLUGS.has(slug.toLowerCase())) {
+    if (!isEdit && runtimeConfig.reservedSlugs.includes(slug.toLowerCase())) {
       return t('links.form.slug_reserved')
     }
     return undefined

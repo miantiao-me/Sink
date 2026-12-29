@@ -64,6 +64,7 @@ export interface LinkPayload {
 
 export interface PublicInstanceConfig {
   previewMode: boolean
+  reservedSlugs?: string[]
   slugDefaultLength: number
   maxUrlLength: number
   domains: string[]

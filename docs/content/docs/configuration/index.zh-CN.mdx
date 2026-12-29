@@ -49,16 +49,17 @@ description: 与 .env.example 一一对应的全部 Sink 环境变量说明与 C
 
 在 **Settings → Build → Variables and secrets** 中配置（由 `cloudflare.config.ts` 自动写入部署后 Worker 的运行时 `vars`，并通过 `/api/config` 提供给仪表盘，其中 `SINK_OUTBOUND_TRUSTED_ORIGINS` 仅在服务端使用，不对外暴露）：
 
-| 变量                            | 默认值  | 说明                                                                            |
-| ------------------------------- | ------- | ------------------------------------------------------------------------------- |
-| `SINK_PREVIEW_MODE`             | `false` | `true` 开启演示模式（新建短链 5 分钟后过期，且不可编辑或删除）                  |
-| `SINK_SLUG_DEFAULT_LENGTH`      | `6`     | 自动生成短码的默认长度                                                          |
-| `SINK_KV_BATCH_LIMIT`           | `50`    | 导出分页大小；仪表盘导入默认每次发送 `floor(该值 / 2)` 条                       |
-| `SINK_MAX_URL_LENGTH`           | `16384` | 目标链接最大长度，范围 `256`–`24000` 字符                                       |
-| `SINK_HOME_URL`                 | 空      | 非空时访问 `/` 将 302 跳转至该地址；为空时显示内置 Sink 首页                    |
-| `SINK_DOMAINS`                  | 空      | 逗号分隔的自定义域名列表（如 `go.example.com,s.example.org`）；留空为单域名模式 |
-| `SINK_LINK_PROXY_ENABLED`       | `false` | `true` 允许管理员为短链开启反向代理；关闭时已有代理短链自动回退为普通跳转       |
-| `SINK_OUTBOUND_TRUSTED_ORIGINS` | 空      | 仅服务端生效，逗号分隔的精确受信任源站白名单，用于反向代理                      |
+| 变量                            | 默认值  | 说明                                                                                         |
+| ------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `SINK_PREVIEW_MODE`             | `false` | `true` 开启演示模式（新建短链 5 分钟后过期，且不可编辑或删除）                               |
+| `SINK_SLUG_DEFAULT_LENGTH`      | `6`     | 自动生成短码的默认长度                                                                       |
+| `SINK_RESERVED_SLUGS`           | —       | 用逗号分隔需要保留的短码，例如 `admin,login`。忽略大小写，精确匹配。已有链接仍可访问和编辑。 |
+| `SINK_KV_BATCH_LIMIT`           | `50`    | 导出分页大小；仪表盘导入默认每次发送 `floor(该值 / 2)` 条                                    |
+| `SINK_MAX_URL_LENGTH`           | `16384` | 目标链接最大长度，范围 `256`–`24000` 字符                                                    |
+| `SINK_HOME_URL`                 | 空      | 非空时访问 `/` 将 302 跳转至该地址；为空时显示内置 Sink 首页                                 |
+| `SINK_DOMAINS`                  | 空      | 逗号分隔的自定义域名列表（如 `go.example.com,s.example.org`）；留空为单域名模式              |
+| `SINK_LINK_PROXY_ENABLED`       | `false` | `true` 允许管理员为短链开启反向代理；关闭时已有代理短链自动回退为普通跳转                    |
+| `SINK_OUTBOUND_TRUSTED_ORIGINS` | 空      | 仅服务端生效，逗号分隔的精确受信任源站白名单，用于反向代理                                   |
 
 ## 可选构建配置与 R2 存储
 

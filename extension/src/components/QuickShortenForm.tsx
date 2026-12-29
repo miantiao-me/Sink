@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { DEFAULT_SLUG_LENGTH } from '#shared/config/app'
 import { type Link, nanoid } from '#shared/schemas/link'
 import { toast } from '#shared/utils/browser-toast'
+import { chooseSlug } from '#shared/utils/reserved-slugs'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -129,8 +130,8 @@ export function QuickShortenForm({
         <form.Field
           name="slug"
           validators={{
-            onBlur: ({ value }) => validateSlug(value, t),
-            onSubmit: ({ value }) => validateSlug(value, t),
+            onBlur: ({ value }) => validateSlug(value, t, instance.cachedConfig?.reservedSlugs),
+            onSubmit: ({ value }) => validateSlug(value, t, instance.cachedConfig?.reservedSlugs),
           }}
         >
           {(field) => {
@@ -162,7 +163,12 @@ export function QuickShortenForm({
                           variant="outline"
                           size="icon"
                           aria-label={t('popup.form.random_slug')}
-                          onClick={() => form.setFieldValue('slug', nanoid(slugLength)())}
+                          onClick={() =>
+                            form.setFieldValue(
+                              'slug',
+                              chooseSlug(nanoid(slugLength), instance.cachedConfig?.reservedSlugs),
+                            )
+                          }
                         />
                       }
                     >
