@@ -26,14 +26,14 @@ export function MigrateBackup() {
   }
 
   return (
-    <Card className="h-fit">
+    <Card id="migrate-backup" tabIndex={-1} className="min-w-0 scroll-mt-4">
       <CardHeader>
         <CardTitle>
           <h2>{t('migrate.backup.title')}</h2>
         </CardTitle>
         <CardDescription>{t('migrate.backup.description')}</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="items-start">
         <Button
           type="button"
           disabled={isBackingUp}
@@ -43,9 +43,9 @@ export function MigrateBackup() {
           }}
         >
           {isBackingUp ? (
-            <LoaderCircle aria-hidden="true" className="mr-2 size-4 motion-safe:animate-spin" />
+            <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
           ) : (
-            <CloudUpload aria-hidden="true" className="mr-2 size-4" />
+            <CloudUpload aria-hidden="true" className="size-4" />
           )}
           {t(isBackingUp ? 'migrate.backup.backing_up' : 'migrate.backup.button')}
         </Button>

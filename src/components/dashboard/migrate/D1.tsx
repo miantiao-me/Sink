@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Database, LoaderCircle, RefreshCw } from 'lucide-react'
+import { AlertCircle, CheckCircle2, LoaderCircle, RefreshCw } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -18,34 +18,37 @@ export function MigrateD1() {
   const runMigration = useMigrationStore((state) => state.runMigration)
 
   useEffect(() => {
-    void checkStatus().catch(() => {})
+    if (useMigrationStore.getState().phase !== 'running') void checkStatus().catch(() => {})
   }, [checkStatus])
 
   const running = phase === 'running'
   const checking = phase === 'checking'
   const completed = phase === 'completed'
-  const markerDate = marker
-    ? new Intl.DateTimeFormat(i18n.language, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }).format(new Date(marker.completedAt))
-    : ''
+  const status = {
+    idle: 'migrate.d1.status_pending',
+    checking: 'dashboard.loading',
+    running: 'migrate.d1.running',
+    completed: lastRunTrigger === 'manual' ? 'migrate.d1.success' : 'migrate.d1.status_completed',
+    error: 'migrate.d1.failed',
+  }[phase]
+  const markerDate =
+    completed && marker
+      ? new Intl.DateTimeFormat(i18n.language, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(new Date(marker.completedAt))
+      : ''
 
   return (
-    <Card className="h-fit">
+    <Card id="migrate-d1" tabIndex={-1} className="min-w-0 scroll-mt-4">
       <CardHeader>
-        <div className="flex items-start gap-3">
-          <Database aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-          <div className="space-y-1">
-            <CardTitle>
-              <h2>{t('migrate.d1.title')}</h2>
-            </CardTitle>
-            <CardDescription>{t('migrate.d1.description')}</CardDescription>
-          </div>
-        </div>
+        <CardTitle>
+          <h2>{t('migrate.d1.title')}</h2>
+        </CardTitle>
+        <CardDescription>{t('migrate.d1.description')}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <Alert>
+      <CardContent className="gap-4">
+        <Alert variant={error ? 'destructive' : 'default'}>
           {completed ? (
             <CheckCircle2 aria-hidden="true" className="size-4 text-foreground" />
           ) : running || checking ? (
@@ -55,19 +58,10 @@ export function MigrateD1() {
           )}
           <AlertTitle>{t('migrate.d1.status_title')}</AlertTitle>
           <AlertDescription>
-            <p>
-              {t(
-                running
-                  ? 'migrate.d1.running'
-                  : completed
-                    ? 'migrate.d1.status_completed'
-                    : 'migrate.d1.status_pending',
-              )}
-            </p>
+            <p>{t(status)}</p>
+            {error ? <p className="wrap-anywhere">{error}</p> : null}
             {markerDate ? (
               <p className="text-xs">{t('migrate.d1.completed_at', { date: markerDate })}</p>
-            ) : !checking && !running ? (
-              <p className="text-xs">{t('migrate.d1.no_marker')}</p>
             ) : null}
           </AlertDescription>
         </Alert>
@@ -99,22 +93,10 @@ export function MigrateD1() {
           </div>
         ) : null}
 
-        {error ? (
-          <Alert variant="destructive">
-            <AlertCircle aria-hidden="true" />
-            <AlertTitle>{t('migrate.d1.failed')}</AlertTitle>
-            <AlertDescription className="break-words">{error}</AlertDescription>
-          </Alert>
-        ) : lastRunTrigger === 'manual' && completed ? (
-          <Alert>
-            <CheckCircle2 aria-hidden="true" />
-            <AlertTitle>{t('migrate.d1.success')}</AlertTitle>
-          </Alert>
-        ) : null}
-
         <Button
           type="button"
           variant="outline"
+          className="self-start"
           disabled={running || checking}
           onClick={() => {
             void runMigration({ force: true, trigger: 'manual' })

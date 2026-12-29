@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { useLinkImport } from '@/hooks/use-link-import'
@@ -32,19 +31,22 @@ export function MigrateImportForm() {
   }
 
   return (
-    <Card>
+    <Card id="migrate-links-import" tabIndex={-1} className="min-w-0 scroll-mt-4">
       <CardHeader>
         <CardTitle>
           <h2>{t('migrate.import.title')}</h2>
         </CardTitle>
-        <CardDescription>{t('migrate.import.description')}</CardDescription>
+        <CardDescription>
+          {state.phase === 'idle' ? (
+            <label htmlFor="links-import-file">{t('migrate.import.dropzone')}</label>
+          ) : (
+            t('migrate.import.description')
+          )}
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {state.phase === 'idle' ? (
           <div>
-            <FieldLabel htmlFor="links-import-file" className="mb-2">
-              {t('migrate.import.dropzone')}
-            </FieldLabel>
             <Input
               id="links-import-file"
               ref={fileInputRef}
@@ -74,7 +76,7 @@ export function MigrateImportForm() {
               {state.validationErrors.length > 0 ? (
                 <div className="mt-2 space-y-1">
                   {state.validationErrors.map((error, index) => (
-                    <p key={index} className="font-mono text-sm">
+                    <p key={index} className="font-mono text-sm wrap-anywhere">
                       {error}
                     </p>
                   ))}
@@ -96,9 +98,9 @@ export function MigrateImportForm() {
         {state.phase === 'ready' || state.phase === 'importing' ? (
           <div className="space-y-4">
             <div className="rounded-lg border bg-muted/30 p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-medium">{state.file.name}</p>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-medium wrap-anywhere">{state.file.name}</p>
                   <p className="text-sm text-muted-foreground tabular-nums">
                     {t('migrate.import.links_found', { count: state.data.links.length })}
                   </p>
@@ -131,7 +133,6 @@ export function MigrateImportForm() {
             ) : (
               <Button
                 type="button"
-                className="w-full"
                 onClick={() => {
                   void importLinks()
                 }}

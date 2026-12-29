@@ -36,7 +36,7 @@ export function CheckStatusTabs({ value, onChange, results }: CheckStatusTabsPro
     <Tabs
       value={value}
       onValueChange={(next) => typeof next === 'string' && onChange(next)}
-      className="w-full"
+      className="max-w-full min-w-0"
     >
       <div className="max-w-full overflow-x-auto p-1">
         <TabsList className="min-w-max justify-start tabular-nums">

@@ -19,6 +19,7 @@ type FilterLink = Pick<DashboardLinkSearchItem, 'slug'>
 
 export interface DashboardFiltersProps {
   filters?: DashboardSlugFilters
+  fullWidth?: boolean
   debounce?: number
   ariaLabel?: string
   ariaLabelledby?: string
@@ -27,6 +28,7 @@ export interface DashboardFiltersProps {
 
 export function DashboardFilters({
   filters,
+  fullWidth,
   debounce = 500,
   ariaLabel,
   ariaLabelledby,
@@ -138,7 +140,7 @@ export function DashboardFilters({
       aria-expanded={isOpen}
       aria-label={ariaLabelledby ? undefined : (ariaLabel ?? t('dashboard.realtime.filter_label'))}
       aria-labelledby={ariaLabelledby}
-      className="flex w-full justify-between sm:w-48"
+      className={cn('flex w-full justify-between', !fullWidth && 'sm:w-48')}
     >
       <div
         className={cn(

@@ -67,14 +67,14 @@ export function MigrateExport() {
   }
 
   return (
-    <Card className="h-fit">
+    <Card id="migrate-links-export" tabIndex={-1} className="min-w-0 scroll-mt-4">
       <CardHeader>
         <CardTitle>
           <h2>{t('migrate.export.title')}</h2>
         </CardTitle>
         <CardDescription>{t('migrate.export.description')}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
+      <CardContent className="flex-row flex-wrap gap-2">
         {EXPORT_OPTIONS.map((option) => {
           const isCurrent = exportingStatus === option.status
           return (
@@ -92,7 +92,10 @@ export function MigrateExport() {
               {isCurrent ? (
                 <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
               ) : (
-                <Download aria-hidden="true" className="size-4" />
+                <Download
+                  aria-hidden="true"
+                  className={option.status === 'all' ? 'size-4' : 'hidden size-4 sm:block'}
+                />
               )}
               {isCurrent && exportedCount > 0
                 ? `${exportedCount} ${t('migrate.export.total_links')}…`

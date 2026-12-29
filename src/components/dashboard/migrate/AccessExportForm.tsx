@@ -101,6 +101,7 @@ export function MigrateAccessExportForm() {
                     {t('migrate.access_export.slug_label')}
                   </FieldLabel>
                   <DashboardFilters
+                    fullWidth
                     filters={{ slug: field.state.value }}
                     debounce={0}
                     ariaLabelledby="access-export-slug-label"
@@ -128,9 +129,9 @@ export function MigrateAccessExportForm() {
 
         <Button type="submit" disabled={isExporting} aria-busy={isExporting}>
           {isExporting ? (
-            <LoaderCircle aria-hidden="true" className="mr-2 size-4 motion-safe:animate-spin" />
+            <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
           ) : (
-            <Download aria-hidden="true" className="mr-2 size-4" />
+            <Download aria-hidden="true" className="size-4" />
           )}
           {t(isExporting ? 'migrate.access_export.exporting' : 'migrate.access_export.button')}
         </Button>
