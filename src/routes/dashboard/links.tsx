@@ -75,7 +75,7 @@ function LinksPage() {
             <div className="relative">
               <Database className="size-10 text-muted-foreground" aria-hidden="true" />
               <LoaderCircle
-                className="absolute -right-3 -bottom-2 size-5 motion-safe:animate-spin"
+                className="absolute -end-3 -bottom-2 size-5 motion-safe:animate-spin"
                 aria-hidden="true"
               />
             </div>

@@ -3,12 +3,20 @@ import { initReactI18next } from 'react-i18next'
 
 import {
   DEFAULT_LOCALE,
+  getFormatLocale,
+  getLocaleDirection,
   type LocaleCode,
   matchSupportedLocale,
   SUPPORTED_LOCALES,
 } from '#shared/config/locales'
 
-export { DEFAULT_LOCALE, matchSupportedLocale, SUPPORTED_LOCALES }
+export {
+  DEFAULT_LOCALE,
+  getFormatLocale,
+  getLocaleDirection,
+  matchSupportedLocale,
+  SUPPORTED_LOCALES,
+}
 export type { LocaleCode }
 
 export const LOCALE_COOKIE_KEY = 'sink_i18n_redirected'
@@ -89,11 +97,17 @@ export function ensureLocaleLoaded(code: string): Promise<LocaleCode> {
   return loading
 }
 
+function applyDocumentLocale(code: LocaleCode): void {
+  if (typeof document === 'undefined') return
+  document.documentElement.lang = code
+  document.documentElement.dir = getLocaleDirection(code)
+}
+
 export async function setAppLocale(code: string): Promise<void> {
   const target = await ensureLocaleLoaded(code)
   await i18n.changeLanguage(target)
   writeLocaleCookie(target)
-  if (typeof document !== 'undefined') document.documentElement.lang = target
+  applyDocumentLocale(target)
 }
 
 if (!i18n.isInitialized) {
@@ -107,7 +121,7 @@ if (!i18n.isInitialized) {
     fallbackLng: DEFAULT_LOCALE,
     interpolation: {
       escapeValue: false,
-      // Reuse existing single-brace `{count}` placeholders across all 12 locale packs.
+      // Reuse existing single-brace `{count}` placeholders across all locale packs.
       prefix: '{',
       suffix: '}',
     },

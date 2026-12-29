@@ -158,7 +158,7 @@ export function AnalysisHeatmap({ metric = 'visits', linkId }: AnalysisHeatmapPr
             )}
           >
             <HeatmapInteractionProvider>
-              <div className="min-w-0">
+              <div dir="ltr" className="min-w-0">
                 <HeatmapChart
                   data={columns}
                   layout="fluid"

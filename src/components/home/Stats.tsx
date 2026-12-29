@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next'
 
 import { siteContainerClassName } from '@/components/home/SiteChrome'
 import { useGithubStats } from '@/hooks/use-github-stats'
+import { getFormatLocale } from '@/lib/i18n'
 
 export function HomeStats() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { rawStats } = useGithubStats()
 
   const metrics = [
@@ -49,8 +50,9 @@ export function HomeStats() {
                   <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
                 </div>
                 <NumberFlow
-                  className="block font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl"
+                  className="block font-mono text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl rtl:text-right"
                   value={metric.value}
+                  locales={getFormatLocale(i18n.language)}
                 />
               </div>
             )

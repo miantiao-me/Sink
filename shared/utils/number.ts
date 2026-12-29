@@ -1,3 +1,5 @@
+import { getFormatLocale } from '../config/locales'
+
 const formatOptions = {
   decimal: {},
   percent: { style: 'percent', maximumFractionDigits: 1 },
@@ -16,7 +18,10 @@ function getNumberFormatter(locale: string | undefined, style: NumberStyle) {
     formatters = {}
     numberFormatters.set(locale, formatters)
   }
-  return (formatters[style] ??= new Intl.NumberFormat(locale, formatOptions[style]))
+  return (formatters[style] ??= new Intl.NumberFormat(
+    getFormatLocale(locale),
+    formatOptions[style],
+  ))
 }
 
 export function formatNumber(number: number, locale?: string): string {

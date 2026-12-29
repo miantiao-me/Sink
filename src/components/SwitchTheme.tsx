@@ -36,17 +36,17 @@ export function SwitchTheme() {
         <DropdownMenuItem onClick={() => setTheme('light')}>
           <Sun aria-hidden="true" />
           <span>{t('theme.light')}</span>
-          {preference === 'light' ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}
+          {preference === 'light' ? <Check aria-hidden="true" className="ms-auto size-4" /> : null}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme('dark')}>
           <Moon aria-hidden="true" />
           <span>{t('theme.dark')}</span>
-          {preference === 'dark' ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}
+          {preference === 'dark' ? <Check aria-hidden="true" className="ms-auto size-4" /> : null}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme('system')}>
           <Laptop aria-hidden="true" />
           <span>{t('theme.system')}</span>
-          {preference === 'system' ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}
+          {preference === 'system' ? <Check aria-hidden="true" className="ms-auto size-4" /> : null}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -27,16 +27,19 @@ export function MetricsList({ metrics, type, onFilter }: MetricsListProps) {
               className="group/metric rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/50 motion-reduce:transition-none"
             >
               <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-                <span className="min-w-5 text-right font-mono text-xs/5 text-muted-foreground">
+                <span className="min-w-5 text-end font-mono text-xs/5 text-muted-foreground">
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1 basis-48 leading-5">
                   <MetricName name={metric.name} type={type} onFilter={onFilter} />
                 </div>
-                <div className="ml-auto flex shrink-0 items-baseline gap-2 text-right font-medium tabular-nums">
+                <div className="ms-auto flex shrink-0 items-baseline gap-2 text-end font-medium tabular-nums">
                   {formatNumber(metric.count, i18n.language)}{' '}
                   {percent != null && (
-                    <span className="min-w-12 text-xs font-normal text-muted-foreground">
+                    <span
+                      dir="ltr"
+                      className="min-w-12 text-xs font-normal text-muted-foreground rtl:text-left"
+                    >
                       {formatPercent(percent, i18n.language)}
                     </span>
                   )}
@@ -45,7 +48,7 @@ export function MetricsList({ metrics, type, onFilter }: MetricsListProps) {
               {percent != null && (
                 <div
                   aria-hidden="true"
-                  className="mt-2 ml-8 h-1.5 overflow-hidden rounded-full bg-muted"
+                  className="ms-8 mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
                 >
                   <div
                     className="h-full rounded-full bg-chart-1 motion-safe:transition-[width]"

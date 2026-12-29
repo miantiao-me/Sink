@@ -78,7 +78,7 @@ export function CountrySelect({
           >
             <span
               className={cn(
-                'flex min-w-0 flex-1 items-center gap-2 text-left',
+                'flex min-w-0 flex-1 items-center gap-2 text-start',
                 !selectedCountry && 'text-muted-foreground',
               )}
             >
@@ -93,7 +93,7 @@ export function CountrySelect({
                   : placeholder}
               </span>
             </span>
-            <ChevronsUpDown aria-hidden="true" className="ml-2 size-4 shrink-0 opacity-50" />
+            <ChevronsUpDown aria-hidden="true" className="ms-2 size-4 shrink-0 opacity-50" />
           </Button>
         }
       />
@@ -121,7 +121,7 @@ export function CountrySelect({
                   setOpen(false)
                   setSearch('')
                 }}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent"
+                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent"
               >
                 <Check
                   aria-hidden="true"
@@ -136,7 +136,7 @@ export function CountrySelect({
                   </span>
                 ) : null}
                 <span className="min-w-0 flex-1 truncate">{country.name}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{country.code}</span>
+                <span className="ms-auto text-xs text-muted-foreground">{country.code}</span>
               </button>
             ))
           )}

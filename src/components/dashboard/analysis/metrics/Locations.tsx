@@ -97,7 +97,7 @@ export function AnalysisLocations({ linkId, className }: { linkId?: string; clas
   return (
     <section className={cn('flex min-w-0 flex-col gap-2 lg:h-125', className)}>
       <div className="flex h-9 items-center justify-between gap-2">
-        <h2 className="mr-auto truncate text-sm font-medium">{t('dashboard.locations')}</h2>
+        <h2 className="me-auto truncate text-sm font-medium">{t('dashboard.locations')}</h2>
         {areaData.length > 0 ? (
           <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-chart-label">
             <span className="font-mono tabular-nums">0</span>

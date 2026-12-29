@@ -34,7 +34,7 @@ export function EditLinkDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[400px] gap-3 overflow-y-auto p-4 sm:max-w-[400px]">
-        <DialogHeader className="min-h-8 min-w-0 justify-center pr-9">
+        <DialogHeader className="min-h-8 min-w-0 justify-center pe-9">
           <DialogTitle className="truncate font-mono text-sm">
             {slug ? t('edit.title', { slug }) : ''}
           </DialogTitle>

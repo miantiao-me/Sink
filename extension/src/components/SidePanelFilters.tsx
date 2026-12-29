@@ -50,7 +50,7 @@ export function SidePanelFilters({
     <div className="flex flex-col gap-2">
       <div className="relative">
         <Search
-          className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
           aria-hidden="true"
         />
         <ExtensionInput
@@ -60,7 +60,7 @@ export function SidePanelFilters({
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={t('sidepanel.search_placeholder')}
           aria-label={t('sidepanel.search_placeholder')}
-          className="pr-7 pl-8"
+          className="ps-8 pe-7"
         />
         {searchText ? (
           <Button
@@ -68,7 +68,7 @@ export function SidePanelFilters({
             variant="ghost"
             size="icon-xs"
             aria-label={t('sidepanel.clear_search')}
-            className="absolute top-1/2 right-1 -translate-y-1/2"
+            className="absolute end-1 top-1/2 -translate-y-1/2"
             onClick={() => onSearchChange('')}
           >
             <X className="size-3" aria-hidden="true" />

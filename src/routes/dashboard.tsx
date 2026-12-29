@@ -64,17 +64,17 @@ function DashboardLayout() {
     >
       <a
         href="#dashboard-main"
-        className="fixed top-4 left-4 z-50 -translate-y-24 rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring"
+        className="fixed start-4 top-4 z-50 -translate-y-24 rounded-md bg-background px-4 py-2 text-sm font-medium shadow-lg focus:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring"
       >
         {t('layouts.links.skip_to_content')}
       </a>
       <AppSidebar />
-      <SidebarInset className="max-h-svh overflow-hidden md:max-h-[calc(100svh-1rem)] md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0">
+      <SidebarInset className="max-h-svh overflow-hidden md:max-h-[calc(100svh-1rem)] md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0 md:peer-data-[variant=inset]:rtl:mr-0 md:peer-data-[variant=inset]:rtl:ml-2 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:rtl:ml-2">
         <div className="flex h-full flex-col">
           <header className="z-20 flex shrink-0 flex-col gap-2 border-b bg-background p-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:h-16 sm:flex-row sm:items-center sm:gap-2 sm:py-0">
             <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-              <SidebarTrigger className="-ml-1" />
-              <Separator orientation="vertical" className="mr-2 h-4 data-vertical:self-center" />
+              <SidebarTrigger className="-ms-1" />
+              <Separator orientation="vertical" className="me-2 h-4 data-vertical:self-center" />
               <PageBreadcrumb
                 title={detailSlug || t(pageTitle ?? 'dashboard.title')}
                 parent={detailSlug ? { label: t('nav.links'), to: '/dashboard/links' } : undefined}
@@ -83,7 +83,7 @@ function DashboardLayout() {
 
             <div
               ref={setHeaderActionsEl}
-              className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:flex-1 sm:flex-nowrap sm:justify-end"
+              className="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto sm:flex-1 sm:flex-nowrap sm:justify-end"
             />
           </header>
 

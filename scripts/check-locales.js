@@ -30,6 +30,7 @@ const CHROME_LOCALE_DIR_MAP = {
   'pt-BR': 'pt_BR',
   'pt-PT': 'pt_PT',
   'vi-VN': 'vi',
+  'ar-SA': 'ar',
 }
 
 function toChromeLocaleDir(code) {

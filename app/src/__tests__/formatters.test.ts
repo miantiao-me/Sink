@@ -247,8 +247,9 @@ describe('Stats time & dimension formatting', () => {
     })
   })
 
-  it('resolves all 12 regional app locales and supports runtime overrides', () => {
-    expect(APP_LOCALES).toHaveLength(12)
+  it('resolves all 13 regional app locales and supports runtime overrides', () => {
+    expect(APP_LOCALES).toHaveLength(13)
+    expect(resolveAppLocale('ar')).toBe('ar-SA')
     expect(resolveAppLocale('zh-Hans-CN')).toBe('zh-CN')
     expect(resolveAppLocale('zh-CN')).toBe('zh-CN')
     expect(resolveAppLocale('zh-Hant-TW')).toBe('zh-TW')

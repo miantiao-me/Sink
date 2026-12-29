@@ -20,6 +20,16 @@ export type RedirectLocale = LocaleCode
 const REDIRECT_LOCALE_COOKIE = 'sink_i18n_redirected'
 
 export const REDIRECT_TRANSLATIONS = {
+  'ar-SA': {
+    passwordTitle: 'كلمة المرور مطلوبة',
+    passwordLabel: 'كلمة المرور',
+    passwordPlaceholder: 'أدخل كلمة المرور',
+    passwordError: 'كلمة المرور غير صحيحة',
+    continue: 'متابعة',
+    unsafeTitle: 'رابط قد يكون غير آمن',
+    unsafeDesc: 'تم تمييز هذا الرابط بوصفه قد يكون غير آمن. تابع بحذر.',
+    goBack: 'رجوع',
+  },
   'de-DE': {
     passwordTitle: 'Passwort erforderlich',
     passwordLabel: 'Passwort',

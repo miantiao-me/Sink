@@ -28,7 +28,7 @@ export function LinkSkeleton({ tagged = false }: { tagged?: boolean }) {
           {tagged && <Skeleton className="h-5 w-20 rounded-full" />}
           <div className="flex h-5 min-w-0 items-center gap-2">
             <Skeleton className="h-5 w-28 shrink-0 rounded-full bg-secondary" />
-            <Skeleton className="ml-auto h-4 w-20 shrink-0" />
+            <Skeleton className="ms-auto h-4 w-20 shrink-0" />
           </div>
         </div>
       </CardContent>

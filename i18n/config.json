@@ -60,6 +60,11 @@
       "code": "vi-VN",
       "name": "Tiếng Việt",
       "emoji": "🇻🇳"
+    },
+    {
+      "code": "ar-SA",
+      "name": "العربية",
+      "emoji": "🇸🇦"
     }
   ]
 }

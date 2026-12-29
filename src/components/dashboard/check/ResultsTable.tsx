@@ -63,7 +63,7 @@ export function CheckResultsTable({
           ) : null}
           <TableHead>{t('check.table.slug')}</TableHead>
           <TableHead className="w-2/5 @2xl:w-48">{t('check.table.result')}</TableHead>
-          <TableHead className="hidden w-28 text-right @2xl:table-cell">
+          <TableHead className="hidden w-28 text-end @2xl:table-cell">
             {t('check.table.duration')}
           </TableHead>
         </TableRow>
@@ -98,7 +98,7 @@ export function CheckResultsTable({
                   title={t('check.actions.detail')}
                   className="block w-fit max-w-full truncate font-mono font-medium hover:underline"
                 >
-                  {result.slug}
+                  <span dir="ltr">{result.slug}</span>
                 </a>
                 <a
                   href={result.url}
@@ -107,7 +107,9 @@ export function CheckResultsTable({
                   title={result.url}
                   className="inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground hover:underline"
                 >
-                  <span className="truncate">{result.url}</span>
+                  <span dir="ltr" className="truncate">
+                    {result.url}
+                  </span>
                   <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
                 </a>
                 {!result.skipped && result.error ? (
@@ -132,7 +134,7 @@ export function CheckResultsTable({
                   {duration}
                 </p>
               </TableCell>
-              <TableCell className="hidden text-right tabular-nums @2xl:table-cell">
+              <TableCell className="hidden text-end tabular-nums @2xl:table-cell">
                 {duration}
               </TableCell>
             </TableRow>

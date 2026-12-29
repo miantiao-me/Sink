@@ -79,7 +79,7 @@ export function LinksFilters({ enabled }: { enabled: boolean }) {
         </TabsList>
       </div>
 
-      <div className="flex min-w-0 flex-wrap items-center gap-2 md:ml-auto">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 md:ms-auto">
         <LinksSort />
         <DomainFilter
           value={domain || undefined}

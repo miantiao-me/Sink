@@ -44,7 +44,7 @@ function UserIdentity({
         {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
         <AvatarFallback className="rounded-full">{avatarFallback}</AvatarFallback>
       </Avatar>
-      <div className="grid min-w-0 flex-1 text-left text-sm/tight">
+      <div className="grid min-w-0 flex-1 text-start text-sm/tight">
         <span className={`truncate capitalize ${boldName ? 'font-semibold' : 'font-medium'}`}>
           {name}
         </span>
@@ -109,19 +109,19 @@ export function NavUser() {
                   name={name}
                   email={email}
                 />
-                <ChevronsUpDown aria-hidden="true" className="ml-auto size-4" />
+                <ChevronsUpDown aria-hidden="true" className="ms-auto size-4" />
               </SidebarMenuButton>
             }
           />
           <DropdownMenuContent
             className="w-(--anchor-width) min-w-56"
-            side={isMobile ? 'bottom' : 'right'}
+            side={isMobile ? 'bottom' : 'inline-end'}
             align="end"
             sideOffset={4}
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="p-0">
-                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
                   <UserIdentity
                     avatarUrl={avatarUrl}
                     avatarFallback={avatarFallback}

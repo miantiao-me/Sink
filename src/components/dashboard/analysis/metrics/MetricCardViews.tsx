@@ -50,7 +50,7 @@ export function MetricCardSkeleton({ viewMode }: { viewMode: Exclude<MetricViewM
           <div key={index} className="flex h-6 items-center gap-2 px-1.5">
             <Skeleton className="size-2 rounded-full" />
             <Skeleton className="h-3 w-1/3" />
-            <Skeleton className="ml-auto h-3 w-20" />
+            <Skeleton className="ms-auto h-3 w-20" />
           </div>
         ))}
       </div>
@@ -227,7 +227,7 @@ export function MetricLegendRow({
     >
       <button
         type="button"
-        className="flex min-w-0 items-center gap-2 text-left after:absolute after:inset-0 disabled:cursor-default"
+        className="flex min-w-0 items-center gap-2 text-start after:absolute after:inset-0 disabled:cursor-default"
         disabled={!enabled}
         onClick={() => selectMetric(type, name)}
         title={label}
@@ -246,7 +246,7 @@ export function MetricLegendRow({
           highlighted={highlighted}
         />
       ) : null}
-      <span className="ml-auto shrink-0 font-mono text-muted-foreground tabular-nums">
+      <span className="ms-auto shrink-0 font-mono text-muted-foreground tabular-nums">
         {formatNumber(value, i18n.language)}
         {percent != null ? ' (' + formatPercent(percent, i18n.language) + ')' : null}
       </span>

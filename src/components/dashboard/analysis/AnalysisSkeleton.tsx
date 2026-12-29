@@ -29,7 +29,7 @@ export function AnalysisSkeleton() {
         </div>
         <Card>
           <CardContent>
-            <Skeleton className="ml-auto h-5 w-48 max-w-full" />
+            <Skeleton className="ms-auto h-5 w-48 max-w-full" />
             <Skeleton className="aspect-16/10 w-full sm:aspect-2/1 lg:aspect-4/1" />
           </CardContent>
         </Card>

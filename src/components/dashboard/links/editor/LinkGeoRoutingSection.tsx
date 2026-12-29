@@ -114,7 +114,7 @@ export function LinkGeoRoutingSection({
                     field.handleChange([...field.state.value, createGeoRow()])
                   }}
                 >
-                  <Plus aria-hidden="true" className="mr-2 size-4" />
+                  <Plus aria-hidden="true" className="me-2 size-4" />
                   {t('links.form.add_geo_route')}
                 </Button>
               </div>

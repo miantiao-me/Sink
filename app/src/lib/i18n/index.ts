@@ -1,3 +1,4 @@
+import arSaMessages from '@/locales/ar-SA.json'
 import deDeMessages from '@/locales/de-DE.json'
 import enUsMessages from '@/locales/en-US.json'
 import frFrMessages from '@/locales/fr-FR.json'
@@ -11,8 +12,10 @@ import viVnMessages from '@/locales/vi-VN.json'
 import zhCnMessages from '@/locales/zh-CN.json'
 import zhTwMessages from '@/locales/zh-TW.json'
 
+import { getFormatLocale } from '../../../../shared/config/locales'
+
 /**
- * Canonical 12-locale registry mirrored with root `i18n/config.json`
+ * Canonical 13-locale registry mirrored with root `i18n/config.json`
  * and verified by `pnpm locales:check`.
  */
 export const APP_LOCALES = [
@@ -28,6 +31,7 @@ export const APP_LOCALES = [
   { code: 'pt-BR', name: 'Português (BR)', emoji: '🇧🇷' },
   { code: 'pt-PT', name: 'Português (PT)', emoji: '🇵🇹' },
   { code: 'vi-VN', name: 'Tiếng Việt', emoji: '🇻🇳' },
+  { code: 'ar-SA', name: 'العربية', emoji: '🇸🇦' },
 ] as const
 
 export type AppLocaleMeta = (typeof APP_LOCALES)[number]
@@ -62,6 +66,7 @@ const MESSAGES: Record<AppLocale, Record<AppMessageKey, string>> = {
   'pt-BR': ptBrMessages,
   'pt-PT': ptPtMessages,
   'vi-VN': viVnMessages,
+  'ar-SA': arSaMessages,
 }
 
 let activeLocaleOverride: AppLocale | null = null
@@ -143,7 +148,7 @@ export function getAppLocale(): AppLocale {
 }
 
 export function getActiveIntlLocale(): string {
-  return activeLocaleOverride ?? (deviceLocale ??= detectRawDeviceLocale())
+  return getFormatLocale(activeLocaleOverride ?? (deviceLocale ??= detectRawDeviceLocale()))
 }
 
 export function t(

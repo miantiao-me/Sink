@@ -7,11 +7,13 @@ import { SinkLogo } from '@/components/SinkLogo'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { getDashboardLinkDetailSearch } from '@/hooks/use-dashboard-route-state'
 import { formatMetricLabel, getFaviconUrl } from '@/lib/geo-chart'
+import { cn } from '@/lib/utils'
 import { useAnalysisStore } from '@/stores/useAnalysisStore'
 
 import { MetricFilterActions } from './MetricFilterActions'
 import { MetricNameIcon } from './MetricNameIcon'
 
+const LTR_METRIC_TYPES = new Set(['slug', 'domain', 'referer'])
 const ICON_METRIC_TYPES = new Set(['os', 'browser', 'browserType', 'device', 'deviceType'])
 
 export function MetricName({
@@ -35,13 +37,20 @@ export function MetricName({
   const label = formatMetricLabel(name, type, i18n.language, t('dashboard.none'))
   const referer = type === 'referer' && name
   const text = (
-    <span className={compact ? 'truncate' : 'min-w-0 wrap-anywhere'} title={label}>
+    <span
+      dir={name && LTR_METRIC_TYPES.has(type) ? 'ltr' : undefined}
+      className={cn(
+        compact ? 'truncate' : 'min-w-0 wrap-anywhere',
+        LTR_METRIC_TYPES.has(type) && 'rtl:text-right',
+      )}
+      title={label}
+    >
       {label}
     </span>
   )
   if (!name && (type === 'slug' || type === 'domain')) return text
   return (
-    <div className="flex min-w-0 items-center gap-1 text-left">
+    <div className="flex min-w-0 items-center gap-1 text-start">
       {type === 'slug' ? (
         <Link
           to="/dashboard/link"
@@ -53,7 +62,7 @@ export function MetricName({
       ) : (
         <button
           type="button"
-          className="inline-flex min-w-0 cursor-pointer items-start gap-1.5 rounded-sm text-left leading-5 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="inline-flex min-w-0 cursor-pointer items-start gap-1.5 rounded-sm text-start leading-5 underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
           aria-label={t('dashboard.metrics.' + type) + ': ' + label}
           onClick={() => applyFilter(false)}
         >

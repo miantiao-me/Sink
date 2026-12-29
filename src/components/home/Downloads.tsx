@@ -57,7 +57,7 @@ export function HomeDownloads() {
             target="_blank"
             rel="noopener noreferrer"
             id="android-testers"
-            className="inline-flex min-h-11 items-center gap-1 text-sm text-pretty text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-right"
+            className="inline-flex min-h-11 items-center gap-1 text-sm text-pretty text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:text-end"
           >
             {t('home.downloads.android_testers')}
             <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -71,7 +71,7 @@ export function HomeDownloads() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-describedby={platform === 'Android' ? 'android-testers' : undefined}
-                className={`${downloadLinkClass} flex-1 gap-2 px-2 py-3 not-last:pr-0 min-[360px]:px-4 sm:gap-4 sm:p-6`}
+                className={`${downloadLinkClass} flex-1 gap-2 px-2 py-3 not-last:pe-0 min-[360px]:px-4 sm:gap-4 sm:p-6`}
               >
                 <Icon className="size-4 shrink-0 min-[360px]:size-5 sm:size-6" aria-hidden="true" />
                 <span className="flex flex-col gap-0.5">
@@ -81,7 +81,7 @@ export function HomeDownloads() {
                 {!testFlight && (
                   <ArrowUpRight
                     aria-hidden="true"
-                    className="ml-auto hidden size-4 shrink-0 text-muted-foreground group-hover:text-foreground motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 sm:block"
+                    className="ms-auto hidden size-4 shrink-0 text-muted-foreground group-hover:text-foreground motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 sm:block"
                   />
                 )}
               </a>
@@ -91,7 +91,7 @@ export function HomeDownloads() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="iOS TestFlight"
-                  className={`${downloadLinkClass} gap-1 pr-2 pl-1 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline max-sm:underline min-[360px]:pr-3 sm:px-4`}
+                  className={`${downloadLinkClass} gap-1 ps-1 pe-2 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline max-sm:underline min-[360px]:pe-3 sm:px-4`}
                 >
                   TestFlight
                   <ArrowUpRight className="hidden size-3.5 sm:block" aria-hidden="true" />

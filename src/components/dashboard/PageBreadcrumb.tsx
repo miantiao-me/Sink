@@ -29,15 +29,17 @@ export function PageBreadcrumb({ title, parent }: PageBreadcrumbProps) {
         </BreadcrumbItem>
         {parent ? (
           <>
-            <BreadcrumbSeparator className="shrink-0" />
+            <BreadcrumbSeparator className="shrink-0 rtl:rotate-180" />
             <BreadcrumbItem className="shrink-0 whitespace-nowrap">
               <BreadcrumbLink render={<Link to={parent.to} />}>{parent.label}</BreadcrumbLink>
             </BreadcrumbItem>
           </>
         ) : null}
-        <BreadcrumbSeparator className="shrink-0" />
+        <BreadcrumbSeparator className="shrink-0 rtl:rotate-180" />
         <BreadcrumbItem className="min-w-0">
-          <BreadcrumbPage className="block truncate whitespace-nowrap">{title}</BreadcrumbPage>
+          <BreadcrumbPage dir="auto" className="block truncate whitespace-nowrap">
+            {title}
+          </BreadcrumbPage>
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>

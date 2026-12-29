@@ -39,7 +39,7 @@ export default function MetricTreemap({
   )
   const legend = useMemo(() => treemapLegendItems(data, { sort: false }).slice(0, 5), [data])
   return (
-    <CardContent className="min-h-0 flex-1">
+    <CardContent dir="ltr" className="min-h-0 flex-1">
       <TreemapChart
         data={data}
         className="min-h-0 flex-1"
