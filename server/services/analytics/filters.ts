@@ -4,12 +4,14 @@ import { sql } from 'kysely'
 import type { H3Event } from 'nitro/h3'
 import { createError } from 'nitro/h3'
 
+import { exclusionKeys } from '#shared/schemas/analytics'
 import type { FilterQuery } from '#shared/schemas/query'
 
 import { links } from '../../database/schema'
 import { getRequestDrizzle } from '../../utils/bindings'
 import { getOwnerScope } from '../../utils/ownership'
 import { blobsMap, logsMap } from './fields'
+import { trafficTypes } from './traffic'
 
 function queryValues(value: string): string[] {
   // oxlint-disable-next-line no-control-regex
@@ -60,6 +62,16 @@ export async function buildAnalyticsFilter(
   event: H3Event,
 ): Promise<RawBuilder<boolean>> {
   const filters: RawBuilder<boolean>[] = []
+  if (query.trafficType && query.trafficType !== 'all')
+    filters.push(sql<boolean>`double3 = ${trafficTypes.indexOf(query.trafficType)}`)
+  for (const [field, key] of Object.entries(exclusionKeys)) {
+    const value = query[key]
+    if (value === undefined) continue
+    const column = sql.ref(logsMap[field as keyof typeof exclusionKeys])
+    const values = field.startsWith('utm_') ? [value] : queryValues(value)
+    filters.push(sql<boolean>`${column} not in (${sql.join(values)})`)
+  }
+
   const ids = query.id ? [...new Set(queryValues(query.id).filter(Boolean))] : []
   if (ids.length) filters.push(sql<boolean>`index1 in (${sql.join(ids)})`)
 

@@ -16,12 +16,16 @@ import type { AnalysisDatePreset } from '@/lib/dashboard-query'
 import { saveAsCsv } from '@/lib/file'
 import { computeDateRange } from '@/lib/time'
 import { makeZodValidator, toFieldErrors } from '@/lib/validation'
+import type { AnalysisFilters } from '@/stores/useAnalysisStore'
+
+import { AnalyticsFilters } from '../analysis/AnalyticsFilters'
 
 const validateSlugFilter = makeZodValidator(z.string().max(2048))
 
 export function MigrateAccessExportForm() {
   const { t } = useTranslation()
   const [openCustomDateRange, setOpenCustomDateRange] = useState(false)
+  const [dimensions, setDimensions] = useState<AnalysisFilters>({})
   const [initialRange] = useState(() => computeDateRange('last-7d'))
 
   const form = useForm({
@@ -35,6 +39,7 @@ export function MigrateAccessExportForm() {
       try {
         const csv = await apiFetchText('/api/stats/export', {
           query: {
+            ...dimensions,
             startAt: value.startAt,
             endAt: value.endAt,
             ...(value.slug ? { slug: value.slug } : {}),
@@ -107,6 +112,18 @@ export function MigrateAccessExportForm() {
               )
             }}
           </form.Field>
+          <form.Subscribe selector={(state) => state.values.slug}>
+            {(slug) => (
+              <AnalyticsFilters
+                range={{ startAt: currentStartAt, endAt: currentEndAt }}
+                filters={{ ...dimensions, slug }}
+                onChange={(next) => {
+                  delete next.slug
+                  setDimensions(next)
+                }}
+              />
+            )}
+          </form.Subscribe>
         </FieldGroup>
 
         <Button type="submit" disabled={isExporting} aria-busy={isExporting}>

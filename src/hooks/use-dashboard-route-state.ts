@@ -163,6 +163,7 @@ export function useDashboardRealtimeRouteState() {
         window: state.timeName,
         slugs: state.filters.slug?.split(',').filter(Boolean) ?? [],
         domain: state.filters.domain,
+        dimensions: pick(state.filters, ANALYSIS_DIMENSION_KEYS),
       })
     },
     deps: [timeName, filters],

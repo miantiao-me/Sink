@@ -92,7 +92,7 @@ description: 与 .env.example 一一对应的全部 Sink 环境变量说明与 C
 | `SINK_DATASET`                     | `sink`                 | 分析数据集名称（需与 `DEPLOY_ANALYTICS_DATASET` 一致）                   |
 | `SINK_IMPORT_REQUEST_LIMIT`        | `100`                  | 单次 `POST /api/link/import` 请求允许的最大导入条数                      |
 | `SINK_LIST_QUERY_LIMIT`            | `500`                  | 访问分析列表查询返回的最大行数                                           |
-| `SINK_DISABLE_BOT_ACCESS_LOG`      | `false`                | `true` 在访问分析与点击 Webhook 中排除识别到的机器人                     |
+| `SINK_DISABLE_BOT_ACCESS_LOG`      | `false`                | 设为 `true` 时不记录机器人和链接预览，也不发送对应的点击 Webhook。       |
 | `SINK_DISABLE_AUTO_BACKUP`         | `false`                | `true` 关闭每日自动 R2 备份（`UTC 00:00`）                               |
 | `SINK_DISABLE_OG`                  | `false`                | `true` 全局关闭社交 OpenGraph 预览卡片（仍可按单条链接覆盖）             |
 | `SINK_EXPIRED_LINK_RETENTION_DAYS` | 空                     | 过期链接保留天数，到期后由每日定时任务清理；留空不清理，`0` 下次立即清理 |

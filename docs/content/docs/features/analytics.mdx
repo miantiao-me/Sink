@@ -16,7 +16,14 @@ On Cloudflare Workers, analytics works automatically once you create an Analytic
 Every successful visit feeds summary counters, trend charts, 7×24 activity heatmaps, top dimensions, and geographic views. You can filter by link, domain, time range, country, browser, OS, device, referrer, and UTM tags.
 
 - **Sampling:** High-traffic numbers may be approximate because Cloudflare Analytics Engine samples traffic.
-- **Exclude bots:** Set `SINK_DISABLE_BOT_ACCESS_LOG=true` to omit detected bots from both analytics and [click webhooks](/configuration/webhooks).
+
+## Regular visits, bots and previews
+
+The dashboard and CSV export show regular visits by default, including historical data. Switch to all visits, bots or link previews to compare traffic. Classification uses HEAD requests, prefetch headers and known preview and crawler identifiers. Some clients may be misclassified. Set `SINK_DISABLE_BOT_ACCESS_LOG=true` to skip both analytics and click webhooks for bots and previews.
+
+In Analytics or Realtime, include or exclude countries, operating systems, browsers, device types, referring sites and UTM labels. Multiple selections within a dimension match any selected value. Visits must match every active dimension. Each UTM filter matches one exact label, including commas or an empty string. Copy the dashboard URL to share your filters.
+
+API and MCP queries default to all recorded visits. Use `trafficType` with `regular`, `all`, `bot` or `preview`. For example, `/api/stats/counters?trafficType=regular&excludeCountry=US,CA` counts regular visits outside the US and Canada. Other exclusions are `excludeOs`, `excludeBrowser`, `excludeDeviceType`, `excludeReferer`, `excludeUtmSource` and `excludeUtmCampaign`.
 
 ## UTM attribution
 

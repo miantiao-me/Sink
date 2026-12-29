@@ -1,6 +1,6 @@
 import { destr } from 'destr'
 
-import { UtmValueSchema } from '#shared/schemas/analytics'
+import { exclusionKeys, trafficOptions, UtmValueSchema } from '#shared/schemas/analytics'
 import { ANALYSIS_DATE_PRESETS, type AnalysisDatePreset } from '#shared/utils/analytics-range'
 import { normalizeDomain } from '#shared/utils/domain'
 
@@ -34,6 +34,8 @@ export type AnalysisView = (typeof ANALYSIS_VIEWS)[number]
 export type HeatmapMetric = (typeof HEATMAP_METRICS)[number]
 
 export const ANALYSIS_DIMENSION_KEYS = [
+  ...Object.values(exclusionKeys),
+  'trafficType',
   'country',
   'region',
   'city',
@@ -59,7 +61,12 @@ export function isAnalysisDimensionKey(value: string): value is AnalysisDimensio
 }
 
 export function isUtmDimension(key: string): boolean {
-  return key === 'utm_source' || key === 'utm_campaign'
+  return (
+    key === 'excludeUtmSource' ||
+    key === 'excludeUtmCampaign' ||
+    key === 'utm_source' ||
+    key === 'utm_campaign'
+  )
 }
 
 export interface AnalysisQueryState {
@@ -73,6 +80,7 @@ export interface AnalysisQueryState {
 }
 
 export interface RealtimeQueryState {
+  dimensions?: AnalysisDimensions
   window: RealtimeWindow
   slugs: string[]
   domain?: string
@@ -154,6 +162,25 @@ function parseDashboardDomain(value: DashboardQueryValue): string | undefined {
   return candidate ? normalizeDomain(candidate) : undefined
 }
 
+function parseDimensions(query: DashboardQuery) {
+  const dimensions: AnalysisDimensions = {}
+  for (const key of ANALYSIS_DIMENSION_KEYS) {
+    if (key === 'trafficType') {
+      const traffic = enumValue(query[key], trafficOptions)
+      if (traffic && traffic !== 'regular') dimensions[key] = traffic
+      continue
+    }
+    if (isUtmDimension(key)) {
+      const value = UtmValueSchema.safeParse(queryValues(query[key])[0])
+      if (value.success) dimensions[key] = value.data
+      continue
+    }
+    const val = firstQueryValue(query[key])?.trim()
+    if (val && val.length <= 2048) dimensions[key] = val
+  }
+
+  return Object.keys(dimensions).length ? { dimensions } : {}
+}
 export function parseAnalysisQuery(query: DashboardQuery, allowSlugs = true): AnalysisQueryState {
   const from = unixTimestamp(query.from)
   const to = unixTimestamp(query.to)
@@ -166,23 +193,12 @@ export function parseAnalysisQuery(query: DashboardQuery, allowSlugs = true): An
     : (enumValue(query.range, ANALYSIS_DATE_PRESETS) ?? DEFAULT_ANALYSIS_PRESET)
   const routeSlugs = parseSlugFilters(query.slugs)
   const domain = allowSlugs ? parseDashboardDomain(query.domain) : undefined
-  const dimensions: AnalysisDimensions = {}
-  for (const key of ANALYSIS_DIMENSION_KEYS) {
-    if (isUtmDimension(key)) {
-      const value = UtmValueSchema.safeParse(queryValues(query[key])[0])
-      if (value.success) dimensions[key] = value.data
-      continue
-    }
-    const val = firstQueryValue(query[key])?.trim()
-    if (val && val.length <= 200) dimensions[key] = val
-  }
-
   return {
     datePreset,
     dateRange: customRange,
     slugs: allowSlugs ? routeSlugs : [],
     ...(domain ? { domain } : {}),
-    ...(Object.keys(dimensions).length ? { dimensions } : {}),
+    ...parseDimensions(query),
     view: enumValue(query.view, ANALYSIS_VIEWS) ?? 'trend',
     metric: enumValue(query.metric, HEATMAP_METRICS) ?? 'visits',
   }
@@ -220,6 +236,7 @@ export function parseRealtimeQuery(query: DashboardQuery): RealtimeQueryState {
   const routeSlugs = parseSlugFilters(query.slugs)
   const domain = parseDashboardDomain(query.domain)
   return {
+    ...parseDimensions(query),
     window: enumValue(query.window, REALTIME_WINDOWS) ?? DEFAULT_REALTIME_WINDOW,
     slugs: routeSlugs,
     ...(domain ? { domain } : {}),
@@ -228,6 +245,10 @@ export function parseRealtimeQuery(query: DashboardQuery): RealtimeQueryState {
 
 export function serializeRealtimeQuery(state: RealtimeQueryState): DashboardQueryOutput {
   const query: DashboardQueryOutput = {}
+  for (const key of ANALYSIS_DIMENSION_KEYS) {
+    const value = state.dimensions?.[key]
+    if (value !== undefined) query[key] = value
+  }
   if (state.window !== DEFAULT_REALTIME_WINDOW) query.window = state.window
   if (state.slugs.length) query.slugs = normalizeSlugs(state.slugs)
   if (state.domain) {

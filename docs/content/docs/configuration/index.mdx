@@ -91,7 +91,7 @@ Set in **Settings → Build → Variables and secrets** (forwarded automatically
 | `SINK_DATASET`                     | `sink`                 | Analytics dataset name (must match `DEPLOY_ANALYTICS_DATASET`)                 |
 | `SINK_IMPORT_REQUEST_LIMIT`        | `100`                  | Maximum links accepted per `POST /api/link/import` request                     |
 | `SINK_LIST_QUERY_LIMIT`            | `500`                  | Maximum rows returned in analytics metric lists                                |
-| `SINK_DISABLE_BOT_ACCESS_LOG`      | `false`                | `true` excludes detected bots from analytics and click webhooks                |
+| `SINK_DISABLE_BOT_ACCESS_LOG`      | `false`                | `true` excludes bots and previews from analytics and click webhooks.           |
 | `SINK_DISABLE_AUTO_BACKUP`         | `false`                | `true` disables scheduled daily R2 backups (`00:00 UTC`)                       |
 | `SINK_DISABLE_OG`                  | `false`                | `true` disables social OpenGraph preview cards globally (overridable per link) |
 | `SINK_EXPIRED_LINK_RETENTION_DAYS` | empty                  | Days to keep expired links before daily cron cleanup (`0` purges on next run)  |

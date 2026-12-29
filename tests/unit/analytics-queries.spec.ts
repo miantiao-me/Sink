@@ -211,3 +211,25 @@ describe('analytics query builders', () => {
     }
   })
 })
+
+it('combines traffic, multiple exclusions and exact campaign labels', async () => {
+  const result = compileAnalyticsQuery(
+    await buildCountersQuery(
+      {
+        trafficType: 'preview',
+        excludeCountry: 'DE,GB',
+        excludeUtmSource: 'news,print',
+        utm_campaign: '',
+        browser: 'Chrome,Firefox',
+      },
+      event,
+    ),
+  )
+  expect(result.query).toContain('double3 = ')
+  expect(result.query).toContain('blob6 not in')
+  expect(result.query).toContain('blob18 not in')
+  expect(result.query).toContain('blob12 in')
+  expect(result.params).toEqual(
+    expect.arrayContaining([2, 'DE', 'GB', 'news,print', 'Chrome', 'Firefox', '']),
+  )
+})

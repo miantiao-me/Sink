@@ -63,6 +63,7 @@ export function createLinkClickedWebhook(
         browser: click.browser,
         os: click.os,
         referer: click.referer,
+        trafficType: click.trafficType,
       },
       link: {
         id: link.id,

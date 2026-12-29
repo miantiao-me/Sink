@@ -1,12 +1,23 @@
 import { z } from 'zod'
 
 import { resolveConfiguredListQueryLimit } from '../config/app'
-import { UtmValueSchema } from './analytics'
+import { trafficOptions, UtmValueSchema } from './analytics'
 
 const listQueryLimit = resolveConfiguredListQueryLimit()
 
 /** The access-log filters every analytics query shares. */
 export const FilterQuerySchema = z.object({
+  trafficType: z
+    .enum(trafficOptions)
+    .optional()
+    .describe('Omit for all traffic. Regular includes historical visits.'),
+  excludeCountry: z.string().optional(),
+  excludeOs: z.string().optional(),
+  excludeBrowser: z.string().optional(),
+  excludeDeviceType: z.string().optional(),
+  excludeReferer: z.string().optional(),
+  excludeUtmSource: UtmValueSchema.optional(),
+  excludeUtmCampaign: UtmValueSchema.optional(),
   id: z.string().optional(),
   startAt: z.coerce.number().int().safe().optional().describe('Start of the window, unix seconds.'),
   endAt: z.coerce.number().int().safe().optional().describe('End of the window, unix seconds.'),

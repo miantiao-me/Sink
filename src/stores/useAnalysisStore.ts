@@ -1,4 +1,3 @@
-import { pick } from 'es-toolkit'
 import { create } from 'zustand'
 
 import type { UnixRange } from '#shared/utils/analytics-range'
@@ -24,7 +23,7 @@ interface AnalysisState {
   selectPreset: (preset: AnalysisDatePreset) => void
   setCustomDateRange: (startAt: number, endAt: number) => void
   updateFilter: (key: keyof AnalysisFilters, value: string | undefined) => void
-  clearAllDimensionFilters: () => void
+
   setViewMode: (view: AnalysisView) => void
   setHeatmapMetric: (metric: HeatmapMetric) => void
   syncFromQuery: (state: AnalysisQueryState) => void
@@ -61,10 +60,6 @@ export const useAnalysisStore = create<AnalysisState>((set) => ({
       else next[key] = value
       return { filters: next }
     })
-  },
-
-  clearAllDimensionFilters() {
-    set((state) => ({ filters: pick(state.filters, ['slug', 'domain']) }))
   },
 
   setViewMode: (viewMode) => set({ viewMode }),

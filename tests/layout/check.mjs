@@ -61,7 +61,7 @@ async function check(url, width, selector, count, ready) {
   console.log(width, url, after)
 }
 
-async function checkDuplicateLink(caseSensitive) {
+async function checkDuplicateLink(caseSensitive, customExpiration) {
   await browser('click', '[data-link-actions-trigger]')
   await browser('wait', '[role=menuitem]')
   await browser('find', 'role', 'menuitem', 'click', '--name', '创建副本')
@@ -82,12 +82,24 @@ async function checkDuplicateLink(caseSensitive) {
   await browser('wait', '--fn', "document.querySelector('input[name=slug]').ariaInvalid === 'true'")
   const copySlug = caseSensitive ? 'ITEM0' : 'item-copy'
   await browser('fill', slug, copySlug)
+  if (customExpiration) {
+    await browser('click', '[id$="-expiration"]')
+    await browser('wait', '[data-slot=select-content]')
+    await browser('find', 'role', 'option', 'click', '--name', '自定义时长')
+    await browser('fill', 'input[aria-label="自定义时长"]', '2')
+  }
+  const beforeSave = Math.floor(Date.now() / 1000)
   await browser('find', 'role', 'button', 'click', '--name', '保存', '--exact')
   await browser('wait', '--fn', '!!window.createdLink')
   const created = await browser('eval', 'window.createdLink')
   assert.equal(created.slug, copySlug)
   assert.equal(created.url, 'https://example.invalid/0')
-  assert.equal(created.expiration, 2_000_000_000)
+  if (customExpiration) {
+    assert(
+      created.expiration >= beforeSave + 7200 &&
+        created.expiration <= Math.floor(Date.now() / 1000) + 7200,
+    )
+  } else assert.equal(created.expiration, 2_000_000_000)
   assert.equal(created.password, undefined)
   assert.equal(created.id, undefined)
 }
@@ -123,7 +135,7 @@ try {
       3,
       "document.body.innerText.includes('item0')",
     )
-    await checkDuplicateLink(caseSensitive)
+    await checkDuplicateLink(caseSensitive, width >= 640)
     await check(
       'http://localhost:7465/dashboard/analysis',
       width,
@@ -132,6 +144,11 @@ try {
       `document.body.innerText.includes('120') && !document.querySelector('${cards} [data-slot=skeleton]')`,
     )
     assert.deepEqual(await browser('eval', 'window.metricRequests'), ['/api/stats/metrics/batch'])
+    await browser('click', '#dashboard-main button:has(svg.lucide-list-filter)')
+    await browser('wait', '[data-slot=checkbox]')
+    await browser('click', '[data-slot=checkbox]')
+    await browser('find', 'role', 'button', 'click', '--name', '应用')
+    await browser('wait', '--fn', "new URLSearchParams(location.search).get('country') === 'US'")
   }
 
   for (const path of ['/dashboard/analysis', '/dashboard/realtime']) {
@@ -149,6 +166,14 @@ try {
       'wait',
       '--fn',
       `location.pathname === '${path}' && document.querySelector('#dashboard-main h1')?.textContent.trim() === ${JSON.stringify(title)}`,
+    )
+    await browser('click', '[aria-label="流量类型"]')
+    await browser('wait', '[data-slot=select-content]')
+    await browser('find', 'role', 'option', 'click', '--name', '链接预览')
+    await browser(
+      'wait',
+      '--fn',
+      "new URLSearchParams(location.search).get('trafficType') === 'preview'",
     )
     console.log('Link details →', path)
   }
@@ -176,6 +201,7 @@ try {
   await browser('click', '#dashboard-main button[type=submit]')
   await browser('wait', '--fn', '!!window.exportQuery')
   const exported = await browser('eval', 'window.exportQuery')
+  assert.equal(exported.trafficType, 'regular')
   assert.equal(exported.slug, 'item0,item11')
   assert(Number(exported.endAt) - Number(exported.startAt) >= 47 * 3600)
   console.log('Filtered access data export')
@@ -206,7 +232,7 @@ try {
     '--fn',
     "Array.from(document.querySelectorAll('#dashboard-main button')).some(button => button.textContent.trim() === '开始检测' && !button.disabled)",
   )
-  await browser('find', 'role', 'button', 'click', '--name', '开始检测')
+  await browser('click', '#dashboard-main button[type=submit]:enabled')
   await browser('wait', '--fn', "!!document.querySelector('tbody')?.textContent.includes('item1')")
   assert.equal(
     await browser('eval', "document.querySelector('tbody').textContent.includes('item2')"),

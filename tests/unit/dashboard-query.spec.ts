@@ -269,3 +269,15 @@ describe('dashboard query comparison', () => {
     expect(isSameDashboardQuery({ slugs: ['alpha', null] }, { slugs: ['alpha'] })).toBe(false)
   })
 })
+
+it('shares traffic and exclusions across analytics and realtime URLs', () => {
+  const query = {
+    trafficType: 'preview',
+    excludeCountry: 'US,CA',
+    excludeUtmSource: 'a,b',
+    utm_campaign: '',
+  }
+  expect(serializeAnalysisQuery(parseAnalysisQuery(query))).toEqual(query)
+  expect(serializeRealtimeQuery(parseRealtimeQuery(query))).toEqual(query)
+  expect(parseRealtimeQuery({ trafficType: 'invalid' }).dimensions).toBeUndefined()
+})

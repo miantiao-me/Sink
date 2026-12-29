@@ -31,11 +31,12 @@ afterEach(() => {
 })
 
 describe('incoming UTM logging', () => {
-  function collect(queryString: string) {
+  function collect(queryString: string, purpose = 'navigate') {
     const url = `https://go.example.com/event${queryString}`
     return collectAccessLog({
       req: new Request(url, {
         headers: {
+          purpose,
           host: 'go.example.com',
           'cf-connecting-ip': '127.0.0.1',
         },
@@ -51,12 +52,21 @@ describe('incoming UTM logging', () => {
   it('reads historical visits as untagged without shifting the domain', () => {
     const row = { index1: 'event-id', timestamp: '2023-11-14 22:13:20', blob17: 'go.example.com' }
     expect(readAccessLog(row)).toMatchObject({
+      trafficType: 'regular',
       domain: 'go.example.com',
       utm_source: '',
       utm_campaign: '',
     })
   })
 
+  it('uses the same classification for the stored event and click webhook', () => {
+    const { logs, click } = collect('', 'prefetch')
+    expect(logs.trafficCode).toBe(2)
+    expect(click.trafficType).toBe('preview')
+    expect(readAccessLog({ index1: 'id', timestamp: '', double3: 2 }).trafficType).toBe(
+      click.trafficType,
+    )
+  })
   it('records empty UTM labels without a query string', () => {
     expect(collect('').logs).toMatchObject({ utm_source: '', utm_campaign: '' })
   })
@@ -117,7 +127,7 @@ describe('writeAccessLog', () => {
         '',
         '',
       ],
-      doubles: [0, -0.12],
+      doubles: [0, -0.12, 0],
     })
   })
 

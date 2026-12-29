@@ -5,7 +5,7 @@ description: Send real-time JSON notifications on link clicks and verify HMAC si
 
 Optional. When someone clicks a short link, Sink can send a `POST` request with a JSON payload to your endpoint. Set `SINK_WEBHOOK_URL` (and optionally `SINK_WEBHOOK_SECRET`) in [Configuration](/configuration#optional-runtime-configuration).
 
-Bot clicks excluded by `SINK_DISABLE_BOT_ACCESS_LOG=true` are also excluded from webhooks.
+Click events include `data.click.trafficType` with a value of `regular`, `bot` or `preview`. Set `SINK_DISABLE_BOT_ACCESS_LOG=true` to suppress webhooks for bots and link previews.
 
 ## Signature verification (recommended)
 

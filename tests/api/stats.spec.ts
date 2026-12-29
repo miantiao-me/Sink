@@ -3,6 +3,10 @@ import { env } from 'cloudflare:workers'
 import { fetchWithAuth } from '../utils'
 
 describe('/api/stats/counters', () => {
+  it('rejects unsupported traffic types instead of returning all visits', async () => {
+    expect((await fetchWithAuth('/api/stats/counters?trafficType=unknown')).status).toBe(400)
+  })
+
   it('returns counters data with valid auth', async () => {
     const response = await fetchWithAuth('/api/stats/counters?slug=0')
 
