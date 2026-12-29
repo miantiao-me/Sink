@@ -119,6 +119,9 @@ try {
   }
   await browser('open', 'http://localhost:7465/dashboard/link')
   await browser('wait', '--url', '**/dashboard/links')
+  await browser('open', 'http://localhost:7465/dashboard/login')
+  await browser('wait', '--url', '**/dashboard/links')
+  console.log('Signed-in login page → /dashboard/links')
 
   await browser('set', 'viewport', '375', '900')
   await browser('open', 'http://localhost:7465/dashboard/migrate?tab=access-export')
