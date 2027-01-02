@@ -102,7 +102,7 @@ export function resolveDeployBindings(
 ) {
   const workerName = readOptional(rawEnv, 'DEPLOY_WORKER_NAME') ?? 'sink'
   const d1Id = readOptional(rawEnv, 'DEPLOY_D1_DATABASE_ID') ?? LOCAL_DEFAULT_D1_ID
-  const d1Name = readOptional(rawEnv, 'DEPLOY_D1_DATABASE_NAME') ?? 'sink-db'
+  const d1Name = readOptional(rawEnv, 'DEPLOY_D1_DATABASE_NAME') ?? 'sink'
   const kvProdId = readOptional(rawEnv, 'DEPLOY_KV_NAMESPACE_ID') ?? LOCAL_DEFAULT_KV_ID
   const kvId = isPreview
     ? (readOptional(rawEnv, 'DEPLOY_KV_PREVIEW_NAMESPACE_ID') ?? kvProdId)
